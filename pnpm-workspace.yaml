@@ -1,0 +1,27 @@
+# ==============================================================================
+# Elovira Clinical Management System - pnpm Workspaces Definition
+# ------------------------------------------------------------------------------
+# WHY THIS EXISTS:
+#   Declares the package discovery boundaries for the monorepo, telling pnpm
+#   which directories contain independent packages that can cross-reference
+#   one another via `workspace:*` dependencies.
+#
+# WHAT IT CONTROLS:
+#   - `apps/*`: Deployable applications (api, web, worker).
+#   - `packages/*`: Shared internal packages (@elovira/shared, @elovira/database, etc.).
+#   - `tooling/*`: Shared developer tooling (@elovira/eslint-config, @elovira/tsconfig, etc.).
+#
+# WHO OWNS IT:
+#   Principal Software Architect & Staff Engineers.
+#
+# WHEN IT EXECUTES:
+#   Evaluated on every pnpm command to construct the workspace dependency graph.
+#
+# HOW IT SHOULD BE MAINTAINED:
+#   Only add new glob patterns if introducing a new category of workspace packages.
+# ==============================================================================
+
+packages:
+  - 'apps/*'
+  - 'packages/*'
+  - 'tooling/*'
