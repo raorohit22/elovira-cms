@@ -69,12 +69,7 @@ export const FunnelChart: React.FC<FunnelChartProps> = (props) => {
   const { tokens } = useChartTokens(rootRef);
 
   const colors = useMemo(() => {
-    const assigned = paletteColors(
-      props.palette,
-      tokens,
-      stages.length,
-      FUNNEL_PALETTE,
-    );
+    const assigned = paletteColors(props.palette, tokens, stages.length, FUNNEL_PALETTE);
     return (props.palette ?? FUNNEL_PALETTE) === 'sequential'
       ? assigned.slice().reverse()
       : assigned;
@@ -177,10 +172,7 @@ export const FunnelChart: React.FC<FunnelChartProps> = (props) => {
         {/* Stage Headers */}
         <div className="relative mb-4 grid gap-1" style={gridStyle}>
           {stages.map((stage) => (
-            <div
-              key={stage.index}
-              className="flex min-w-0 flex-col gap-0.5 px-2"
-            >
+            <div key={stage.index} className="flex min-w-0 flex-col gap-0.5 px-2">
               <div className="truncate text-xs text-slate-500 dark:text-slate-400">
                 {stage.label}
               </div>
@@ -211,8 +203,7 @@ export const FunnelChart: React.FC<FunnelChartProps> = (props) => {
                 fill={colors[shape.index]}
                 className="transition-opacity duration-150"
                 style={{
-                  opacity:
-                    hovered !== null && hovered !== shape.index ? 0.7 : 1,
+                  opacity: hovered !== null && hovered !== shape.index ? 0.7 : 1,
                 }}
               />
             ))}
@@ -228,9 +219,7 @@ export const FunnelChart: React.FC<FunnelChartProps> = (props) => {
               className="h-full w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-sm"
               aria-label={`${stage.label}, ${formatMeasure(stage.value)}`}
               onMouseEnter={(e) => readStage(stage, e.clientX, e.clientY)}
-              onMouseMove={(e) =>
-                setTooltip((prev) => ({ ...prev, x: e.clientX, y: e.clientY }))
-              }
+              onMouseMove={(e) => setTooltip((prev) => ({ ...prev, x: e.clientX, y: e.clientY }))}
               onMouseLeave={() => {
                 setHovered(null);
                 setTooltip((prev) => ({ ...prev, open: false }));

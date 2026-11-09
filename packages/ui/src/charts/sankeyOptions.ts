@@ -69,12 +69,7 @@ export function buildSankeyGraph(
     unpainted.push({ source, target, value, row });
   }
 
-  const colors = paletteColors(
-    config.palette,
-    tokens,
-    names.length,
-    SANKEY_PALETTE,
-  );
+  const colors = paletteColors(config.palette, tokens, names.length, SANKEY_PALETTE);
   const colorOf = new Map(names.map((name, index) => [name, colors[index]]));
 
   return {
@@ -90,11 +85,7 @@ export function buildSankeyGraph(
   };
 }
 
-function reaches(
-  outgoing: Map<string, Set<string>>,
-  from: string,
-  to: string,
-): boolean {
+function reaches(outgoing: Map<string, Set<string>>, from: string, to: string): boolean {
   const stack = [from];
   const visited = new Set<string>();
 
@@ -123,9 +114,7 @@ function throughput(
 }
 
 function nodeLabel(value: unknown): string {
-  return value === null || value === undefined || value === ''
-    ? BLANK_NODE
-    : String(value);
+  return value === null || value === undefined || value === '' ? BLANK_NODE : String(value);
 }
 
 function printValue(value: number, format?: ChartValueFormatter): string {

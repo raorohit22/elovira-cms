@@ -60,10 +60,7 @@ export function findHoveredIndex({
   }
 
   const finder = horizontal ? { yAxisIndex: 0 } : { xAxisIndex: 0 };
-  const value = chart.convertFromPixel(
-    finder,
-    horizontal ? offsetY : offsetX,
-  ) as unknown as number;
+  const value = chart.convertFromPixel(finder, horizontal ? offsetY : offsetX) as unknown as number;
 
   if (value === null || value === undefined || Number.isNaN(value)) {
     return null;

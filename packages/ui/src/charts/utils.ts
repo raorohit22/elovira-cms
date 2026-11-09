@@ -50,9 +50,7 @@ export function plotReading(
   label: string | undefined,
   readings: { label: string; value: string }[],
 ): string {
-  const body = readings
-    .map((reading) => `${reading.label} ${reading.value}`)
-    .join(', ');
+  const body = readings.map((reading) => `${reading.label} ${reading.value}`).join(', ');
   return [label, body].filter(Boolean).join(': ');
 }
 
@@ -71,7 +69,7 @@ export function elementCenter(el: HTMLElement | undefined): { x: number; y: numb
 export function prefersReducedMotion(): boolean {
   return Boolean(
     typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
   );
 }
 
@@ -80,7 +78,8 @@ const listeners = new Set<AttributeListener>();
 let observer: MutationObserver | undefined;
 
 function ensureObserver() {
-  if (typeof document === 'undefined' || observer || typeof MutationObserver === 'undefined') return;
+  if (typeof document === 'undefined' || observer || typeof MutationObserver === 'undefined')
+    return;
   observer = new MutationObserver(() => {
     listeners.forEach((listener) => listener());
   });

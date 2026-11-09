@@ -11,41 +11,32 @@
  * - 100% standalone and decoupled from third-party table packages.
  */
 
-import { TableRow } from "../primitives/table"
-import { DataTableCell } from "./data-table-cell"
-import type { CustomRow } from "./custom-table-types"
-import { cn } from "../lib/utils"
+import { TableRow } from '../primitives/table';
+import { DataTableCell } from './data-table-cell';
+import type { CustomRow } from './custom-table-types';
+import { cn } from '../lib/utils';
 
 export interface DataTableRowProps<TData> {
-  row: CustomRow<TData>
-  rowIndex: number
-  className?: string
+  row: CustomRow<TData>;
+  rowIndex: number;
+  className?: string;
 }
 
-export function DataTableRow<TData>({
-  row,
-  rowIndex,
-  className,
-}: DataTableRowProps<TData>) {
-  const isSelected = row.getIsSelected()
+export function DataTableRow<TData>({ row, rowIndex, className }: DataTableRowProps<TData>) {
+  const isSelected = row.getIsSelected();
 
   return (
     <TableRow
-      data-state={isSelected ? "selected" : undefined}
+      data-state={isSelected ? 'selected' : undefined}
       className={cn(
-        "border-slate-200 dark:border-slate-800 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors group",
-        isSelected && "bg-slate-50 dark:bg-slate-800/60",
-        className
+        'border-slate-200 dark:border-slate-800 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors group',
+        isSelected && 'bg-slate-50 dark:bg-slate-800/60',
+        className,
       )}
     >
       {row.getVisibleCells().map((cell, colIndex) => (
-        <DataTableCell
-          key={cell.id}
-          cell={cell}
-          rowIndex={rowIndex}
-          colIndex={colIndex}
-        />
+        <DataTableCell key={cell.id} cell={cell} rowIndex={rowIndex} colIndex={colIndex} />
       ))}
     </TableRow>
-  )
+  );
 }

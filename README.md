@@ -9,12 +9,13 @@
 
 ## 🏥 About Project Elovira
 
-**Elovira** is an enterprise-grade **Clinic Management System (CMS)** designed for outpatient clinic networks, specialty practices, polyclinics, and diagnostic centers. 
+**Elovira** is an enterprise-grade **Clinic Management System (CMS)** designed for outpatient clinic networks, specialty practices, polyclinics, and diagnostic centers.
 
 Built as an **Enterprise Modular Monolith**:
-* **Frontend (`apps/web`):** React 19, Vite, `react-router-dom`, Tailwind CSS v4 design tokens, Radix UI accessible primitives, and an enterprise Apache ECharts data visualization library.
-* **Backend (`apps/api`):** NestJS, PostgreSQL 17 with Native Row-Level Security (RLS), Redis 7 caching, PgBouncer pooling, and thread-local tenant isolation via `AsyncLocalStorage`.
-* **Shared Packages (`packages/*`):** End-to-end type safety and validation sharing using Zod (`@elovira/contracts`), canonical domain entities (`@elovira/shared-types`), and design primitives (`@elovira/ui`).
+
+- **Frontend (`apps/web`):** React 19, Vite, `react-router-dom`, Tailwind CSS v4 design tokens, Radix UI accessible primitives, and an enterprise Apache ECharts data visualization library.
+- **Backend (`apps/api`):** NestJS, PostgreSQL 17 with Native Row-Level Security (RLS), Redis 7 caching, PgBouncer pooling, and thread-local tenant isolation via `AsyncLocalStorage`.
+- **Shared Packages (`packages/*`):** End-to-end type safety and validation sharing using Zod (`@elovira/contracts`), canonical domain entities (`@elovira/shared-types`), and design primitives (`@elovira/ui`).
 
 ---
 
@@ -76,27 +77,32 @@ elovira/
 ## 🚀 Quickstart & Development
 
 ### Prerequisites
-* **Node.js:** `>= 20.0.0`
-* **pnpm:** `>= 9.0.0`
-* **Docker & Docker Compose:** For running local PostgreSQL and Redis
+
+- **Node.js:** `>= 20.0.0`
+- **pnpm:** `>= 9.0.0`
+- **Docker & Docker Compose:** For running local PostgreSQL and Redis
 
 ### 1. Environment Configuration
+
 ```bash
 cp .env.example .env
 ```
 
 ### 2. Launch Infrastructure Services
+
 ```bash
 pnpm run docker:up
 ```
 
 ### 3. Install Dependencies & Build
+
 ```bash
 pnpm install
 pnpm run build
 ```
 
 ### 4. Start Development Mode
+
 ```bash
 pnpm run dev
 ```
@@ -105,8 +111,8 @@ pnpm run dev
 
 ## 📚 Engineering Documentation
 
-* **[Phase 0 Reference Audit Master Index](docs/architecture/reference-audit/README.md)**
-* **[Definitive Elovira Architecture Blueprint](docs/architecture/reference-audit/final/elovira-architecture-recommendation.md)**
-* **[Master Technology Selection Matrix](docs/architecture/reference-audit/decisions/technology-selection.md)**
-* **[Healthcare Security & DPDP Compliance Standards](docs/architecture/reference-audit/decisions/security-recommendations.md)**
-* **[Architecture Decision Records (ADRs)](docs/architecture/reference-audit/decisions/open-architectural-decisions.md)**
+- **[Phase 0 Reference Audit Master Index](docs/architecture/reference-audit/README.md)**
+- **[Definitive Elovira Architecture Blueprint](docs/architecture/reference-audit/final/elovira-architecture-recommendation.md)**
+- **[Master Technology Selection Matrix](docs/architecture/reference-audit/decisions/technology-selection.md)**
+- **[Healthcare Security & DPDP Compliance Standards](docs/architecture/reference-audit/decisions/security-recommendations.md)**
+- **[Architecture Decision Records (ADRs)](docs/architecture/reference-audit/decisions/open-architectural-decisions.md)**

@@ -20,10 +20,7 @@ import ChartTooltip from './components/ChartTooltip';
 import DonutCenter from './components/DonutCenter';
 import { resolveDonutCenterData } from './donutData';
 import { useDonutInteraction } from './useDonutInteraction';
-import type {
-  DonutChartConfig,
-  DonutChartProps,
-} from './types';
+import type { DonutChartConfig, DonutChartProps } from './types';
 
 registerChartModules([PieSeries]);
 
@@ -77,13 +74,29 @@ export const DonutChart: React.FC<DonutChartProps> = (props) => {
       dir,
       echartOptions: props.echartOptions,
     }),
-    [dir, props.category, props.centerLabel, props.colors, props.data, props.echartOptions, props.maxSlices, props.order, props.palette, props.value, showDataLabels, variant],
+    [
+      dir,
+      props.category,
+      props.centerLabel,
+      props.colors,
+      props.data,
+      props.echartOptions,
+      props.maxSlices,
+      props.order,
+      props.palette,
+      props.value,
+      showDataLabels,
+      variant,
+    ],
   );
 
   const config = useResolvedConfig(rawConfig, plotRef);
   const { tokens } = useChartTokens(plotRef);
 
-  const slices = useMemo(() => buildSlices(config, { tokens, hiddenSlices }), [config, hiddenSlices, tokens]);
+  const slices = useMemo(
+    () => buildSlices(config, { tokens, hiddenSlices }),
+    [config, hiddenSlices, tokens],
+  );
   const visibleSlices = useMemo(() => slices.filter((s) => !s.hidden), [slices]);
   const isEmpty = visibleSlices.length === 0;
 
@@ -102,21 +115,14 @@ export const DonutChart: React.FC<DonutChartProps> = (props) => {
     [props.format],
   );
 
-  const {
-    hovered,
-    setHovered,
-    reading,
-    tooltip,
-    chartEvents,
-    onZrEvents,
-    keyboard,
-  } = useDonutInteraction({
-    plotRef,
-    sliceByName,
-    visibleSlices,
-    formatMeasure,
-    onSelect,
-  });
+  const { hovered, setHovered, reading, tooltip, chartEvents, onZrEvents, keyboard } =
+    useDonutInteraction({
+      plotRef,
+      sliceByName,
+      visibleSlices,
+      formatMeasure,
+      onSelect,
+    });
 
   const { dispatch } = useChart({
     container: plotRef,
@@ -138,7 +144,11 @@ export const DonutChart: React.FC<DonutChartProps> = (props) => {
 
   const toggleSlice = useCallback(
     (name: string) => {
-      const next = toggleHiddenSeries(hiddenSlices, name, drawnSlices(slices).map((s) => s.name));
+      const next = toggleHiddenSeries(
+        hiddenSlices,
+        name,
+        drawnSlices(slices).map((s) => s.name),
+      );
       setHidden(next);
     },
     [hiddenSlices, setHidden, slices],

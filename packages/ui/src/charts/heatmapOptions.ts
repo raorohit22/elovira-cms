@@ -6,20 +6,12 @@
  */
 
 import type { EChartsCoreOption } from 'echarts/core';
-import {
-  AXIS_LABEL_FONT_SIZE,
-  AXIS_LABEL_MARGIN,
-  DATA_LABEL_FONT_SIZE,
-} from './axisChartCommon';
+import { AXIS_LABEL_FONT_SIZE, AXIS_LABEL_MARGIN, DATA_LABEL_FONT_SIZE } from './axisChartCommon';
 import { formatValue } from './format';
 import { CHART_FONT_FAMILY } from './measureText';
 import { insideLabelColor, type ChartTokens } from './tokens';
 import { mergeDeep } from './utils';
-import type {
-  ChartCategoryFormatter,
-  ChartValueFormatter,
-  HeatmapChartConfig,
-} from './types';
+import type { ChartCategoryFormatter, ChartValueFormatter, HeatmapChartConfig } from './types';
 import {
   buildHeatmapMatrix,
   CELL_BORDER_WIDTH,

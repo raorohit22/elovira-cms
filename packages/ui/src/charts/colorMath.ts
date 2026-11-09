@@ -55,11 +55,9 @@ export function toHex({ r, g, b }: Rgb): string {
   return `#${channel(r)}${channel(g)}${channel(b)}`;
 }
 
-const toLinear = (v: number) =>
-  v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+const toLinear = (v: number) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
 
-const toGamma = (v: number) =>
-  v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+const toGamma = (v: number) => (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
 
 export function rgbToOklch(rgb: Rgb): Oklch {
   const r = toLinear(rgb.r);
@@ -133,9 +131,7 @@ export function oklchCssToSrgb(text: string): string | null {
   if (!match) return null;
   const [, lightness, chroma, hue, alpha] = match;
   const number = (value: string, percentOf: number) =>
-    value.endsWith('%')
-      ? (parseFloat(value) / 100) * percentOf
-      : parseFloat(value);
+    value.endsWith('%') ? (parseFloat(value) / 100) * percentOf : parseFloat(value);
   const hex = oklchToHex({
     l: number(lightness, 1),
     c: number(chroma, 0.4),
@@ -187,12 +183,8 @@ export function interpolateRamp(stops: string[], t: number): string {
 
 function mixOklab(a: Oklch, b: Oklch, t: number): Oklch {
   const rad = (deg: number) => (deg * Math.PI) / 180;
-  const x =
-    a.c * Math.cos(rad(a.h)) +
-    (b.c * Math.cos(rad(b.h)) - a.c * Math.cos(rad(a.h))) * t;
-  const y =
-    a.c * Math.sin(rad(a.h)) +
-    (b.c * Math.sin(rad(b.h)) - a.c * Math.sin(rad(a.h))) * t;
+  const x = a.c * Math.cos(rad(a.h)) + (b.c * Math.cos(rad(b.h)) - a.c * Math.cos(rad(a.h))) * t;
+  const y = a.c * Math.sin(rad(a.h)) + (b.c * Math.sin(rad(b.h)) - a.c * Math.sin(rad(a.h))) * t;
   const c = Math.hypot(x, y);
   return {
     l: a.l,

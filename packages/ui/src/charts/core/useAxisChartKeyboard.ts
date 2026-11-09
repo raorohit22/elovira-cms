@@ -19,15 +19,8 @@ export function useAxisChartKeyboard(options: {
   closeTooltip: () => void;
   getTooltipState: () => { label?: string; items: ChartTooltipItem[] };
 }) {
-  const {
-    rows,
-    xAxisKey,
-    visibleSeries,
-    showIndex,
-    select,
-    closeTooltip,
-    getTooltipState,
-  } = options;
+  const { rows, xAxisKey, visibleSeries, showIndex, select, closeTooltip, getTooltipState } =
+    options;
 
   const [cursorSeries, setCursorSeries] = useState(0);
   const [reading, setReading] = useState('');
@@ -57,9 +50,7 @@ export function useAxisChartKeyboard(options: {
     marks: rows,
     key: (row) => markName(row[xAxisKey]),
     move: (idx) => {
-      setCursorSeries((prev) =>
-        Math.min(prev, Math.max(0, visibleSeries.length - 1)),
-      );
+      setCursorSeries((prev) => Math.min(prev, Math.max(0, visibleSeries.length - 1)));
       readCursor(idx);
     },
     activate: (idx) => {

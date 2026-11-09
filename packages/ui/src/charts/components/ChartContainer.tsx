@@ -56,14 +56,10 @@ export const ChartContainer: React.FC<ChartContainerProps> = ({
               </div>
             )}
             {subtitle && (
-              <div className="truncate text-xs text-slate-500 dark:text-slate-400">
-                {subtitle}
-              </div>
+              <div className="truncate text-xs text-slate-500 dark:text-slate-400">{subtitle}</div>
             )}
           </div>
-          {actions && (
-            <div className="flex h-[1lh] shrink-0 items-center text-xs">{actions}</div>
-          )}
+          {actions && <div className="flex h-[1lh] shrink-0 items-center text-xs">{actions}</div>}
         </div>
       )}
 
@@ -76,17 +72,17 @@ export const ChartContainer: React.FC<ChartContainerProps> = ({
       )}
 
       {/* Main Plot Area & States */}
-      <div
-        className={cn('flex min-h-0 flex-1 flex-col gap-1.5', centered && 'justify-center')}
-      >
+      <div className={cn('flex min-h-0 flex-1 flex-col gap-1.5', centered && 'justify-center')}>
         <div
           data-slot="chart-plot"
-          className={cn('relative min-h-0', !centered && 'flex-1', !legend && !bottomAxisTitle && 'pb-3')}
+          className={cn(
+            'relative min-h-0',
+            !centered && 'flex-1',
+            !legend && !bottomAxisTitle && 'pb-3',
+          )}
         >
           {/* Plot element stays mounted */}
-          <div className={cn('h-full w-full', state !== 'ready' && 'invisible')}>
-            {children}
-          </div>
+          <div className={cn('h-full w-full', state !== 'ready' && 'invisible')}>{children}</div>
 
           {/* Loading State */}
           {state === 'loading' && (
@@ -131,9 +127,7 @@ export const ChartContainer: React.FC<ChartContainerProps> = ({
               {renderEmpty ? (
                 renderEmpty()
               ) : (
-                <span className="text-xs text-slate-500 dark:text-slate-400">
-                  No data to show
-                </span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">No data to show</span>
               )}
             </div>
           )}

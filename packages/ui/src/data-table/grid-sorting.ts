@@ -11,7 +11,7 @@
  * - Handles numeric, date, string, and null/undefined values consistently.
  */
 
-import type { CellValue, ColumnSortItem } from "./grid-types"
+import type { CellValue, ColumnSortItem } from './grid-types';
 
 /**
  * Toggles sort state for a given column with optional multi-sort support.
@@ -24,39 +24,39 @@ import type { CellValue, ColumnSortItem } from "./grid-types"
 export function toggleColumnSort(
   current: ColumnSortItem[],
   columnId: string,
-  isMulti: boolean
+  isMulti: boolean,
 ): ColumnSortItem[] {
-  const existingIndex = current.findIndex((item) => item.id === columnId)
+  const existingIndex = current.findIndex((item) => item.id === columnId);
 
   if (!isMulti) {
     // Single column sorting mode
     if (existingIndex === -1) {
-      return [{ id: columnId, desc: false }]
+      return [{ id: columnId, desc: false }];
     }
-    const currentItem = current[existingIndex]
+    const currentItem = current[existingIndex];
     if (!currentItem.desc) {
-      return [{ id: columnId, desc: true }]
+      return [{ id: columnId, desc: true }];
     }
     // Already desc, cycle to clear
-    return []
+    return [];
   }
 
   // Multi-column sorting mode (Shift held)
-  const next = [...current]
+  const next = [...current];
   if (existingIndex === -1) {
-    next.push({ id: columnId, desc: false })
-    return next
+    next.push({ id: columnId, desc: false });
+    return next;
   }
 
-  const existingItem = next[existingIndex]
+  const existingItem = next[existingIndex];
   if (!existingItem.desc) {
-    next[existingIndex] = { id: columnId, desc: true }
-    return next
+    next[existingIndex] = { id: columnId, desc: true };
+    return next;
   }
 
   // Cycle past desc -> remove from multi-sort list
-  next.splice(existingIndex, 1)
-  return next
+  next.splice(existingIndex, 1);
+  return next;
 }
 
 /**
@@ -66,37 +66,30 @@ export function toggleColumnSort(
  * @param columnId - Target column ID
  * @returns 1-based index if multi-sorted, or null if column is not sorted or is only sorted column
  */
-export function getColumnSortPriority(
-  current: ColumnSortItem[],
-  columnId: string
-): number | null {
-  if (current.length <= 1) return null
-  const idx = current.findIndex((item) => item.id === columnId)
-  return idx === -1 ? null : idx + 1
+export function getColumnSortPriority(current: ColumnSortItem[], columnId: string): number | null {
+  if (current.length <= 1) return null;
+  const idx = current.findIndex((item) => item.id === columnId);
+  return idx === -1 ? null : idx + 1;
 }
 
 /**
  * Compares two arbitrary cell values for sorting order.
  */
-export function compareCellValues(
-  a: CellValue,
-  b: CellValue,
-  desc: boolean
-): number {
-  if (a === b) return 0
-  if (a === null || a === undefined || a === "") return 1
-  if (b === null || b === undefined || b === "") return -1
+export function compareCellValues(a: CellValue, b: CellValue, desc: boolean): number {
+  if (a === b) return 0;
+  if (a === null || a === undefined || a === '') return 1;
+  if (b === null || b === undefined || b === '') return -1;
 
-  let result = 0
-  if (typeof a === "number" && typeof b === "number") {
-    result = a - b
+  let result = 0;
+  if (typeof a === 'number' && typeof b === 'number') {
+    result = a - b;
   } else if (a instanceof Date && b instanceof Date) {
-    result = a.getTime() - b.getTime()
+    result = a.getTime() - b.getTime();
   } else {
-    result = String(a).localeCompare(String(b), undefined, { numeric: true })
+    result = String(a).localeCompare(String(b), undefined, { numeric: true });
   }
 
-  return desc ? -result : result
+  return desc ? -result : result;
 }
 
 /**
@@ -110,22 +103,22 @@ export function compareCellValues(
 export function sortDataRecords<TData>(
   data: TData[],
   sorting: ColumnSortItem[],
-  accessors: Record<string, (row: TData) => CellValue>
+  accessors: Record<string, (row: TData) => CellValue>,
 ): TData[] {
   if (sorting.length === 0 || data.length <= 1) {
-    return data
+    return data;
   }
 
   return [...data].sort((rowA, rowB) => {
     for (const sortItem of sorting) {
-      const accessor = accessors[sortItem.id]
-      if (!accessor) continue
+      const accessor = accessors[sortItem.id];
+      if (!accessor) continue;
 
-      const valA = accessor(rowA)
-      const valB = accessor(rowB)
-      const cmp = compareCellValues(valA, valB, sortItem.desc)
-      if (cmp !== 0) return cmp
+      const valA = accessor(rowA);
+      const valB = accessor(rowB);
+      const cmp = compareCellValues(valA, valB, sortItem.desc);
+      if (cmp !== 0) return cmp;
     }
-    return 0
-  })
+    return 0;
+  });
 }

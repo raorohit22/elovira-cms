@@ -11,8 +11,8 @@
  * - Graceful fallback handling for non-browser environments and restricted permissions.
  */
 
-import type { CellPosition, CellRange, CellValue } from "./grid-types"
-import { normalizeRange } from "./grid-selection"
+import type { CellPosition, CellRange, CellValue } from './grid-types';
+import { normalizeRange } from './grid-selection';
 
 /**
  * Formats an arbitrary cell value into a displayable string suitable for TSV export.
@@ -22,12 +22,12 @@ import { normalizeRange } from "./grid-selection"
  */
 export function formatCellValueForClipboard(value: CellValue): string {
   if (value === null || value === undefined) {
-    return ""
+    return '';
   }
   if (value instanceof Date) {
-    return value.toISOString().split("T")[0]
+    return value.toISOString().split('T')[0];
   }
-  return String(value).replace(/[\r\n\t]/g, " ")
+  return String(value).replace(/[\r\n\t]/g, ' ');
 }
 
 /**
@@ -39,21 +39,21 @@ export function formatCellValueForClipboard(value: CellValue): string {
  */
 export function serializeCellsToTSV(
   range: CellRange,
-  getValue: (row: number, col: number) => CellValue
+  getValue: (row: number, col: number) => CellValue,
 ): string {
-  const { minRow, maxRow, minCol, maxCol } = normalizeRange(range)
-  const rows: string[] = []
+  const { minRow, maxRow, minCol, maxCol } = normalizeRange(range);
+  const rows: string[] = [];
 
   for (let r = minRow; r <= maxRow; r++) {
-    const cells: string[] = []
+    const cells: string[] = [];
     for (let c = minCol; c <= maxCol; c++) {
-      const val = getValue(r, c)
-      cells.push(formatCellValueForClipboard(val))
+      const val = getValue(r, c);
+      cells.push(formatCellValueForClipboard(val));
     }
-    rows.push(cells.join("\t"))
+    rows.push(cells.join('\t'));
   }
 
-  return rows.join("\n")
+  return rows.join('\n');
 }
 
 /**
@@ -63,16 +63,16 @@ export function serializeCellsToTSV(
  * @returns 2D array of parsed cell tokens
  */
 export function parseTSV(text: string): string[][] {
-  if (!text) return []
-  const normalized = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n")
-  const lines = normalized.split("\n")
+  if (!text) return [];
+  const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const lines = normalized.split('\n');
 
   // Remove trailing blank line if present
-  if (lines.length > 0 && lines[lines.length - 1] === "") {
-    lines.pop()
+  if (lines.length > 0 && lines[lines.length - 1] === '') {
+    lines.pop();
   }
 
-  return lines.map((line) => line.split("\t"))
+  return lines.map((line) => line.split('\t'));
 }
 
 /**
@@ -82,14 +82,14 @@ export function parseTSV(text: string): string[][] {
  * @returns Promise resolving to true if write was successful
  */
 export async function copyTextToClipboard(text: string): Promise<boolean> {
-  if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
-    return false
+  if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+    return false;
   }
   try {
-    await navigator.clipboard.writeText(text)
-    return true
+    await navigator.clipboard.writeText(text);
+    return true;
   } catch {
-    return false
+    return false;
   }
 }
 
@@ -108,30 +108,30 @@ export function applyTSVMatrix(
   anchor: CellPosition,
   setCell: (row: number, col: number, value: string) => boolean | void,
   rowCount: number,
-  colCount: number
+  colCount: number,
 ): number {
   if (matrix.length === 0 || rowCount <= 0 || colCount <= 0) {
-    return 0
+    return 0;
   }
 
-  let count = 0
+  let count = 0;
   for (let r = 0; r < matrix.length; r++) {
-    const targetRow = anchor.row + r
-    if (targetRow >= rowCount) break
+    const targetRow = anchor.row + r;
+    if (targetRow >= rowCount) break;
 
-    const rowTokens = matrix[r]
+    const rowTokens = matrix[r];
     for (let c = 0; c < rowTokens.length; c++) {
-      const targetCol = anchor.col + c
-      if (targetCol >= colCount) break
+      const targetCol = anchor.col + c;
+      if (targetCol >= colCount) break;
 
-      const result = setCell(targetRow, targetCol, rowTokens[c])
+      const result = setCell(targetRow, targetCol, rowTokens[c]);
       if (result !== false) {
-        count++
+        count++;
       }
     }
   }
 
-  return count
+  return count;
 }
 
 /**
@@ -140,13 +140,13 @@ export function applyTSVMatrix(
  * @returns Promise resolving to clipboard text, or empty string on failure
  */
 export async function readTextFromClipboard(): Promise<string> {
-  if (typeof navigator === "undefined" || !navigator.clipboard?.readText) {
-    return ""
+  if (typeof navigator === 'undefined' || !navigator.clipboard?.readText) {
+    return '';
   }
   try {
-    return await navigator.clipboard.readText()
+    return await navigator.clipboard.readText();
   } catch {
-    return ""
+    return '';
   }
 }
 
@@ -159,19 +159,24 @@ export function executePasteMatrix(
   rowCount: number,
   colCount: number,
   getCellValue: (row: number, col: number) => CellValue,
-  setCellValue: (row: number, col: number, value: CellValue) => void
+  setCellValue: (row: number, col: number, value: CellValue) => void,
 ): Array<{ row: number; col: number; oldValue: CellValue; newValue: CellValue }> {
-  const changes: Array<{ row: number; col: number; oldValue: CellValue; newValue: CellValue }> = []
+  const changes: Array<{ row: number; col: number; oldValue: CellValue; newValue: CellValue }> = [];
   for (let r = 0; r < matrix.length; r++) {
-    const targetRow = anchor.row + r
-    if (targetRow >= rowCount) break
+    const targetRow = anchor.row + r;
+    if (targetRow >= rowCount) break;
     for (let c = 0; c < matrix[r].length; c++) {
-      const targetCol = anchor.col + c
-      if (targetCol >= colCount) break
-      const val = matrix[r][c]
-      changes.push({ row: targetRow, col: targetCol, oldValue: getCellValue(targetRow, targetCol), newValue: val })
-      setCellValue(targetRow, targetCol, val)
+      const targetCol = anchor.col + c;
+      if (targetCol >= colCount) break;
+      const val = matrix[r][c];
+      changes.push({
+        row: targetRow,
+        col: targetCol,
+        oldValue: getCellValue(targetRow, targetCol),
+        newValue: val,
+      });
+      setCellValue(targetRow, targetCol, val);
     }
   }
-  return changes
+  return changes;
 }

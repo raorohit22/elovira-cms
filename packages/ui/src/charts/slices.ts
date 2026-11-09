@@ -21,13 +21,7 @@ import type {
 
 export type SliceConfig = Pick<
   DonutChartConfig,
-  | 'data'
-  | 'categoryColumn'
-  | 'valueColumn'
-  | 'maxSlices'
-  | 'order'
-  | 'palette'
-  | 'colors'
+  'data' | 'categoryColumn' | 'valueColumn' | 'maxSlices' | 'order' | 'palette' | 'colors'
 >;
 
 export interface SliceContext {
@@ -44,23 +38,15 @@ export function buildSlices(
   { tokens, hiddenSlices = [] }: SliceContext,
 ): DonutSlice[] {
   const grouped = groupRows(config);
-  const colors = paletteColors(
-    config.palette,
-    tokens,
-    grouped.length,
-    SLICE_PALETTE,
-  );
+  const colors = paletteColors(config.palette, tokens, grouped.length, SLICE_PALETTE);
 
   const visibleTotal = grouped.reduce(
-    (sum, slice) =>
-      hiddenSlices.includes(slice.name) ? sum : sum + slice.value,
+    (sum, slice) => (hiddenSlices.includes(slice.name) ? sum : sum + slice.value),
     0,
   );
   const percents = roundShares(
     grouped.map((slice) =>
-      hiddenSlices.includes(slice.name) || !visibleTotal
-        ? 0
-        : (slice.value / visibleTotal) * 100,
+      hiddenSlices.includes(slice.name) || !visibleTotal ? 0 : (slice.value / visibleTotal) * 100,
     ),
   );
 
@@ -84,10 +70,7 @@ function roundShares(percents: number[]): number[] {
   const rounded = [...floors];
   percents
     .map((percent, index) => ({ index, remainder: percent - floors[index] }))
-    .sort(
-      (a, b) =>
-        b.remainder - a.remainder || percents[b.index] - percents[a.index],
-    )
+    .sort((a, b) => b.remainder - a.remainder || percents[b.index] - percents[a.index])
     .slice(0, missing)
     .forEach(({ index }) => rounded[index]++);
   return rounded.map((share, index) =>
@@ -124,10 +107,7 @@ export function sliceLegendItems(
   }));
 }
 
-export function sliceTooltipItem(
-  slice: DonutSlice,
-  format: ChartValueFormatter,
-): ChartTooltipItem {
+export function sliceTooltipItem(slice: DonutSlice, format: ChartValueFormatter): ChartTooltipItem {
   return {
     name: slice.name,
     label: slice.label,
@@ -187,9 +167,7 @@ function groupRows(config: SliceConfig): UnsizedSlice[] {
 }
 
 function categoryLabel(value: unknown): string {
-  return value === null || value === undefined || value === ''
-    ? '(Blank)'
-    : String(value);
+  return value === null || value === undefined || value === '' ? '(Blank)' : String(value);
 }
 
 function uniqueName(label: string, seen: Set<string>): string {

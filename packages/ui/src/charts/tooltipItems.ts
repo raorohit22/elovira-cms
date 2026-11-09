@@ -25,32 +25,28 @@ export function buildTooltipItems(args: TooltipItemsArgs): ChartTooltipItem[] {
 }
 
 function seriesItems(args: TooltipItemsArgs): ChartTooltipItem[] {
-  return (
-    args.series
-      .filter((series) => !args.hiddenSeries.includes(series.name))
-      .map((series) => {
-        const value = Number(args.row[series.name]);
-        return {
-          name: series.name,
-          label: seriesLabel(series),
-          color: args.colors[series.name],
-          value,
-          formattedValue: args.formatSeries(series, value),
-          percent: args.shares?.get(series.name)?.[args.index] ?? undefined,
-          kind: 'series' as const,
-        };
-      })
-      .filter((item) => !Number.isNaN(item.value as number))
-      .sort((a, b) => (b.value as number) - (a.value as number))
-  );
+  return args.series
+    .filter((series) => !args.hiddenSeries.includes(series.name))
+    .map((series) => {
+      const value = Number(args.row[series.name]);
+      return {
+        name: series.name,
+        label: seriesLabel(series),
+        color: args.colors[series.name],
+        value,
+        formattedValue: args.formatSeries(series, value),
+        percent: args.shares?.get(series.name)?.[args.index] ?? undefined,
+        kind: 'series' as const,
+      };
+    })
+    .filter((item) => !Number.isNaN(item.value as number))
+    .sort((a, b) => (b.value as number) - (a.value as number));
 }
 
 function contextItems(args: TooltipItemsArgs): ChartTooltipItem[] {
   return (args.tooltipColumns ?? [])
     .map((column) => ({ column, value: args.row[column.name] }))
-    .filter(
-      ({ value }) => value !== null && value !== undefined && value !== '',
-    )
+    .filter(({ value }) => value !== null && value !== undefined && value !== '')
     .map(({ column, value }) => ({
       name: column.name,
       label: column.label,

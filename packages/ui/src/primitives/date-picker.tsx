@@ -1,26 +1,16 @@
-import * as React from "react";
-import { addDays, format } from "date-fns";
-import { Calendar as CalendarIcon } from "lucide-react";
+import * as React from 'react';
+import { addDays, format } from 'date-fns';
+import { Calendar as CalendarIcon } from 'lucide-react';
 
-import { cn } from "../lib/utils";
-import { Button } from "./button";
-import { Calendar } from "./calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "./popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "./select";
+import { cn } from '../lib/utils';
+import { Button } from './button';
+import { Calendar } from './calendar';
+import { Popover, PopoverContent, PopoverTrigger } from './popover';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './select';
 
 export interface DatePickerProps extends Omit<
   React.ComponentProps<typeof Calendar>,
-  "mode" | "selected" | "onSelect"
+  'mode' | 'selected' | 'onSelect'
 > {
   date?: Date;
   setDate: (date?: Date) => void;
@@ -32,33 +22,28 @@ export function DatePicker({
   date,
   setDate,
   className,
-  placeholder = "Pick a date",
+  placeholder = 'Pick a date',
   ...props
 }: DatePickerProps) {
   return (
     <Popover>
       <PopoverTrigger asChild>
         <Button
-          variant={"outline"}
+          variant={'outline'}
           className={cn(
-            "w-full justify-start text-left font-normal border-slate-200 dark:border-slate-700 h-[40px] rounded-md shadow-xs px-3 relative",
-            !date && "text-slate-500 dark:text-slate-400",
+            'w-full justify-start text-left font-normal border-slate-200 dark:border-slate-700 h-[40px] rounded-md shadow-xs px-3 relative',
+            !date && 'text-slate-500 dark:text-slate-400',
             className,
           )}
         >
-          {date ? format(date, "MM/dd/yyyy") : <span>{placeholder}</span>}
+          {date ? format(date, 'MM/dd/yyyy') : <span>{placeholder}</span>}
           <span className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
             <i className="ti ti-calendar text-slate-400 text-lg"></i>
           </span>
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0 z-[1100]" align="start">
-        <Calendar
-          mode="single"
-          selected={date}
-          onSelect={setDate as any}
-          {...props}
-        />
+        <Calendar mode="single" selected={date} onSelect={setDate as any} {...props} />
       </PopoverContent>
     </Popover>
   );
@@ -66,7 +51,7 @@ export function DatePicker({
 
 export interface DateRangePickerProps extends Omit<
   React.ComponentProps<typeof Calendar>,
-  "mode" | "selected" | "onSelect"
+  'mode' | 'selected' | 'onSelect'
 > {
   date?: { from?: Date; to?: Date };
   setDate: (date?: { from?: Date; to?: Date }) => void;
@@ -74,9 +59,9 @@ export interface DateRangePickerProps extends Omit<
   buttonClassName?: string;
   placeholder?: string;
   dateFormat?: string;
-  iconPosition?: "left" | "right";
+  iconPosition?: 'left' | 'right';
   numberOfMonths?: number;
-  align?: "start" | "center" | "end";
+  align?: 'start' | 'center' | 'end';
 }
 
 export function DateRangePicker({
@@ -84,18 +69,18 @@ export function DateRangePicker({
   setDate,
   className,
   buttonClassName,
-  placeholder = "Pick a date range",
-  dateFormat = "dd MMM yy",
-  iconPosition = "left",
+  placeholder = 'Pick a date range',
+  dateFormat = 'dd MMM yy',
+  iconPosition = 'left',
   numberOfMonths = 2,
-  align = "start",
+  align = 'start',
   ...props
 }: DateRangePickerProps) {
   const formatDateLabel = (d: Date) => {
     try {
       return format(d, dateFormat);
     } catch {
-      return format(d, "dd MMM yy");
+      return format(d, 'dd MMM yy');
     }
   };
 
@@ -112,25 +97,23 @@ export function DateRangePicker({
   );
 
   return (
-    <div className={cn("inline-flex", className)}>
+    <div className={cn('inline-flex', className)}>
       <Popover>
         <PopoverTrigger asChild>
           <Button
             id="date"
-            variant={"outline"}
+            variant={'outline'}
             className={cn(
-              "w-[240px] justify-start text-left font-normal border-slate-200 dark:border-slate-700 h-9 rounded-sm shadow-xs px-3 text-xs bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors gap-2",
-              !date?.from && "text-slate-500 dark:text-slate-400",
+              'w-[240px] justify-start text-left font-normal border-slate-200 dark:border-slate-700 h-9 rounded-sm shadow-xs px-3 text-xs bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors gap-2',
+              !date?.from && 'text-slate-500 dark:text-slate-400',
               buttonClassName,
             )}
           >
-            {iconPosition === "left" && (
+            {iconPosition === 'left' && (
               <CalendarIcon className="w-3.5 h-3.5 text-slate-500 shrink-0" />
             )}
-            <span className="font-medium text-slate-700 dark:text-slate-200 truncate">
-              {label}
-            </span>
-            {iconPosition === "right" && (
+            <span className="font-medium text-slate-700 dark:text-slate-200 truncate">{label}</span>
+            {iconPosition === 'right' && (
               <CalendarIcon className="w-3.5 h-3.5 text-slate-400 shrink-0 ml-auto" />
             )}
           </Button>
@@ -157,35 +140,28 @@ export function DatePickerWithPresets({
   date,
   setDate,
   className,
-  placeholder = "Pick a date",
+  placeholder = 'Pick a date',
   ...props
 }: DatePickerProps) {
   return (
     <Popover>
       <PopoverTrigger asChild>
         <Button
-          variant={"outline"}
+          variant={'outline'}
           className={cn(
-            "w-full justify-start text-left font-normal border-slate-200 dark:border-slate-700 h-[40px] rounded-md shadow-xs px-3 relative",
-            !date && "text-slate-500 dark:text-slate-400",
+            'w-full justify-start text-left font-normal border-slate-200 dark:border-slate-700 h-[40px] rounded-md shadow-xs px-3 relative',
+            !date && 'text-slate-500 dark:text-slate-400',
             className,
           )}
         >
-          {date ? format(date, "MM/dd/yyyy") : <span>{placeholder}</span>}
+          {date ? format(date, 'MM/dd/yyyy') : <span>{placeholder}</span>}
           <span className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
             <i className="ti ti-calendar text-slate-400 text-lg"></i>
           </span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent
-        className="flex w-auto flex-col space-y-2 p-2 z-[1100]"
-        align="start"
-      >
-        <Select
-          onValueChange={(value) =>
-            setDate(addDays(new Date(), parseInt(value)))
-          }
-        >
+      <PopoverContent className="flex w-auto flex-col space-y-2 p-2 z-[1100]" align="start">
+        <Select onValueChange={(value) => setDate(addDays(new Date(), parseInt(value)))}>
           <SelectTrigger>
             <SelectValue placeholder="Select" />
           </SelectTrigger>
@@ -197,12 +173,7 @@ export function DatePickerWithPresets({
           </SelectContent>
         </Select>
         <div className="rounded-md border border-slate-200 dark:border-slate-800">
-          <Calendar
-            mode="single"
-            selected={date}
-            onSelect={setDate as any}
-            {...props}
-          />
+          <Calendar mode="single" selected={date} onSelect={setDate as any} {...props} />
         </div>
       </PopoverContent>
     </Popover>

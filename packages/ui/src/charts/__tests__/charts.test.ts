@@ -265,10 +265,7 @@ describe('ECharts Library Port Tests', () => {
 
   describe('NumberCard & Sparkline Algorithms', () => {
     it('formats card values with custom prefixes and suffixes', () => {
-      const formatted = formatCardValue(
-        { prefix: '$', suffix: ' USD' },
-        1250000,
-      );
+      const formatted = formatCardValue({ prefix: '$', suffix: ' USD' }, 1250000);
       expect(formatted).toBe('$1,250,000 USD');
     });
 

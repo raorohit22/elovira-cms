@@ -8,12 +8,7 @@
 import { toNumber, devWarn } from './axisChartCommon';
 import { formatLabel } from './format';
 import { paletteColors, type ChartTokens } from './tokens';
-import type {
-  ChartPaletteName,
-  ScatterChartConfig,
-  ScatterPoint,
-  ScatterSeries,
-} from './types';
+import type { ChartPaletteName, ScatterChartConfig, ScatterPoint, ScatterSeries } from './types';
 
 export const MIN_SYMBOL_SIZE = 10;
 export const MAX_SYMBOL_SIZE = 35;
@@ -26,9 +21,7 @@ const BLANK_GROUP = '(Blank)';
 function seriesName(config: ScatterChartConfig, row: Record<string, unknown>): string {
   if (!config.splitByColumn) return config.yColumn;
   const value = row[config.splitByColumn];
-  return value === null || value === undefined || value === ''
-    ? BLANK_GROUP
-    : String(value);
+  return value === null || value === undefined || value === '' ? BLANK_GROUP : String(value);
 }
 
 function pointLabel(config: ScatterChartConfig, row: Record<string, unknown>): string | undefined {
@@ -99,12 +92,7 @@ export function buildScatterSeries(
   }
 
   const scale = symbolSizeScale(sizes, Boolean(config.sizeColumn));
-  const colors = paletteColors(
-    config.palette,
-    tokens,
-    names.length,
-    SCATTER_PALETTE,
-  );
+  const colors = paletteColors(config.palette, tokens, names.length, SCATTER_PALETTE);
 
   return names.map((name, index) => ({
     name,

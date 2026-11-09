@@ -10,23 +10,13 @@ import { BLUR_OPACITY } from './axisChartConstants';
 import { formatPercent, formatValue } from './format';
 import { pruneHiddenSeries, toggleHiddenSeries } from './hiddenSeries';
 import { useTooltipDismiss } from './core/useTooltipDismiss';
-import {
-  buildSlices,
-  drawnSlices,
-  sliceEvent,
-  sliceLegendItems,
-  sliceTooltipItem,
-} from './slices';
+import { buildSlices, drawnSlices, sliceEvent, sliceLegendItems, sliceTooltipItem } from './slices';
 import { useChartTokens } from './tokens';
 import { chartAriaLabel, documentDir } from './utils';
 import ChartContainer from './components/ChartContainer';
 import ChartLegend from './components/ChartLegend';
 import ChartTooltip from './components/ChartTooltip';
-import type {
-  ChartTooltipItem,
-  DonutSlice,
-  PercentageBarChartProps,
-} from './types';
+import type { ChartTooltipItem, DonutSlice, PercentageBarChartProps } from './types';
 
 export const PercentageBarChart: React.FC<PercentageBarChartProps> = (props) => {
   const {
@@ -74,7 +64,17 @@ export const PercentageBarChart: React.FC<PercentageBarChartProps> = (props) => 
         },
         { tokens, hiddenSlices },
       ),
-    [hiddenSlices, props.category, props.colors, props.data, props.maxSlices, props.order, props.palette, props.value, tokens],
+    [
+      hiddenSlices,
+      props.category,
+      props.colors,
+      props.data,
+      props.maxSlices,
+      props.order,
+      props.palette,
+      props.value,
+      tokens,
+    ],
   );
 
   const drawn = useMemo(() => drawnSlices(slices), [slices]);
@@ -185,14 +185,11 @@ export const PercentageBarChart: React.FC<PercentageBarChartProps> = (props) => 
               style={{
                 flex: `${slice.percent} 1 0`,
                 backgroundColor: slice.color,
-                opacity:
-                  highlighted && highlighted !== slice.name ? BLUR_OPACITY : undefined,
+                opacity: highlighted && highlighted !== slice.name ? BLUR_OPACITY : undefined,
               }}
               aria-label={`${slice.label}, ${formatMeasure(slice.value)}, ${formatPercent(slice.percent)}`}
               onMouseEnter={(e) => readSlice(slice, e.clientX, e.clientY)}
-              onMouseMove={(e) =>
-                setTooltip((prev) => ({ ...prev, x: e.clientX, y: e.clientY }))
-              }
+              onMouseMove={(e) => setTooltip((prev) => ({ ...prev, x: e.clientX, y: e.clientY }))}
               onMouseLeave={() => {
                 setHovered(null);
                 setTooltip((prev) => ({ ...prev, open: false }));

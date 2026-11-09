@@ -23,11 +23,7 @@ export const ChartCard: React.FC<ChartCardProps> = ({
     <div
       data-slot="chart-card"
       dir={dir}
-      className={cn(
-        'relative w-full min-w-0 overflow-hidden',
-        card && SURFACE_CLASSES,
-        className,
-      )}
+      className={cn('relative w-full min-w-0 overflow-hidden', card && SURFACE_CLASSES, className)}
       style={style}
     >
       {children}

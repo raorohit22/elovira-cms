@@ -135,7 +135,8 @@ export function buildAxisChartOption(
 function plotSeries(config: AxisChartConfig, quiet = false): PlottedSeries[] {
   return config.series.map((series) => {
     const mark = resolveMark(series, config, quiet);
-    const stack = config.stacked && mark !== 'line' ? `${mark}:${series.stackName || 'stack'}` : undefined;
+    const stack =
+      config.stacked && mark !== 'line' ? `${mark}:${series.stackName || 'stack'}` : undefined;
     return { series, mark, stack };
   });
 }
@@ -145,15 +146,9 @@ function isBanded(entry: PlottedSeries, plotted: PlottedSeries[]): boolean {
   return plotted.some((other) => other !== entry && other.stack === entry.stack);
 }
 
-function buildSeries(
-  entry: PlottedSeries,
-  config: AxisChartConfig,
-  ctx: SeriesContext,
-) {
+function buildSeries(entry: PlottedSeries, config: AxisChartConfig, ctx: SeriesContext) {
   const base =
-    entry.mark === 'bar'
-      ? buildBarSeries(entry, ctx)
-      : buildLineSeries(entry, config, ctx);
+    entry.mark === 'bar' ? buildBarSeries(entry, ctx) : buildLineSeries(entry, config, ctx);
 
   return mergeDeep(base, entry.series.echartOptions);
 }

@@ -13,12 +13,7 @@ import {
 } from './axisChartCommon';
 import { estimateTextWidth } from './format';
 import { interpolateRamp } from './colorMath';
-import {
-  HEATMAP_RAMP_SAMPLES,
-  heatmapRampStops,
-  rampColor,
-  resolveScale,
-} from './heatmapMatrix';
+import { HEATMAP_RAMP_SAMPLES, heatmapRampStops, rampColor, resolveScale } from './heatmapMatrix';
 import type { ChartTokens } from './tokens';
 import type {
   CalendarHeatmapBand,
@@ -71,9 +66,7 @@ export function resolveRange(
     return { start, end };
   }
 
-  const inside = days.filter(
-    (day) => (!start || day >= start) && (!end || day <= end),
-  );
+  const inside = days.filter((day) => (!start || day >= start) && (!end || day <= end));
   if (!inside.length) return undefined;
   return {
     start: start ?? monthStart(inside[0]),
@@ -86,11 +79,7 @@ export function bandRanges(start: string, end: string) {
     return [{ start, end, span: [start, end] as [string, string] }];
   }
   const ranges = [];
-  for (
-    let first = monthStart(start);
-    first <= end;
-    first = monthStart(first, 12)
-  ) {
+  for (let first = monthStart(start); first <= end; first = monthStart(first, 12)) {
     const last = addDays(monthStart(first, 12), -1);
     ranges.push({
       start: first < start ? start : first,
@@ -108,11 +97,7 @@ export function bandLabel([first, last]: [string, string]): string {
 
 export function bandMonths(band: CalendarHeatmapBand): string[] {
   const months: string[] = [];
-  for (
-    let first = monthStart(band.start);
-    first <= band.end;
-    first = monthStart(first, 1)
-  ) {
+  for (let first = monthStart(band.start); first <= band.end; first = monthStart(first, 1)) {
     months.push(first.slice(0, 7));
   }
   return months;
@@ -131,10 +116,7 @@ export function dataRamp(config: CalendarHeatmapChartConfig, tokens: ChartTokens
   if (config.palette === 'diverging') return stops;
   try {
     return Array.from({ length: HEATMAP_RAMP_SAMPLES }, (_, i) =>
-      interpolateRamp(
-        stops,
-        RAMP_FLOOR + ((1 - RAMP_FLOOR) * i) / (HEATMAP_RAMP_SAMPLES - 1),
-      ),
+      interpolateRamp(stops, RAMP_FLOOR + ((1 - RAMP_FLOOR) * i) / (HEATMAP_RAMP_SAMPLES - 1)),
     );
   } catch {
     return stops;
@@ -225,9 +207,7 @@ export function layoutCalendar(
   const firstDay = weekStartDay(config);
 
   const dayLabelWidth = Math.max(
-    ...dayNames(firstDay).map((name) =>
-      estimateTextWidth(name, AXIS_LABEL_FONT_SIZE),
-    ),
+    ...dayNames(firstDay).map((name) => estimateTextWidth(name, AXIS_LABEL_FONT_SIZE)),
   );
   let dayGutter = Math.ceil(dayLabelWidth) + AXIS_LABEL_MARGIN;
   let yearGutter = count > 1 ? AXIS_LABEL_FONT_SIZE + AXIS_LABEL_MARGIN : 0;
@@ -237,9 +217,7 @@ export function layoutCalendar(
     const fits = [MAX_CELL_SIZE];
     if (width > 0) fits.push((width - gutter - PLOT_RIGHT_PAD) / weeks);
     if (height > 0) fits.push((height - chrome) / (7 * count));
-    return fits.length === 1
-      ? DEFAULT_CELL_SIZE
-      : Math.max(1, Math.floor(Math.min(...fits)));
+    return fits.length === 1 ? DEFAULT_CELL_SIZE : Math.max(1, Math.floor(Math.min(...fits)));
   }
 
   let cellSize = fit(totalGutter);
@@ -272,15 +250,12 @@ export function bandMonthLabels(
   for (const month of bandMonths(band)) {
     const first = `${month}-01` < spanStart ? spanStart : `${month}-01`;
     const top = addDays(first, (7 - weekRow(first, firstDay)) % 7);
-    const column = Math.floor(
-      (weekRow(spanStart, firstDay) + daysBetween(spanStart, top)) / 7,
-    );
+    const column = Math.floor((weekRow(spanStart, firstDay) + daysBetween(spanStart, top)) / 7);
     const x = column * cellSize;
     if (x < free) continue;
     shown.push(month);
     const name = names[Number(month.slice(5)) - 1];
-    free =
-      x + estimateTextWidth(name, AXIS_LABEL_FONT_SIZE) + CATEGORY_LABEL_GAP;
+    free = x + estimateTextWidth(name, AXIS_LABEL_FONT_SIZE) + CATEGORY_LABEL_GAP;
   }
   return shown;
 }

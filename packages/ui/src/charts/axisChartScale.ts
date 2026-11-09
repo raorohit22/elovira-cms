@@ -38,8 +38,7 @@ export function niceExtent(min: number, max: number, splits = AXIS_SPLIT_NUMBER)
   if (!(max > min)) return { min, max: min + 1 };
   const rough = (max - min) / splits;
   const magnitude = 10 ** Math.floor(Math.log10(rough));
-  const step =
-    (NICE_STEPS.find((s) => rough <= s * magnitude) ?? 10) * magnitude;
+  const step = (NICE_STEPS.find((s) => rough <= s * magnitude) ?? 10) * magnitude;
   return {
     min: roundToStep(Math.floor(min / step) * step),
     max: roundToStep(Math.ceil(max / step) * step),
@@ -63,10 +62,7 @@ export function valueExtent(
   return { min: low === Infinity ? 0 : low, max: high === -Infinity ? 0 : high };
 }
 
-export function holdsWholeNumbers(
-  rows: Record<string, unknown>[],
-  keys: string[],
-): boolean {
+export function holdsWholeNumbers(rows: Record<string, unknown>[], keys: string[]): boolean {
   return rows.every((row) =>
     keys.every((key) => {
       const value = toNumber(row[key]);
@@ -75,10 +71,7 @@ export function holdsWholeNumbers(
   );
 }
 
-export function referenceLineAxis(
-  line: ReferenceLine,
-  hasSecondary: boolean,
-): 'x' | 'y' | 'y2' {
+export function referenceLineAxis(line: ReferenceLine, hasSecondary: boolean): 'x' | 'y' | 'y2' {
   if (line.axis === 'x') return 'x';
   return hasSecondary && line.axis === 'y2' ? 'y2' : 'y';
 }
@@ -98,18 +91,12 @@ export function referenceLineExtent(
   return { dataMin: Math.min(...values), dataMax: Math.max(...values) };
 }
 
-export function hasSecondaryValueAxis(
-  config: AxisChartBaseConfig,
-  horizontal = false,
-): boolean {
+export function hasSecondaryValueAxis(config: AxisChartBaseConfig, horizontal = false): boolean {
   if (horizontal) return false;
   return config.series.some((series) => series.axis === 'y2');
 }
 
-export function valueAxisIndex(
-  series: AxisChartSeriesConfig,
-  hasSecondary: boolean,
-): number {
+export function valueAxisIndex(series: AxisChartSeriesConfig, hasSecondary: boolean): number {
   return hasSecondary && series.axis === 'y2' ? 1 : 0;
 }
 
@@ -122,10 +109,7 @@ export function emptyAxisExtent(
   if (!series.length) return null;
   if (series.some((one) => !hidden.includes(one.name))) return null;
   const { min, max } = valueExtent(config.data ?? [], series);
-  return niceExtent(
-    Math.min(0, min, lines.dataMin ?? 0),
-    Math.max(0, max, lines.dataMax ?? 0),
-  );
+  return niceExtent(Math.min(0, min, lines.dataMin ?? 0), Math.max(0, max, lines.dataMax ?? 0));
 }
 
 export function drawnTick(axisConfig: ChartYAxisConfig | undefined) {
@@ -146,9 +130,7 @@ export function tickColumnWidth(
   const ends = [axisConfig?.min ?? extent.min, axisConfig?.max ?? extent.max];
   const tick = drawnTick(axisConfig);
   const widest = Math.max(
-    ...ends.map((value) =>
-      estimateTextWidth(tick(value), AXIS_LABEL_FONT_SIZE),
-    ),
+    ...ends.map((value) => estimateTextWidth(tick(value), AXIS_LABEL_FONT_SIZE)),
   );
   return Math.ceil(widest) + AXIS_LABEL_MARGIN;
 }
@@ -167,11 +149,7 @@ export function valueAxisReserve(config: AxisChartBaseConfig): number {
   );
 }
 
-export function valueAxisPosition(
-  horizontal: boolean,
-  isRTL: boolean,
-  secondary: boolean,
-) {
+export function valueAxisPosition(horizontal: boolean, isRTL: boolean, secondary: boolean) {
   if (horizontal) return 'bottom';
   if (isRTL) return secondary ? 'left' : 'right';
   return secondary ? 'right' : 'left';
@@ -234,11 +212,9 @@ export function buildValueAxes(
 ) {
   const hidden = opts.hiddenSeries ?? [];
   const secondary = hasSecondaryValueAxis(config, opts.horizontal);
-  const onY2 = (series: AxisChartSeriesConfig) =>
-    secondary && series.axis === 'y2';
+  const onY2 = (series: AxisChartSeriesConfig) => secondary && series.axis === 'y2';
 
-  const lines = (axis: 'y' | 'y2') =>
-    referenceLineExtent(config.referenceLines, axis, secondary);
+  const lines = (axis: 'y' | 'y2') => referenceLineExtent(config.referenceLines, axis, secondary);
 
   const primary = buildValueAxis(config.yAxis, tokens, {
     ...opts,
@@ -267,12 +243,7 @@ export function buildValueAxes(
         config.data ?? [],
         config.series.filter(onY2).map((s) => s.name),
       ),
-      empty: emptyAxisExtent(
-        config,
-        config.series.filter(onY2),
-        hidden,
-        lines('y2'),
-      ),
+      empty: emptyAxisExtent(config, config.series.filter(onY2), hidden, lines('y2')),
     }),
   ];
 }

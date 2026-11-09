@@ -174,7 +174,22 @@ export function useAxisChart<C extends AxisChartConfig>({
         rows: [row],
       });
     },
-    [closeTooltip, config.series, config.xAxis.key, format, formatSeriesValue, hiddenSeries, rows, seriesColors, setTooltip, stackShares, tooltipColumns, tooltipRef, xAxis.timeGrain, xAxis.type],
+    [
+      closeTooltip,
+      config.series,
+      config.xAxis.key,
+      format,
+      formatSeriesValue,
+      hiddenSeries,
+      rows,
+      seriesColors,
+      setTooltip,
+      stackShares,
+      tooltipColumns,
+      tooltipRef,
+      xAxis.timeGrain,
+      xAxis.type,
+    ],
   );
 
   const chartEvents = useMemo(
@@ -223,13 +238,21 @@ export function useAxisChart<C extends AxisChartConfig>({
     onZrEvents,
   });
 
-  useEffect(() => { chartInstanceRef.current = chart; }, [chart]);
-  useEffect(() => { if (measuredWidth) setPlotWidthState(measuredWidth); }, [measuredWidth]);
+  useEffect(() => {
+    chartInstanceRef.current = chart;
+  }, [chart]);
+  useEffect(() => {
+    if (measuredWidth) setPlotWidthState(measuredWidth);
+  }, [measuredWidth]);
 
   useTooltipDismiss({ plot: plotRef, data: rows, close: closeTooltip });
 
   const weights = useMemo(
-    () => seriesWeights(rows, config.series.map((s) => s.name)),
+    () =>
+      seriesWeights(
+        rows,
+        config.series.map((s) => s.name),
+      ),
     [config.series, rows],
   );
 
@@ -247,7 +270,11 @@ export function useAxisChart<C extends AxisChartConfig>({
 
   const toggleSeries = useCallback(
     (name: string) => {
-      const next = toggleHiddenSeries(hiddenSeries, name, visibleSeries.map((s) => s.name));
+      const next = toggleHiddenSeries(
+        hiddenSeries,
+        name,
+        visibleSeries.map((s) => s.name),
+      );
       setHidden(next);
     },
     [hiddenSeries, setHidden, visibleSeries],

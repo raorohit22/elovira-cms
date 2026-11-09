@@ -11,18 +11,18 @@
  * - 100% standalone and decoupled from third-party table packages.
  */
 
-import React from "react"
-import { TableBody, TableCell, TableRow } from "../primitives/table"
-import { DataTableRow } from "./data-table-row"
-import { useCustomVirtualizer } from "./use-custom-virtualizer"
-import type { CustomRow } from "./custom-table-types"
+import React from 'react';
+import { TableBody, TableCell, TableRow } from '../primitives/table';
+import { DataTableRow } from './data-table-row';
+import { useCustomVirtualizer } from './use-custom-virtualizer';
+import type { CustomRow } from './custom-table-types';
 
 export interface DataTableVirtualBodyProps<TData> {
-  rows: CustomRow<TData>[]
-  columnCount: number
-  parentRef: React.RefObject<HTMLDivElement | null>
-  rowHeight?: number
-  overscan?: number
+  rows: CustomRow<TData>[];
+  columnCount: number;
+  parentRef: React.RefObject<HTMLDivElement | null>;
+  rowHeight?: number;
+  overscan?: number;
 }
 
 export function DataTableVirtualBody<TData>({
@@ -37,31 +37,26 @@ export function DataTableVirtualBody<TData>({
     getScrollElement: () => parentRef.current,
     estimateSize: () => rowHeight,
     overscan,
-  })
+  });
 
-  const virtualItems = rowVirtualizer.getVirtualItems()
-  const totalSize = rowVirtualizer.getTotalSize()
+  const virtualItems = rowVirtualizer.getVirtualItems();
+  const totalSize = rowVirtualizer.getTotalSize();
 
   if (rows.length === 0) {
     return (
       <TableBody>
         <TableRow>
-          <TableCell
-            colSpan={columnCount}
-            className="h-32 text-center text-slate-500 text-xs"
-          >
+          <TableCell colSpan={columnCount} className="h-32 text-center text-slate-500 text-xs">
             No results found.
           </TableCell>
         </TableRow>
       </TableBody>
-    )
+    );
   }
 
-  const paddingTop = virtualItems.length > 0 ? virtualItems[0].start : 0
+  const paddingTop = virtualItems.length > 0 ? virtualItems[0].start : 0;
   const paddingBottom =
-    virtualItems.length > 0
-      ? totalSize - virtualItems[virtualItems.length - 1].end
-      : 0
+    virtualItems.length > 0 ? totalSize - virtualItems[virtualItems.length - 1].end : 0;
 
   return (
     <TableBody>
@@ -76,14 +71,8 @@ export function DataTableVirtualBody<TData>({
       )}
 
       {virtualItems.map((virtualRow) => {
-        const row = rows[virtualRow.index]
-        return (
-          <DataTableRow
-            key={row.id}
-            row={row}
-            rowIndex={virtualRow.index}
-          />
-        )
+        const row = rows[virtualRow.index];
+        return <DataTableRow key={row.id} row={row} rowIndex={virtualRow.index} />;
       })}
 
       {paddingBottom > 0 && (
@@ -96,5 +85,5 @@ export function DataTableVirtualBody<TData>({
         </TableRow>
       )}
     </TableBody>
-  )
+  );
 }

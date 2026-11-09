@@ -15,12 +15,7 @@ import {
   formatCardValue,
   type DeltaTone,
 } from './numberCardFormat';
-import {
-  sparklineAreaPath,
-  sparklineBars,
-  sparklineLinePath,
-  sparklinePoints,
-} from './sparkline';
+import { sparklineAreaPath, sparklineBars, sparklineLinePath, sparklinePoints } from './sparkline';
 import { paletteColors, useChartTokens } from './tokens';
 import { documentDir, prefersReducedMotion } from './utils';
 import ChartCard from './components/ChartCard';
@@ -80,23 +75,44 @@ export const NumberCard: React.FC<NumberCardProps> = (props) => {
   const sparklineMark = sparkline?.type ?? 'area';
 
   const points = useMemo(
-    () => (sparklineMark !== 'bar' ? sparklinePoints(sparkline?.data, { width: VIEW_WIDTH, height: VIEW_HEIGHT, inset: VIEW_INSET }) : []),
+    () =>
+      sparklineMark !== 'bar'
+        ? sparklinePoints(sparkline?.data, {
+            width: VIEW_WIDTH,
+            height: VIEW_HEIGHT,
+            inset: VIEW_INSET,
+          })
+        : [],
     [sparkline?.data, sparklineMark],
   );
 
   const bars = useMemo(
-    () => (sparklineMark === 'bar' ? sparklineBars(sparkline?.data, { width: VIEW_WIDTH, height: VIEW_HEIGHT, inset: VIEW_INSET }) : []),
+    () =>
+      sparklineMark === 'bar'
+        ? sparklineBars(sparkline?.data, {
+            width: VIEW_WIDTH,
+            height: VIEW_HEIGHT,
+            inset: VIEW_INSET,
+          })
+        : [],
     [sparkline?.data, sparklineMark],
   );
 
-  const showSparkline = !loading && !error && !isValueEmpty && (points.length > 0 || bars.length > 0);
+  const showSparkline =
+    !loading && !error && !isValueEmpty && (points.length > 0 || bars.length > 0);
   const linePath = useMemo(() => sparklineLinePath(points), [points]);
-  const areaPath = useMemo(() => (sparklineMark === 'area' ? sparklineAreaPath(points, VIEW_HEIGHT) : ''), [points, sparklineMark]);
+  const areaPath = useMemo(
+    () => (sparklineMark === 'area' ? sparklineAreaPath(points, VIEW_HEIGHT) : ''),
+    [points, sparklineMark],
+  );
 
   const { tokens } = useChartTokens(rootRef);
   const defaultColor = useMemo(() => paletteColors('sequential', tokens, 1)[0], [tokens]);
   const sparklineColor = sparkline?.color ?? defaultColor;
-  const progressStyle = useMemo(() => ({ backgroundColor: progress?.color ?? defaultColor }), [defaultColor, progress?.color]);
+  const progressStyle = useMemo(
+    () => ({ backgroundColor: progress?.color ?? defaultColor }),
+    [defaultColor, progress?.color],
+  );
 
   const [displayValue, setDisplayValue] = useState<number | string | null | undefined>(value);
   const prevValueRef = useRef(value);
@@ -146,7 +162,11 @@ export const NumberCard: React.FC<NumberCardProps> = (props) => {
           aria-hidden="true"
         >
           {sparklineMark !== 'bar' ? (
-            <svg className="h-full w-full" viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`} preserveAspectRatio="none">
+            <svg
+              className="h-full w-full"
+              viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
+              preserveAspectRatio="none"
+            >
               <defs>
                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={sparklineColor} stopOpacity={0.24} />
@@ -170,7 +190,12 @@ export const NumberCard: React.FC<NumberCardProps> = (props) => {
                 <div
                   key={i}
                   className="absolute bottom-0 rounded-t-xs"
-                  style={{ left: `${bar.x}%`, width: `${bar.width}%`, height: `${bar.height}%`, backgroundColor: sparklineColor }}
+                  style={{
+                    left: `${bar.x}%`,
+                    width: `${bar.width}%`,
+                    height: `${bar.height}%`,
+                    backgroundColor: sparklineColor,
+                  }}
                 />
               ))}
             </div>
@@ -179,7 +204,10 @@ export const NumberCard: React.FC<NumberCardProps> = (props) => {
       )}
 
       {/* Foreground Content */}
-      <div ref={rootRef} className={cn('relative flex min-w-0 flex-col gap-1.5', showSparkline && 'pb-10')}>
+      <div
+        ref={rootRef}
+        className={cn('relative flex min-w-0 flex-col gap-1.5', showSparkline && 'pb-10')}
+      >
         {showTitleRow && (
           <div data-slot="chart-header" className="flex min-w-0 items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-slate-500 dark:text-slate-400">
@@ -191,14 +219,20 @@ export const NumberCard: React.FC<NumberCardProps> = (props) => {
         )}
 
         {error ? (
-          renderError ? renderError(error) : (
+          renderError ? (
+            renderError(error)
+          ) : (
             <div>
-              <div className="text-sm font-medium text-rose-600 dark:text-rose-400">Could not render this chart</div>
+              <div className="text-sm font-medium text-rose-600 dark:text-rose-400">
+                Could not render this chart
+              </div>
               <div className="truncate text-xs text-slate-500 dark:text-slate-400">{error}</div>
             </div>
           )
         ) : loading ? (
-          renderLoading ? renderLoading() : (
+          renderLoading ? (
+            renderLoading()
+          ) : (
             <div className="flex flex-col gap-1 py-1">
               <div className="h-8 w-28 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
               <div className="h-4 w-36 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
@@ -211,34 +245,50 @@ export const NumberCard: React.FC<NumberCardProps> = (props) => {
             <div
               className={cn(
                 'relative flex min-w-0 items-baseline gap-1.5 text-3xl font-semibold tabular-nums',
-                isValueEmpty ? 'text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-slate-100',
+                isValueEmpty
+                  ? 'text-slate-400 dark:text-slate-500'
+                  : 'text-slate-900 dark:text-slate-100',
               )}
               style={valueStyle}
             >
               <span className="shrink-0">{valueText}</span>
-              {targetText && <span className="min-w-0 truncate text-base font-normal text-slate-400">/ {targetText}</span>}
+              {targetText && (
+                <span className="min-w-0 truncate text-base font-normal text-slate-400">
+                  / {targetText}
+                </span>
+              )}
             </div>
 
             {isValueEmpty ? (
               <div className="text-sm text-slate-500 dark:text-slate-400">No data</div>
             ) : showDeltaRow ? (
               <div className="flex min-w-0 items-center gap-1 text-sm">
-                {direction !== 'flat' && (
-                  direction === 'up' ? (
+                {direction !== 'flat' &&
+                  (direction === 'up' ? (
                     <ArrowUpRight className={cn('size-4 shrink-0', toneClass)} aria-hidden="true" />
                   ) : (
-                    <ArrowDownLeft className={cn('size-4 shrink-0', toneClass)} aria-hidden="true" />
-                  )
-                )}
+                    <ArrowDownLeft
+                      className={cn('size-4 shrink-0', toneClass)}
+                      aria-hidden="true"
+                    />
+                  ))}
                 {formattedDelta && (
-                  <span className={cn('shrink-0 whitespace-nowrap text-sm font-medium tabular-nums', toneClass)}>
+                  <span
+                    className={cn(
+                      'shrink-0 whitespace-nowrap text-sm font-medium tabular-nums',
+                      toneClass,
+                    )}
+                  >
                     {formattedDelta}
                   </span>
                 )}
                 {renderCaption ? (
                   renderCaption({ caption: deltaCaption })
                 ) : deltaCaption ? (
-                  <span title={deltaCaption} className="truncate text-slate-500 dark:text-slate-400">
+                  <span
+                    title={deltaCaption}
+                    className="truncate text-slate-500 dark:text-slate-400"
+                  >
                     {deltaCaption}
                   </span>
                 ) : null}
@@ -255,7 +305,10 @@ export const NumberCard: React.FC<NumberCardProps> = (props) => {
                 aria-valuetext={`${Math.round(progressValue)}%`}
                 aria-label={title}
               >
-                <div className="h-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700" style={{ width: `${progressWhole}%` }}>
+                <div
+                  className="h-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
+                  style={{ width: `${progressWhole}%` }}
+                >
                   {progressValue > 0 && (
                     <div
                       className="h-full min-w-1 rounded-full"
@@ -263,7 +316,9 @@ export const NumberCard: React.FC<NumberCardProps> = (props) => {
                     />
                   )}
                 </div>
-                {progressWhole < 100 && <div className="h-full flex-1 rounded-full" style={progressStyle} />}
+                {progressWhole < 100 && (
+                  <div className="h-full flex-1 rounded-full" style={progressStyle} />
+                )}
               </div>
             )}
           </>

@@ -20,9 +20,7 @@ export function legendFit(
   more: (hidden: number) => number,
   gap: number,
 ): number {
-  const all =
-    widths.reduce((sum, width) => sum + width, 0) +
-    gap * Math.max(0, widths.length - 1);
+  const all = widths.reduce((sum, width) => sum + width, 0) + gap * Math.max(0, widths.length - 1);
   if (all <= room) return widths.length;
 
   let fit = 0;

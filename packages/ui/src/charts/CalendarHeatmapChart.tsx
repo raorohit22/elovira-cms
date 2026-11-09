@@ -50,18 +50,32 @@ export const CalendarHeatmapChart: React.FC<CalendarHeatmapChartProps> = (props)
   const plotRef = useRef<HTMLDivElement>(null);
   const dir = props.dir ?? documentDir();
 
-  const rawConfig = useMemo<CalendarHeatmapChartConfig>(() => ({
-    data: props.data,
-    dateColumn: props.date,
-    valueColumn: props.value,
-    start: props.start,
-    end: props.end,
-    weekStart: props.weekStart,
-    min: props.min,
-    max: props.max,
-    palette: props.palette,
-    echartOptions: props.echartOptions,
-  }), [props.data, props.date, props.echartOptions, props.end, props.max, props.min, props.palette, props.start, props.value, props.weekStart]);
+  const rawConfig = useMemo<CalendarHeatmapChartConfig>(
+    () => ({
+      data: props.data,
+      dateColumn: props.date,
+      valueColumn: props.value,
+      start: props.start,
+      end: props.end,
+      weekStart: props.weekStart,
+      min: props.min,
+      max: props.max,
+      palette: props.palette,
+      echartOptions: props.echartOptions,
+    }),
+    [
+      props.data,
+      props.date,
+      props.echartOptions,
+      props.end,
+      props.max,
+      props.min,
+      props.palette,
+      props.start,
+      props.value,
+      props.weekStart,
+    ],
+  );
 
   const config = useResolvedConfig(rawConfig, plotRef);
   const { tokens } = useChartTokens(plotRef);
@@ -86,7 +100,10 @@ export const CalendarHeatmapChart: React.FC<CalendarHeatmapChartProps> = (props)
 
   const { option: builtOption, error: buildError } = useMemo(() => {
     try {
-      return { option: buildCalendarHeatmapOption(config, { tokens, ...plotSize }, grid), error: null };
+      return {
+        option: buildCalendarHeatmapOption(config, { tokens, ...plotSize }, grid),
+        error: null,
+      };
     } catch (e: unknown) {
       return { option: undefined, error: e instanceof Error ? e.message : String(e) };
     }
@@ -114,45 +131,66 @@ export const CalendarHeatmapChart: React.FC<CalendarHeatmapChartProps> = (props)
     [dayIndexes, days],
   );
 
-  const selectDay = useCallback((day: CalendarHeatmapDay | undefined) => {
-    const cell = day?.cell;
-    if (cell) onSelect?.({ date: cell.date, value: cell.value, row: cell.row });
-  }, [onSelect]);
-
-  const showTooltip = useCallback((day: CalendarHeatmapDay | undefined) => {
-    if (!day) { setTooltip((prev) => ({ ...prev, open: false })); return; }
-    const { cell } = day;
-    const formattedVal = !cell ? 'No data' : format ? format(cell.value) : formatValue(cell.value);
-    setTooltip({
-      open: true,
-      x: pointer.x,
-      y: pointer.y,
-      label: formatDate(day.date, 'day', 'ddd, MMM D, YYYY'),
-      items: [{
-        name: day.date,
-        label: formatLabel(props.value),
-        color: cell?.color ?? tokens.gridline,
-        value: cell?.value ?? '',
-        formattedValue: formattedVal,
-        kind: 'series',
-      }],
-      rows: cell ? [cell.row] : [],
-    });
-  }, [format, pointer.x, pointer.y, props.value, tokens.gridline]);
-
-  const chartEvents = useMemo(() => ({
-    mouseover: (p: unknown) => showTooltip(eventDay(p as { value?: unknown[] })),
-    mouseout: () => setTooltip((prev) => ({ ...prev, open: false })),
-    click: (p: unknown) => selectDay(eventDay(p as { value?: unknown[] })),
-  }), [eventDay, selectDay, showTooltip]);
-
-  const onZrEvents = useMemo(() => ({
-    mousemove: (e: unknown) => {
-      const me = e as { event?: MouseEvent };
-      setPointer({ x: me.event?.clientX ?? 0, y: me.event?.clientY ?? 0 });
+  const selectDay = useCallback(
+    (day: CalendarHeatmapDay | undefined) => {
+      const cell = day?.cell;
+      if (cell) onSelect?.({ date: cell.date, value: cell.value, row: cell.row });
     },
-    globalout: () => setTooltip((prev) => ({ ...prev, open: false })),
-  }), []);
+    [onSelect],
+  );
+
+  const showTooltip = useCallback(
+    (day: CalendarHeatmapDay | undefined) => {
+      if (!day) {
+        setTooltip((prev) => ({ ...prev, open: false }));
+        return;
+      }
+      const { cell } = day;
+      const formattedVal = !cell
+        ? 'No data'
+        : format
+          ? format(cell.value)
+          : formatValue(cell.value);
+      setTooltip({
+        open: true,
+        x: pointer.x,
+        y: pointer.y,
+        label: formatDate(day.date, 'day', 'ddd, MMM D, YYYY'),
+        items: [
+          {
+            name: day.date,
+            label: formatLabel(props.value),
+            color: cell?.color ?? tokens.gridline,
+            value: cell?.value ?? '',
+            formattedValue: formattedVal,
+            kind: 'series',
+          },
+        ],
+        rows: cell ? [cell.row] : [],
+      });
+    },
+    [format, pointer.x, pointer.y, props.value, tokens.gridline],
+  );
+
+  const chartEvents = useMemo(
+    () => ({
+      mouseover: (p: unknown) => showTooltip(eventDay(p as { value?: unknown[] })),
+      mouseout: () => setTooltip((prev) => ({ ...prev, open: false })),
+      click: (p: unknown) => selectDay(eventDay(p as { value?: unknown[] })),
+    }),
+    [eventDay, selectDay, showTooltip],
+  );
+
+  const onZrEvents = useMemo(
+    () => ({
+      mousemove: (e: unknown) => {
+        const me = e as { event?: MouseEvent };
+        setPointer({ x: me.event?.clientX ?? 0, y: me.event?.clientY ?? 0 });
+      },
+      globalout: () => setTooltip((prev) => ({ ...prev, open: false })),
+    }),
+    [],
+  );
 
   const { chart, dispatch, width, height } = useChart({
     container: plotRef,
@@ -161,7 +199,9 @@ export const CalendarHeatmapChart: React.FC<CalendarHeatmapChartProps> = (props)
     onZrEvents,
   });
 
-  useEffect(() => { setPlotSize({ width, height }); }, [width, height]);
+  useEffect(() => {
+    setPlotSize({ width, height });
+  }, [width, height]);
 
   useTooltipDismiss({
     plot: plotRef,
@@ -171,47 +211,67 @@ export const CalendarHeatmapChart: React.FC<CalendarHeatmapChartProps> = (props)
 
   const [reading, setReading] = useState('');
 
-  const dayPoint = useCallback((day: CalendarHeatmapDay) => {
-    const el = plotRef.current;
-    if (!el || !chart) return undefined;
-    const rect = el.getBoundingClientRect();
-    const finder = { calendarIndex: day.band };
-    const chartFinder = chart as unknown as {
-      convertToPixel?: (f: Record<string, number>, dt: string) => number[];
-    };
-    const at = chartFinder.convertToPixel?.(finder, day.date);
-    if (!at || at.some((n) => typeof n !== 'number' || Number.isNaN(n))) {
-      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-    }
-    return { x: rect.left + at[0], y: rect.top + at[1] };
-  }, [chart]);
+  const dayPoint = useCallback(
+    (day: CalendarHeatmapDay) => {
+      const el = plotRef.current;
+      if (!el || !chart) return undefined;
+      const rect = el.getBoundingClientRect();
+      const finder = { calendarIndex: day.band };
+      const chartFinder = chart as unknown as {
+        convertToPixel?: (f: Record<string, number>, dt: string) => number[];
+      };
+      const at = chartFinder.convertToPixel?.(finder, day.date);
+      if (!at || at.some((n) => typeof n !== 'number' || Number.isNaN(n))) {
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      }
+      return { x: rect.left + at[0], y: rect.top + at[1] };
+    },
+    [chart],
+  );
 
-  const readDay = useCallback((index: number) => {
-    const day = days[index];
-    if (!day) return;
-    const pt = dayPoint(day);
-    if (pt) setPointer({ x: pt.x, y: pt.y });
-    dispatch({ type: 'highlight', seriesIndex: day.seriesIndex, dataIndex: day.dataIndex });
-    showTooltip(day);
-    const cell = day.cell;
-    const formatted = !cell ? 'No data' : format ? format(cell.value) : formatValue(cell.value);
-    setReading(plotReading(formatDate(day.date, 'day', 'ddd, MMM D, YYYY'), [{ label: formatLabel(props.value), value: formatted }]));
-  }, [dayPoint, days, dispatch, format, props.value, showTooltip]);
+  const readDay = useCallback(
+    (index: number) => {
+      const day = days[index];
+      if (!day) return;
+      const pt = dayPoint(day);
+      if (pt) setPointer({ x: pt.x, y: pt.y });
+      dispatch({ type: 'highlight', seriesIndex: day.seriesIndex, dataIndex: day.dataIndex });
+      showTooltip(day);
+      const cell = day.cell;
+      const formatted = !cell ? 'No data' : format ? format(cell.value) : formatValue(cell.value);
+      setReading(
+        plotReading(formatDate(day.date, 'day', 'ddd, MMM D, YYYY'), [
+          { label: formatLabel(props.value), value: formatted },
+        ]),
+      );
+    },
+    [dayPoint, days, dispatch, format, props.value, showTooltip],
+  );
 
-  const downplayDay = useCallback((index: number | null) => {
-    const day = index === null ? undefined : days[index];
-    if (day) dispatch({ type: 'downplay', seriesIndex: day.seriesIndex, dataIndex: day.dataIndex });
-  }, [days, dispatch]);
+  const downplayDay = useCallback(
+    (index: number | null) => {
+      const day = index === null ? undefined : days[index];
+      if (day)
+        dispatch({ type: 'downplay', seriesIndex: day.seriesIndex, dataIndex: day.dataIndex });
+    },
+    [days, dispatch],
+  );
 
-  const walk = useCallback((count: number, curr: number, goTo: (idx: number) => void) => {
-    const next = curr + count;
-    if (next >= 0 && next < days.length) goTo(next);
-  }, [days.length]);
+  const walk = useCallback(
+    (count: number, curr: number, goTo: (idx: number) => void) => {
+      const next = curr + count;
+      if (next >= 0 && next < days.length) goTo(next);
+    },
+    [days.length],
+  );
 
   const keyboard = usePlotKeyboard({
     marks: days,
     key: (day) => day.date,
-    move: (index, prev) => { downplayDay(prev); readDay(index); },
+    move: (index, prev) => {
+      downplayDay(prev);
+      readDay(index);
+    },
     along: (delta, curr, goTo) => walk(7 * delta, curr, goTo),
     cross: (delta, curr, goTo) => walk(delta, curr, goTo),
     activate: (index) => selectDay(days[index]),

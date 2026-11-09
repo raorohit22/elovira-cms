@@ -11,7 +11,7 @@
  * - Fully typed coordinate arithmetic with bounds protection.
  */
 
-import type { CellPosition, CellRange, NormalizedRange, CellValue } from "./grid-types"
+import type { CellPosition, CellRange, NormalizedRange, CellValue } from './grid-types';
 
 /**
  * Normalizes an arbitrary start/end cell range into sorted minimum and maximum coordinates.
@@ -25,7 +25,7 @@ export function normalizeRange(range: CellRange): NormalizedRange {
     maxRow: Math.max(range.startRow, range.endRow),
     minCol: Math.min(range.startCol, range.endCol),
     maxCol: Math.max(range.startCol, range.endCol),
-  }
+  };
 }
 
 /**
@@ -36,14 +36,10 @@ export function normalizeRange(range: CellRange): NormalizedRange {
  * @param range - Selection range or null
  * @returns True if the cell is strictly bounded by the range
  */
-export function isCellInRange(
-  row: number,
-  col: number,
-  range: CellRange | null
-): boolean {
-  if (!range) return false
-  const { minRow, maxRow, minCol, maxCol } = normalizeRange(range)
-  return row >= minRow && row <= maxRow && col >= minCol && col <= maxCol
+export function isCellInRange(row: number, col: number, range: CellRange | null): boolean {
+  if (!range) return false;
+  const { minRow, maxRow, minCol, maxCol } = normalizeRange(range);
+  return row >= minRow && row <= maxRow && col >= minCol && col <= maxCol;
 }
 
 /**
@@ -54,13 +50,9 @@ export function isCellInRange(
  * @param activeCell - Currently focused active cell coordinate or null
  * @returns True if cell matches activeCell exactly
  */
-export function isCellActive(
-  row: number,
-  col: number,
-  activeCell: CellPosition | null
-): boolean {
-  if (!activeCell) return false
-  return activeCell.row === row && activeCell.col === col
+export function isCellActive(row: number, col: number, activeCell: CellPosition | null): boolean {
+  if (!activeCell) return false;
+  return activeCell.row === row && activeCell.col === col;
 }
 
 /**
@@ -77,16 +69,16 @@ export function isFillHandleCorner(
   row: number,
   col: number,
   range: CellRange | null,
-  activeCell: CellPosition | null
+  activeCell: CellPosition | null,
 ): boolean {
   if (range) {
-    const { maxRow, maxCol } = normalizeRange(range)
-    return row === maxRow && col === maxCol
+    const { maxRow, maxCol } = normalizeRange(range);
+    return row === maxRow && col === maxCol;
   }
   if (activeCell) {
-    return row === activeCell.row && col === activeCell.col
+    return row === activeCell.row && col === activeCell.col;
   }
-  return false
+  return false;
 }
 
 /**
@@ -100,15 +92,15 @@ export function isFillHandleCorner(
 export function clampCellPosition(
   pos: CellPosition,
   rowCount: number,
-  colCount: number
+  colCount: number,
 ): CellPosition {
   if (rowCount <= 0 || colCount <= 0) {
-    return { row: 0, col: 0 }
+    return { row: 0, col: 0 };
   }
   return {
     row: Math.max(0, Math.min(pos.row, rowCount - 1)),
     col: Math.max(0, Math.min(pos.col, colCount - 1)),
-  }
+  };
 }
 
 /**
@@ -118,16 +110,13 @@ export function clampCellPosition(
  * @param target - The newly hovered or clicked target cell
  * @returns New selection range spanning from anchor to target
  */
-export function createRangeFromAnchor(
-  anchor: CellPosition,
-  target: CellPosition
-): CellRange {
+export function createRangeFromAnchor(anchor: CellPosition, target: CellPosition): CellRange {
   return {
     startRow: anchor.row,
     startCol: anchor.col,
     endRow: target.row,
     endCol: target.col,
-  }
+  };
 }
 
 /**
@@ -142,30 +131,30 @@ export function createRangeFromAnchor(
  */
 export function stepCellPosition(
   current: CellPosition,
-  direction: "up" | "down" | "left" | "right",
+  direction: 'up' | 'down' | 'left' | 'right',
   rowCount: number,
   colCount: number,
-  step = 1
+  step = 1,
 ): CellPosition {
-  let targetRow = current.row
-  let targetCol = current.col
+  let targetRow = current.row;
+  let targetCol = current.col;
 
   switch (direction) {
-    case "up":
-      targetRow = Math.max(0, current.row - step)
-      break
-    case "down":
-      targetRow = Math.min(rowCount - 1, current.row + step)
-      break
-    case "left":
-      targetCol = Math.max(0, current.col - step)
-      break
-    case "right":
-      targetCol = Math.min(colCount - 1, current.col + step)
-      break
+    case 'up':
+      targetRow = Math.max(0, current.row - step);
+      break;
+    case 'down':
+      targetRow = Math.min(rowCount - 1, current.row + step);
+      break;
+    case 'left':
+      targetCol = Math.max(0, current.col - step);
+      break;
+    case 'right':
+      targetCol = Math.min(colCount - 1, current.col + step);
+      break;
   }
 
-  return { row: targetRow, col: targetCol }
+  return { row: targetRow, col: targetCol };
 }
 
 /**
@@ -174,15 +163,15 @@ export function stepCellPosition(
 export function executeClearRange(
   range: CellRange,
   getCellValue: (row: number, col: number) => CellValue,
-  setCellValue: (row: number, col: number, value: CellValue) => void
+  setCellValue: (row: number, col: number, value: CellValue) => void,
 ): Array<{ row: number; col: number; oldValue: CellValue; newValue: CellValue }> {
-  const { minRow, maxRow, minCol, maxCol } = normalizeRange(range)
-  const changes: Array<{ row: number; col: number; oldValue: CellValue; newValue: CellValue }> = []
+  const { minRow, maxRow, minCol, maxCol } = normalizeRange(range);
+  const changes: Array<{ row: number; col: number; oldValue: CellValue; newValue: CellValue }> = [];
   for (let r = minRow; r <= maxRow; r++) {
     for (let c = minCol; c <= maxCol; c++) {
-      changes.push({ row: r, col: c, oldValue: getCellValue(r, c), newValue: "" })
-      setCellValue(r, c, "")
+      changes.push({ row: r, col: c, oldValue: getCellValue(r, c), newValue: '' });
+      setCellValue(r, c, '');
     }
   }
-  return changes
+  return changes;
 }

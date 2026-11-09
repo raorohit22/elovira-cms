@@ -24,9 +24,7 @@ export const FIRST_DAY: Record<CalendarHeatmapWeekStart, number> = {
 export const LABELLED_ROWS = [1, 3, 5];
 
 export function monthNames(): string[] {
-  return Array.from({ length: 12 }, (_, month) =>
-    dayjs(new Date(2024, month, 1)).format('MMM'),
-  );
+  return Array.from({ length: 12 }, (_, month) => dayjs(new Date(2024, month, 1)).format('MMM'));
 }
 
 export function dayNames(firstDay: number): string[] {
@@ -70,11 +68,7 @@ export function toTime(key: string): number {
 
 export function toKey(time: number): string {
   const date = new Date(time);
-  return dayKey(
-    date.getUTCFullYear(),
-    date.getUTCMonth() + 1,
-    date.getUTCDate(),
-  );
+  return dayKey(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
 }
 
 export function addDays(key: string, days: number): string {

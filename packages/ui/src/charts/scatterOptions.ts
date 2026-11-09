@@ -26,11 +26,7 @@ import type {
   ScatterChartConfig,
   ScatterSeries,
 } from './types';
-import {
-  AXIS_INSET,
-  buildScatterSeries,
-  SYMBOL_OPACITY,
-} from './scatterSeries';
+import { AXIS_INSET, buildScatterSeries, SYMBOL_OPACITY } from './scatterSeries';
 
 export * from './scatterSeries';
 
@@ -47,9 +43,7 @@ function referenceLines(config: ScatterChartConfig) {
   const lines = config.referenceLines;
   const onY2 = lines?.filter((line) => line.axis === 'y2').length ?? 0;
   if (onY2) {
-    devWarn(
-      `Reference lines asked for axis: 'y2'. A scatter draws one pair of value axes.`,
-    );
+    devWarn(`Reference lines asked for axis: 'y2'. A scatter draws one pair of value axes.`);
   }
   return lines;
 }
@@ -57,9 +51,7 @@ function referenceLines(config: ScatterChartConfig) {
 function showLabels(config: ScatterChartConfig): boolean {
   if (!config.showDataLabels) return false;
   if (config.labelColumn) return true;
-  devWarn(
-    "showDataLabels prints point labels, but scatter chart has no label column.",
-  );
+  devWarn('showDataLabels prints point labels, but scatter chart has no label column.');
   return false;
 }
 
@@ -128,9 +120,7 @@ function valueAxis(
             },
           }
         : {}),
-      ...(format
-        ? { axisLabel: { formatter: (value: unknown) => format(Number(value)) } }
-        : {}),
+      ...(format ? { axisLabel: { formatter: (value: unknown) => format(Number(value)) } } : {}),
     },
     axis?.echartOptions,
   );
@@ -175,9 +165,7 @@ export function buildScatterOption(
       integer: holdsWholeNumbers(config.data ?? [], [config.yColumn]),
     }),
     series: [
-      ...visible.map((entry) =>
-        buildSeries(entry, { tokens, isRTL, showLabels: labelled }),
-      ),
+      ...visible.map((entry) => buildSeries(entry, { tokens, isRTL, showLabels: labelled })),
       ...buildReferenceLineSeries(referenceLines(config), {
         tokens,
         horizontal: false,

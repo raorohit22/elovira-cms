@@ -28,9 +28,7 @@ export interface CategoryLabelFit {
 }
 
 export function tiltedLabelWidth(): number {
-  return Math.floor(
-    (TILTED_LABEL_EXTENT - LABEL_LINE_HEIGHT * TILT_SIN) / TILT_SIN,
-  );
+  return Math.floor((TILTED_LABEL_EXTENT - LABEL_LINE_HEIGHT * TILT_SIN) / TILT_SIN);
 }
 
 export function plotWidth(config: AxisChartBaseConfig, width: number): number {
@@ -48,10 +46,7 @@ export function categorySlotWidth(
 
 export function categoryLabelWidth(width?: number): number | undefined {
   if (!width) return undefined;
-  return Math.max(
-    MIN_CATEGORY_LABEL_WIDTH,
-    Math.round(width * CATEGORY_LABEL_WIDTH_RATIO),
-  );
+  return Math.max(MIN_CATEGORY_LABEL_WIDTH, Math.round(width * CATEGORY_LABEL_WIDTH_RATIO));
 }
 
 export function categoryLabel(label: string, labelWidth?: number): string {
@@ -75,9 +70,7 @@ export function fitsFlat(
 ): boolean {
   return categories.every(
     (value, index) =>
-      estimateTextWidth(label(value, index), AXIS_LABEL_FONT_SIZE) +
-        CATEGORY_LABEL_GAP <=
-      slot,
+      estimateTextWidth(label(value, index), AXIS_LABEL_FONT_SIZE) + CATEGORY_LABEL_GAP <= slot,
   );
 }
 
@@ -121,10 +114,7 @@ export function categoryLabelFit(
 
   const widest = opts.categories.reduce(
     (max: number, value, index) =>
-      Math.max(
-        max,
-        estimateTextWidth(label(value, index), AXIS_LABEL_FONT_SIZE),
-      ),
+      Math.max(max, estimateTextWidth(label(value, index), AXIS_LABEL_FONT_SIZE)),
     0,
   );
   const drawn = Math.min(widest, tilted);
@@ -150,8 +140,7 @@ export function withShortenedFormat<A extends { axisLabel?: Record<string, unkno
   const label = drawnLabel(config);
   return mergeDeep(axis, {
     axisLabel: {
-      formatter: (value: unknown, index: number) =>
-        categoryLabel(label(value, index), labelWidth),
+      formatter: (value: unknown, index: number) => categoryLabel(label(value, index), labelWidth),
     },
   });
 }

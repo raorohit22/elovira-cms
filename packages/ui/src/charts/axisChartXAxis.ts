@@ -6,12 +6,7 @@
  */
 
 import dayjs from 'dayjs';
-import {
-  formatAxisValue,
-  formatTimeAxisLabel,
-  formatValue,
-  type TimeGrain,
-} from './format';
+import { formatAxisValue, formatTimeAxisLabel, formatValue, type TimeGrain } from './format';
 import type { ChartTokens } from './tokens';
 import { mergeDeep } from './utils';
 import type { AxisChartBaseConfig } from './types';
@@ -74,8 +69,7 @@ export function xAxisLabelFormat(
   if (type === 'time') {
     return {
       formatter: (value: unknown, _index: number, extra?: { level: number }) =>
-        opts.dataRange &&
-        (Number(value) < opts.dataRange[0] || Number(value) > opts.dataRange[1])
+        opts.dataRange && (Number(value) < opts.dataRange[0] || Number(value) > opts.dataRange[1])
           ? ''
           : formatTimeAxisLabel(value, opts.timeGrain, extra?.level),
       rich: {
@@ -93,18 +87,16 @@ export function xAxisLabelFormat(
   }
 
   return {
-    formatter: (value: unknown) =>
-      categoryLabel(formatAxisValue(value, type), opts.labelWidth),
+    formatter: (value: unknown) => categoryLabel(formatAxisValue(value, type), opts.labelWidth),
   };
 }
 
 import { isTemporal, inferTimeGrain } from './format';
 
-export function resolveXAxis(
-  config: AxisChartBaseConfig,
-  horizontal = false,
-): ResolvedXAxis {
-  const values = (config.data ?? []).map((row) => (row as Record<string, unknown>)[config.xAxis.key]);
+export function resolveXAxis(config: AxisChartBaseConfig, horizontal = false): ResolvedXAxis {
+  const values = (config.data ?? []).map(
+    (row) => (row as Record<string, unknown>)[config.xAxis.key],
+  );
   const asked = config.xAxis.type;
   const type =
     asked === 'value' && horizontal
@@ -128,10 +120,7 @@ export function buildXAxis(
 ) {
   const { categories, horizontal, isRTL, width } = opts;
   const { type, timeGrain } = opts.resolvedXAxis ?? resolveXAxis(config, horizontal);
-  const inset =
-    type === 'time' && opts.inset
-      ? timeInset(config, categories, width)
-      : undefined;
+  const inset = type === 'time' && opts.inset ? timeInset(config, categories, width) : undefined;
   const { rotate, labelWidth, step } = categoryLabelFit(config, {
     ...opts,
     type,
@@ -178,10 +167,5 @@ export function buildXAxis(
     },
   };
 
-  return withShortenedFormat(
-    mergeDeep(axis, config.xAxis.echartOptions),
-    config,
-    type,
-    labelWidth,
-  );
+  return withShortenedFormat(mergeDeep(axis, config.xAxis.echartOptions), config, type, labelWidth);
 }

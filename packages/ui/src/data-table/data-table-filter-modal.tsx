@@ -14,11 +14,11 @@
  * - Zero external table library dependencies.
  */
 
-import { useState, useEffect } from "react"
-import { X, ListFilter } from "lucide-react"
+import { useState, useEffect } from 'react';
+import { X, ListFilter } from 'lucide-react';
 
-import { Button } from "../primitives/button"
-import { Input } from "../primitives/input"
+import { Button } from '../primitives/button';
+import { Input } from '../primitives/input';
 import {
   Dialog,
   DialogContent,
@@ -26,84 +26,78 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogFooter,
-} from "../primitives/dialog"
+} from '../primitives/dialog';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../primitives/select"
-import type { CustomTableInstance } from "./custom-table-types"
+} from '../primitives/select';
+import type { CustomTableInstance } from './custom-table-types';
 
 export interface DataTableFilterModalProps<TData = any> {
-  table: CustomTableInstance<TData>
+  table: CustomTableInstance<TData>;
 }
 
 interface FilterRule {
-  id: string
-  column: string
-  operator: string
-  value: string
+  id: string;
+  column: string;
+  operator: string;
+  value: string;
 }
 
-export function DataTableFilterModal<TData = any>({
-  table,
-}: DataTableFilterModalProps<TData>) {
-  const [open, setOpen] = useState(false)
-  const [rules, setRules] = useState<FilterRule[]>([])
+export function DataTableFilterModal<TData = any>({ table }: DataTableFilterModalProps<TData>) {
+  const [open, setOpen] = useState(false);
+  const [rules, setRules] = useState<FilterRule[]>([]);
 
   useEffect(() => {
     if (open) {
-      const currentFilters = table.state.columnFilters
+      const currentFilters = table.state.columnFilters;
       if (currentFilters.length > 0) {
         setRules([
           {
             id: String(Date.now()),
             column: currentFilters[0].id,
-            operator: "contains",
+            operator: 'contains',
             value: String(currentFilters[0].value),
           },
-        ])
+        ]);
       } else {
-        setRules([
-          { id: Date.now().toString(), column: "", operator: "contains", value: "" },
-        ])
+        setRules([{ id: Date.now().toString(), column: '', operator: 'contains', value: '' }]);
       }
     }
-  }, [open, table])
+  }, [open, table]);
 
-  const columns = table.getAllColumns().filter((col) => col.getCanFilter())
+  const columns = table.getAllColumns().filter((col) => col.getCanFilter());
 
   const clearRule = () => {
-    setRules([{ id: Date.now().toString(), column: "", operator: "contains", value: "" }])
-  }
+    setRules([{ id: Date.now().toString(), column: '', operator: 'contains', value: '' }]);
+  };
 
   const updateRule = (id: string, field: keyof FilterRule, value: string) => {
-    setRules(
-      rules.map((rule) => (rule.id === id ? { ...rule, [field]: value } : rule))
-    )
-  }
+    setRules(rules.map((rule) => (rule.id === id ? { ...rule, [field]: value } : rule)));
+  };
 
   const applyFilters = () => {
-    table.resetColumnFilters()
+    table.resetColumnFilters();
 
     rules.forEach((rule) => {
       if (rule.column && rule.value) {
-        table.getColumn(rule.column)?.setFilterValue(rule.value)
+        table.getColumn(rule.column)?.setFilterValue(rule.value);
       }
-    })
+    });
 
-    setOpen(false)
-  }
+    setOpen(false);
+  };
 
   const clearFilters = () => {
-    table.resetColumnFilters()
-    clearRule()
-    setOpen(false)
-  }
+    table.resetColumnFilters();
+    clearRule();
+    setOpen(false);
+  };
 
-  const hasActiveFilters = table.state.columnFilters.length > 0
+  const hasActiveFilters = table.state.columnFilters.length > 0;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -138,7 +132,7 @@ export function DataTableFilterModal<TData = any>({
               >
                 <X className="h-5 w-5" />
               </Button>
-              
+
               <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="relative min-w-0">
                   <label className="absolute -top-2 left-2 inline-block bg-background px-1 text-[11px] font-medium text-slate-500 z-10">
@@ -146,7 +140,7 @@ export function DataTableFilterModal<TData = any>({
                   </label>
                   <Select
                     value={rule.column}
-                    onValueChange={(val: string) => updateRule(rule.id, "column", val)}
+                    onValueChange={(val: string) => updateRule(rule.id, 'column', val)}
                   >
                     <SelectTrigger className="w-full h-10 text-sm shadow-xs relative z-0 truncate">
                       <SelectValue placeholder="Select column" />
@@ -154,7 +148,7 @@ export function DataTableFilterModal<TData = any>({
                     <SelectContent>
                       {columns.map((col) => (
                         <SelectItem key={col.id} value={col.id} className="text-sm cursor-pointer">
-                          {typeof col.columnDef.header === "string"
+                          {typeof col.columnDef.header === 'string'
                             ? col.columnDef.header
                             : col.id.charAt(0).toUpperCase() + col.id.slice(1)}
                         </SelectItem>
@@ -169,21 +163,39 @@ export function DataTableFilterModal<TData = any>({
                   </label>
                   <Select
                     value={rule.operator}
-                    onValueChange={(val: string) => updateRule(rule.id, "operator", val)}
+                    onValueChange={(val: string) => updateRule(rule.id, 'operator', val)}
                   >
                     <SelectTrigger className="w-full h-10 text-sm shadow-xs border-blue-600 text-blue-700 dark:text-blue-500 relative z-0 truncate">
                       <SelectValue placeholder="Operator" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="contains" className="text-sm cursor-pointer">contains</SelectItem>
-                      <SelectItem value="not_contains" className="text-sm cursor-pointer">does not contain</SelectItem>
-                      <SelectItem value="equals" className="text-sm cursor-pointer">equals</SelectItem>
-                      <SelectItem value="not_equals" className="text-sm cursor-pointer">does not equal</SelectItem>
-                      <SelectItem value="starts_with" className="text-sm cursor-pointer">starts with</SelectItem>
-                      <SelectItem value="ends_with" className="text-sm cursor-pointer">ends with</SelectItem>
-                      <SelectItem value="is_empty" className="text-sm cursor-pointer">is empty</SelectItem>
-                      <SelectItem value="not_empty" className="text-sm cursor-pointer">is not empty</SelectItem>
-                      <SelectItem value="any_of" className="text-sm cursor-pointer">is any of</SelectItem>
+                      <SelectItem value="contains" className="text-sm cursor-pointer">
+                        contains
+                      </SelectItem>
+                      <SelectItem value="not_contains" className="text-sm cursor-pointer">
+                        does not contain
+                      </SelectItem>
+                      <SelectItem value="equals" className="text-sm cursor-pointer">
+                        equals
+                      </SelectItem>
+                      <SelectItem value="not_equals" className="text-sm cursor-pointer">
+                        does not equal
+                      </SelectItem>
+                      <SelectItem value="starts_with" className="text-sm cursor-pointer">
+                        starts with
+                      </SelectItem>
+                      <SelectItem value="ends_with" className="text-sm cursor-pointer">
+                        ends with
+                      </SelectItem>
+                      <SelectItem value="is_empty" className="text-sm cursor-pointer">
+                        is empty
+                      </SelectItem>
+                      <SelectItem value="not_empty" className="text-sm cursor-pointer">
+                        is not empty
+                      </SelectItem>
+                      <SelectItem value="any_of" className="text-sm cursor-pointer">
+                        is any of
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -196,7 +208,7 @@ export function DataTableFilterModal<TData = any>({
                     className="w-full text-sm shadow-xs relative z-0"
                     placeholder="Filter value"
                     value={rule.value}
-                    onChange={(e) => updateRule(rule.id, "value", e.target.value)}
+                    onChange={(e) => updateRule(rule.id, 'value', e.target.value)}
                   />
                 </div>
               </div>
@@ -205,17 +217,26 @@ export function DataTableFilterModal<TData = any>({
         </div>
 
         <DialogFooter className="gap-2 sm:gap-0">
-          <Button variant="ghost" size="sm" onClick={clearFilters} className="text-slate-500 sm:mr-auto">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={clearFilters}
+            className="text-slate-500 sm:mr-auto"
+          >
             Clear all
           </Button>
           <Button variant="outline" size="sm" onClick={() => setOpen(false)}>
             Cancel
           </Button>
-          <Button size="sm" onClick={applyFilters} className="bg-primary hover:bg-primary/90 text-white shadow-xs">
+          <Button
+            size="sm"
+            onClick={applyFilters}
+            className="bg-primary hover:bg-primary/90 text-white shadow-xs"
+          >
             Apply Filters
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

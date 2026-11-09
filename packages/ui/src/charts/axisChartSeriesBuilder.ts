@@ -7,12 +7,7 @@
 
 import { formatPercent, formatValue } from './format';
 import { insideLabelColor, type ChartTokens } from './tokens';
-import {
-  dashedLine,
-  toNumber,
-  DATA_LABEL_FONT_SIZE,
-  MARK_Z,
-} from './axisChartCommon';
+import { dashedLine, toNumber, DATA_LABEL_FONT_SIZE, MARK_Z } from './axisChartCommon';
 import type { AxisChartConfig, ChartValueFormatter } from './types';
 import type { PlottedSeries } from './axisChartShares';
 
@@ -44,16 +39,10 @@ export function borderRadius(value: number, horizontal: boolean, isRTL: boolean)
   if (!horizontal) {
     return value > 0 ? [BAR_RADIUS, BAR_RADIUS, 0, 0] : [0, 0, BAR_RADIUS, BAR_RADIUS];
   }
-  return value > 0 !== isRTL
-    ? [0, BAR_RADIUS, BAR_RADIUS, 0]
-    : [BAR_RADIUS, 0, 0, BAR_RADIUS];
+  return value > 0 !== isRTL ? [0, BAR_RADIUS, BAR_RADIUS, 0] : [BAR_RADIUS, 0, 0, BAR_RADIUS];
 }
 
-export function barLabelPosition(
-  entry: PlottedSeries,
-  horizontal: boolean,
-  isRTL: boolean,
-) {
+export function barLabelPosition(entry: PlottedSeries, horizontal: boolean, isRTL: boolean) {
   if (entry.stack) return 'inside' as const;
   if (horizontal) return isRTL ? ('left' as const) : ('right' as const);
   return 'top' as const;
@@ -90,10 +79,7 @@ export function buildBarSeries(entry: PlottedSeries, ctx: SeriesContext) {
     label: {
       show: Boolean(series.showDataLabels),
       position,
-      color:
-        position === 'inside'
-          ? insideLabelColor(color, tokens.insideLabel)
-          : tokens.dataLabel,
+      color: position === 'inside' ? insideLabelColor(color, tokens.insideLabel) : tokens.dataLabel,
       fontSize: DATA_LABEL_FONT_SIZE,
       formatter: (params: { value?: [unknown, unknown] }) =>
         plottedLabel(horizontal ? params.value?.[0] : params.value?.[1], ctx),
@@ -140,8 +126,7 @@ export function buildLineSeries(
       position: 'top' as const,
       color: tokens.dataLabel,
       fontSize: DATA_LABEL_FONT_SIZE,
-      formatter: (params: { value?: [unknown, unknown] }) =>
-        plottedLabel(params.value?.[1], ctx),
+      formatter: (params: { value?: [unknown, unknown] }) => plottedLabel(params.value?.[1], ctx),
     },
     labelLayout: { hideOverlap: true },
   };
@@ -151,7 +136,8 @@ export function buildLineSeries(
 }
 
 export function plottedLabel(value: unknown, ctx: SeriesContext): string {
-  if (value === null || value === undefined || (typeof value === 'number' && Number.isNaN(value))) return '';
+  if (value === null || value === undefined || (typeof value === 'number' && Number.isNaN(value)))
+    return '';
   if (ctx.share) return formatPercent(Number(value));
   return ctx.format ? ctx.format(Number(value)) : formatValue(Number(value), 1, true);
 }
@@ -186,7 +172,10 @@ export function withAlpha(color: string, alpha: number): string | null {
 
   const hex =
     match[1].length === 3
-      ? match[1].split('').map((c) => c + c).join('')
+      ? match[1]
+          .split('')
+          .map((c) => c + c)
+          .join('')
       : match[1];
 
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));

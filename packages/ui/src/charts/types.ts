@@ -69,11 +69,7 @@ export interface AxisChartSeriesConfig {
   echartOptions?: EchartOptionsOverride;
 }
 
-export type ReferenceLineLabelPlacement =
-  | 'start-top'
-  | 'start-bottom'
-  | 'end-top'
-  | 'end-bottom';
+export type ReferenceLineLabelPlacement = 'start-top' | 'start-bottom' | 'end-top' | 'end-bottom';
 
 export interface ReferenceLine {
   value: number | string | Date;
@@ -227,13 +223,7 @@ export interface HeatmapCellEvent {
 }
 
 export type CalendarHeatmapWeekStart =
-  | 'sunday'
-  | 'monday'
-  | 'tuesday'
-  | 'wednesday'
-  | 'thursday'
-  | 'friday'
-  | 'saturday';
+  'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday';
 
 export interface CalendarHeatmapChartConfig {
   data: Record<string, unknown>[];

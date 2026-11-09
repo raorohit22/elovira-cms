@@ -11,32 +11,25 @@
  * - Zero external table library dependencies.
  */
 
-import {
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-} from "lucide-react"
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 
-import { Button } from "../primitives/button"
+import { Button } from '../primitives/button';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../primitives/select"
-import type { CustomTableInstance } from "./custom-table-types"
+} from '../primitives/select';
+import type { CustomTableInstance } from './custom-table-types';
 
 export interface DataTablePaginationProps<TData = any> {
-  table: CustomTableInstance<TData>
+  table: CustomTableInstance<TData>;
 }
 
-export function DataTablePagination<TData = any>({
-  table,
-}: DataTablePaginationProps<TData>) {
-  const selectedCount = table.getFilteredSelectedRowModel().rows.length
-  const totalCount = table.getFilteredRowModel().rows.length
+export function DataTablePagination<TData = any>({ table }: DataTablePaginationProps<TData>) {
+  const selectedCount = table.getFilteredSelectedRowModel().rows.length;
+  const totalCount = table.getFilteredRowModel().rows.length;
 
   return (
     <div className="flex items-center justify-between px-2 py-4">
@@ -49,7 +42,7 @@ export function DataTablePagination<TData = any>({
           <Select
             value={`${table.state.pagination.pageSize}`}
             onValueChange={(value: string) => {
-              table.setPageSize(Number(value))
+              table.setPageSize(Number(value));
             }}
           >
             <SelectTrigger className="h-8 w-[70px] bg-transparent">
@@ -65,8 +58,7 @@ export function DataTablePagination<TData = any>({
           </Select>
         </div>
         <div className="flex w-[100px] items-center justify-center text-sm font-medium text-slate-500">
-          Page {table.state.pagination.pageIndex + 1} of{" "}
-          {table.getPageCount()}
+          Page {table.state.pagination.pageIndex + 1} of {table.getPageCount()}
         </div>
         <div className="flex items-center space-x-2">
           <Button
@@ -108,5 +100,5 @@ export function DataTablePagination<TData = any>({
         </div>
       </div>
     </div>
-  )
+  );
 }
