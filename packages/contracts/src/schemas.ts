@@ -64,6 +64,18 @@ export const RefreshTokenSchema = z.object({
 
 export type RefreshTokenDto = z.infer<typeof RefreshTokenSchema>;
 
+export const SwitchTenantSchema = z.object({
+  tenantId: z.string().min(1, 'Tenant ID is required'),
+});
+
+export type SwitchTenantDto = z.infer<typeof SwitchTenantSchema>;
+
+export const ForgotPasswordSchema = z.object({
+  email: z.string().trim().email('Invalid email address format'),
+});
+
+export type ForgotPasswordDto = z.infer<typeof ForgotPasswordSchema>;
+
 // ============================================================================
 // 3. Patient Registration Contracts
 // ============================================================================

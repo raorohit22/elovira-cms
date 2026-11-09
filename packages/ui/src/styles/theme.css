@@ -1,6 +1,6 @@
 @import 'tailwindcss';
-@import './assets/css/calendar.css';
-@import './components/charts/charts.css';
+@import './calendar.css';
+@import '../charts/charts.css';
 
 /* =========================================
    LAYER A: Primitive Tokens

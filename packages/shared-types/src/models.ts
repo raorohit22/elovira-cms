@@ -51,6 +51,35 @@ export interface CanonicalBranch {
   createdAt: string;
 }
 
+export interface CanonicalUser {
+  id: string; // UUIDv4
+  email: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  phone?: string;
+  avatarUrl?: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UserTenantMembership {
+  tenantId: string;
+  tenantName: string;
+  tenantSlug: string;
+  roles: string[];
+  permissions: string[];
+}
+
+export interface AuthSession {
+  user: CanonicalUser;
+  activeTenant: UserTenantMembership;
+  availableTenants: UserTenantMembership[];
+  accessToken: string;
+  expiresIn: number;
+}
+
 // ----------------------------------------------------------------------------
 // 2. Patient Demographics & Master Patient Index (MPI)
 // ----------------------------------------------------------------------------
