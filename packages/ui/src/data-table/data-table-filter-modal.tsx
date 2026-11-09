@@ -17,8 +17,8 @@
 import { useState, useEffect } from "react"
 import { X, ListFilter } from "lucide-react"
 
-import { Button } from "./button"
-import { Input } from "./input"
+import { Button } from "../primitives/button"
+import { Input } from "../primitives/input"
 import {
   Dialog,
   DialogContent,
@@ -26,14 +26,14 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogFooter,
-} from "./dialog"
+} from "../primitives/dialog"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "./select"
+} from "../primitives/select"
 import type { CustomTableInstance } from "./custom-table-types"
 
 export interface DataTableFilterModalProps<TData = any> {
@@ -146,7 +146,7 @@ export function DataTableFilterModal<TData = any>({
                   </label>
                   <Select
                     value={rule.column}
-                    onValueChange={(val) => updateRule(rule.id, "column", val)}
+                    onValueChange={(val: string) => updateRule(rule.id, "column", val)}
                   >
                     <SelectTrigger className="w-full h-10 text-sm shadow-xs relative z-0 truncate">
                       <SelectValue placeholder="Select column" />
@@ -169,7 +169,7 @@ export function DataTableFilterModal<TData = any>({
                   </label>
                   <Select
                     value={rule.operator}
-                    onValueChange={(val) => updateRule(rule.id, "operator", val)}
+                    onValueChange={(val: string) => updateRule(rule.id, "operator", val)}
                   >
                     <SelectTrigger className="w-full h-10 text-sm shadow-xs border-blue-600 text-blue-700 dark:text-blue-500 relative z-0 truncate">
                       <SelectValue placeholder="Operator" />

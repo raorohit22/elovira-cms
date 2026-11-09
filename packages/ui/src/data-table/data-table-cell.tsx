@@ -13,8 +13,8 @@
  */
 
 import React, { useRef, useEffect } from "react"
-import { TableCell } from "./table"
-import { Input } from "./input"
+import { TableCell } from "../primitives/table"
+import { Input } from "../primitives/input"
 import { DataTableFillHandle } from "./data-table-fill-handle"
 import { useGridContext } from "./grid-context"
 import { isCellActive, isCellInRange, isFillHandleCorner } from "./grid-selection"

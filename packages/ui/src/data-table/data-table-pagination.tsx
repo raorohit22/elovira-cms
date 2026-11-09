@@ -18,14 +18,14 @@ import {
   ChevronsRight,
 } from "lucide-react"
 
-import { Button } from "./button"
+import { Button } from "../primitives/button"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "./select"
+} from "../primitives/select"
 import type { CustomTableInstance } from "./custom-table-types"
 
 export interface DataTablePaginationProps<TData = any> {
@@ -48,7 +48,7 @@ export function DataTablePagination<TData = any>({
           <p className="text-sm font-medium text-slate-500">Rows per page</p>
           <Select
             value={`${table.state.pagination.pageSize}`}
-            onValueChange={(value) => {
+            onValueChange={(value: string) => {
               table.setPageSize(Number(value))
             }}
           >

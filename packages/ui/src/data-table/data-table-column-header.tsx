@@ -19,14 +19,14 @@ import React from "react"
 import { ArrowDown, ArrowUp, ChevronsUpDown, EyeOff, MoreVertical, Pin, Filter } from "lucide-react"
 
 import { cn } from "../lib/utils"
-import { Button } from "./button"
+import { Button } from "../primitives/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "./dropdown-menu"
+} from "../primitives/dropdown-menu"
 
 export interface ColumnHeaderColumnLike {
   id?: string

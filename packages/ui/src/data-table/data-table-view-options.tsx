@@ -13,7 +13,7 @@
 
 import { Settings2 } from "lucide-react"
 
-import { Button } from "./button"
+import { Button } from "../primitives/button"
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -21,7 +21,7 @@ import {
   DropdownMenuContent,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-} from "./dropdown-menu"
+} from "../primitives/dropdown-menu"
 import type { CustomTableInstance } from "./custom-table-types"
 
 export interface DataTableViewOptionsProps<TData = any> {

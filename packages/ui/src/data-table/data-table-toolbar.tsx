@@ -20,14 +20,14 @@ import React, { useCallback } from "react"
 import { Download, Upload, Search, Calendar as CalendarIcon } from "lucide-react"
 import { format } from "date-fns"
 
-import { Button } from "./button"
-import { Input } from "./input"
-import { Calendar } from "./calendar"
+import { Button } from "../primitives/button"
+import { Input } from "../primitives/input"
+import { Calendar } from "../primitives/calendar"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "./popover"
+} from "../primitives/popover"
 import { cn } from "../lib/utils"
 import { DataTableViewOptions } from "./data-table-view-options"
 import { DataTableFilterModal } from "./data-table-filter-modal"

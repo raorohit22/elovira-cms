@@ -13,15 +13,15 @@
 
 import React from "react"
 import { ArrowDown, ArrowUp, ChevronsUpDown, MoreVertical, Pin, EyeOff } from "lucide-react"
-import { TableHead } from "./table"
-import { Button } from "./button"
+import { TableHead } from "../primitives/table"
+import { Button } from "../primitives/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "./dropdown-menu"
+} from "../primitives/dropdown-menu"
 import { DataTableResizeHandle } from "./data-table-resize-handle"
 import { DataTableFilterPopover } from "./data-table-filter-popover"
 import { useGridContext } from "./grid-context"

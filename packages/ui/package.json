@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./charts": "./src/charts/index.ts",
+    "./data-table": "./src/data-table/index.ts",
     "./styles/charts.css": "./src/charts/charts.css",
     "./styles/theme.css": "./src/styles/theme.css"
   },

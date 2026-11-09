@@ -13,12 +13,24 @@ export * from './primitives/input';
 export * from './primitives/card';
 export * from './primitives/dialog';
 export * from './primitives/dropdown-menu';
-export * from './primitives/table';
+export {
+  Table as PrimitiveTable,
+  TableHeader,
+  TableBody,
+  TableFooter,
+  TableHead,
+  TableRow,
+  TableCell,
+  TableCaption,
+} from './primitives/table';
 export * from './primitives/tabs';
 export * from './primitives/avatar';
 export * from './primitives/select';
 export * from './primitives/sheet';
 export * from './primitives/tooltip';
+
+// Enterprise Data Table Suite
+export * from './data-table';
 
 // Apache ECharts Visualization Suite
 export * from './charts';

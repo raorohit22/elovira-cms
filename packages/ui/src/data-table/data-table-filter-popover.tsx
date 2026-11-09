@@ -13,20 +13,20 @@
 
 import { useState, useMemo, useCallback } from "react"
 import { Filter, X, Check } from "lucide-react"
-import { Button } from "./button"
-import { Input } from "./input"
+import { Button } from "../primitives/button"
+import { Input } from "../primitives/input"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "./popover"
+} from "../primitives/popover"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "./select"
+} from "../primitives/select"
 import { useGridContext } from "./grid-context"
 import { cn } from "../lib/utils"
 

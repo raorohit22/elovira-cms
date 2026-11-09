@@ -13,7 +13,7 @@
  */
 
 import React, { useState, useRef, useEffect, useCallback, useMemo } from "react"
-import { Table, TableHeader, TableRow } from "./table"
+import { Table, TableHeader, TableRow } from "../primitives/table"
 import { DataTablePagination } from "./data-table-pagination"
 import { DataTableToolbar } from "./data-table-toolbar"
 import { DataTableHeaderCell } from "./data-table-header-cell"

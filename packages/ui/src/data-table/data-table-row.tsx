@@ -11,7 +11,7 @@
  * - 100% standalone and decoupled from third-party table packages.
  */
 
-import { TableRow } from "./table"
+import { TableRow } from "../primitives/table"
 import { DataTableCell } from "./data-table-cell"
 import type { CustomRow } from "./custom-table-types"
 import { cn } from "../lib/utils"
