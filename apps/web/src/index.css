@@ -1,0 +1,12 @@
+@import 'tailwindcss';
+@import '@elovira/ui/styles/theme.css';
+
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+}
