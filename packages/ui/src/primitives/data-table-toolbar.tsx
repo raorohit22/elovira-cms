@@ -1,0 +1,217 @@
+/**
+ * @file data-table-toolbar.tsx
+ * @description Standardized action toolbar rendered above the enterprise data table grid.
+ *
+ * Provides:
+ * - Table name/title display.
+ * - Collapsible animated global search input with automatic focus acquisition on toggle.
+ * - Date range filter popover.
+ * - Advanced multi-condition filter modal launcher.
+ * - Column visibility toggle menu.
+ * - Export (CSV download) and Import action buttons.
+ *
+ * Architecture Notes:
+ * - Implements smooth CSS transition animation for search bar expansion without causing layout shifts.
+ * - Integrates directly with custom table instance and CSV export utility (Rule 2).
+ * - Zero external table library dependencies.
+ */
+
+import React, { useCallback } from "react"
+import { Download, Upload, Search, Calendar as CalendarIcon } from "lucide-react"
+import { format } from "date-fns"
+
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Calendar } from "@/components/ui/calendar"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import { cn } from "@/lib/utils"
+import { DataTableViewOptions } from "./data-table-view-options"
+import { DataTableFilterModal } from "./data-table-filter-modal"
+import { downloadCSV, type CSVColumn } from "./grid-export"
+import type { CustomTableInstance } from "./custom-table-types"
+
+export interface DataTableToolbarProps<TData = any> {
+  table: CustomTableInstance<TData>
+  tableName?: React.ReactNode
+  globalFilter?: string
+  setGlobalFilter?: (value: string) => void
+  dateRangeFilter?: {
+    date?: { from?: Date; to?: Date }
+    setDate?: (range?: { from?: Date; to?: Date }) => void
+  }
+  extraActions?: React.ReactNode
+}
+
+export function DataTableToolbar<TData = any>({
+  table,
+  tableName,
+  globalFilter,
+  setGlobalFilter,
+  dateRangeFilter,
+  extraActions,
+}: DataTableToolbarProps<TData>) {
+  const [isSearchExpanded, setIsSearchExpanded] = React.useState(false)
+  const searchInputRef = React.useRef<HTMLInputElement>(null)
+
+  React.useEffect(() => {
+    if (isSearchExpanded) {
+      searchInputRef.current?.focus()
+    }
+  }, [isSearchExpanded])
+
+  const handleExportCSV = useCallback(() => {
+    const columns: CSVColumn[] = table
+      .getAllColumns()
+      .filter((col) => col.getIsVisible())
+      .map((col) => {
+        const header = col.columnDef.header
+        const label = typeof header === "string" ? header : col.id
+        return { id: col.id, label }
+      })
+
+    const rows = table.getFilteredRowModel().rows.map((r) => r.original as Record<string, unknown>)
+    downloadCSV(columns, rows)
+  }, [table])
+
+  return (
+    <div className="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+      {/* Left side: Table Name */}
+      <div className="flex flex-1 items-center space-x-2">
+        {tableName && (
+          typeof tableName === "string" ? (
+            <h2 className="text-[20px] font-semibold tracking-tight text-slate-800 dark:text-slate-200">
+              {tableName}
+            </h2>
+          ) : (
+            tableName
+          )
+        )}
+      </div>
+
+      {/* Right side: Actions */}
+      <div className="flex items-center gap-2">
+        {/* Expandable Search */}
+        <div className="flex items-center relative">
+          <div
+            className={cn(
+              "relative flex items-center transition-all duration-300 ease-in-out overflow-hidden",
+              isSearchExpanded ? "w-[150px] lg:w-[250px] opacity-100" : "w-0 opacity-0"
+            )}
+          >
+            <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+              <Search className="w-3.5 h-3.5 text-slate-400" />
+            </span>
+            <Input
+              ref={searchInputRef}
+              placeholder="Search..."
+              value={globalFilter ?? ""}
+              onChange={(e) => setGlobalFilter?.(String(e.target.value))}
+              className="h-8 w-full pl-8 pr-3 text-xs bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800 focus-visible:ring-0 focus-visible:ring-primary shadow-none transition-colors"
+              onBlur={() => {
+                if (!globalFilter) setIsSearchExpanded(false)
+              }}
+            />
+          </div>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className={cn(
+              "absolute right-0 h-8 w-8 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-opacity duration-200",
+              isSearchExpanded ? "invisible opacity-0" : "visible opacity-100"
+            )}
+            onClick={() => setIsSearchExpanded(true)}
+            data-title="Search"
+          >
+            <Search className="h-4 w-4 shrink-0" />
+          </Button>
+        </div>
+
+        <div className="h-4 w-px bg-slate-200 dark:border-slate-800 mx-1" />
+
+        {/* Date Range Calendar Filter Popover */}
+        {dateRangeFilter && (
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className={cn(
+                  "h-8 w-8 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 relative",
+                  dateRangeFilter.date?.from && "text-primary dark:text-primary bg-primary/10"
+                )}
+                title={
+                  dateRangeFilter.date?.from
+                    ? `Date: ${format(dateRangeFilter.date.from, "dd MMM yy")}${dateRangeFilter.date.to ? ` - ${format(dateRangeFilter.date.to, "dd MMM yy")}` : ""}`
+                    : "Filter by Date Range"
+                }
+              >
+                <CalendarIcon className="h-4 w-4" />
+                {dateRangeFilter.date?.from && (
+                  <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-primary" />
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0 z-[1100]" align="end">
+              <div className="p-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Filter by Date Range
+                </span>
+                {dateRangeFilter.date?.from && (
+                  <button
+                    type="button"
+                    onClick={() => dateRangeFilter.setDate?.(undefined)}
+                    className="text-[11px] text-rose-500 hover:underline font-medium cursor-pointer"
+                  >
+                    Clear Filter
+                  </button>
+                )}
+              </div>
+              <div className="p-1">
+                <Calendar
+                  mode="range"
+                  defaultMonth={dateRangeFilter.date?.from || new Date()}
+                  selected={dateRangeFilter.date as any}
+                  onSelect={dateRangeFilter.setDate as any}
+                  numberOfMonths={2}
+                />
+              </div>
+            </PopoverContent>
+          </Popover>
+        )}
+
+        {/* Advanced Filters Modal */}
+        <DataTableFilterModal table={table} />
+
+        {/* Column Visibility Options */}
+        <DataTableViewOptions table={table} />
+
+        {extraActions}
+
+        <div className="h-4 w-px bg-slate-200 dark:bg-slate-800 mx-1" />
+
+        {/* Import / Export */}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="h-8 w-8 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+          data-title="Import"
+        >
+          <Upload className="h-4 w-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={handleExportCSV}
+          className="h-8 w-8 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+          data-title="Export"
+        >
+          <Download className="h-4 w-4" />
+        </Button>
+      </div>
+    </div>
+  )
+}
