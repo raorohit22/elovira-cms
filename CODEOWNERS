@@ -1,0 +1,11 @@
+# Elovira Code Ownership
+* @raorohit22
+
+# Security & Multi-Tenancy Core
+/apps/api/src/platform/security/ @raorohit22
+/apps/api/src/core/identity/ @raorohit22
+/apps/api/src/core/tenancy/ @raorohit22
+
+# Healthcare Domain Modules
+/apps/api/src/modules/ @raorohit22
+/apps/web/src/features/ @raorohit22

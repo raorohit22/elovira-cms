@@ -1,0 +1,31 @@
+{
+  "name": "elovira-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Elovira — Enterprise Healthcare Platform & Hospital Information System (Modular Monolith)",
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @elovira/api dev & pnpm --filter @elovira/web dev",
+    "dev:api": "pnpm --filter @elovira/api dev",
+    "dev:web": "pnpm --filter @elovira/web dev",
+    "build": "pnpm -r build",
+    "build:api": "pnpm --filter @elovira/api build",
+    "build:web": "pnpm --filter @elovira/web build",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter @elovira/api test:e2e",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,css}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,css}\"",
+    "clean": "pnpm -r exec rm -rf dist build node_modules .turbo",
+    "docker:up": "docker compose -f infrastructure/docker/compose.yaml up -d",
+    "docker:down": "docker compose -f infrastructure/docker/compose.yaml down"
+  },
+  "devDependencies": {
+    "prettier": "^3.5.0",
+    "typescript": "^5.5.0"
+  }
+}

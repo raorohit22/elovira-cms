@@ -1,0 +1,35 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "strictFunctionTypes": true,
+    "strictBindCallApply": true,
+    "strictPropertyInitialization": true,
+    "noImplicitThis": true,
+    "alwaysStrict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "baseUrl": ".",
+    "paths": {
+      "@elovira/contracts": ["packages/contracts/src/index.ts"],
+      "@elovira/contracts/*": ["packages/contracts/src/*"],
+      "@elovira/shared-types": ["packages/shared-types/src/index.ts"],
+      "@elovira/shared-types/*": ["packages/shared-types/src/*"],
+      "@elovira/ui": ["packages/ui/src/index.ts"],
+      "@elovira/ui/*": ["packages/ui/src/*"]
+    }
+  }
+}
