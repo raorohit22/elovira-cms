@@ -1,0 +1,37 @@
+# =============================================================================
+# Elovira Enterprise Testing Stack — Ephemeral CI/CD Environment
+# =============================================================================
+
+services:
+  postgres_test:
+    image: postgres:17-alpine
+    container_name: elovira_postgres_test
+    restart: "no"
+    ports:
+      - "5434:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: elovira_test
+    tmpfs:
+      - /var/lib/postgresql/data # High-speed in-memory storage for test runs
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d elovira_test"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+      start_period: 2s
+
+  redis_test:
+    image: redis:7-alpine
+    container_name: elovira_redis_test
+    restart: "no"
+    ports:
+      - "6380:6379"
+    command: redis-server --save "" --appendonly no
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+      start_period: 2s
