@@ -13,22 +13,22 @@
 
 import React from "react"
 import { ArrowDown, ArrowUp, ChevronsUpDown, MoreVertical, Pin, EyeOff } from "lucide-react"
-import { TableHead } from "@/components/ui/table"
-import { Button } from "@/components/ui/button"
+import { TableHead } from "./table"
+import { Button } from "./button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from "./dropdown-menu"
 import { DataTableResizeHandle } from "./data-table-resize-handle"
 import { DataTableFilterPopover } from "./data-table-filter-popover"
 import { useGridContext } from "./grid-context"
 import { flexRender } from "./custom-flex-render"
 import type { CustomHeader } from "./custom-table-types"
 import type { GridColumnMeta } from "./grid-types"
-import { cn } from "@/lib/utils"
+import { cn } from "../lib/utils"
 
 export interface DataTableHeaderCellProps<TData> {
   header: CustomHeader<TData, unknown>

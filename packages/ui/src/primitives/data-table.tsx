@@ -13,9 +13,9 @@
  */
 
 import React, { useState, useRef, useEffect, useCallback, useMemo } from "react"
-import { Table, TableHeader, TableRow } from "@/components/ui/table"
-import { DataTablePagination } from "@/components/ui/data-table/data-table-pagination"
-import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar"
+import { Table, TableHeader, TableRow } from "./table"
+import { DataTablePagination } from "./data-table-pagination"
+import { DataTableToolbar } from "./data-table-toolbar"
 import { DataTableHeaderCell } from "./data-table-header-cell"
 import { DataTableVirtualBody } from "./data-table-virtual-body"
 import { GridProvider, useGridContext } from "./grid-context"
@@ -28,7 +28,7 @@ import type {
   ColumnFiltersState,
 } from "./custom-table-types"
 import type { CellValue, CellValueChangedEvent, ColumnSortItem } from "./grid-types"
-import { cn } from "@/lib/utils"
+import { cn } from "../lib/utils"
 
 export interface DataTableProps<TData, _TValue = unknown> {
   columns: CustomColumnDef<TData, any>[] | any[]

@@ -14,7 +14,7 @@
 
 import React, { useCallback } from "react"
 import { useGridContext } from "./grid-context"
-import { cn } from "@/lib/utils"
+import { cn } from "../lib/utils"
 
 export interface DataTableFillHandleProps {
   className?: string

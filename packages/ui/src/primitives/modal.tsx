@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { cn } from "@/lib/utils";
+import { cn } from "../lib/utils";
 import { XIcon } from "lucide-react";
 
 interface ModalProps {
@@ -45,6 +45,7 @@ export function Modal({
       const timer = setTimeout(() => setIsMounted(false), 300);
       return () => clearTimeout(timer);
     }
+    return undefined;
   }, [isOpen]);
 
   // Handle Escape key to close

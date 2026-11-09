@@ -18,15 +18,15 @@
 import React from "react"
 import { ArrowDown, ArrowUp, ChevronsUpDown, EyeOff, MoreVertical, Pin, Filter } from "lucide-react"
 
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
+import { cn } from "../lib/utils"
+import { Button } from "./button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from "./dropdown-menu"
 
 export interface ColumnHeaderColumnLike {
   id?: string

@@ -11,17 +11,17 @@
  * - Zero external table library dependencies.
  */
 
-import { DropdownMenuTrigger } from "@radix-ui/react-dropdown-menu"
 import { Settings2 } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
+import { Button } from "./button"
 import {
   DropdownMenu,
+  DropdownMenuTrigger,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu"
+} from "./dropdown-menu"
 import type { CustomTableInstance } from "./custom-table-types"
 
 export interface DataTableViewOptionsProps<TData = any> {

@@ -6,7 +6,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { cn } from '../../../lib/utils';
+import { cn } from '../../lib/utils';
 import { legendFit, rankLegendItems } from '../legendOverflow';
 import type { ChartLegendProps } from '../types';
 

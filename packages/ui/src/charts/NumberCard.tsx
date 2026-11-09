@@ -7,7 +7,7 @@
 
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, ArrowDownLeft } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn } from '../lib/utils';
 import {
   deltaDirection,
   deltaTone,

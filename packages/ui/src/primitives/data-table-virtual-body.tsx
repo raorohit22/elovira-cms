@@ -12,7 +12,7 @@
  */
 
 import React from "react"
-import { TableBody, TableCell, TableRow } from "@/components/ui/table"
+import { TableBody, TableCell, TableRow } from "./table"
 import { DataTableRow } from "./data-table-row"
 import { useCustomVirtualizer } from "./use-custom-virtualizer"
 import type { CustomRow } from "./custom-table-types"

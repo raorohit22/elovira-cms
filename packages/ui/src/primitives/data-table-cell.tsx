@@ -13,15 +13,15 @@
  */
 
 import React, { useRef, useEffect } from "react"
-import { TableCell } from "@/components/ui/table"
-import { Input } from "@/components/ui/input"
+import { TableCell } from "./table"
+import { Input } from "./input"
 import { DataTableFillHandle } from "./data-table-fill-handle"
 import { useGridContext } from "./grid-context"
 import { isCellActive, isCellInRange, isFillHandleCorner } from "./grid-selection"
 import { flexRender } from "./custom-flex-render"
 import type { CustomCell } from "./custom-table-types"
 import type { CellValue, GridColumnMeta } from "./grid-types"
-import { cn } from "@/lib/utils"
+import { cn } from "../lib/utils"
 
 export interface DataTableCellProps<TData> {
   cell: CustomCell<TData, unknown>

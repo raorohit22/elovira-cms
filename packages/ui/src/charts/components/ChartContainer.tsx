@@ -6,7 +6,7 @@
  */
 
 import React from 'react';
-import { cn } from '../../../lib/utils';
+import { cn } from '../../lib/utils';
 import type { ChartContainerProps } from '../types';
 
 export const ChartContainer: React.FC<ChartContainerProps> = ({

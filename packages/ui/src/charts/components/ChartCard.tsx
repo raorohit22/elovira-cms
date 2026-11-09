@@ -6,7 +6,7 @@
  */
 
 import React from 'react';
-import { cn } from '../../../lib/utils';
+import { cn } from '../../lib/utils';
 import type { ChartCardProps } from '../types';
 
 const SURFACE_CLASSES =

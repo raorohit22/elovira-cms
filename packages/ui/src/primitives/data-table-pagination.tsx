@@ -18,14 +18,14 @@ import {
   ChevronsRight,
 } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
+import { Button } from "./button"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "./select"
 import type { CustomTableInstance } from "./custom-table-types"
 
 export interface DataTablePaginationProps<TData = any> {

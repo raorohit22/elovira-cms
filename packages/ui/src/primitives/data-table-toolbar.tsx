@@ -20,15 +20,15 @@ import React, { useCallback } from "react"
 import { Download, Upload, Search, Calendar as CalendarIcon } from "lucide-react"
 import { format } from "date-fns"
 
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Calendar } from "@/components/ui/calendar"
+import { Button } from "./button"
+import { Input } from "./input"
+import { Calendar } from "./calendar"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover"
-import { cn } from "@/lib/utils"
+} from "./popover"
+import { cn } from "../lib/utils"
 import { DataTableViewOptions } from "./data-table-view-options"
 import { DataTableFilterModal } from "./data-table-filter-modal"
 import { downloadCSV, type CSVColumn } from "./grid-export"

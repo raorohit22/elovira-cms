@@ -59,7 +59,8 @@ export function toNumber(value: unknown): number | null {
 }
 
 export function devWarn(message: string): void {
-  if (import.meta.env.DEV) {
+  const isDev = typeof window !== 'undefined' ? (window as any).__DEV__ !== false : true;
+  if (isDev) {
     console.warn(`[charts] ${message}`);
   }
 }

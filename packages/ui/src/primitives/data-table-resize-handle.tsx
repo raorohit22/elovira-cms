@@ -13,7 +13,7 @@
 
 import React, { useCallback, useRef } from "react"
 import { useGridContext } from "./grid-context"
-import { cn } from "@/lib/utils"
+import { cn } from "../lib/utils"
 
 export interface DataTableResizeHandleProps {
   columnId: string

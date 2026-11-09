@@ -11,10 +11,10 @@
  * - 100% standalone and decoupled from third-party table packages.
  */
 
-import { TableRow } from "@/components/ui/table"
+import { TableRow } from "./table"
 import { DataTableCell } from "./data-table-cell"
 import type { CustomRow } from "./custom-table-types"
-import { cn } from "@/lib/utils"
+import { cn } from "../lib/utils"
 
 export interface DataTableRowProps<TData> {
   row: CustomRow<TData>

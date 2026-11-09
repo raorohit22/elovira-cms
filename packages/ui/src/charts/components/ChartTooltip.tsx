@@ -7,7 +7,7 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { cn } from '../../../lib/utils';
+import { cn } from '../../lib/utils';
 import { formatPercent } from '../format';
 import type { ChartTooltipProps } from '../types';
 

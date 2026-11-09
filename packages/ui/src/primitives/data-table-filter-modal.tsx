@@ -17,8 +17,8 @@
 import { useState, useEffect } from "react"
 import { X, ListFilter } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { Button } from "./button"
+import { Input } from "./input"
 import {
   Dialog,
   DialogContent,
@@ -26,14 +26,14 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogFooter,
-} from "@/components/ui/dialog"
+} from "./dialog"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "./select"
 import type { CustomTableInstance } from "./custom-table-types"
 
 export interface DataTableFilterModalProps<TData = any> {
