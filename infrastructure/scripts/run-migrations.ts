@@ -23,6 +23,15 @@ export interface MigrationRecord {
   executedAt?: Date;
 }
 
+/**
+ * Canonical execution order for schema migrations without numeric prefixes.
+ * Files not explicitly listed will execute afterwards in alphabetical order.
+ */
+const MIGRATION_ORDER: string[] = [
+  'core_platform_schema.sql',
+  'cms_clinical_schema.sql',
+];
+
 class MigrationRunner {
   private computeChecksum(content: string): string {
     return crypto.createHash('sha256').update(content.trim()).digest('hex');
@@ -56,14 +65,20 @@ class MigrationRunner {
       );
       const appliedMap = new Map(rows.map((r) => [r.version, r.checksum]));
 
-      // Read and sort SQL migration files
+      // Read and sort SQL migration files according to explicit dependency order
+      const orderMap = new Map(MIGRATION_ORDER.map((name, index) => [name, index]));
       const files = fs
         .readdirSync(migrationsDir)
         .filter((file) => file.endsWith('.sql'))
-        .sort();
+        .sort((a, b) => {
+          const idxA = orderMap.has(a) ? orderMap.get(a)! : 1000;
+          const idxB = orderMap.has(b) ? orderMap.get(b)! : 1000;
+          if (idxA !== idxB) return idxA - idxB;
+          return a.localeCompare(b);
+        });
 
       for (const file of files) {
-        const version = file.split('_')[0] || file;
+        const version = file.replace(/\.sql$/i, '');
         const filePath = path.join(migrationsDir, file);
         const sql = fs.readFileSync(filePath, 'utf-8');
         const checksum = this.computeChecksum(sql);

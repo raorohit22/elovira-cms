@@ -33,8 +33,8 @@ In accordance with [ADR-001-CMS](file:///C:/Users/Administrator/Downloads/elovir
    - `web/Dockerfile`: Multi-stage build with Nginx Alpine for React 19 web app.
    - `nginx/nginx.conf`: Nginx reverse proxy configuration with security headers (HSTS, CSP, X-Frame-Options).
 2. **Database Migrations (`infrastructure/database/migrations/`):**
-   - `001_core_platform_schema.sql`: System tenants, organizations, users, RBAC roles, permissions, audit hash chaining, transactional outbox, sequential numbering series.
-   - `002_cms_clinical_schema.sql`: Complete 28-module CMS schema with constraints, foreign keys, indexes, and RLS policies.
+   - `core_platform_schema.sql`: System tenants, organizations, users, RBAC roles, permissions, audit hash chaining, transactional outbox, sequential numbering series.
+   - `cms_clinical_schema.sql`: Complete 28-module CMS schema with constraints, foreign keys, indexes, and RLS policies.
 3. **Database Scripts & Tooling (`infrastructure/scripts/`):**
    - `run-migrations.ts`: Standalone TypeScript runner scanning migrations and recording checksums in `__schema_migrations`.
    - `run-seed.ts`: Provisions default system tenant, default administrator, CMS RBAC roles, default tariffs, and numbering counters.
