@@ -3,6 +3,8 @@
 # Architecture: PostgreSQL 17 Leader + Read Replica + PgBouncer + Redis 7 + Mailpit
 # =============================================================================
 
+name: elovira
+
 services:
   # ---------------------------------------------------------------------------
   # 1. PostgreSQL 17 Primary Relational Database (Leader)
@@ -109,6 +111,54 @@ services:
     ports:
       - "1025:1025"   # SMTP port
       - "8025:8025"   # Web UI
+    networks:
+      - elovira_network
+
+  # ---------------------------------------------------------------------------
+  # 5. Elovira CMS Backend API (NestJS Modular Monolith)
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/api/Dockerfile
+    container_name: elovira_api
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-elovira_core}?sslmode=disable
+      DATABASE_REPLICA_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres_replica:5432/${DB_NAME:-elovira_core}?sslmode=disable
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-development_fallback_secret_key_change_in_production_min_32_chars!}
+      ALLOWED_ORIGINS: http://localhost:3000,http://127.0.0.1:3000,http://localhost:4000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - elovira_network
+
+  # ---------------------------------------------------------------------------
+  # 6. Elovira CMS Frontend Web Client (React 19 + Nginx Reverse Proxy)
+  # ---------------------------------------------------------------------------
+  web:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/web/Dockerfile
+    container_name: elovira_web
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      api:
+        condition: service_healthy
     networks:
       - elovira_network
 

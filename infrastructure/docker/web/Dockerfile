@@ -13,7 +13,7 @@ WORKDIR /usr/src/app
 RUN npm install -g pnpm@9.15.4
 
 # Copy workspace dependencies
-COPY package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json ./
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json tsconfig.json ./
 COPY packages/ ./packages/
 COPY apps/web/ ./apps/web/
 
@@ -40,6 +40,6 @@ COPY --from=builder /usr/src/app/apps/web/dist /usr/share/nginx/html
 EXPOSE 80
 
 HEALTHCHECK --interval=15s --timeout=3s --retries=3 \
-  CMD wget -qO- http://localhost/ || exit 1
+  CMD wget -qO- http://127.0.0.1/ || exit 1
 
 CMD ["nginx", "-g", "daemon off;"]

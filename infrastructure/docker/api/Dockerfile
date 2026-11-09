@@ -1,62 +1,37 @@
 # =============================================================================
-# Multi-Stage Enterprise Dockerfile for Elovira Backend API
-# Architecture: Node.js 22 LTS, unprivileged non-root user, dumb-init PID 1
+# Enterprise Dockerfile for Elovira Backend API
+# Architecture: Node.js 22 LTS Alpine, dumb-init PID 1, automated migration/seed entrypoint
 # =============================================================================
 
-# -----------------------------------------------------------------------------
-# Stage 1: Dependencies & Compilation
-# -----------------------------------------------------------------------------
-FROM node:22-alpine AS builder
+FROM node:22-alpine
 
 WORKDIR /usr/src/app
 
-# Install build dependencies
-RUN apk add --no-cache libc6-compat python3 make g++
+# Install native dependencies and postgresql client for readiness probing
+RUN apk add --no-cache libc6-compat dumb-init curl postgresql-client
 RUN npm install -g pnpm@9.15.4
 
-# Copy monorepo manifests
-COPY package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json ./
+# Copy workspace definition files
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json tsconfig.json ./
 COPY packages/ ./packages/
 COPY apps/api/ ./apps/api/
+COPY infrastructure/ ./infrastructure/
 
-# Install all workspace dependencies
+# Install workspace dependencies
 RUN pnpm install --frozen-lockfile
 
-# Build shared packages and API application
-RUN pnpm --filter @elovira/shared-types build || true
-RUN pnpm --filter @elovira/contracts build || true
-RUN pnpm --filter @elovira/api build
-
-# Prune devDependencies for minimal production layer
-RUN pnpm --filter @elovira/api deploy --prod /usr/src/app/dist-deploy
-
-# -----------------------------------------------------------------------------
-# Stage 2: Hardened Production Runtime
-# -----------------------------------------------------------------------------
-FROM node:22-alpine AS runner
-
-WORKDIR /usr/src/app
-
+# Expose API port
 ENV NODE_ENV=production
-ENV PORT=3000
+ENV PORT=4000
+EXPOSE 4000
 
-# Install dumb-init for graceful POSIX signal forwarding (SIGTERM / SIGINT)
-RUN apk add --no-cache dumb-init curl
+# Healthcheck probe using the platform health endpoint
+HEALTHCHECK --interval=10s --timeout=5s --start-period=45s --retries=5 \
+  CMD curl -f http://localhost:4000/api/v1/health || exit 1
 
-# Create unprivileged application user and writable directories
-RUN mkdir -p /usr/src/app/storage /usr/src/app/uploads && \
-    chown -R node:node /usr/src/app
+# Setup entrypoint script for automated migrations and seeds
+COPY infrastructure/docker/api/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
-# Copy production artifacts from builder stage
-COPY --chown=node:node --from=builder /usr/src/app/dist-deploy ./
-
-# Switch to non-root execution context
-USER node
-
-EXPOSE 3000
-
-HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
-  CMD curl -f http://localhost:3000/health/liveness || exit 1
-
-ENTRYPOINT ["/usr/bin/dumb-init", "--"]
-CMD ["node", "dist/main.js"]
+ENTRYPOINT ["/usr/bin/dumb-init", "--", "/usr/local/bin/docker-entrypoint.sh"]
+CMD ["pnpm", "--filter", "@elovira/api", "dev"]

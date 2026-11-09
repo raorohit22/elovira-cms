@@ -1,0 +1,184 @@
+# =============================================================================
+# Elovira Enterprise Healthcare Platform — All-In-One Docker Stack
+# Architecture:
+# - PostgreSQL 17 Leader + Read Replica
+# - Redis 7 Distributed Cache & Bus
+# - Mailpit SMTP Mock
+# - Backend API (NestJS Modular Monolith + Auto Migration/Seed Entrypoint)
+# - Frontend Web (React 19 + Nginx SPA Static Server & Reverse Proxy)
+#
+# Usage:
+#   docker compose up -d
+# =============================================================================
+
+name: elovira
+
+services:
+  # ---------------------------------------------------------------------------
+  # 1. PostgreSQL 17 Primary Relational Database (Leader)
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:17-alpine
+    container_name: elovira_postgres
+    restart: unless-stopped
+    ports:
+      - "${DB_PORT:-5434}:5432"
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-elovira_core}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - elovira_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-elovira_core}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    command: >
+      postgres
+        -c max_connections=200
+        -c shared_buffers=512MB
+        -c effective_cache_size=1536MB
+        -c maintenance_work_mem=128MB
+        -c checkpoint_completion_target=0.9
+        -c wal_buffers=16MB
+        -c default_statistics_target=100
+        -c random_page_cost=1.1
+        -c effective_io_concurrency=200
+        -c work_mem=16MB
+        -c min_wal_size=1GB
+        -c max_wal_size=4GB
+        -c wal_level=replica
+        -c max_wal_senders=10
+        -c max_replication_slots=10
+    networks:
+      - elovira_network
+
+  # ---------------------------------------------------------------------------
+  # 2. PostgreSQL 17 Read Replica (Read-Only Scalability for Queries)
+  # ---------------------------------------------------------------------------
+  postgres_replica:
+    image: postgres:17-alpine
+    container_name: elovira_postgres_replica
+    restart: unless-stopped
+    ports:
+      - "${DB_REPLICA_PORT:-5435}:5432"
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-elovira_core}
+    volumes:
+      - elovira_postgres_replica_data:/var/lib/postgresql/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-elovira_core}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - elovira_network
+
+  # ---------------------------------------------------------------------------
+  # 3. Redis 7 (Caching, Domain Event Bus, Distributed Locks)
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: elovira_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - elovira_redis_data:/data
+    command: >
+      redis-server
+        --appendonly yes
+        --appendfsync everysec
+        --maxmemory 512mb
+        --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - elovira_network
+
+  # ---------------------------------------------------------------------------
+  # 4. Mailpit (Mock SMTP Testing Server with Web UI)
+  # ---------------------------------------------------------------------------
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: elovira_mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"   # SMTP port
+      - "8025:8025"   # Web UI
+    networks:
+      - elovira_network
+
+  # ---------------------------------------------------------------------------
+  # 5. Elovira CMS Backend API (NestJS Modular Monolith)
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api/Dockerfile
+    container_name: elovira_api
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-elovira_core}?sslmode=disable
+      DATABASE_REPLICA_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres_replica:5432/${DB_NAME:-elovira_core}?sslmode=disable
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-development_fallback_secret_key_change_in_production_min_32_chars!}
+      ALLOWED_ORIGINS: http://localhost:3000,http://127.0.0.1:3000,http://localhost:4000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - elovira_network
+
+  # ---------------------------------------------------------------------------
+  # 6. Elovira CMS Frontend Web Client (React 19 + Nginx Reverse Proxy)
+  # ---------------------------------------------------------------------------
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/web/Dockerfile
+    container_name: elovira_web
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - elovira_network
+
+volumes:
+  elovira_postgres_data:
+    name: elovira_postgres_data
+  elovira_postgres_replica_data:
+    name: elovira_postgres_replica_data
+  elovira_redis_data:
+    name: elovira_redis_data
+
+networks:
+  elovira_network:
+    name: elovira_network
+    driver: bridge

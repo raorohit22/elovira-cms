@@ -1,0 +1,13 @@
+node_modules
+.pnpm-store
+dist
+dist-deploy
+.git
+.github
+docs
+.planning
+coverage
+*.log
+.env.local
+.DS_Store
+Thumbs.db

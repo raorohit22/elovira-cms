@@ -4,6 +4,7 @@ import { LoggingModule } from './platform/logging/logging.module';
 import { DatabaseModule } from './platform/database/database.module';
 import { RedisModule } from './platform/redis/redis.module';
 import { DefenseModule } from './platform/defense/defense.module';
+import { HealthModule } from './platform/health/health.module';
 import { AuthModule } from './modules/identity/auth.module';
 
 import { RequestContextMiddleware } from './platform/defense/request-context.middleware';
@@ -15,7 +16,7 @@ import { TransformResponseInterceptor } from './platform/defense/transform-respo
 import { GlobalExceptionFilter } from './platform/defense/global-exception.filter';
 
 @Module({
-  imports: [LoggingModule, DatabaseModule, RedisModule, DefenseModule, AuthModule],
+  imports: [LoggingModule, DatabaseModule, RedisModule, DefenseModule, HealthModule, AuthModule],
   providers: [
     {
       provide: APP_GUARD,

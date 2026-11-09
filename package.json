@@ -26,8 +26,9 @@
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,css}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,css}\"",
     "clean": "pnpm -r exec rm -rf dist build node_modules .turbo",
-    "docker:up": "docker compose -f infrastructure/docker/compose.yaml up -d",
-    "docker:down": "docker compose -f infrastructure/docker/compose.yaml down"
+    "docker:up": "docker compose up -d --build",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
