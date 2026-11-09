@@ -12,10 +12,7 @@ const DEFAULT_LABEL_DISTANCE = 5;
 
 export function nextAxisTick(chart: ECharts, axis: 'xAxis' | 'yAxis') {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const ticks = (chart as any)
-    .getModel()
-    .getComponent(axis, 0)
-    ?.axis?.scale?.getTicks?.();
+  const ticks = (chart as any).getModel().getComponent(axis, 0)?.axis?.scale?.getTicks?.();
   if (!ticks || ticks.length < 2) return null;
   const last = ticks[ticks.length - 1].value;
   const interval = last - ticks[ticks.length - 2].value;
@@ -42,9 +39,7 @@ export function dataLabelOverflow(
       const el = data.getItemGraphicEl(index);
       const label = (el?.getSymbolPath?.() ?? el)?.getTextContent?.();
       const tip = markTip(
-        points
-          ? [points[index * 2], points[index * 2 + 1]]
-          : data.getItemLayout(index),
+        points ? [points[index * 2], points[index * 2 + 1]] : data.getItemLayout(index),
         side,
       );
       if (!label || tip === null || Number.isNaN(tip)) return;
@@ -137,4 +132,3 @@ export function fitAxisLabels(options: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (instance as any).setOption({ [vAxis]: [tick] });
 }
-

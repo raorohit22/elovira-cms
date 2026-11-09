@@ -74,16 +74,11 @@ export function sparklinePoints(
 export function sparklineLinePath(points: SparklinePoint[]): string {
   if (!points.length) return '';
   return points
-    .map(
-      (point, i) => `${i === 0 ? 'M' : 'L'}${round(point.x)},${round(point.y)}`,
-    )
+    .map((point, i) => `${i === 0 ? 'M' : 'L'}${round(point.x)},${round(point.y)}`)
     .join(' ');
 }
 
-export function sparklineAreaPath(
-  points: SparklinePoint[],
-  height = DEFAULT_HEIGHT,
-): string {
+export function sparklineAreaPath(points: SparklinePoint[], height = DEFAULT_HEIGHT): string {
   if (!points.length) return '';
   const first = points[0];
   const last = points[points.length - 1];

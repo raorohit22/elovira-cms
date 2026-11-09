@@ -40,8 +40,8 @@ export enum QueueStatus {
 }
 
 export enum EncounterType {
-  AMBULATORY = 'AMBULATORY',       // Standard Outpatient (OPD)
-  EMERGENCY = 'EMERGENCY',         // Urgent / Walk-in Triage
+  AMBULATORY = 'AMBULATORY', // Standard Outpatient (OPD)
+  EMERGENCY = 'EMERGENCY', // Urgent / Walk-in Triage
   TELECONSULTATION = 'TELEHEALTH', // Remote Video / Telehealth
   HOME_VISIT = 'HOME_VISIT',
 }
@@ -62,9 +62,9 @@ export enum DiagnosisType {
 }
 
 export enum DocStatus {
-  DRAFT = 0,      // Uncommitted editable draft
-  SUBMITTED = 1,  // Committed, frozen, posted to ledger
-  CANCELLED = 2,  // Voided / reversed
+  DRAFT = 0, // Uncommitted editable draft
+  SUBMITTED = 1, // Committed, frozen, posted to ledger
+  CANCELLED = 2, // Voided / reversed
 }
 
 export enum PaymentStatus {

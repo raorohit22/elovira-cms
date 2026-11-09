@@ -40,9 +40,7 @@ export function hoverCellColor(color: string): string {
 }
 
 function categoryLabel(value: unknown): string {
-  return value === null || value === undefined || value === ''
-    ? BLANK_CATEGORY
-    : String(value);
+  return value === null || value === undefined || value === '' ? BLANK_CATEGORY : String(value);
 }
 
 function categoryAxis() {
@@ -83,25 +81,15 @@ export function resolveScale(
   return { min: config.min ?? Math.min(dataMin, 0), max: config.max ?? dataMax };
 }
 
-export function heatmapRampStops(
-  config: HeatmapScaleConfig,
-  tokens: ChartTokens,
-): string[] {
+export function heatmapRampStops(config: HeatmapScaleConfig, tokens: ChartTokens): string[] {
   const stops = rampStops(config.palette, tokens, HEATMAP_PALETTE);
-  return (config.palette ?? HEATMAP_PALETTE) === 'sequential'
-    ? stops.slice().reverse()
-    : stops;
+  return (config.palette ?? HEATMAP_PALETTE) === 'sequential' ? stops.slice().reverse() : stops;
 }
 
-export function sampleRamp(
-  stops: string[],
-  count = HEATMAP_RAMP_SAMPLES,
-): string[] {
+export function sampleRamp(stops: string[], count = HEATMAP_RAMP_SAMPLES): string[] {
   if (stops.length <= 1 || count <= 1) return stops.slice(0, 1);
   try {
-    return Array.from({ length: count }, (_, i) =>
-      interpolateRamp(stops, i / (count - 1)),
-    );
+    return Array.from({ length: count }, (_, i) => interpolateRamp(stops, i / (count - 1)));
   } catch {
     return [...stops];
   }
@@ -129,10 +117,7 @@ export function visualMapMin(scale: { min: number; max: number }): number {
   return scale.max > scale.min ? scale.min : scale.max - 1;
 }
 
-export function buildHeatmapMatrix(
-  config: HeatmapChartConfig,
-  tokens: ChartTokens,
-): HeatmapMatrix {
+export function buildHeatmapMatrix(config: HeatmapChartConfig, tokens: ChartTokens): HeatmapMatrix {
   const rows = (config.data ?? []) as Record<string, unknown>[];
   const x = categoryAxis();
   const y = categoryAxis();

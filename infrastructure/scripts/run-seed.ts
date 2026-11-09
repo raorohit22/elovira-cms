@@ -97,13 +97,16 @@ export async function seed(pool: Pool): Promise<void> {
 
     console.log('[SEED] 5. Seeding Default Administrator Account...');
     const defaultPasswordHash = await bcrypt.hash('Elovira@Admin2026!', 10);
-    await client.query(`
+    await client.query(
+      `
       INSERT INTO users (id, tenant_id, email, password_hash, first_name, last_name, phone, is_active)
       VALUES 
         ('usr_admin_system', 'system', 'admin@elovira.health', $1, 'System', 'Administrator', '+91 99999 00000', true),
         ('usr_admin_apollo', 'tenant_apollo', 'admin@apollo-clinic.com', $1, 'Apollo', 'Admin', '+91 98765 00001', true)
       ON CONFLICT (id) DO NOTHING;
-    `, [defaultPasswordHash]);
+    `,
+      [defaultPasswordHash],
+    );
 
     await client.query(`
       INSERT INTO user_roles (tenant_id, user_id, role_id)

@@ -68,11 +68,7 @@ export function estimateTextWidth(text: string, fontSize: number): number {
   return ems * fontSize;
 }
 
-export function truncateMiddleToWidth(
-  text: string,
-  maxWidth: number,
-  fontSize: number,
-): string {
+export function truncateMiddleToWidth(text: string, maxWidth: number, fontSize: number): string {
   if (!text || estimateTextWidth(text, fontSize) <= maxWidth) return text;
   for (let chars = text.length - 1; chars >= 2; chars--) {
     const candidate = truncateMiddle(text, chars);
@@ -81,11 +77,7 @@ export function truncateMiddleToWidth(
   return ELLIPSIS;
 }
 
-export function formatValue(
-  value: number,
-  precision?: number,
-  shorten = false,
-): string {
+export function formatValue(value: number, precision?: number, shorten = false): string {
   if (value === null || value === undefined || isNaN(value)) return '';
 
   const locale = documentLocale();
@@ -139,9 +131,7 @@ export function toDate(value: unknown): Date | null {
 }
 
 export function isTemporal(values: unknown[]): boolean {
-  const present = values.filter(
-    (v) => v !== null && v !== undefined && v !== '',
-  );
+  const present = values.filter((v) => v !== null && v !== undefined && v !== '');
   return present.length > 0 && present.every((v) => toDate(v) !== null);
 }
 
@@ -214,11 +204,7 @@ function tickUnit(date: dayjs.Dayjs): TickUnit {
   return 'year';
 }
 
-export function formatTimeAxisLabel(
-  value: unknown,
-  grain: TimeGrain = 'day',
-  level = 0,
-): string {
+export function formatTimeAxisLabel(value: unknown, grain: TimeGrain = 'day', level = 0): string {
   const date = dayjs(value as string | number | Date);
   if (!date.isValid()) return '';
 

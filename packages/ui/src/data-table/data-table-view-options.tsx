@@ -11,9 +11,9 @@
  * - Zero external table library dependencies.
  */
 
-import { Settings2 } from "lucide-react"
+import { Settings2 } from 'lucide-react';
 
-import { Button } from "../primitives/button"
+import { Button } from '../primitives/button';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -21,16 +21,14 @@ import {
   DropdownMenuContent,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-} from "../primitives/dropdown-menu"
-import type { CustomTableInstance } from "./custom-table-types"
+} from '../primitives/dropdown-menu';
+import type { CustomTableInstance } from './custom-table-types';
 
 export interface DataTableViewOptionsProps<TData = any> {
-  table: CustomTableInstance<TData>
+  table: CustomTableInstance<TData>;
 }
 
-export function DataTableViewOptions<TData = any>({
-  table,
-}: DataTableViewOptionsProps<TData>) {
+export function DataTableViewOptions<TData = any>({ table }: DataTableViewOptionsProps<TData>) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -60,9 +58,9 @@ export function DataTableViewOptions<TData = any>({
               >
                 {column.id}
               </DropdownMenuCheckboxItem>
-            )
+            );
           })}
       </DropdownMenuContent>
     </DropdownMenu>
-  )
+  );
 }

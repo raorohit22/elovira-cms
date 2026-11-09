@@ -29,10 +29,7 @@ export const ChartLegend: React.FC<ChartLegendProps> = ({
     const ruler = rulerRef.current;
     if (!row || !ruler) return;
 
-    const widths = Array.from(
-      ruler.children,
-      (child) => child.getBoundingClientRect().width,
-    );
+    const widths = Array.from(ruler.children, (child) => child.getBoundingClientRect().width);
     const triggers = widths.splice(ranked.length);
     const gap = parseFloat(getComputedStyle(ruler).columnGap) || 4;
 
@@ -84,7 +81,9 @@ export const ChartLegend: React.FC<ChartLegendProps> = ({
             onBlur={() => onHighlight?.(null)}
             className={cn(
               'inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer',
-              item.hidden ? 'text-slate-400 dark:text-slate-500' : 'text-slate-600 dark:text-slate-300',
+              item.hidden
+                ? 'text-slate-400 dark:text-slate-500'
+                : 'text-slate-600 dark:text-slate-300',
             )}
           >
             <span
@@ -113,13 +112,8 @@ export const ChartLegend: React.FC<ChartLegendProps> = ({
             {/* Dropdown Popover */}
             {dropdownOpen && (
               <>
-                <div
-                  className="fixed inset-0 z-40"
-                  onClick={() => setDropdownOpen(false)}
-                />
-                <div
-                  className="absolute bottom-full mb-1.5 right-0 z-50 w-56 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 shadow-lg"
-                >
+                <div className="fixed inset-0 z-40" onClick={() => setDropdownOpen(false)} />
+                <div className="absolute bottom-full mb-1.5 right-0 z-50 w-56 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 shadow-lg">
                   {items.length > 10 && (
                     <input
                       type="text"
@@ -139,10 +133,18 @@ export const ChartLegend: React.FC<ChartLegendProps> = ({
                       >
                         <span className="flex items-center gap-2 truncate">
                           <span
-                            className={cn('size-2 shrink-0 rounded-full', item.hidden && 'opacity-30')}
+                            className={cn(
+                              'size-2 shrink-0 rounded-full',
+                              item.hidden && 'opacity-30',
+                            )}
                             style={{ backgroundColor: item.color }}
                           />
-                          <span className={cn('truncate', item.hidden ? 'text-slate-400' : 'text-slate-700 dark:text-slate-200')}>
+                          <span
+                            className={cn(
+                              'truncate',
+                              item.hidden ? 'text-slate-400' : 'text-slate-700 dark:text-slate-200',
+                            )}
+                          >
                             {item.label}
                           </span>
                         </span>

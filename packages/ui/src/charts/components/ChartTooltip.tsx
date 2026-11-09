@@ -89,18 +89,13 @@ export const ChartTooltip: React.FC<ChartTooltipProps> = ({
           {/* Series Rows */}
           <div className="flex flex-col gap-1">
             {seriesItems.map((item) => (
-              <div
-                key={item.name}
-                className="flex items-center justify-between gap-4 text-xs"
-              >
+              <div key={item.name} className="flex items-center justify-between gap-4 text-xs">
                 <span className="flex min-w-0 items-center gap-1.5">
                   <span
                     className="size-2 shrink-0 rounded-xs"
                     style={{ backgroundColor: item.color }}
                   />
-                  <span className="truncate text-slate-600 dark:text-slate-300">
-                    {item.label}
-                  </span>
+                  <span className="truncate text-slate-600 dark:text-slate-300">{item.label}</span>
                 </span>
                 <span className="shrink-0 font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                   {item.formattedValue}
@@ -123,9 +118,7 @@ export const ChartTooltip: React.FC<ChartTooltipProps> = ({
                   className="flex items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400"
                 >
                   <span className="truncate">{item.label}</span>
-                  <span className="shrink-0 tabular-nums font-medium">
-                    {item.formattedValue}
-                  </span>
+                  <span className="shrink-0 tabular-nums font-medium">{item.formattedValue}</span>
                 </div>
               ))}
             </div>

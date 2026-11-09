@@ -16,12 +16,7 @@ import { useChartTokens, useResolvedConfig } from './tokens';
 import { chartAriaLabel, documentDir, elementCenter, plotReading } from './utils';
 import ChartContainer from './components/ChartContainer';
 import ChartTooltip from './components/ChartTooltip';
-import type {
-  ChartTooltipItem,
-  SankeyChartConfig,
-  SankeyChartProps,
-  SankeyLink,
-} from './types';
+import type { ChartTooltipItem, SankeyChartConfig, SankeyChartProps, SankeyLink } from './types';
 
 registerChartModules([SankeySeries]);
 
@@ -51,16 +46,28 @@ export const SankeyChart: React.FC<SankeyChartProps> = (props) => {
   const plotRef = useRef<HTMLDivElement>(null);
   const dir = props.dir ?? documentDir();
 
-  const rawConfig = useMemo<SankeyChartConfig>(() => ({
-    data: props.data,
-    sourceColumn: props.source,
-    targetColumn: props.target,
-    valueColumn: props.value,
-    vertical: props.vertical,
-    nodeAlign: props.nodeAlign,
-    palette: props.palette,
-    echartOptions: props.echartOptions,
-  }), [props.data, props.echartOptions, props.nodeAlign, props.palette, props.source, props.target, props.value, props.vertical]);
+  const rawConfig = useMemo<SankeyChartConfig>(
+    () => ({
+      data: props.data,
+      sourceColumn: props.source,
+      targetColumn: props.target,
+      valueColumn: props.value,
+      vertical: props.vertical,
+      nodeAlign: props.nodeAlign,
+      palette: props.palette,
+      echartOptions: props.echartOptions,
+    }),
+    [
+      props.data,
+      props.echartOptions,
+      props.nodeAlign,
+      props.palette,
+      props.source,
+      props.target,
+      props.value,
+      props.vertical,
+    ],
+  );
 
   const config = useResolvedConfig(rawConfig, plotRef);
   const { tokens } = useChartTokens(plotRef);
@@ -86,66 +93,98 @@ export const SankeyChart: React.FC<SankeyChartProps> = (props) => {
     rows: Record<string, unknown>[];
   }>({ open: false, x: 0, y: 0, items: [], rows: [] });
 
-  const linkAt = useCallback((params: { dataType?: string; dataIndex?: number }) => {
-    if (params.dataType !== 'edge' || params.dataIndex === undefined) return undefined;
-    return graph.links[params.dataIndex];
-  }, [graph.links]);
-
-  const linkReading = useCallback((link: SankeyLink): SankeyReading => ({
-    label: `${link.source} → ${link.target}`,
-    color: link.color,
-    value: link.value,
-    row: link.row,
-  }), []);
-
-  const readingAt = useCallback((params: { dataType?: string; dataIndex?: number }): SankeyReading | undefined => {
-    const link = linkAt(params);
-    if (link) return linkReading(link);
-    const node = params.dataIndex !== undefined ? graph.nodes[params.dataIndex] : undefined;
-    if (params.dataType !== 'node' || !node) return undefined;
-    return { label: node.name, color: node.color, value: node.value };
-  }, [graph.nodes, linkAt, linkReading]);
-
-  const showReading = useCallback((r: SankeyReading, x: number, y: number) => {
-    setTooltip({
-      open: true,
-      x,
-      y,
-      label: r.label,
-      items: [{
-        name: r.label,
-        label: formatLabel(props.value),
-        color: r.color,
-        value: r.value,
-        formattedValue: format ? format(r.value) : formatValue(r.value),
-        kind: 'series',
-      }],
-      rows: r.row ? [r.row] : [],
-    });
-  }, [format, props.value]);
-
-  const showTooltip = useCallback((params: { dataType?: string; dataIndex?: number }) => {
-    const r = readingAt(params);
-    if (!r) { setTooltip((prev) => ({ ...prev, open: false })); return; }
-    showReading(r, pointer.x, pointer.y);
-  }, [pointer.x, pointer.y, readingAt, showReading]);
-
-  const chartEvents = useMemo(() => ({
-    mouseover: (p: unknown) => showTooltip(p as { dataType?: string; dataIndex?: number }),
-    mouseout: () => setTooltip((prev) => ({ ...prev, open: false })),
-    click: (p: unknown) => {
-      const link = linkAt(p as { dataType?: string; dataIndex?: number });
-      if (link) onSelect?.({ source: link.source, target: link.target, value: link.value, row: link.row });
+  const linkAt = useCallback(
+    (params: { dataType?: string; dataIndex?: number }) => {
+      if (params.dataType !== 'edge' || params.dataIndex === undefined) return undefined;
+      return graph.links[params.dataIndex];
     },
-  }), [linkAt, onSelect, showTooltip]);
+    [graph.links],
+  );
 
-  const onZrEvents = useMemo(() => ({
-    mousemove: (e: unknown) => {
-      const me = e as { event?: MouseEvent };
-      setPointer({ x: me.event?.clientX ?? 0, y: me.event?.clientY ?? 0 });
+  const linkReading = useCallback(
+    (link: SankeyLink): SankeyReading => ({
+      label: `${link.source} → ${link.target}`,
+      color: link.color,
+      value: link.value,
+      row: link.row,
+    }),
+    [],
+  );
+
+  const readingAt = useCallback(
+    (params: { dataType?: string; dataIndex?: number }): SankeyReading | undefined => {
+      const link = linkAt(params);
+      if (link) return linkReading(link);
+      const node = params.dataIndex !== undefined ? graph.nodes[params.dataIndex] : undefined;
+      if (params.dataType !== 'node' || !node) return undefined;
+      return { label: node.name, color: node.color, value: node.value };
     },
-    globalout: () => setTooltip((prev) => ({ ...prev, open: false })),
-  }), []);
+    [graph.nodes, linkAt, linkReading],
+  );
+
+  const showReading = useCallback(
+    (r: SankeyReading, x: number, y: number) => {
+      setTooltip({
+        open: true,
+        x,
+        y,
+        label: r.label,
+        items: [
+          {
+            name: r.label,
+            label: formatLabel(props.value),
+            color: r.color,
+            value: r.value,
+            formattedValue: format ? format(r.value) : formatValue(r.value),
+            kind: 'series',
+          },
+        ],
+        rows: r.row ? [r.row] : [],
+      });
+    },
+    [format, props.value],
+  );
+
+  const showTooltip = useCallback(
+    (params: { dataType?: string; dataIndex?: number }) => {
+      const r = readingAt(params);
+      if (!r) {
+        setTooltip((prev) => ({ ...prev, open: false }));
+        return;
+      }
+      showReading(r, pointer.x, pointer.y);
+    },
+    [pointer.x, pointer.y, readingAt, showReading],
+  );
+
+  const chartEvents = useMemo(
+    () => ({
+      mouseover: (p: unknown) => showTooltip(p as { dataType?: string; dataIndex?: number }),
+      mouseout: () => setTooltip((prev) => ({ ...prev, open: false })),
+      click: (p: unknown) => {
+        const link = linkAt(p as { dataType?: string; dataIndex?: number });
+        if (link)
+          onSelect?.({
+            source: link.source,
+            target: link.target,
+            value: link.value,
+            row: link.row,
+          });
+      },
+    }),
+    [linkAt, onSelect, showTooltip],
+  );
+
+  const onZrEvents = useMemo(
+    () => ({
+      mousemove: (e: unknown) => {
+        const me = e as { event?: MouseEvent };
+        setPointer({ x: me.event?.clientX ?? 0, y: me.event?.clientY ?? 0 });
+      },
+      globalout: () => setTooltip((prev) => ({ ...prev, open: false })),
+    }),
+    [],
+  );
 
   const { dispatch } = useChart({
     container: plotRef,
@@ -162,29 +201,39 @@ export const SankeyChart: React.FC<SankeyChartProps> = (props) => {
 
   const [reading, setReading] = useState('');
 
-  const readLink = useCallback((index: number) => {
-    const link = graph.links[index];
-    if (!link) return;
-    const center = elementCenter(plotRef.current ?? undefined);
-    const band = linkReading(link);
-    dispatch({ type: 'highlight', seriesIndex: 0, dataType: 'edge', dataIndex: index });
-    showReading(band, center?.x ?? pointer.x, center?.y ?? pointer.y);
-    const formatted = format ? format(band.value) : formatValue(band.value);
-    setReading(plotReading(band.label, [{ label: formatLabel(props.value), value: formatted }]));
-  }, [dispatch, format, graph.links, linkReading, pointer.x, pointer.y, props.value, showReading]);
+  const readLink = useCallback(
+    (index: number) => {
+      const link = graph.links[index];
+      if (!link) return;
+      const center = elementCenter(plotRef.current ?? undefined);
+      const band = linkReading(link);
+      dispatch({ type: 'highlight', seriesIndex: 0, dataType: 'edge', dataIndex: index });
+      showReading(band, center?.x ?? pointer.x, center?.y ?? pointer.y);
+      const formatted = format ? format(band.value) : formatValue(band.value);
+      setReading(plotReading(band.label, [{ label: formatLabel(props.value), value: formatted }]));
+    },
+    [dispatch, format, graph.links, linkReading, pointer.x, pointer.y, props.value, showReading],
+  );
 
-  const downplayLink = useCallback((index: number | null) => {
-    if (index === null) return;
-    dispatch({ type: 'downplay', seriesIndex: 0, dataType: 'edge', dataIndex: index });
-  }, [dispatch]);
+  const downplayLink = useCallback(
+    (index: number | null) => {
+      if (index === null) return;
+      dispatch({ type: 'downplay', seriesIndex: 0, dataType: 'edge', dataIndex: index });
+    },
+    [dispatch],
+  );
 
   const keyboard = usePlotKeyboard({
     marks: graph.links,
     key: (link) => `${link.source} ${link.target}`,
-    move: (index, prev) => { downplayLink(prev); readLink(index); },
+    move: (index, prev) => {
+      downplayLink(prev);
+      readLink(index);
+    },
     activate: (index) => {
       const link = graph.links[index];
-      if (link) onSelect?.({ source: link.source, target: link.target, value: link.value, row: link.row });
+      if (link)
+        onSelect?.({ source: link.source, target: link.target, value: link.value, row: link.row });
     },
     clear: (prev) => {
       downplayLink(prev);

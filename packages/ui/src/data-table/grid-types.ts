@@ -14,119 +14,104 @@
 /** Zero-based 2D coordinate inside the data table grid */
 export interface CellPosition {
   /** 0-based row index in current view model */
-  row: number
+  row: number;
   /** 0-based column index among visible columns */
-  col: number
+  col: number;
 }
 
 /** 2D rectangular cell selection boundary */
 export interface CellRange {
-  startRow: number
-  startCol: number
-  endRow: number
-  endCol: number
+  startRow: number;
+  startCol: number;
+  endRow: number;
+  endCol: number;
 }
 
 /** Normalized rectangular boundary where min <= max */
 export interface NormalizedRange {
-  minRow: number
-  maxRow: number
-  minCol: number
-  maxCol: number
+  minRow: number;
+  maxRow: number;
+  minCol: number;
+  maxCol: number;
 }
 
 /** Primitive cell data representation */
-export type CellValue = string | number | boolean | Date | null | undefined
+export type CellValue = string | number | boolean | Date | null | undefined;
 
 /** Supported sort directions for multi-column sorting */
-export type GridSortDirection = "asc" | "desc" | false
+export type GridSortDirection = 'asc' | 'desc' | false;
 
 /** Individual column sort descriptor in multi-sort hierarchy */
 export interface ColumnSortItem {
-  id: string
-  desc: boolean
+  id: string;
+  desc: boolean;
 }
 
 /** Text filter comparison operators */
 export type TextFilterOperator =
-  | "contains"
-  | "notContains"
-  | "equals"
-  | "notEquals"
-  | "startsWith"
-  | "endsWith"
-  | "blank"
-  | "notBlank"
+  | 'contains'
+  | 'notContains'
+  | 'equals'
+  | 'notEquals'
+  | 'startsWith'
+  | 'endsWith'
+  | 'blank'
+  | 'notBlank';
 
 /** Numeric filter comparison operators */
 export type NumberFilterOperator =
-  | "="
-  | "!="
-  | ">"
-  | "<"
-  | ">="
-  | "<="
-  | "between"
-  | "blank"
-  | "notBlank"
+  '=' | '!=' | '>' | '<' | '>=' | '<=' | 'between' | 'blank' | 'notBlank';
 
 /** Date filter comparison operators */
-export type DateFilterOperator =
-  | "="
-  | "!="
-  | "before"
-  | "after"
-  | "between"
-  | "blank"
-  | "notBlank"
+export type DateFilterOperator = '=' | '!=' | 'before' | 'after' | 'between' | 'blank' | 'notBlank';
 
 /** Universal column filter rule structure */
 export interface ColumnFilterRule {
-  columnId: string
-  filterType: "text" | "number" | "date"
-  operator: string
-  value?: string | number | Date
-  valueTo?: string | number | Date
-  selectedValues?: Set<string>
+  columnId: string;
+  filterType: 'text' | 'number' | 'date';
+  operator: string;
+  value?: string | number | Date;
+  valueTo?: string | number | Date;
+  selectedValues?: Set<string>;
 }
 
 /** State descriptor for an active inline cell editing session */
 export interface EditSession {
-  row: number
-  col: number
-  columnId: string
-  initialValue: CellValue
-  currentValue: CellValue
+  row: number;
+  col: number;
+  columnId: string;
+  initialValue: CellValue;
+  currentValue: CellValue;
 }
 
 /** Drag-to-fill operation state */
 export interface FillHandleState {
-  sourceRange: CellRange
-  targetRow: number
-  targetCol: number
-  direction: "down" | "up" | "right" | "left"
+  sourceRange: CellRange;
+  targetRow: number;
+  targetCol: number;
+  direction: 'down' | 'up' | 'right' | 'left';
 }
 
 /** Event payload emitted when a cell edit is committed */
 export interface CellValueChangedEvent<TData = unknown> {
-  rowIndex: number
-  columnIndex: number
-  columnId: string
-  oldValue: CellValue
-  newValue: CellValue
-  rowData: TData
+  rowIndex: number;
+  columnIndex: number;
+  columnId: string;
+  oldValue: CellValue;
+  newValue: CellValue;
+  rowData: TData;
 }
 
 /** Pin position for column freezing */
-export type ColumnPinPosition = "left" | "right" | false
+export type ColumnPinPosition = 'left' | 'right' | false;
 
 /** Metadata extensions attached to column definitions */
 export interface GridColumnMeta {
-  className?: string
-  editable?: boolean
-  filterType?: "text" | "number" | "date"
-  minWidth?: number
-  maxWidth?: number
-  defaultWidth?: number
-  pinned?: ColumnPinPosition
+  className?: string;
+  editable?: boolean;
+  filterType?: 'text' | 'number' | 'date';
+  minWidth?: number;
+  maxWidth?: number;
+  defaultWidth?: number;
+  pinned?: ColumnPinPosition;
 }

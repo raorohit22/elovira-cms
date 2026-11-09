@@ -50,10 +50,7 @@ function withFormatter(
   echartOptions: EchartOptionsOverride | undefined,
   format: (value: unknown) => string,
 ): EchartOptionsOverride {
-  return mergeDeep(
-    { axisLabel: { formatter: (value: unknown) => format(value) } },
-    echartOptions,
-  );
+  return mergeDeep({ axisLabel: { formatter: (value: unknown) => format(value) } }, echartOptions);
 }
 
 export function seriesFormatter(

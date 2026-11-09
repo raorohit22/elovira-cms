@@ -66,10 +66,7 @@ export function buildFunnelStages(config: FunnelChartConfig): FunnelStage[] {
   });
 }
 
-export function funnelShapes(
-  values: number[],
-  options: FunnelShapeOptions = {},
-): FunnelShape[] {
+export function funnelShapes(values: number[], options: FunnelShapeOptions = {}): FunnelShape[] {
   const width = options.width ?? DEFAULT_WIDTH;
   const height = options.height ?? DEFAULT_HEIGHT;
   const rtl = options.dir === 'rtl';
@@ -81,8 +78,7 @@ export function funnelShapes(
   const max = Math.max(0, ...values.map(present));
   const columnWidth = width / values.length;
 
-  const top = (value: number) =>
-    max <= 0 ? height : height - (present(value) / max) * height;
+  const top = (value: number) => (max <= 0 ? height : height - (present(value) / max) * height);
 
   return values.map((value, index) => {
     const next = index === values.length - 1 ? value : values[index + 1];
@@ -115,12 +111,7 @@ export function funnelShapes(
   });
 }
 
-function corner(
-  radiusX: number,
-  radiusY: number,
-  edgeX: number,
-  edgeY: number,
-) {
+function corner(radiusX: number, radiusY: number, edgeX: number, edgeY: number) {
   if (radiusX <= 0 || radiusY <= 0) return { x: 0, y: 0 };
   const scale = Math.min(1, edgeX / 2 / radiusX, edgeY / 2 / radiusY);
   return { x: radiusX * scale, y: radiusY * scale };

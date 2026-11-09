@@ -4,15 +4,18 @@
 **Target Subsystems:** Docker Compose, PostgreSQL 17 RLS Engine, Redis 7, Migration Runner, CMS Relational Schema, Backup Scripts  
 **Status:** In Execution  
 **Author:** Elovira Architecture Group  
-**Date:** 2026-11-09  
+**Date:** 2026-11-09
 
 ---
 
 ## 1. Objective
+
 Establish the containerized infrastructure, database persistence engine, native Row-Level Security (RLS) policies, database migration runner, baseline seeder, and disaster recovery procedures for Project Elovira's Clinic Management System (CMS).
 
 ## 2. Business & Engineering Context
+
 Elovira requires an enterprise-grade persistence foundation running on **PostgreSQL 17** with:
+
 - Dual-connection pooling (Primary write pool + Read replica pool).
 - Native Row-Level Security (RLS) on all tenant tables to strictly eliminate cross-tenant data leakage.
 - Dedicated Redis 7 infrastructure for caching, pub/sub, and BullMQ job queues.
@@ -21,11 +24,14 @@ Elovira requires an enterprise-grade persistence foundation running on **Postgre
 - Verified backup and recovery automation scripts.
 
 ## 3. Scope (Strictly CMS - Hospital Inpatient Excluded)
+
 In accordance with [ADR-001-CMS](file:///C:/Users/Administrator/Downloads/elovira/docs/architecture/reference-audit/decisions/ADR-001-CMS-scope.md):
+
 - **Included:** Core platform tables (`core_*`), identity, tenancy, audit logs, outbox, numbering, and all 28 Outpatient Clinic Management System tables (`cln_*`: patients, contacts, practitioners, appointments, live OPD queue, encounters, vitals, medical history, allergies, ICD-10 diagnoses, electronic prescriptions, laboratory orders/results, clinic pharmacy formulary/batches, minor procedures, tariffs, invoices, cashier payments).
 - **Excluded:** Inpatient hospital modules (`his_*`: Wards, Operating Theatres, Cath Lab, Blood Bank, Daycare Surgery).
 
 ## 4. Deliverables to Author
+
 1. **Docker Infrastructure (`infrastructure/docker/`):**
    - `compose.yaml`: PostgreSQL 17 Leader (`5432`), PostgreSQL 17 Read Replica (`5433`), Redis 7 (`6379`), PgBouncer (`6432`), Mailpit (`1025`/`8025`).
    - `compose.test.yaml`: Isolated test database and Redis for automated integration tests.
@@ -48,11 +54,13 @@ In accordance with [ADR-001-CMS](file:///C:/Users/Administrator/Downloads/elovir
    - `docs/infrastructure/local-development.md`
 
 ## 5. Security & Isolation Controls
+
 - All multi-tenant tables enforce `ALTER TABLE <table_name> ENABLE ROW LEVEL SECURITY;`.
 - RLS policies assert `tenant_id = current_setting('app.current_tenant_id', true) OR current_setting('app.bypass_rls', true) = 'on'`.
 - Secrets are injected via `.env` (validated against `.env.example`); zero hardcoded secrets.
 
 ## 6. Acceptance Criteria
+
 - Docker Compose configuration validates cleanly.
 - Migration runner compiles and parses all SQL files.
 - Seeder provisions default credentials cleanly.

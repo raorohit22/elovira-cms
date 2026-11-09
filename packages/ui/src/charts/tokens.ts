@@ -130,8 +130,7 @@ export function resolveChartTokens(el?: HTMLElement | null): ChartTokens {
 export function resolveCssVariables<T>(value: T, el?: Element | null): T {
   if (!el || typeof getComputedStyle !== 'function') return value;
   let styles: CSSStyleDeclaration | undefined;
-  const read = (name: string) =>
-    (styles ??= getComputedStyle(el)).getPropertyValue(name).trim();
+  const read = (name: string) => (styles ??= getComputedStyle(el)).getPropertyValue(name).trim();
 
   return mapStrings(value, (text) =>
     text.includes('var(') ? substituteVariables(text, read) : text,
@@ -142,7 +141,7 @@ function substituteVariables(text: string, read: (name: string) => string): stri
   const head = /var\(\s*(--[\w-]+)\s*([,)])/g;
   let out = '';
   let copied = 0;
-  for (let match; (match = head.exec(text)); ) {
+  for (let match; (match = head.exec(text));) {
     let end = match.index + match[0].length;
     let fallback = '';
     if (match[2] === ',') {

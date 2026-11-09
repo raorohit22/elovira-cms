@@ -11,26 +11,26 @@
  * - 100% drop-in replacement for useVirtualizer API.
  */
 
-import { useState, useEffect, useCallback, useMemo } from "react"
+import { useState, useEffect, useCallback, useMemo } from 'react';
 
 export interface VirtualItem {
-  index: number
-  start: number
-  end: number
-  size: number
+  index: number;
+  start: number;
+  end: number;
+  size: number;
 }
 
 export interface UseCustomVirtualizerOptions {
-  count: number
-  getScrollElement: () => HTMLElement | null
-  estimateSize: () => number
-  overscan?: number
+  count: number;
+  getScrollElement: () => HTMLElement | null;
+  estimateSize: () => number;
+  overscan?: number;
 }
 
 export interface CustomVirtualizer {
-  getVirtualItems: () => VirtualItem[]
-  getTotalSize: () => number
-  scrollToIndex: (index: number) => void
+  getVirtualItems: () => VirtualItem[];
+  getTotalSize: () => number;
+  scrollToIndex: (index: number) => void;
 }
 
 /**
@@ -42,75 +42,75 @@ export function useCustomVirtualizer({
   estimateSize,
   overscan = 6,
 }: UseCustomVirtualizerOptions): CustomVirtualizer {
-  const itemHeight = useMemo(() => Math.max(20, estimateSize()), [estimateSize])
-  const [scrollTop, setScrollTop] = useState(0)
-  const [viewportHeight, setViewportHeight] = useState(500)
+  const itemHeight = useMemo(() => Math.max(20, estimateSize()), [estimateSize]);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(500);
 
   // Attach scroll & resize listeners
   useEffect(() => {
-    const element = getScrollElement()
-    if (!element) return
+    const element = getScrollElement();
+    if (!element) return;
 
-    let rafId: number | null = null
+    let rafId: number | null = null;
 
     const updateMeasurements = () => {
-      setScrollTop(element.scrollTop)
-      setViewportHeight(element.clientHeight || 500)
-    }
+      setScrollTop(element.scrollTop);
+      setViewportHeight(element.clientHeight || 500);
+    };
 
     const onScroll = () => {
-      if (rafId !== null) return
+      if (rafId !== null) return;
       rafId = requestAnimationFrame(() => {
-        rafId = null
-        updateMeasurements()
-      })
-    }
+        rafId = null;
+        updateMeasurements();
+      });
+    };
 
     // Initial measurement
-    updateMeasurements()
+    updateMeasurements();
 
-    element.addEventListener("scroll", onScroll, { passive: true })
-    window.addEventListener("resize", onScroll)
+    element.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
 
     return () => {
-      element.removeEventListener("scroll", onScroll)
-      window.removeEventListener("resize", onScroll)
-      if (rafId !== null) cancelAnimationFrame(rafId)
-    }
-  }, [getScrollElement])
+      element.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
+  }, [getScrollElement]);
 
-  const totalSize = count * itemHeight
+  const totalSize = count * itemHeight;
 
   const virtualItems = useMemo<VirtualItem[]>(() => {
-    if (count === 0) return []
+    if (count === 0) return [];
 
-    const startIndex = Math.max(0, Math.floor(scrollTop / itemHeight) - overscan)
+    const startIndex = Math.max(0, Math.floor(scrollTop / itemHeight) - overscan);
     const endIndex = Math.min(
       count - 1,
-      Math.floor((scrollTop + viewportHeight) / itemHeight) + overscan
-    )
+      Math.floor((scrollTop + viewportHeight) / itemHeight) + overscan,
+    );
 
-    const items: VirtualItem[] = []
+    const items: VirtualItem[] = [];
     for (let i = startIndex; i <= endIndex; i++) {
       items.push({
         index: i,
         start: i * itemHeight,
         end: (i + 1) * itemHeight,
         size: itemHeight,
-      })
+      });
     }
-    return items
-  }, [count, scrollTop, viewportHeight, itemHeight, overscan])
+    return items;
+  }, [count, scrollTop, viewportHeight, itemHeight, overscan]);
 
   const scrollToIndex = useCallback(
     (index: number) => {
-      const element = getScrollElement()
-      if (!element) return
-      const targetY = Math.max(0, Math.min(index * itemHeight, totalSize - viewportHeight))
-      element.scrollTop = targetY
+      const element = getScrollElement();
+      if (!element) return;
+      const targetY = Math.max(0, Math.min(index * itemHeight, totalSize - viewportHeight));
+      element.scrollTop = targetY;
     },
-    [getScrollElement, itemHeight, totalSize, viewportHeight]
-  )
+    [getScrollElement, itemHeight, totalSize, viewportHeight],
+  );
 
   return useMemo(
     () => ({
@@ -118,6 +118,6 @@ export function useCustomVirtualizer({
       getTotalSize: () => totalSize,
       scrollToIndex,
     }),
-    [virtualItems, totalSize, scrollToIndex]
-  )
+    [virtualItems, totalSize, scrollToIndex],
+  );
 }

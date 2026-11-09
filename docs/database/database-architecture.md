@@ -3,13 +3,14 @@
 **Document ID:** DOC-DB-001  
 **Category:** Persistence & Infrastructure  
 **Status:** Approved & Implemented  
-**Date:** 2026-11-09  
+**Date:** 2026-11-09
 
 ---
 
 ## 1. Architectural Overview
 
 Project Elovira employs **PostgreSQL 17** as its primary ACID relational database engine, engineered with:
+
 1. **Dual-Connection Pooling:** Dedicated Primary pool for writes and mutations, paired with a Read Replica pool for analytical and search queries.
 2. **Native PostgreSQL Row-Level Security (RLS):** Mathematical guarantee that all queries fail closed unless explicitly executed within a validated tenant context.
 3. **PgBouncer Compatibility:** Transaction-scoped session context (`is_local=true`) preventing tenant state leakage across connection-pooling proxies.
@@ -40,6 +41,7 @@ Project Elovira employs **PostgreSQL 17** as its primary ACID relational databas
 In healthcare, tenant isolation must never rely on frontend filtering or developer discipline to remember `WHERE tenant_id = ...`.
 
 ### RLS Mechanism:
+
 1. Every table starting with `cln_*` or core multi-tenant tables has RLS enabled:
    ```sql
    ALTER TABLE cln_patients ENABLE ROW LEVEL SECURITY;
@@ -57,11 +59,11 @@ In healthcare, tenant isolation must never rely on frontend filtering or develop
    ```typescript
    await client.query("SELECT set_config('app.current_tenant_id', $1, true)", [tenantId]);
    ```
-   * The third parameter `true` sets `is_local = true`, guaranteeing that PostgreSQL resets the setting when the transaction completes (`COMMIT` or `ROLLBACK`).
+   - The third parameter `true` sets `is_local = true`, guaranteeing that PostgreSQL resets the setting when the transaction completes (`COMMIT` or `ROLLBACK`).
 
 ---
 
 ## 3. High-Availability Circuit Breaker
 
-* If the read replica degrades or encounters a connection timeout, `DatabaseService` automatically catches the exception, logs an alert, and reroutes the query to the Primary pool.
-* Guarantees zero downtime during replica failover or network partitioning.
+- If the read replica degrades or encounters a connection timeout, `DatabaseService` automatically catches the exception, logs an alert, and reroutes the query to the Primary pool.
+- Guarantees zero downtime during replica failover or network partitioning.

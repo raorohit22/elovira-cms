@@ -43,32 +43,12 @@ export {
 } from './tokens';
 
 // Number card & sparkline helpers
-export {
-  formatCardValue,
-  formatCardDelta,
-  deltaTone,
-  deltaDirection,
-} from './numberCardFormat';
-export {
-  sparklinePoints,
-  sparklineLinePath,
-  sparklineAreaPath,
-  sparklineBars,
-} from './sparkline';
+export { formatCardValue, formatCardDelta, deltaTone, deltaDirection } from './numberCardFormat';
+export { sparklinePoints, sparklineLinePath, sparklineAreaPath, sparklineBars } from './sparkline';
 
 // Formatting & accessibility utilities
-export {
-  formatValue,
-  formatDate,
-  formatLabel,
-  formatPercent,
-} from './format';
-export {
-  chartAriaLabel,
-  documentDir,
-  plotReading,
-  elementCenter,
-} from './utils';
+export { formatValue, formatDate, formatLabel, formatPercent } from './format';
+export { chartAriaLabel, documentDir, plotReading, elementCenter } from './utils';
 
 // Series & options builders
 export { buildHeatmapMatrix, buildHeatmapOption } from './heatmapOptions';

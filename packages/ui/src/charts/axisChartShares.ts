@@ -7,12 +7,7 @@
 
 import { formatPercent } from './format';
 import { mergeDeep } from './utils';
-import type {
-  AxisChartConfig,
-  AxisChartSeriesConfig,
-  ChartMark,
-  ChartYAxisConfig,
-} from './types';
+import type { AxisChartConfig, AxisChartSeriesConfig, ChartMark, ChartYAxisConfig } from './types';
 import { devWarn, toNumber, valueAxisIndex } from './axisChartCommon';
 
 const NORMALIZED_MIN = 0;
@@ -44,10 +39,7 @@ export function computeStackShares(
     if (group.length < 2) continue;
 
     const totals = rows.map((row) =>
-      group.reduce(
-        (sum, entry) => sum + Math.abs(toNumber(row[entry.series.name]) ?? 0),
-        0,
-      ),
+      group.reduce((sum, entry) => sum + Math.abs(toNumber(row[entry.series.name]) ?? 0), 0),
     );
 
     for (const entry of group) {
@@ -95,17 +87,12 @@ export function pinNormalizedAxes(
   };
 }
 
-function pinValueAxis(
-  axis: ChartYAxisConfig | undefined,
-  name: string,
-): ChartYAxisConfig {
+function pinValueAxis(axis: ChartYAxisConfig | undefined, name: string): ChartYAxisConfig {
   const overridden =
     (axis?.min !== undefined && axis.min !== NORMALIZED_MIN) ||
     (axis?.max !== undefined && axis.max !== NORMALIZED_MAX);
   if (overridden) {
-    devWarn(
-      `stacked: "normalized" pins ${name} to 0-100; min/max set on it is ignored.`,
-    );
+    devWarn(`stacked: "normalized" pins ${name} to 0-100; min/max set on it is ignored.`);
   }
   return {
     ...axis,

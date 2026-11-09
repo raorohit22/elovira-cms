@@ -10,10 +10,7 @@ import type { ChartTokens } from './tokens';
 import { EDGE_PAD } from './axisChartConstants';
 
 /** Option keys that hold for any cartesian chart, whatever it draws. */
-export function axisChartBase(
-  tokens: ChartTokens,
-  axisPointer: 'shadow' | 'line',
-) {
+export function axisChartBase(tokens: ChartTokens, axisPointer: 'shadow' | 'line') {
   return {
     animation: true,
     animationDuration: 500,
@@ -38,10 +35,7 @@ export function axisChartBase(
   };
 }
 
-export function buildAxisGrid(opts: {
-  horizontal: boolean;
-  xAxisTitle?: string;
-}) {
+export function buildAxisGrid(opts: { horizontal: boolean; xAxisTitle?: string }) {
   const { horizontal, xAxisTitle } = opts;
 
   return {

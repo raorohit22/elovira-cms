@@ -48,10 +48,7 @@ export function formatCardValue(
   return `${config.prefix ?? ''}${formatted}${config.suffix ?? ''}`;
 }
 
-export function formatCardDelta(
-  config: DeltaConfig,
-  delta: number | null | undefined,
-): string {
+export function formatCardDelta(config: DeltaConfig, delta: number | null | undefined): string {
   if (!isPresent(delta)) return '';
   const magnitude = Math.abs(delta);
   const formatted = config.deltaFormat

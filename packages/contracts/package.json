@@ -8,6 +8,10 @@
   "exports": {
     ".": "./src/index.ts"
   },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "echo \"No tests for contracts\""
+  },
   "dependencies": {
     "@elovira/shared-types": "workspace:*",
     "zod": "^3.24.1"

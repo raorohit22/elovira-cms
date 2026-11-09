@@ -55,9 +55,7 @@ export const ChartScale: React.FC<ChartScaleProps> = ({
         className={cn('flex flex-col items-center justify-end', className)}
         style={style}
       >
-        <span className="text-[10px] tabular-nums text-slate-500 dark:text-slate-400">
-          {high}
-        </span>
+        <span className="text-[10px] tabular-nums text-slate-500 dark:text-slate-400">{high}</span>
         <span
           className="mt-2 min-h-8 max-h-20 w-2 flex-1 rounded-sm"
           style={{ backgroundImage: gradient }}

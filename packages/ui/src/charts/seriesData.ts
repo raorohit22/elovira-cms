@@ -41,13 +41,7 @@ export function seriesLabel(series: AxisChartSeriesConfig): string {
   return series.label ?? formatLabel(series.name);
 }
 
-const LOOK_KEYS = [
-  'showDataLabels',
-  'smooth',
-  'showDataPoints',
-  'dashed',
-  'connectNulls',
-] as const;
+const LOOK_KEYS = ['showDataLabels', 'smooth', 'showDataPoints', 'dashed', 'connectNulls'] as const;
 
 function toColumns(value?: string | string[]): string[] {
   if (!value) return [];
@@ -69,11 +63,7 @@ function seriesLook(props: AxisChartProps, style?: SeriesStyle) {
   return look;
 }
 
-function buildSeries(
-  name: string,
-  axis: 'y' | 'y2',
-  props: AxisChartProps,
-): AxisChartSeriesConfig {
+function buildSeries(name: string, axis: 'y' | 'y2', props: AxisChartProps): AxisChartSeriesConfig {
   const style = props.seriesConfig?.[name];
   return {
     ...(props.splitBy && axis === 'y' ? { label: name } : {}),
@@ -85,9 +75,7 @@ function buildSeries(
   };
 }
 
-function toValueAxis(
-  options?: ChartValueAxisOptions,
-): ChartYAxisConfig | undefined {
+function toValueAxis(options?: ChartValueAxisOptions): ChartYAxisConfig | undefined {
   if (!options) return undefined;
   return {
     title: options.title,
@@ -124,9 +112,7 @@ export function normalizeAxisChartProps(props: AxisChartProps): NormalizedAxisCh
       )
     : { data: rows, names: yColumns };
 
-  const clobbered = props.splitBy
-    ? tooltipColumns.filter((col) => primary.includes(col.name))
-    : [];
+  const clobbered = props.splitBy ? tooltipColumns.filter((col) => primary.includes(col.name)) : [];
 
   const shadowed = y2Columns.filter((name) => primary.includes(name));
 

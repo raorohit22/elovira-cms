@@ -21,22 +21,22 @@ import {
 // ----------------------------------------------------------------------------
 
 export interface CanonicalTenant {
-  id: string;                     // UUIDv4
-  name: string;                   // "City Polyclinics Group"
-  slug: string;                   // "city-polyclinics"
+  id: string; // UUIDv4
+  name: string; // "City Polyclinics Group"
+  slug: string; // "city-polyclinics"
   plan: 'starter' | 'professional' | 'enterprise';
   isActive: boolean;
-  currency: string;               // ISO 4217, default "INR"
-  timezone: string;               // default "Asia/Kolkata"
+  currency: string; // ISO 4217, default "INR"
+  timezone: string; // default "Asia/Kolkata"
   createdAt: string;
   updatedAt: string;
 }
 
 export interface CanonicalBranch {
-  id: string;                     // UUIDv4
+  id: string; // UUIDv4
   tenantId: string;
-  name: string;                   // "Downtown Branch"
-  code: string;                   // "DT-01"
+  name: string; // "Downtown Branch"
+  code: string; // "DT-01"
   phone?: string;
   email?: string;
   address?: {
@@ -71,21 +71,21 @@ export interface PatientAddress {
 }
 
 export interface CanonicalPatient {
-  id: string;                     // UUIDv4
+  id: string; // UUIDv4
   tenantId: string;
   branchId?: string;
-  mrn: string;                    // Medical Record Number (e.g. MRN-2026-00042)
+  mrn: string; // Medical Record Number (e.g. MRN-2026-00042)
   firstName: string;
   lastName: string;
   fullName: string;
-  dob: string;                    // YYYY-MM-DD
+  dob: string; // YYYY-MM-DD
   age?: number;
   gender: Gender;
   bloodGroup?: BloodGroup;
   phone: string;
   email?: string;
-  nationalId?: string;            // National Health ID / Aadhaar Hash
-  abhaId?: string;                // ABDM 14-digit Ayushman Bharat Health Account
+  nationalId?: string; // National Health ID / Aadhaar Hash
+  abhaId?: string; // ABDM 14-digit Ayushman Bharat Health Account
   address?: PatientAddress;
   emergencyContact?: EmergencyContact;
   isActive: boolean;
@@ -115,7 +115,7 @@ export interface CanonicalPractitioner {
   firstName: string;
   lastName: string;
   fullName: string;
-  specialty: string;              // "Cardiology", "Pediatrics", "General Medicine"
+  specialty: string; // "Cardiology", "Pediatrics", "General Medicine"
   licenseNumber: string;
   phone: string;
   email: string;
@@ -133,11 +133,11 @@ export interface CanonicalAppointment {
   id: string;
   tenantId: string;
   branchId?: string;
-  appointmentNumber: string;      // e.g. APT-2026-00109
+  appointmentNumber: string; // e.g. APT-2026-00109
   patientId: string;
   practitionerId: string;
-  slotStart: string;              // ISO 8601 UTC
-  slotEnd: string;                // ISO 8601 UTC
+  slotStart: string; // ISO 8601 UTC
+  slotEnd: string; // ISO 8601 UTC
   status: AppointmentStatus;
   type: EncounterType;
   chiefComplaint?: string;
@@ -152,12 +152,12 @@ export interface CanonicalQueueEntry {
   id: string;
   tenantId: string;
   branchId?: string;
-  tokenNumber: string;            // Sequential token: e.g. OPD-042
+  tokenNumber: string; // Sequential token: e.g. OPD-042
   patientId: string;
   practitionerId?: string;
   appointmentId?: string;
   status: QueueStatus;
-  enteredAt: string;              // ISO 8601 UTC
+  enteredAt: string; // ISO 8601 UTC
   calledAt?: string;
   completedAt?: string;
   priority: 'ROUTINE' | 'URGENT' | 'EMERGENCY';
@@ -187,17 +187,17 @@ export interface CanonicalVitals {
 }
 
 export interface SoapNote {
-  subjective?: string;            // Patient symptoms & chief complaint
-  objective?: string;             // Physical exam observations
-  assessment?: string;            // Clinical impressions
-  plan?: string;                  // Treatment plan & next steps
+  subjective?: string; // Patient symptoms & chief complaint
+  objective?: string; // Physical exam observations
+  assessment?: string; // Clinical impressions
+  plan?: string; // Treatment plan & next steps
 }
 
 export interface CanonicalEncounter {
   id: string;
   tenantId: string;
   branchId?: string;
-  encounterNumber: string;        // e.g. ENC-2026-00381
+  encounterNumber: string; // e.g. ENC-2026-00381
   patientId: string;
   practitionerId: string;
   appointmentId?: string;
@@ -219,8 +219,8 @@ export interface CanonicalDiagnosis {
   tenantId: string;
   encounterId: string;
   patientId: string;
-  icd10Code: string;              // e.g. "I10", "E11.9"
-  description: string;            // "Essential (primary) hypertension"
+  icd10Code: string; // e.g. "I10", "E11.9"
+  description: string; // "Essential (primary) hypertension"
   diagnosisType: DiagnosisType;
   isChronic: boolean;
   notes?: string;
@@ -231,18 +231,18 @@ export interface PrescriptionItem {
   id: string;
   prescriptionId: string;
   medicationName: string;
-  dosage: string;                 // "500 mg"
+  dosage: string; // "500 mg"
   dosageForm: 'TABLET' | 'CAPSULE' | 'SYRUP' | 'INJECTION' | 'CREAM' | 'DROPS' | 'INHALER';
-  frequency: string;              // "1-0-1 (After Food)"
-  durationDays: number;           // 5
-  totalQuantity: number;          // 10
-  instructions?: string;          // "Take with water"
+  frequency: string; // "1-0-1 (After Food)"
+  durationDays: number; // 5
+  totalQuantity: number; // 10
+  instructions?: string; // "Take with water"
 }
 
 export interface CanonicalPrescription {
   id: string;
   tenantId: string;
-  prescriptionNumber: string;     // e.g. RX-2026-00412
+  prescriptionNumber: string; // e.g. RX-2026-00412
   encounterId: string;
   patientId: string;
   practitionerId: string;
@@ -259,7 +259,7 @@ export interface CanonicalPrescription {
 export interface LabTestItem {
   id: string;
   orderId: string;
-  testCode: string;               // e.g. "CBC", "LIPID", "HBA1C"
+  testCode: string; // e.g. "CBC", "LIPID", "HBA1C"
   testName: string;
   price: number;
   status: 'PENDING' | 'SAMPLE_COLLECTED' | 'PROCESSING' | 'COMPLETED' | 'CANCELLED';
@@ -273,7 +273,7 @@ export interface LabTestItem {
 export interface CanonicalLabOrder {
   id: string;
   tenantId: string;
-  orderNumber: string;            // e.g. LAB-2026-00084
+  orderNumber: string; // e.g. LAB-2026-00084
   patientId: string;
   encounterId?: string;
   orderedByPractitionerId: string;
@@ -291,11 +291,11 @@ export interface PharmacyItemRecord {
   id: string;
   tenantId: string;
   sku: string;
-  name: string;                   // "Paracetamol 500mg Tab"
-  genericName?: string;           // "Acetaminophen"
-  category: string;               // "Analgesics", "Antibiotics"
+  name: string; // "Paracetamol 500mg Tab"
+  genericName?: string; // "Acetaminophen"
+  category: string; // "Analgesics", "Antibiotics"
   dosageForm: string;
-  unitOfMeasure: string;          // "Strips", "Bottles"
+  unitOfMeasure: string; // "Strips", "Bottles"
   unitPrice: number;
   reorderLevel: number;
   totalStockQuantity: number;
@@ -306,8 +306,8 @@ export interface PharmacyBatchRecord {
   id: string;
   tenantId: string;
   itemId: string;
-  batchNumber: string;            // "B2409"
-  expiryDate: string;             // YYYY-MM-DD
+  batchNumber: string; // "B2409"
+  expiryDate: string; // YYYY-MM-DD
   quantityInStock: number;
   purchaseCost: number;
   sellingPrice: number;
@@ -343,10 +343,10 @@ export interface CanonicalInvoice {
   id: string;
   tenantId: string;
   branchId?: string;
-  invoiceNumber: string;          // e.g. INV-2026-01048
+  invoiceNumber: string; // e.g. INV-2026-01048
   patientId: string;
   encounterId?: string;
-  docStatus: DocStatus;           // 0: Draft, 1: Submitted, 2: Cancelled
+  docStatus: DocStatus; // 0: Draft, 1: Submitted, 2: Cancelled
   subtotal: number;
   taxAmount: number;
   discountAmount: number;

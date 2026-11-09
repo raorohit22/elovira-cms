@@ -17,18 +17,10 @@ import ChartContainer from './components/ChartContainer';
 import ChartScale from './components/ChartScale';
 import ChartTooltip from './components/ChartTooltip';
 import { useHeatmapInteraction } from './useHeatmapInteraction';
-import type {
-  HeatmapChartConfig,
-  HeatmapChartProps,
-} from './types';
+import type { HeatmapChartConfig, HeatmapChartProps } from './types';
 
 // Register continuous visual map and label layout
-registerChartModules([
-  HeatmapSeries,
-  GridComponent,
-  VisualMapContinuousComponent,
-  LabelLayout,
-]);
+registerChartModules([HeatmapSeries, GridComponent, VisualMapContinuousComponent, LabelLayout]);
 
 export const HeatmapChart: React.FC<HeatmapChartProps> = (props) => {
   const {
@@ -66,7 +58,18 @@ export const HeatmapChart: React.FC<HeatmapChartProps> = (props) => {
       dir,
       echartOptions: props.echartOptions,
     }),
-    [dir, props.data, props.echartOptions, props.max, props.min, props.palette, props.value, props.x, props.y, showDataLabels],
+    [
+      dir,
+      props.data,
+      props.echartOptions,
+      props.max,
+      props.min,
+      props.palette,
+      props.value,
+      props.x,
+      props.y,
+      showDataLabels,
+    ],
   );
 
   const config = useResolvedConfig(rawConfig, plotRef);
@@ -92,28 +95,23 @@ export const HeatmapChart: React.FC<HeatmapChartProps> = (props) => {
   }, [config, format, tokens, xAxis?.format, yAxis?.format]);
 
   const dispatchAction = useCallback((action: Record<string, unknown>) => {
-    chartInstanceRef.current?.dispatchAction(action as Parameters<NonNullable<typeof chartInstanceRef.current>['dispatchAction']>[0]);
+    chartInstanceRef.current?.dispatchAction(
+      action as Parameters<NonNullable<typeof chartInstanceRef.current>['dispatchAction']>[0],
+    );
   }, []);
 
-  const {
-    tooltip,
-    reading,
-    xLabelRowHeight,
-    measureXLabelRow,
-    chartEvents,
-    onZrEvents,
-    keyboard,
-  } = useHeatmapInteraction({
-    plotRef,
-    matrix,
-    valueColumn: props.value,
-    format,
-    xAxis,
-    yAxis,
-    onSelect,
-    getChart: () => chartInstanceRef.current ?? undefined,
-    dispatch: dispatchAction,
-  });
+  const { tooltip, reading, xLabelRowHeight, measureXLabelRow, chartEvents, onZrEvents, keyboard } =
+    useHeatmapInteraction({
+      plotRef,
+      matrix,
+      valueColumn: props.value,
+      format,
+      xAxis,
+      yAxis,
+      onSelect,
+      getChart: () => chartInstanceRef.current ?? undefined,
+      dispatch: dispatchAction,
+    });
 
   const { chart } = useChart({
     container: plotRef,

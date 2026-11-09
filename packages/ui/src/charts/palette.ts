@@ -107,13 +107,7 @@ function sequentialStops(ramp: string[], count: number): string[] {
   const lastIndex = Math.min(Math.max(SEQUENTIAL_SPAN, count), ramp.length) - 1;
   return Array.from(
     { length: count },
-    (_, i) =>
-      ramp[
-        Math.min(
-          Math.round((i * lastIndex) / (count - 1)),
-          i * SEQUENTIAL_MAX_STEP,
-        )
-      ],
+    (_, i) => ramp[Math.min(Math.round((i * lastIndex) / (count - 1)), i * SEQUENTIAL_MAX_STEP)],
   );
 }
 
@@ -123,17 +117,10 @@ function divergingStops(ramp: string[], count: number): string[] {
     return Array.from({ length: count }, (_, i) => pickSeriesColor(ramp, i));
   }
   const lastIndex = ramp.length - 1;
-  return Array.from(
-    { length: count },
-    (_, i) => ramp[Math.round((i * lastIndex) / (count - 1))],
-  );
+  return Array.from({ length: count }, (_, i) => ramp[Math.round((i * lastIndex) / (count - 1))]);
 }
 
-function rampSlots(
-  name: ChartPaletteName,
-  tokens: ChartTokens,
-  count: number,
-): string[] {
+function rampSlots(name: ChartPaletteName, tokens: ChartTokens, count: number): string[] {
   if (count <= 0) return [];
   const cycle = (ramp: string[]) =>
     Array.from({ length: count }, (_, i) => pickSeriesColor(ramp, i));
@@ -141,9 +128,7 @@ function rampSlots(
   if (name === 'categorical') return cycle(tokens.categorical);
   const ramp = name === 'diverging' ? tokens.diverging : tokens.sequential;
   if (!ramp.length) return cycle(tokens.categorical);
-  return name === 'diverging'
-    ? divergingStops(ramp, count)
-    : sequentialStops(ramp, count);
+  return name === 'diverging' ? divergingStops(ramp, count) : sequentialStops(ramp, count);
 }
 
 function namedRamp(name: ChartPaletteName, tokens: ChartTokens): string[] {
@@ -165,11 +150,7 @@ export function paletteColors(
     if (count <= 0) return [];
     return Array.from({ length: count }, (_, i) => pickSeriesColor(explicit, i));
   }
-  return rampSlots(
-    typeof palette === 'string' ? palette : fallback,
-    tokens,
-    count,
-  );
+  return rampSlots(typeof palette === 'string' ? palette : fallback, tokens, count);
 }
 
 export function rampStops(
@@ -205,8 +186,7 @@ function hexLuminance(color: string): number | null {
           .join('')
       : match[1];
   const channels = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-  const linear = (c: number) =>
-    c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  const linear = (c: number) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
   const [r, g, b] = channels.map(linear);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }

@@ -11,7 +11,7 @@
  * - 100% compatible with existing application column definitions and views.
  */
 
-import { useState, useMemo, useCallback } from "react"
+import { useState, useMemo, useCallback } from 'react';
 import type {
   CustomColumnDef,
   CustomTableInstance,
@@ -22,7 +22,7 @@ import type {
   CustomHeaderGroup,
   SortingState,
   ColumnFiltersState,
-} from "./custom-table-types"
+} from './custom-table-types';
 import {
   getColumnId,
   getRecordValue,
@@ -30,20 +30,20 @@ import {
   applyColumnFilters,
   applySorting,
   applyPagination,
-} from "./custom-table-core"
-import { toggleColumnSort } from "./grid-sorting"
+} from './custom-table-core';
+import { toggleColumnSort } from './grid-sorting';
 
 export interface UseCustomTableOptions<TData> {
-  data: TData[]
-  columns: CustomColumnDef<TData, unknown>[]
-  state?: Partial<CustomTableState>
-  onSortingChange?: (updater: any) => void
-  onColumnFiltersChange?: (updater: any) => void
-  onGlobalFilterChange?: (updater: any) => void
+  data: TData[];
+  columns: CustomColumnDef<TData, unknown>[];
+  state?: Partial<CustomTableState>;
+  onSortingChange?: (updater: any) => void;
+  onColumnFiltersChange?: (updater: any) => void;
+  onGlobalFilterChange?: (updater: any) => void;
 }
 
 export function useCustomTable<TData>(
-  options: UseCustomTableOptions<TData>
+  options: UseCustomTableOptions<TData>,
 ): CustomTableInstance<TData> {
   const {
     data,
@@ -52,116 +52,124 @@ export function useCustomTable<TData>(
     onSortingChange,
     onColumnFiltersChange,
     onGlobalFilterChange,
-  } = options
+  } = options;
 
   // Internal reactive states
-  const [internalSorting, setInternalSorting] = useState<SortingState>([])
-  const [internalColumnFilters, setInternalColumnFilters] = useState<ColumnFiltersState>([])
-  const [internalGlobalFilter, setInternalGlobalFilter] = useState("")
-  const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 })
-  const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({})
-  const [columnVisibility, setColumnVisibility] = useState<Record<string, boolean>>({})
-  const [columnPinning, setColumnPinning] = useState<Record<string, "left" | "right" | false>>({})
+  const [internalSorting, setInternalSorting] = useState<SortingState>([]);
+  const [internalColumnFilters, setInternalColumnFilters] = useState<ColumnFiltersState>([]);
+  const [internalGlobalFilter, setInternalGlobalFilter] = useState('');
+  const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
+  const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
+  const [columnVisibility, setColumnVisibility] = useState<Record<string, boolean>>({});
+  const [columnPinning, setColumnPinning] = useState<Record<string, 'left' | 'right' | false>>({});
 
   // Resolve controlled vs uncontrolled states
-  const sorting = controlledState?.sorting ?? internalSorting
-  const columnFilters = controlledState?.columnFilters ?? internalColumnFilters
-  const globalFilter = controlledState?.globalFilter ?? internalGlobalFilter
+  const sorting = controlledState?.sorting ?? internalSorting;
+  const columnFilters = controlledState?.columnFilters ?? internalColumnFilters;
+  const globalFilter = controlledState?.globalFilter ?? internalGlobalFilter;
 
   const setSorting = useCallback(
     (updater: any) => {
-      const next = typeof updater === "function" ? updater(sorting) : updater
-      if (onSortingChange) onSortingChange(next)
-      else setInternalSorting(next)
+      const next = typeof updater === 'function' ? updater(sorting) : updater;
+      if (onSortingChange) onSortingChange(next);
+      else setInternalSorting(next);
     },
-    [sorting, onSortingChange]
-  )
+    [sorting, onSortingChange],
+  );
 
   const setColumnFilters = useCallback(
     (updater: any) => {
-      const next = typeof updater === "function" ? updater(columnFilters) : updater
-      if (onColumnFiltersChange) onColumnFiltersChange(next)
-      else setInternalColumnFilters(next)
+      const next = typeof updater === 'function' ? updater(columnFilters) : updater;
+      if (onColumnFiltersChange) onColumnFiltersChange(next);
+      else setInternalColumnFilters(next);
     },
-    [columnFilters, onColumnFiltersChange]
-  )
+    [columnFilters, onColumnFiltersChange],
+  );
 
   const setGlobalFilter = useCallback(
     (updater: any) => {
-      const next = typeof updater === "function" ? updater(globalFilter) : updater
-      if (onGlobalFilterChange) onGlobalFilterChange(next)
-      else setInternalGlobalFilter(next)
+      const next = typeof updater === 'function' ? updater(globalFilter) : updater;
+      if (onGlobalFilterChange) onGlobalFilterChange(next);
+      else setInternalGlobalFilter(next);
     },
-    [globalFilter, onGlobalFilterChange]
-  )
+    [globalFilter, onGlobalFilterChange],
+  );
 
   // Pipeline: filter -> sort -> paginate
   const filteredData = useMemo(() => {
-    const globallyFiltered = applyGlobalFilter(data, columns, globalFilter)
-    return applyColumnFilters(globallyFiltered, columns, columnFilters)
-  }, [data, columns, globalFilter, columnFilters])
+    const globallyFiltered = applyGlobalFilter(data, columns, globalFilter);
+    return applyColumnFilters(globallyFiltered, columns, columnFilters);
+  }, [data, columns, globalFilter, columnFilters]);
 
   const sortedData = useMemo(() => {
-    return applySorting(filteredData, columns, sorting)
-  }, [filteredData, columns, sorting])
+    return applySorting(filteredData, columns, sorting);
+  }, [filteredData, columns, sorting]);
 
   const paginatedData = useMemo(() => {
-    return applyPagination(sortedData, pagination.pageIndex, pagination.pageSize)
-  }, [sortedData, pagination.pageIndex, pagination.pageSize])
+    return applyPagination(sortedData, pagination.pageIndex, pagination.pageSize);
+  }, [sortedData, pagination.pageIndex, pagination.pageSize]);
 
-  const pageCount = Math.max(1, Math.ceil(filteredData.length / pagination.pageSize))
+  const pageCount = Math.max(1, Math.ceil(filteredData.length / pagination.pageSize));
 
   // Construct column controllers
   const columnControllers = useMemo<CustomColumn<TData, unknown>[]>(() => {
     return columns.map((colDef, colIndex) => {
-      const id = getColumnId(colDef, colIndex)
+      const id = getColumnId(colDef, colIndex);
       return {
         id,
         columnDef: colDef,
         accessorFn: colDef.accessorFn,
-        getCanSort: () => colDef.enableSorting !== false && id !== "select" && id !== "actions",
+        getCanSort: () => colDef.enableSorting !== false && id !== 'select' && id !== 'actions',
         getIsSorted: () => {
-          const item = sorting.find((s) => s.id === id)
-          if (!item) return false
-          return item.desc ? "desc" : "asc"
+          const item = sorting.find((s) => s.id === id);
+          if (!item) return false;
+          return item.desc ? 'desc' : 'asc';
         },
         toggleSorting: (desc, multi = false) => {
           setSorting((prev: SortingState) => {
             if (desc !== undefined) {
-              const filtered = prev.filter((s) => s.id !== id)
-              return [...filtered, { id, desc }]
+              const filtered = prev.filter((s) => s.id !== id);
+              return [...filtered, { id, desc }];
             }
-            return toggleColumnSort(prev, id, multi)
-          })
+            return toggleColumnSort(prev, id, multi);
+          });
         },
-        getCanHide: () => colDef.enableHiding !== false && id !== "select" && id !== "actions",
+        getCanHide: () => colDef.enableHiding !== false && id !== 'select' && id !== 'actions',
         getIsVisible: () => columnVisibility[id] !== false,
         toggleVisibility: (visible) => {
           setColumnVisibility((prev) => ({
             ...prev,
             [id]: visible !== undefined ? visible : !(prev[id] !== false),
-          }))
+          }));
         },
-        getCanFilter: () => colDef.enableFiltering !== false && id !== "select" && id !== "actions",
+        getCanFilter: () => colDef.enableFiltering !== false && id !== 'select' && id !== 'actions',
         getFilterValue: () => columnFilters.find((f) => f.id === id)?.value,
         setFilterValue: (val) => {
           setColumnFilters((prev: ColumnFiltersState) => {
-            const filtered = prev.filter((f) => f.id !== id)
-            if (val === undefined || val === null || val === "") return filtered
-            return [...filtered, { id, value: val }]
-          })
+            const filtered = prev.filter((f) => f.id !== id);
+            if (val === undefined || val === null || val === '') return filtered;
+            return [...filtered, { id, value: val }];
+          });
         },
         getIsPinned: () => columnPinning[id] ?? false,
         pin: (pos) => setColumnPinning((prev) => ({ ...prev, [id]: pos })),
-      }
-    })
-  }, [columns, sorting, columnVisibility, columnFilters, columnPinning, setSorting, setColumnFilters])
+      };
+    });
+  }, [
+    columns,
+    sorting,
+    columnVisibility,
+    columnFilters,
+    columnPinning,
+    setSorting,
+    setColumnFilters,
+  ]);
 
   const columnMap = useMemo(() => {
-    const map = new Map<string, CustomColumn<TData, unknown>>()
-    columnControllers.forEach((c) => map.set(c.id, c))
-    return map
-  }, [columnControllers])
+    const map = new Map<string, CustomColumn<TData, unknown>>();
+    columnControllers.forEach((c) => map.set(c.id, c));
+    return map;
+  }, [columnControllers]);
 
   const tableState: CustomTableState = {
     sorting,
@@ -171,14 +179,14 @@ export function useCustomTable<TData>(
     rowSelection,
     columnVisibility,
     columnPinning,
-  }
+  };
 
-  const tableRef = { current: {} as CustomTableInstance<TData> }
+  const tableRef = { current: {} as CustomTableInstance<TData> };
 
   const createRow = useCallback(
     (record: TData, index: number): CustomRow<TData> => {
-      const rowId = String(index)
-      const isSelected = Boolean(rowSelection[rowId])
+      const rowId = String(index);
+      const isSelected = Boolean(rowSelection[rowId]);
 
       const rowInstance: CustomRow<TData> = {
         id: rowId,
@@ -189,14 +197,14 @@ export function useCustomTable<TData>(
           setRowSelection((prev) => ({
             ...prev,
             [rowId]: val !== undefined ? val : !isSelected,
-          }))
+          }));
         },
         getVisibleCells: () => {
           return columnControllers
             .filter((c) => c.getIsVisible())
             .map((col) => {
-              const cellId = `${rowId}_${col.id}`
-              const valueGetter = () => getRecordValue(record, col.columnDef)
+              const cellId = `${rowId}_${col.id}`;
+              const valueGetter = () => getRecordValue(record, col.columnDef);
               const cell: CustomCell<TData, unknown> = {
                 id: cellId,
                 column: col,
@@ -212,30 +220,32 @@ export function useCustomTable<TData>(
                   getValue: valueGetter,
                   renderValue: valueGetter,
                 }),
-              }
-              return cell
-            })
+              };
+              return cell;
+            });
         },
-      }
-      return rowInstance
+      };
+      return rowInstance;
     },
-    [columnControllers, rowSelection]
-  )
+    [columnControllers, rowSelection],
+  );
 
   const rows = useMemo(() => {
-    return paginatedData.map((record, idx) => createRow(record, pagination.pageIndex * pagination.pageSize + idx))
-  }, [paginatedData, createRow, pagination.pageIndex, pagination.pageSize])
+    return paginatedData.map((record, idx) =>
+      createRow(record, pagination.pageIndex * pagination.pageSize + idx),
+    );
+  }, [paginatedData, createRow, pagination.pageIndex, pagination.pageSize]);
 
   const allFilteredRows = useMemo(() => {
-    return sortedData.map((record, idx) => createRow(record, idx))
-  }, [sortedData, createRow])
+    return sortedData.map((record, idx) => createRow(record, idx));
+  }, [sortedData, createRow]);
 
   const selectedRows = useMemo(() => {
-    return allFilteredRows.filter((r) => r.getIsSelected())
-  }, [allFilteredRows])
+    return allFilteredRows.filter((r) => r.getIsSelected());
+  }, [allFilteredRows]);
 
   const headerGroups = useMemo<CustomHeaderGroup<TData>[]>(() => {
-    const visibleColumns = columnControllers.filter((c) => c.getIsVisible())
+    const visibleColumns = columnControllers.filter((c) => c.getIsVisible());
     const headers = visibleColumns.map((col) => {
       const header: any = {
         id: col.id,
@@ -246,11 +256,11 @@ export function useCustomTable<TData>(
           column: col,
           table: tableRef.current,
         }),
-      }
-      return header
-    })
-    return [{ id: "header_group_0", headers }]
-  }, [columnControllers])
+      };
+      return header;
+    });
+    return [{ id: 'header_group_0', headers }];
+  }, [columnControllers]);
 
   const table: CustomTableInstance<TData> = useMemo(
     () => ({
@@ -263,32 +273,52 @@ export function useCustomTable<TData>(
       getFilteredRowModel: () => ({ rows: allFilteredRows }),
       getFilteredSelectedRowModel: () => ({ rows: selectedRows }),
       getIsAllPageRowsSelected: () => rows.length > 0 && rows.every((r) => r.getIsSelected()),
-      getIsSomePageRowsSelected: () => rows.some((r) => r.getIsSelected()) && !rows.every((r) => r.getIsSelected()),
+      getIsSomePageRowsSelected: () =>
+        rows.some((r) => r.getIsSelected()) && !rows.every((r) => r.getIsSelected()),
       toggleAllPageRowsSelected: (val) => {
         setRowSelection((prev) => {
-          const next = { ...prev }
-          const target = val !== undefined ? val : !rows.every((r) => r.getIsSelected())
-          rows.forEach((r) => { next[r.id] = target })
-          return next
-        })
+          const next = { ...prev };
+          const target = val !== undefined ? val : !rows.every((r) => r.getIsSelected());
+          rows.forEach((r) => {
+            next[r.id] = target;
+          });
+          return next;
+        });
       },
       resetColumnFilters: () => setColumnFilters([]),
       setGlobalFilter,
       setPageSize: (size) => setPagination((prev) => ({ ...prev, pageSize: size, pageIndex: 0 })),
-      setPageIndex: (index) => setPagination((prev) => ({ ...prev, pageIndex: Math.max(0, Math.min(index, pageCount - 1)) })),
+      setPageIndex: (index) =>
+        setPagination((prev) => ({
+          ...prev,
+          pageIndex: Math.max(0, Math.min(index, pageCount - 1)),
+        })),
       getPageCount: () => pageCount,
-      previousPage: () => setPagination((prev) => ({ ...prev, pageIndex: Math.max(0, prev.pageIndex - 1) })),
-      nextPage: () => setPagination((prev) => ({ ...prev, pageIndex: Math.min(pageCount - 1, prev.pageIndex + 1) })),
+      previousPage: () =>
+        setPagination((prev) => ({ ...prev, pageIndex: Math.max(0, prev.pageIndex - 1) })),
+      nextPage: () =>
+        setPagination((prev) => ({
+          ...prev,
+          pageIndex: Math.min(pageCount - 1, prev.pageIndex + 1),
+        })),
       getCanPreviousPage: () => pagination.pageIndex > 0,
       getCanNextPage: () => pagination.pageIndex < pageCount - 1,
     }),
     [
-      tableState, headerGroups, columnControllers, columnMap, rows,
-      allFilteredRows, selectedRows, pageCount, pagination.pageIndex,
-      setColumnFilters, setGlobalFilter,
-    ]
-  )
+      tableState,
+      headerGroups,
+      columnControllers,
+      columnMap,
+      rows,
+      allFilteredRows,
+      selectedRows,
+      pageCount,
+      pagination.pageIndex,
+      setColumnFilters,
+      setGlobalFilter,
+    ],
+  );
 
-  tableRef.current = table
-  return table
+  tableRef.current = table;
+  return table;
 }

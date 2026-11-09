@@ -1,0 +1,114 @@
+name: Continuous Integration
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Code Hygiene, Types & Unit Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install pnpm Package Manager
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+
+      - name: Setup Node.js 22 Runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install Workspace Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify Code Formatting (Prettier)
+        run: pnpm format:check
+
+      - name: Strict Monorepo Typecheck (TypeScript)
+        run: pnpm typecheck
+
+      - name: Execute Workspace Unit Tests (Vitest)
+        run: pnpm test
+
+  database-integration:
+    name: PostgreSQL 17 & Redis 7 Integration Harness
+    needs: validate
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgrespassword
+          POSTGRES_DB: elovira_core
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Install pnpm Package Manager
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+
+      - name: Setup Node.js 22 Runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install Workspace Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Execute Live Database Migrations
+        env:
+          DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/elovira_core?sslmode=disable
+        run: pnpm db:migrate
+
+      - name: Execute Database Seeding
+        env:
+          DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/elovira_core?sslmode=disable
+        run: pnpm db:seed
+
+      - name: Verify Database Schema and Row-Level Security
+        env:
+          PGPASSWORD: postgrespassword
+        run: |
+          psql -h localhost -U postgres -d elovira_core -c "\dt"
+          psql -h localhost -U postgres -d elovira_core -c "SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname = 'public';"
+          psql -h localhost -U postgres -d elovira_core -c "SELECT version, name, checksum FROM __schema_migrations;"

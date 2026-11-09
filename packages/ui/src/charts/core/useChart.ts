@@ -61,12 +61,7 @@ export function drawsSomething(option: EChartsCoreOption): boolean {
   return list.some((entry: any) => entry?.data?.length > 0);
 }
 
-export function useChart({
-  container,
-  option,
-  events,
-  onZrEvents,
-}: UseChartArgs): UseChartReturn {
+export function useChart({ container, option, events, onZrEvents }: UseChartArgs): UseChartReturn {
   const [chartInstance, setChartInstance] = useState<ECharts | undefined>();
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
   const drawnRef = useRef(false);
@@ -143,10 +138,10 @@ export function useChart({
     const instance = chartRef.current;
     if (!instance || !option) return;
 
-    instance.setOption(
-      drawnRef.current ? { ...option, animationDuration: 0 } : option,
-      { notMerge: true, lazyUpdate: true },
-    );
+    instance.setOption(drawnRef.current ? { ...option, animationDuration: 0 } : option, {
+      notMerge: true,
+      lazyUpdate: true,
+    });
     drawnRef.current = drawnRef.current || drawsSomething(option);
   }, [option]);
 

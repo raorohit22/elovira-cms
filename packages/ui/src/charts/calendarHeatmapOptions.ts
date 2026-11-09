@@ -17,10 +17,7 @@ import {
 import { CHART_FONT_FAMILY } from './measureText';
 import type { ChartTokens } from './tokens';
 import { mergeDeep } from './utils';
-import type {
-  CalendarHeatmapChartConfig,
-  CalendarHeatmapGrid,
-} from './types';
+import type { CalendarHeatmapChartConfig, CalendarHeatmapGrid } from './types';
 import {
   bandLabel,
   bandMonthLabels,
@@ -81,9 +78,7 @@ export function buildCalendarHeatmapOption(
       nameMap: monthNames(),
       align: 'left' as const,
       margin: AXIS_LABEL_MARGIN / 2,
-      formatter: monthLabelFormatter(
-        new Set(bandMonthLabels(band, firstDay, size)),
-      ),
+      formatter: monthLabelFormatter(new Set(bandMonthLabels(band, firstDay, size))),
     },
     yearLabel: {
       show: isMultiBand,
@@ -128,9 +123,7 @@ export function buildCalendarHeatmapOption(
       focus: 'none' as const,
       itemStyle: { ...emptyStyle, shadowBlur: 0, shadowColor: 'transparent' },
     },
-    data: grid.days
-      .filter((day) => day.band === index && !day.cell)
-      .map((day) => [day.date, 0]),
+    data: grid.days.filter((day) => day.band === index && !day.cell).map((day) => [day.date, 0]),
   }));
 
   const option = {

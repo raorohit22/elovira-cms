@@ -31,17 +31,8 @@ export function useHeatmapInteraction(options: {
   getChart: () => ECharts | undefined;
   dispatch: (action: Record<string, unknown>) => void;
 }) {
-  const {
-    plotRef,
-    matrix,
-    valueColumn,
-    format,
-    xAxis,
-    yAxis,
-    onSelect,
-    getChart,
-    dispatch,
-  } = options;
+  const { plotRef, matrix, valueColumn, format, xAxis, yAxis, onSelect, getChart, dispatch } =
+    options;
 
   const [pointer, setPointer] = useState({ x: 0, y: 0 });
   const [reading, setReading] = useState('');
@@ -61,7 +52,10 @@ export function useHeatmapInteraction(options: {
     const model = chartInst as {
       getHeight?: () => number;
       getModel?: () => {
-        getComponent?: (name: string, idx: number) => {
+        getComponent?: (
+          name: string,
+          idx: number,
+        ) => {
           coordinateSystem?: {
             getRect?: () => { y: number; height: number };
           };

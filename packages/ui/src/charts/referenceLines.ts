@@ -94,8 +94,7 @@ function markLineEntry(
     label: line.label
       ? {
           show: true,
-          position:
-            LABEL_PLACEMENTS[line.labelPlacement ?? DEFAULT_LABEL_PLACEMENT],
+          position: LABEL_PLACEMENTS[line.labelPlacement ?? DEFAULT_LABEL_PLACEMENT],
           formatter: () => line.label,
           color,
           fontSize: DATA_LABEL_FONT_SIZE,

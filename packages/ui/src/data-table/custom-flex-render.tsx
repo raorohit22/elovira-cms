@@ -9,7 +9,7 @@
  * - Maximum line count strictly capped under 300 lines (Rule 22).
  */
 
-import React from "react"
+import React from 'react';
 
 /**
  * Flexibly renders a component or static node with a provided context.
@@ -20,10 +20,10 @@ import React from "react"
  */
 export function flexRender<TProps extends object>(
   Comp: React.ReactNode | ((props: TProps) => React.ReactNode),
-  context: TProps
+  context: TProps,
 ): React.ReactNode {
-  if (typeof Comp === "function") {
-    return Comp(context)
+  if (typeof Comp === 'function') {
+    return Comp(context);
   }
-  return Comp
+  return Comp;
 }

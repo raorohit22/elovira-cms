@@ -44,9 +44,7 @@ const MARKS: ChartMark[] = ['bar', 'line', 'area'];
 const INK_WEIGHT: Record<ChartMark, number> = { line: 0, area: 1, bar: 2 };
 
 function defaultPalette(config: AxisChartConfig, tokens: ChartTokens): ChartPalette {
-  const lines = config.series.filter(
-    (series) => resolveMark(series, config, true) === 'line',
-  );
+  const lines = config.series.filter((series) => resolveMark(series, config, true) === 'line');
   const ramp = tokens.categorical;
   if (
     lines.length < 2 ||
@@ -62,9 +60,7 @@ function colorSlots(config: AxisChartConfig, palette: ChartPalette): number[] {
   const identity = config.series.map((_, index) => index);
   if (palette !== 'sequential') return identity;
 
-  const weights = config.series.map((series) =>
-    INK_WEIGHT[resolveMark(series, config, true)],
-  );
+  const weights = config.series.map((series) => INK_WEIGHT[resolveMark(series, config, true)]);
   const slots: number[] = [];
   identity
     .slice()
@@ -122,10 +118,7 @@ export function plotRows(
   const rows = (config.data ?? []) as Record<string, unknown>[];
   if (type === 'category') return rows;
 
-  const place =
-    type === 'value'
-      ? toNumber
-      : (value: unknown) => toDate(value)?.getTime() ?? null;
+  const place = type === 'value' ? toNumber : (value: unknown) => toDate(value)?.getTime() ?? null;
   const placed: { row: Record<string, unknown>; x: number }[] = [];
   for (const row of rows) {
     const x = place(row[config.xAxis.key]);

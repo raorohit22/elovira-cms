@@ -71,7 +71,10 @@ export type RefreshTokenDto = z.infer<typeof RefreshTokenSchema>;
 export const EmergencyContactSchema = z.object({
   name: z.string().trim().min(2, 'Contact name must be at least 2 characters'),
   relationship: z.string().trim().min(2, 'Relationship is required'),
-  phone: z.string().trim().regex(/^\+?[1-9]\d{7,14}$/, 'Invalid phone number format'),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\+?[1-9]\d{7,14}$/, 'Invalid phone number format'),
 });
 
 export const PatientAddressSchema = z.object({
@@ -90,7 +93,10 @@ export const CreatePatientSchema = z.object({
   dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'DOB must be in YYYY-MM-DD format'),
   gender: z.nativeEnum(Gender),
   bloodGroup: z.nativeEnum(BloodGroup).optional(),
-  phone: z.string().trim().regex(/^\+?[1-9]\d{7,14}$/, 'Valid phone number is required'),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\+?[1-9]\d{7,14}$/, 'Valid phone number is required'),
   email: z.string().trim().email('Invalid email address').optional().or(z.literal('')),
   nationalId: z.string().trim().optional(),
   abhaId: z.string().trim().optional(),
@@ -215,8 +221,13 @@ export const CreatePrescriptionSchema = z.object({
   patientId: z.string().uuid(),
   practitionerId: z.string().uuid(),
   notes: z.string().max(1000).optional(),
-  validUntil: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  items: z.array(PrescriptionItemSchema).min(1, 'Prescription must contain at least one medication item'),
+  validUntil: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  items: z
+    .array(PrescriptionItemSchema)
+    .min(1, 'Prescription must contain at least one medication item'),
 });
 
 export type CreatePrescriptionDto = z.infer<typeof CreatePrescriptionSchema>;

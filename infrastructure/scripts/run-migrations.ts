@@ -27,10 +27,7 @@ export interface MigrationRecord {
  * Canonical execution order for schema migrations without numeric prefixes.
  * Files not explicitly listed will execute afterwards in alphabetical order.
  */
-const MIGRATION_ORDER: string[] = [
-  'core_platform_schema.sql',
-  'cms_clinical_schema.sql',
-];
+const MIGRATION_ORDER: string[] = ['core_platform_schema.sql', 'cms_clinical_schema.sql'];
 
 class MigrationRunner {
   private computeChecksum(content: string): string {
@@ -61,7 +58,7 @@ class MigrationRunner {
 
       // Fetch already applied migrations
       const { rows } = await client.query<{ version: string; checksum: string }>(
-        'SELECT version, checksum FROM __schema_migrations ORDER BY version ASC;'
+        'SELECT version, checksum FROM __schema_migrations ORDER BY version ASC;',
       );
       const appliedMap = new Map(rows.map((r) => [r.version, r.checksum]));
 
@@ -87,7 +84,7 @@ class MigrationRunner {
           const existingChecksum = appliedMap.get(version);
           if (existingChecksum !== checksum) {
             console.warn(
-              `[WARN] Migration '${file}' checksum mismatch! Database: ${existingChecksum}, File: ${checksum}`
+              `[WARN] Migration '${file}' checksum mismatch! Database: ${existingChecksum}, File: ${checksum}`,
             );
           }
           continue;
@@ -100,7 +97,7 @@ class MigrationRunner {
           await client.query(sql);
           await client.query(
             `INSERT INTO __schema_migrations (version, name, checksum, executed_at) VALUES ($1, $2, $3, NOW());`,
-            [version, file, checksum]
+            [version, file, checksum],
           );
           await client.query('COMMIT');
           appliedMigrations.push(file);
@@ -122,7 +119,9 @@ class MigrationRunner {
     const client = await pool.connect();
     try {
       await this.ensureMigrationTable(client);
-      const { rows } = await client.query('SELECT version, name, checksum, executed_at FROM __schema_migrations ORDER BY version ASC;');
+      const { rows } = await client.query(
+        'SELECT version, name, checksum, executed_at FROM __schema_migrations ORDER BY version ASC;',
+      );
       return rows;
     } finally {
       client.release();

@@ -7,11 +7,7 @@
 
 import React, { useMemo } from 'react';
 import { BarChart as BarSeries, LineChart as LineSeries } from 'echarts/charts';
-import {
-  GridComponent,
-  MarkLineComponent,
-  TooltipComponent,
-} from 'echarts/components';
+import { GridComponent, MarkLineComponent, TooltipComponent } from 'echarts/components';
 import { LabelLayout } from 'echarts/features';
 import { registerChartModules } from './core/useChart';
 import { useAxisChart } from './core/useAxisChart';
@@ -21,10 +17,7 @@ import { chartAriaLabel } from './utils';
 import ChartContainer from './components/ChartContainer';
 import ChartLegend from './components/ChartLegend';
 import ChartTooltip from './components/ChartTooltip';
-import type {
-  AxisChartConfig,
-  LineChartProps,
-} from './types';
+import type { AxisChartConfig, LineChartProps } from './types';
 
 registerChartModules([
   BarSeries,
