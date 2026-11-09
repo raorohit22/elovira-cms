@@ -39,8 +39,8 @@ uploads/
 *.sqlite3
 *.dump
 *.sql
-!migrations/*.sql
-!seeds/*.sql
+!**/migrations/*.sql
+!**/seeds/*.sql
 
 # Automated Backups & Dumps
 storage/backups/
