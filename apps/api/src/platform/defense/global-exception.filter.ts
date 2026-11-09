@@ -5,7 +5,14 @@
  * and formats consistent enterprise error responses.
  */
 
-import { ExceptionFilter, Catch, ArgumentsHost, HttpException, HttpStatus } from '@nestjs/common';
+import {
+  ExceptionFilter,
+  Catch,
+  ArgumentsHost,
+  HttpException,
+  HttpStatus,
+  Inject,
+} from '@nestjs/common';
 import { Response } from 'express';
 import { AppLoggerService } from '../logging/logger.service';
 import { RequestContextService } from './request-context.service';
@@ -13,8 +20,8 @@ import { RequestContextService } from './request-context.service';
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
   constructor(
-    private readonly logger: AppLoggerService,
-    private readonly contextService: RequestContextService,
+    @Inject(AppLoggerService) private readonly logger: AppLoggerService,
+    @Inject(RequestContextService) private readonly contextService: RequestContextService,
   ) {}
 
   catch(exception: unknown, host: ArgumentsHost): void {

@@ -96,7 +96,7 @@ export async function seed(pool: Pool): Promise<void> {
     `);
 
     console.log('[SEED] 5. Seeding Default Administrator Account...');
-    const defaultPasswordHash = await bcrypt.hash('Elovira@Admin2026!', 10);
+    const defaultPasswordHash = await bcrypt.hash('Admin@123', 10);
     await client.query(
       `
       INSERT INTO users (id, tenant_id, email, password_hash, first_name, last_name, phone, is_active)

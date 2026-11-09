@@ -5,6 +5,7 @@
 
 import {
   Controller,
+  Inject,
   Post,
   Get,
   Body,
@@ -47,7 +48,7 @@ class ZodValidationPipe implements PipeTransform {
 @ApiTags('Authentication & Identity')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(@Inject(AuthService) private readonly authService: AuthService) {}
 
   @Public()
   @Post('login')

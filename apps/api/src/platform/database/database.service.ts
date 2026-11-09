@@ -6,7 +6,7 @@
  * transactional tenant isolation without connection pool contamination.
  */
 
-import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, Inject, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
 import { AppLoggerService } from '../logging/logger.service';
 
@@ -19,7 +19,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
   private primaryPool!: Pool;
   private replicaPool!: Pool;
 
-  constructor(private readonly logger: AppLoggerService) {}
+  constructor(@Inject(AppLoggerService) private readonly logger: AppLoggerService) {}
 
   onModuleInit(): void {
     const primaryUrl =

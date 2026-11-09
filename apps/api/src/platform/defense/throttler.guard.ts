@@ -6,6 +6,7 @@
 
 import {
   Injectable,
+  Inject,
   CanActivate,
   ExecutionContext,
   HttpException,
@@ -20,8 +21,8 @@ export class ThrottlerGuard implements CanActivate {
   private readonly maxRequests = 150;
 
   constructor(
-    private readonly redisService: RedisService,
-    private readonly contextService: RequestContextService,
+    @Inject(RedisService) private readonly redisService: RedisService,
+    @Inject(RequestContextService) private readonly contextService: RequestContextService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {

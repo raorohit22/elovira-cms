@@ -3,7 +3,7 @@
  * @description Manages Redis connection lifecycle, distributed caching, and session keys.
  */
 
-import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, Inject, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import Redis from 'ioredis';
 import { AppLoggerService } from '../logging/logger.service';
 
@@ -11,7 +11,7 @@ import { AppLoggerService } from '../logging/logger.service';
 export class RedisService implements OnModuleInit, OnModuleDestroy {
   private client: Redis | null = null;
 
-  constructor(private readonly logger: AppLoggerService) {}
+  constructor(@Inject(AppLoggerService) private readonly logger: AppLoggerService) {}
 
   onModuleInit(): void {
     const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';

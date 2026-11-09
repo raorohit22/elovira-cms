@@ -7,6 +7,7 @@
 
 import {
   Injectable,
+  Inject,
   UnauthorizedException,
   NotFoundException,
   ForbiddenException,
@@ -48,9 +49,9 @@ export class AuthService {
   private readonly refreshTokenExpiry = '7d';
 
   constructor(
-    private readonly db: DatabaseService,
-    private readonly redis: RedisService,
-    private readonly logger: AppLoggerService,
+    @Inject(DatabaseService) private readonly db: DatabaseService,
+    @Inject(RedisService) private readonly redis: RedisService,
+    @Inject(AppLoggerService) private readonly logger: AppLoggerService,
   ) {}
 
   /**
@@ -270,15 +271,14 @@ export class AuthService {
         t.slug AS tenant_slug,
         r.name AS role_name,
         COALESCE(
-          array_agg(p.action) FILTER (WHERE p.action IS NOT NULL),
+          array_agg(rp.permission) FILTER (WHERE rp.permission IS NOT NULL),
           ARRAY[]::varchar[]
         ) AS permissions
-      FROM user_tenant_roles utr
-      JOIN tenants t ON t.id = utr.tenant_id AND t.is_active = true
-      JOIN roles r ON r.id = utr.role_id
+      FROM user_roles ur
+      JOIN tenants t ON t.id = ur.tenant_id AND t.is_active = true
+      JOIN roles r ON r.id = ur.role_id
       LEFT JOIN role_permissions rp ON rp.role_id = r.id
-      LEFT JOIN permissions p ON p.id = rp.permission_id
-      WHERE utr.user_id = $1
+      WHERE ur.user_id = $1
       GROUP BY t.id, t.name, t.slug, r.name;
     `;
 

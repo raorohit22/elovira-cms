@@ -4,7 +4,7 @@
  * Envelopes all successful controller responses in a standardized enterprise payload schema.
  */
 
-import { Injectable, NestInterceptor, ExecutionContext, CallHandler } from '@nestjs/common';
+import { Injectable, Inject, NestInterceptor, ExecutionContext, CallHandler } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { RequestContextService } from './request-context.service';
@@ -24,7 +24,9 @@ export class TransformResponseInterceptor<T> implements NestInterceptor<
   T,
   EnterpriseResponseEnvelope<T>
 > {
-  constructor(private readonly contextService: RequestContextService) {}
+  constructor(
+    @Inject(RequestContextService) private readonly contextService: RequestContextService,
+  ) {}
 
   intercept(
     _context: ExecutionContext,
