@@ -22,6 +22,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Plus, CalendarClock, MoreVertical, CalendarHeart } from "lucide-react";
+import { useDashboardStats } from "@/lib/hooks/use-dashboard-stats";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -51,8 +52,31 @@ export const Route = createFileRoute("/")({
 
 /**
  * Main dashboard container component orchestrating metrics, charts, and schedules.
+ * Fetches live statistics from the backend API; falls back to zeroes when unavailable.
  */
 function Dashboard() {
+  const { data: stats } = useDashboardStats();
+
+  // Format numeric values for display, using live data or sensible defaults
+  const doctorsValue = stats?.totalDoctors
+    ? stats.totalDoctors.toLocaleString()
+    : '—';
+  const patientsValue = stats?.totalPatients
+    ? stats.totalPatients.toLocaleString()
+    : '—';
+  const appointmentsValue = stats?.totalAppointments
+    ? stats.totalAppointments.toLocaleString()
+    : '—';
+  const revenueValue = stats?.totalRevenue
+    ? `$${stats.totalRevenue.toLocaleString()}`
+    : '—';
+
+  // Format trend percentages
+  const formatTrend = (val: number | undefined) =>
+    val !== undefined && val !== 0
+      ? `${val > 0 ? '+' : ''}${val}%`
+      : '0%';
+
   return (
     <div className="space-y-6">
       {/* Page Header */}
@@ -116,11 +140,11 @@ function Dashboard() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatSummaryCard
           title="Doctors"
-          value="247"
+          value={doctorsValue}
           icon={<CalendarHeart className="h-[24px] w-[24px]" />}
           iconBgClass="bg-primary text-white"
-          trendValue="+95%"
-          trendType="up"
+          trendValue={formatTrend(stats?.doctorsTrend)}
+          trendType={stats?.doctorsTrend && stats.doctorsTrend >= 0 ? "up" : "down"}
           trendText="in last 7 Days"
           bgImage={bg01}
           chartColor="#2E37A4"
@@ -129,11 +153,11 @@ function Dashboard() {
         />
         <StatSummaryCard
           title="Patients"
-          value="4178"
+          value={patientsValue}
           icon={<CalendarHeart className="h-[24px] w-[24px]" />}
           iconBgClass="bg-danger text-white"
-          trendValue="+25%"
-          trendType="up"
+          trendValue={formatTrend(stats?.patientsTrend)}
+          trendType={stats?.patientsTrend && stats.patientsTrend >= 0 ? "up" : "down"}
           trendText="in last 7 Days"
           bgImage={bg02}
           chartColor="#ef1e1e"
@@ -142,11 +166,11 @@ function Dashboard() {
         />
         <StatSummaryCard
           title="Appointment"
-          value="12178"
+          value={appointmentsValue}
           icon={<CalendarHeart className="h-[24px] w-[24px]" />}
           iconBgClass="bg-info text-white"
-          trendValue="-15%"
-          trendType="down"
+          trendValue={formatTrend(stats?.appointmentsTrend)}
+          trendType={stats?.appointmentsTrend && stats.appointmentsTrend >= 0 ? "up" : "down"}
           trendText="in last 7 Days"
           bgImage={bg03}
           chartColor="#2f80ed"
@@ -155,11 +179,11 @@ function Dashboard() {
         />
         <StatSummaryCard
           title="Revenue"
-          value="$55,1240"
+          value={revenueValue}
           icon={<CalendarHeart className="h-[24px] w-[24px]" />}
           iconBgClass="bg-success text-white"
-          trendValue="+25%"
-          trendType="up"
+          trendValue={formatTrend(stats?.revenueTrend)}
+          trendType={stats?.revenueTrend && stats.revenueTrend >= 0 ? "up" : "down"}
           trendText="in last 7 Days"
           bgImage={bg04}
           chartColor="#27ae60"

@@ -26,5 +26,6 @@ export * from './use-finance';
 
 // ── Dashboard & system ──────────────────────────────────────────────────────
 export * from './use-dashboard';
+export * from './use-dashboard-stats';
 export * from './use-settings';
 export * from './use-users';
