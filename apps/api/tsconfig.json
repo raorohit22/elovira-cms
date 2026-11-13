@@ -23,5 +23,6 @@
       "@apps/*": ["src/apps/*"],
       "@config/*": ["src/config/*"]
     }
-  }
+  },
+  "exclude": ["node_modules", "dist", "test", "out-of-scope", "**/*spec.ts"]
 }
