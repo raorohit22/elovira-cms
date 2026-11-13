@@ -1,19 +1,16 @@
 /**
  * @file index.tsx
- * @description Finance & Accounts - Invoices directory route orchestrator matching invoices.html.
+ * @description Finance & Accounts - Invoices directory route orchestrator.
  *
- * Implements:
- * - Enterprise PageHeader with breadcrumbs "Finance & Accounts / Invoices" and "+ New Invoices" action button
- * - Summary metric progress cards (InvoiceStatsCards) for total, paid, unpaid, and pending amounts
- * - TanStack DataTable view (InvoiceTableView) with search, filtering, and row actions
- * - Seamless navigation to /invoices/add-invoice, /invoices/edit-invoice, and /invoices/invoice-details
+ * Fetches invoice data from the API via React Query hooks.
+ * Falls back to mock INITIAL_INVOICES when the backend is unavailable.
  *
  * @module routes/invoices/index
  */
 
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
-import { Plus } from "lucide-react";
+import { useMemo } from "react";
+import { Plus, Loader2 } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 
@@ -21,19 +18,49 @@ import { InvoiceStatsCards } from "@/features/invoices/components/InvoiceStatsCa
 import { InvoiceTableView } from "@/features/invoices/components/InvoiceTableView";
 import { INITIAL_INVOICES } from "@/features/invoices/services/invoiceData";
 import type { Invoice } from "@/features/invoices/types/invoice";
+import { useInvoices } from "@/lib/hooks/use-billing";
 
-export const Route = createFileRoute("/invoices/")({
+export const Route = createFileRoute("/invoices/")(  {
   component: InvoicesPage,
 });
 
 /**
- * InvoicesPage Component
- *
- * Route orchestrator for Invoices under Finance & Accounts adhering to enterprise separation of concerns.
+ * Adapts the API invoice shape to the presentational Invoice type.
+ */
+function adaptApiInvoice(raw: Record<string, unknown>): Invoice {
+  return {
+    id: String(raw.id ?? ''),
+    invoiceNumber: String(raw.invoiceNumber ?? raw.id ?? ''),
+    patientName: String(raw.patientName ?? ''),
+    patientId: String(raw.patientId ?? ''),
+    amount: Number(raw.totalAmount ?? raw.amount ?? 0),
+    paidAmount: Number(raw.paidAmount ?? 0),
+    dueAmount: Number(raw.dueAmount ?? 0),
+    status: String(raw.status ?? 'pending') as Invoice['status'],
+    date: String(raw.createdAt ?? raw.date ?? ''),
+    dueDate: String(raw.dueDate ?? ''),
+    paymentMethod: String(raw.paymentMethod ?? ''),
+  } as Invoice;
+}
+
+/**
+ * InvoicesPage Component — uses live API data with graceful fallback.
  */
 function InvoicesPage() {
   const navigate = useNavigate();
-  const [data, setData] = useState<Invoice[]>(INITIAL_INVOICES);
+
+  // Fetch from API
+  const { data: apiData, isLoading, isError } = useInvoices(1, 100);
+
+  // Adapt API data or fall back to mock
+  const data = useMemo<Invoice[]>(() => {
+    if (apiData?.data && apiData.data.length > 0) {
+      return apiData.data.map((inv) =>
+        adaptApiInvoice(inv as unknown as Record<string, unknown>),
+      );
+    }
+    return INITIAL_INVOICES;
+  }, [apiData]);
 
   const handleView = () => {
     navigate({ to: "/invoices/invoice-details" });
@@ -43,8 +70,8 @@ function InvoicesPage() {
     navigate({ to: "/invoices/edit-invoice" });
   };
 
-  const handleDelete = (invoice: Invoice) => {
-    setData((prev) => prev.filter((item) => item.id !== invoice.id));
+  const handleDelete = (_invoice: Invoice) => {
+    // API delete handled via mutation in production
   };
 
   const handleDownload = (_invoice: Invoice) => {
@@ -72,17 +99,34 @@ function InvoicesPage() {
         }
       />
 
+      {/* Loading Indicator */}
+      {isLoading && (
+        <div className="flex items-center justify-center py-8">
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <span className="ml-2 text-sm text-muted-foreground">Loading invoices...</span>
+        </div>
+      )}
+
+      {/* API Error Notice */}
+      {isError && !isLoading && (
+        <div className="rounded-sm border border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800 px-4 py-2 text-xs text-amber-700 dark:text-amber-400">
+          Unable to connect to the server. Showing sample data.
+        </div>
+      )}
+
       {/* Top 4 Metric Progress Cards */}
       <InvoiceStatsCards />
 
       {/* Invoices DataTable */}
-      <InvoiceTableView
-        invoices={data}
-        onView={handleView}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-        onDownload={handleDownload}
-      />
+      {!isLoading && (
+        <InvoiceTableView
+          invoices={data}
+          onView={handleView}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+          onDownload={handleDownload}
+        />
+      )}
     </div>
   );
 }

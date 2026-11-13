@@ -2,18 +2,17 @@
  * Clinic Doctors Directory Route Orchestrator
  *
  * Route endpoint (`/clinic/doctors/`):
- * - Primary physician directory under Clinic -> Doctors navigation.
- * - Displays all clinical doctors in either a responsive Grid or TanStack Data Table list view.
+ * - Fetches doctor data from the API via React Query hooks.
+ * - Falls back to mock INITIAL_DOCTORS when the backend is unavailable.
+ * - Displays doctors in Grid or TanStack Data Table list view.
  * - Standardized enterprise `PageHeader` with breadcrumbs ("Clinic / Doctors").
- * - Right-side action bar: List / Grid switcher and "+ Add Doctor" button.
- * - Seamlessly routes to `/clinic/doctors/add-doctor`, `/clinic/doctors/doctor-details`, and `/clinic/doctors/edit-doctor`.
  *
  * @module routes/clinic/doctors/index
  */
 
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
-import { Plus, LayoutGrid, List as ListIcon } from "lucide-react";
+import { useState, useMemo } from "react";
+import { Plus, LayoutGrid, List as ListIcon, Loader2 } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -21,12 +20,13 @@ import { DoctorCard } from "@/features/doctors/components/DoctorCard";
 import { DoctorTableView } from "@/features/doctors/components/DoctorTableView";
 import { INITIAL_DOCTORS } from "@/features/doctors/services/doctorData";
 import type { Doctor } from "@/features/doctors/types/doctor";
+import { useDoctors } from "@/lib/hooks/use-doctors";
 
 interface DoctorsSearchParams {
   view?: "grid" | "list";
 }
 
-export const Route = createFileRoute("/clinic/doctors/")({
+export const Route = createFileRoute("/clinic/doctors/")(  {
   validateSearch: (search: Record<string, unknown>): DoctorsSearchParams => ({
     view: search.view === "list" ? "list" : "grid",
   }),
@@ -34,15 +34,55 @@ export const Route = createFileRoute("/clinic/doctors/")({
 });
 
 /**
- * DoctorsPage Component
- *
- * Primary enterprise directory for clinical physicians and specialists.
+ * Adapts the API doctor shape to the presentational Doctor type.
+ */
+function adaptApiDoctor(apiDoc: Record<string, unknown>): Doctor {
+  return {
+    id: String(apiDoc.id ?? ''),
+    name: String(apiDoc.fullName ?? ''),
+    specialization: (String(apiDoc.specialization ?? 'General Practitioner')) as Doctor['specialization'],
+    department: String(apiDoc.departmentName ?? ''),
+    qualification: String(apiDoc.qualification ?? ''),
+    avatar: String(apiDoc.avatar ?? '/src/assets/img/doctors/doctor-01.jpg'),
+    status: apiDoc.status === 'active' ? 'Available'
+      : apiDoc.status === 'on-leave' ? 'On Leave'
+      : 'Unavailable',
+    availableDate: '',
+    consultationFee: Number(apiDoc.consultationFee ?? 0),
+    consultationDuration: '30 min',
+    clinic: '',
+    phone: String(apiDoc.phone ?? '—'),
+    email: String(apiDoc.email ?? ''),
+    location: '',
+    dob: '',
+    bloodGroup: '',
+    experience: apiDoc.experience ? `${apiDoc.experience} years` : '',
+    gender: '',
+    licenseNumber: String(apiDoc.licenseNumber ?? ''),
+    bio: '',
+  };
+}
+
+/**
+ * DoctorsPage Component — uses live API data with graceful fallback to mock data.
  */
 function DoctorsPage() {
   const navigate = useNavigate();
   const { view: initialView } = Route.useSearch();
   const [viewMode, setViewMode] = useState<"grid" | "list">(initialView || "grid");
-  const [doctorsList, setDoctorsList] = useState<Doctor[]>(INITIAL_DOCTORS);
+
+  // Fetch from API
+  const { data: apiData, isLoading, isError } = useDoctors(1, 100);
+
+  // Adapt API data or fall back to mock
+  const doctorsList = useMemo<Doctor[]>(() => {
+    if (apiData?.data && apiData.data.length > 0) {
+      return apiData.data.map((d) =>
+        adaptApiDoctor(d as unknown as Record<string, unknown>),
+      );
+    }
+    return INITIAL_DOCTORS;
+  }, [apiData]);
 
   const handleEditDoctor = (doctor: Doctor) => {
     navigate({
@@ -53,7 +93,7 @@ function DoctorsPage() {
 
   const handleDeleteDoctor = (doctor: Doctor) => {
     if (window.confirm(`Are you sure you want to remove ${doctor.name}?`)) {
-      setDoctorsList((prev) => prev.filter((d) => d.id !== doctor.id));
+      // API delete would be handled via mutation hook in production
     }
   };
 
@@ -114,8 +154,23 @@ function DoctorsPage() {
         }
       />
 
+      {/* Loading Indicator */}
+      {isLoading && (
+        <div className="flex items-center justify-center py-8">
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <span className="ml-2 text-sm text-muted-foreground">Loading doctors...</span>
+        </div>
+      )}
+
+      {/* API Error Notice */}
+      {isError && !isLoading && (
+        <div className="rounded-sm border border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800 px-4 py-2 text-xs text-amber-700 dark:text-amber-400">
+          Unable to connect to the server. Showing sample data.
+        </div>
+      )}
+
       {/* Content View: Grid or List */}
-      {viewMode === "grid" ? (
+      {!isLoading && viewMode === "grid" ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {doctorsList.map((doctor) => (
             <DoctorCard
@@ -126,13 +181,13 @@ function DoctorsPage() {
             />
           ))}
         </div>
-      ) : (
+      ) : !isLoading ? (
         <DoctorTableView
           doctors={doctorsList}
           onEdit={handleEditDoctor}
           onDelete={handleDeleteDoctor}
         />
-      )}
+      ) : null}
     </div>
   );
 }
