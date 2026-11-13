@@ -13,7 +13,7 @@
  */
 
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   Plus,
   FileText,
@@ -33,8 +33,10 @@ import {
   CLINICAL_PATIENTS,
   INITIAL_LAB_TESTS,
 } from "@/features/clinical/data/mock-clinical";
+import { useLabOrders } from "@/lib/hooks/use-laboratory";
 import type {
   LabTest,
+  LabTestPriority,
   LabTestStatus,
   OrderLabTestFormData,
 } from "@/features/clinical/types/clinical";
@@ -43,9 +45,58 @@ export const Route = createFileRoute("/clinical/lab-tests/")({
   component: LabTestsPage,
 });
 
+function adaptApiLabTest(order: Record<string, unknown>): LabTest {
+  const tests = Array.isArray(order.tests) ? order.tests : [];
+  const firstTest = tests[0] as Record<string, unknown> | undefined;
+  const testName = String(firstTest?.name ?? order.testName ?? "Comprehensive Metabolic Panel");
+
+  const statusRaw = String(order.status ?? "ordered").toLowerCase();
+  const status: LabTestStatus =
+    statusRaw.includes("collect") ? "Sample Collected" :
+    statusRaw.includes("progress") || statusRaw.includes("process") ? "In Progress" :
+    statusRaw.includes("complete") ? "Completed" : "Pending Collection";
+
+  const priorityRaw = String(order.priority ?? "routine").toLowerCase();
+  const priority: LabTestPriority = priorityRaw.includes("urgent") || priorityRaw.includes("stat") ? "Urgent" : "Routine";
+
+  return {
+    id: String(order.id ?? `lt-${Math.random()}`),
+    testId: String(order.testId ?? `#LT-${String(order.id ?? '').slice(0, 4)}`),
+    patient: {
+      id: String(order.patientId ?? "p-1"),
+      name: String(order.patientName ?? "Patient"),
+      avatar: CLINICAL_PATIENTS[0]?.avatar ?? "",
+      gender: "Male",
+      age: 38,
+    },
+    testName,
+    referredBy: String(order.doctorName ?? order.referredBy ?? "Dr. Michael Smith"),
+    date: order.orderedAt
+      ? new Date(String(order.orderedAt)).toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        })
+      : "27 May 2025",
+    priority,
+    status,
+    clinicalNotes: String(order.notes ?? ""),
+  };
+}
+
 function LabTestsPage() {
   const navigate = useNavigate();
-  const [labTests, setLabTests] = useState<LabTest[]>(INITIAL_LAB_TESTS);
+  const { data: apiData } = useLabOrders();
+  const [localOverrides, setLocalOverrides] = useState<LabTest[] | null>(null);
+
+  const labTests = useMemo<LabTest[]>(() => {
+    if (localOverrides !== null) return localOverrides;
+    if (Array.isArray(apiData) && apiData.length > 0) {
+      return apiData.map((o) => adaptApiLabTest(o as unknown as Record<string, unknown>));
+    }
+    return INITIAL_LAB_TESTS;
+  }, [apiData, localOverrides]);
+
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [selectedTest, setSelectedTest] = useState<LabTest | null>(null);
@@ -67,7 +118,7 @@ function LabTestsPage() {
       clinicalNotes: formData.clinicalNotes,
     };
 
-    setLabTests((prev) => [newTest, ...prev]);
+    setLocalOverrides([newTest, ...labTests]);
   };
 
   // Handle View Test Details
@@ -78,8 +129,8 @@ function LabTestsPage() {
 
   // Handle Test Status Change
   const handleStatusChange = (testId: string, newStatus: LabTestStatus) => {
-    setLabTests((prev) =>
-      prev.map((t) => (t.id === testId ? { ...t, status: newStatus } : t))
+    setLocalOverrides(
+      labTests.map((t) => (t.id === testId ? { ...t, status: newStatus } : t))
     );
     if (selectedTest && selectedTest.id === testId) {
       setSelectedTest((prev) => (prev ? { ...prev, status: newStatus } : null));

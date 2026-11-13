@@ -11,24 +11,66 @@
  */
 
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
-import { FlaskConical, Upload } from "lucide-react";
+import { useState, useMemo } from "react";
+import { FlaskConical, Upload, Loader2 } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 
 import { LabReportTableView } from "@/features/clinical/components/LabReportTableView";
 import { ViewReportModal } from "@/features/clinical/components/ViewReportModal";
-import { INITIAL_LAB_REPORTS } from "@/features/clinical/data/mock-clinical";
-import type { LabReport } from "@/features/clinical/types/clinical";
+import {
+  CLINICAL_PATIENTS,
+  INITIAL_LAB_REPORTS,
+} from "@/features/clinical/data/mock-clinical";
+import { useLabOrders } from "@/lib/hooks/use-laboratory";
+import type { LabReport, ReportResult } from "@/features/clinical/types/clinical";
 
 export const Route = createFileRoute("/clinical/lab-reports/")({
   component: LabReportsPage,
 });
 
+function adaptApiLabReport(order: Record<string, unknown>): LabReport {
+  const tests = Array.isArray(order.tests) ? order.tests : [];
+  const firstTest = tests[0] as Record<string, unknown> | undefined;
+  const testName = String(firstTest?.name ?? order.testName ?? "Laboratory Analysis");
+
+  return {
+    id: String(order.id ?? `lr-${Math.random()}`),
+    reportId: String(order.reportId ?? `#RP-${String(order.id ?? '').slice(0, 4)}`),
+    patient: {
+      id: String(order.patientId ?? "p-1"),
+      name: String(order.patientName ?? "Patient"),
+      avatar: CLINICAL_PATIENTS[0]?.avatar ?? "",
+      gender: "Male",
+      age: 38,
+    },
+    testName,
+    reviewedBy: String(order.doctorName ?? "Dr. Patrick Clark"),
+    date: order.completedAt || order.orderedAt
+      ? new Date(String(order.completedAt || order.orderedAt)).toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        })
+      : "27 May 2025",
+    result: (order.result as ReportResult) || "Normal",
+    status: order.completedAt ? "Reviewed" : "Pending Review",
+    category: "Pathology",
+  };
+}
+
 function LabReportsPage() {
   const navigate = useNavigate();
-  const [reports] = useState<LabReport[]>(INITIAL_LAB_REPORTS);
+  const { data: apiData } = useLabOrders();
+
+  const reports = useMemo<LabReport[]>(() => {
+    if (Array.isArray(apiData) && apiData.length > 0) {
+      return apiData.map((o) => adaptApiLabReport(o as unknown as Record<string, unknown>));
+    }
+    return INITIAL_LAB_REPORTS;
+  }, [apiData]);
+
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [selectedReport, setSelectedReport] = useState<LabReport | null>(null);
 
