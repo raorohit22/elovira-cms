@@ -20,6 +20,7 @@ import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import { HorizontalNav } from "./HorizontalNav";
 import { ThemeCustomizer } from "./ThemeCustomizer";
+import { ProtectedRoute } from "@/components/common/ProtectedRoute";
 import { useLayoutStore } from "@/store/layout";
 import { cn } from "@/lib/utils";
 import { useEffect } from "react";
@@ -112,7 +113,9 @@ export function AppLayout() {
         <Header />
         {isHorizontal && <HorizontalNav />}
         <main className="flex-1 p-4 bg-[var(--color-muted)]">
-          <Outlet />
+          <ProtectedRoute>
+            <Outlet />
+          </ProtectedRoute>
         </main>
 
         {/* Footer Start */}
