@@ -25,6 +25,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useAuthStore } from "@/store/auth";
 import facebookIcon from "@/assets/img/icons/facebook-logo.svg";
 import googleIcon from "@/assets/img/icons/google-logo.svg";
 import appleIcon from "@/assets/img/icons/apple-logo.svg";
@@ -44,6 +45,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   redirectTo = "/",
 }) => {
   const navigate = useNavigate();
+  const { login, isLoading: authLoading, error: authError, clearError } = useAuthStore();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
@@ -51,18 +53,22 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   const [isLoading, setIsLoading] = useState(false);
 
   /**
-   * Handles login form submission and navigation to dashboard
+   * Handles login form submission — calls the real IAM API via auth store
    */
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !password) return;
 
+    clearError();
     setIsLoading(true);
-    // Simulate brief authentication dispatch
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      await login({ email, password });
       navigate({ to: redirectTo });
-    }, 400);
+    } catch {
+      // Error is captured in authError via the store
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -77,6 +83,13 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             Please enter below details to access the dashboard
           </p>
         </div>
+
+        {/* Authentication Error Banner */}
+        {authError && (
+          <div className="mb-4 p-3 rounded-xs bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+            <p className="text-xs text-red-600 dark:text-red-400">{authError}</p>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Email Address Input */}

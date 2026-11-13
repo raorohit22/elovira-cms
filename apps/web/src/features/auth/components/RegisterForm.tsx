@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useAuthStore } from "@/store/auth";
 import facebookIcon from "@/assets/img/icons/facebook-logo.svg";
 import googleIcon from "@/assets/img/icons/google-logo.svg";
 import appleIcon from "@/assets/img/icons/apple-logo.svg";
@@ -42,6 +43,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
   redirectTo = "/",
 }) => {
   const navigate = useNavigate();
+  const { register, error: authError, clearError } = useAuthStore();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -53,11 +55,12 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   /**
-   * Handles registration form validation and submission
+   * Handles registration form validation and submission via real IAM API
    */
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
+    clearError();
 
     if (!fullName || !email || !password || !confirmPassword) {
       setErrorMessage("Please fill in all required fields.");
@@ -75,11 +78,14 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
     }
 
     setIsLoading(true);
-    // Simulate user creation
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      await register({ email, password, fullName, tenantId: "system" });
       navigate({ to: redirectTo });
-    }, 400);
+    } catch {
+      // Error is captured in authError via the store
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -96,9 +102,9 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
         </div>
 
         {/* Optional Error Alert */}
-        {errorMessage && (
+        {(errorMessage || authError) && (
           <div className="p-2.5 mb-4 text-xs rounded-xs bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-900 shadow-xs">
-            {errorMessage}
+            {errorMessage || authError}
           </div>
         )}
 
