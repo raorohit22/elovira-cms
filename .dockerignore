@@ -1,0 +1,61 @@
+# =============================================================================
+# Elovira — Docker Build Ignore
+# =============================================================================
+# Excludes files unnecessary for Docker image builds to keep context small.
+
+# Dependencies — installed inside the container
+node_modules
+**/node_modules
+
+# Build outputs
+**/dist
+**/build
+**/.next
+
+# Version control
+.git
+.gitignore
+
+# Docker files (avoid recursive inclusion)
+**/Dockerfile
+**/docker-compose*.yml
+
+# IDE & editor settings
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# Environment files with secrets
+**/.env
+**/.env.local
+**/.env.*.local
+
+# Documentation & planning (not needed in images)
+docs
+.planning
+*.md
+!README.md
+
+# Tests
+**/test
+**/tests
+**/__tests__
+**/*.spec.ts
+**/*.test.ts
+**/coverage
+
+# Infrastructure scripts (only docker-compose references these)
+infrastructure/postgres
+infrastructure/redis
+infrastructure/scripts
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*

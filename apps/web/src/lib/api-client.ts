@@ -3,7 +3,8 @@
  * @module lib/api-client
  * @description
  * Type-safe HTTP client for communicating with the Elovira backend API.
- * Handles JWT token attachment, 401 redirects, and error normalization.
+ * Handles JWT token attachment, 401 redirects, envelope unwrapping,
+ * and error normalization.
  */
 
 /** Structured API error returned by the backend */
@@ -13,10 +14,13 @@ export interface ApiError {
   error?: string;
 }
 
-/** Typed wrapper for fetch responses */
-interface ApiResponse<T> {
+/** Standard backend response envelope */
+export interface ApiEnvelope<T> {
+  success: boolean;
+  statusCode: number;
   data: T;
-  status: number;
+  requestId?: string;
+  timestamp?: string;
 }
 
 /** Base URL sourced from Vite env, falls back to localhost:3000 */
@@ -39,8 +43,9 @@ function getAccessToken(): string | null {
 
 /**
  * Core request dispatcher — all HTTP methods funnel through here.
- * Attaches Authorization header when a token exists and handles
- * 401 responses by clearing auth state and redirecting to login.
+ * Attaches Authorization header when a token exists, handles
+ * 401 responses by clearing auth state and redirecting to login,
+ * and automatically unwraps standard backend response envelopes.
  */
 async function request<T>(
   endpoint: string,
@@ -50,7 +55,7 @@ async function request<T>(
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    ...(options.headers as Record<string, string> ?? {}),
+    ...((options.headers as Record<string, string>) ?? {}),
   };
 
   if (token) {
@@ -78,7 +83,12 @@ async function request<T>(
   if (!response.ok) {
     let errorBody: ApiError;
     try {
-      errorBody = await response.json();
+      const errJson = await response.json();
+      errorBody = {
+        statusCode: errJson.statusCode || response.status,
+        message: errJson.message || errJson.error || response.statusText || 'Request failed',
+        error: errJson.error,
+      };
     } catch {
       errorBody = {
         statusCode: response.status,
@@ -88,17 +98,24 @@ async function request<T>(
     throw errorBody;
   }
 
-  // 204 No Content — return empty
+  // 204 No Content — return undefined
   if (response.status === 204) {
     return undefined as T;
   }
 
-  return response.json();
+  const json = await response.json();
+
+  // Automatically unwrap standard backend response envelope { success, data, ... }
+  if (json && typeof json === 'object' && 'data' in json && 'success' in json) {
+    return json.data as T;
+  }
+
+  return json as T;
 }
 
 /**
  * Public API client with typed HTTP methods.
- * Every method returns a Promise resolving to the deserialized JSON body.
+ * Every method returns a Promise resolving to the deserialized (and unwrapped) JSON body.
  *
  * @example
  * const user = await apiClient.get<User>('/iam/me');

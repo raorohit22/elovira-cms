@@ -1,9 +1,8 @@
 # =============================================================================
-# Elovira — Local Development Services
+# Elovira — Full-Stack Docker Compose
 # =============================================================================
-# Usage:  docker compose up -d
-# Stops:  docker compose down            (keeps volumes)
-#         docker compose down -v          (destroys volumes)
+# Usage:  docker compose -f infrastructure/docker/docker-compose.yml up -d
+# Stops:  docker compose -f infrastructure/docker/docker-compose.yml down
 # =============================================================================
 
 services:
@@ -50,15 +49,15 @@ services:
       start_period: 10s
 
   # ---------------------------------------------------------------------------
-  # Mailpit — Local SMTP sink with web UI (replaces MailHog)
+  # Mailpit — Local SMTP sink with web UI
   # ---------------------------------------------------------------------------
   mailpit:
     image: axllent/mailpit:latest
     container_name: elovira-mailpit
     restart: unless-stopped
     ports:
-      - "1025:1025"   # SMTP
-      - "8025:8025"   # Web UI
+      - "1025:1025"
+      - "8025:8025"
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:8025/api/v1/info"]
       interval: 15s
@@ -66,8 +65,71 @@ services:
       retries: 3
       start_period: 10s
 
+  # ---------------------------------------------------------------------------
+  # Elovira API — NestJS Backend
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      context: ../../
+      dockerfile: apps/api/Dockerfile
+    container_name: elovira-api
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      CORS_ORIGIN: http://localhost:8080,http://localhost:5173,http://localhost:80
+      JWT_SECRET: elovira-enterprise-production-jwt-secret-key-32chars-min-2026-secure
+      JWT_EXPIRES_IN: 24h
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/elovira_dev
+      MIGRATION_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/elovira_dev
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RATE_LIMIT_TTL: 60
+      RATE_LIMIT_MAX: 100
+      STORAGE_PROVIDER: local
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health/liveness"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ---------------------------------------------------------------------------
+  # Elovira Web — React/Vite Frontend (nginx)
+  # ---------------------------------------------------------------------------
+  web:
+    build:
+      context: ../../
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_API_URL: http://localhost:3000
+    container_name: elovira-web
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
 # -----------------------------------------------------------------------------
-# Named volumes — data survives container recreation
+# Named volumes
 # -----------------------------------------------------------------------------
 volumes:
   elovira_pgdata:

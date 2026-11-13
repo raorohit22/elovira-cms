@@ -1,38 +1,39 @@
 # =============================================================================
-# Multi-Stage Enterprise Dockerfile for Enterprise Core Platform
+# Elovira API — Enterprise Multi-Stage Dockerfile (pnpm isolated deploy)
+# =============================================================================
+# Builds the NestJS backend from the monorepo root context.
+# Uses `pnpm deploy` to create a production-grade, self-contained bundle.
 # =============================================================================
 
-# -----------------------------------------------------------------------------
-# Stage 1: Build & Compilation
-# -----------------------------------------------------------------------------
+# -- Stage 1: Build & Deploy --------------------------------------------------
 FROM node:22-alpine AS builder
 
 WORKDIR /usr/src/app
 
-# Install build dependencies and pnpm
+# Install build dependencies
 RUN apk add --no-cache libc6-compat python3 make g++
-RUN npm install -g pnpm@10
+RUN corepack enable && corepack prepare pnpm@latest --activate
 
-# Copy dependency manifests
-COPY package.json pnpm-lock.yaml* package-lock.json* ./
+# Copy workspace configurations
+COPY pnpm-workspace.yaml package.json .npmrc ./
+COPY pnpm-lock.yaml* ./
+COPY apps/api/package.json apps/api/package.json
+COPY apps/web/package.json apps/web/package.json
+COPY packages/ packages/
 
-# Install dependencies (including devDependencies for build)
-RUN pnpm install || npm install
+# Install workspace dependencies
+RUN pnpm install --frozen-lockfile || pnpm install
 
-# Copy application source code and tsconfig
-COPY tsconfig*.json nest-cli.json ./
-COPY src/ ./src/
-COPY scripts/ ./scripts/
+# Copy API source and build configs
+COPY apps/api/ apps/api/
 
-# Build production bundle
-RUN pnpm build || npm run build
+# Build NestJS production bundle
+RUN cd apps/api && npx nest build
 
-# Prune devDependencies for production image
-RUN pnpm prune --prod || npm prune --production
+# Deploy isolated self-contained production bundle with all dependencies resolved
+RUN CI=true pnpm --filter @elovira/api --prod --legacy deploy /usr/src/app/deploy
 
-# -----------------------------------------------------------------------------
-# Stage 2: Production Runtime
-# -----------------------------------------------------------------------------
+# -- Stage 2: Production runtime -----------------------------------------------
 FROM node:22-alpine AS runner
 
 WORKDIR /usr/src/app
@@ -40,28 +41,23 @@ WORKDIR /usr/src/app
 ENV NODE_ENV=production
 ENV PORT=3000
 
-# Install dumb-init for proper PID 1 signal forwarding
+# Install dumb-init for proper signal handling and curl for healthcheck
 RUN apk add --no-cache dumb-init curl
 
 # Pre-create writable storage directories with node user ownership
 RUN mkdir -p /usr/src/app/storage /usr/src/app/uploads && chown -R node:node /usr/src/app
 
-# Copy production artifacts from builder
-COPY --chown=node:node --from=builder /usr/src/app/package.json ./package.json
-COPY --chown=node:node --from=builder /usr/src/app/node_modules ./node_modules
-COPY --chown=node:node --from=builder /usr/src/app/dist ./dist
-COPY --chown=node:node --from=builder /usr/src/app/src/infrastructure/database/migrations ./dist/infrastructure/database/migrations
+# Copy deployed standalone bundle from builder
+COPY --chown=node:node --from=builder /usr/src/app/deploy ./
 
-# Use non-root node user provided by the alpine base image
+# Use non-root node user
 USER node
 
-# Expose HTTP port
 EXPOSE 3000
 
 # Container health probe
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+HEALTHCHECK --interval=20s --timeout=5s --start-period=15s --retries=3 \
   CMD curl -f http://localhost:3000/health/liveness || exit 1
 
-# Launch application via dumb-init
 ENTRYPOINT ["/usr/bin/dumb-init", "--"]
 CMD ["node", "dist/main"]

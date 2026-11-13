@@ -49,7 +49,11 @@ async function bootstrap(): Promise<void> {
   app.use(helmet());
 
   // 2. CORS Policy: Control resource accessibility from web clients and mobile applications
-  const corsOrigin = configService.get<string>('app.corsOrigin', '*');
+  const rawCorsOrigin = configService.get<string>('app.corsOrigin', '*');
+  const corsOrigin = rawCorsOrigin && rawCorsOrigin.includes(',')
+    ? rawCorsOrigin.split(',').map((origin) => origin.trim())
+    : (rawCorsOrigin || '*');
+
   app.enableCors({
     origin: corsOrigin,
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
