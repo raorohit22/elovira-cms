@@ -1,0 +1,88 @@
+# =============================================================================
+# Elovira — Root .gitignore
+# =============================================================================
+# Policy: only source, documentation, and placeholder templates are tracked.
+# Real environment values, secrets, dumps, logs, and build output are not.
+# =============================================================================
+
+# --- Dependencies & build output ---------------------------------------------
+node_modules/
+dist/
+build/
+out/
+coverage/
+*.tsbuildinfo
+.turbo/
+
+# --- Framework caches ---------------------------------------------------------
+.next/
+.vite/
+.tanstack/
+.eslintcache
+
+# --- Environment files (track only explicit placeholder templates) ------------
+# Real environment files with live credentials/values are never committed.
+.env
+.env.*
+!.env.example
+!.env.test.example
+!.env.development.example
+
+# --- Databases & backups -------------------------------------------------------
+*.sql.bak
+*.dump
+*.pgdump
+*.pgdmp
+backups/
+storage/
+storage-backups/
+dumps/
+*.sql.gz
+
+# Exception: the versioned, in-repo migration scripts authored by the team are
+# tracked; only operator-generated dumps/backups are excluded. The migration
+# runner reads SQL from apps/api's migrations directory (not from storage/).
+
+# --- Logs & temporary files ---------------------------------------------------
+logs/
+*.log
+*.log.*
+tmp/
+temp/
+*.tmp
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- IDE / editor generated files ---------------------------------------------
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+*.iml
+
+# --- Secrets & keys (never commit) --------------------------------------------
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+keys/
+secrets/
+*.gitleaksruleset.yaml.disabled
+**/.git-credentials
+
+# --- Test & benchmark artifacts ------------------------------------------------
+test-output/
+benchmarks/
+
+# --- Docker volumes & local data ------------------------------------------------
+docker-data/
+pgdata/
+redis-data/
+
+# --- Uploads / file storage (runtime state) ------------------------------------
+uploads/

@@ -1,0 +1,157 @@
+import { ClinicMemoryStore } from './shared/clinic-memory.store';
+/**
+ * @fileoverview Clinic Application Root Module
+ * @module apps/clinic/clinic.module
+ * @description
+ * High-cohesion NestJS application module bundling all 28 clinical feature modules.
+ */
+
+import { Module, Global } from '@nestjs/common';
+import { NotificationsModule } from '../../modules/notifications/notifications.module';
+import { GovernanceModule } from '../../modules/governance/governance.module';
+import { FilesModule } from '../../modules/files/files.module';
+import { NumberingModule } from '../../modules/numbering/numbering.module';
+import { AuditModule } from '../../modules/audit/audit.module';
+import { DocumentsModule as CoreDocumentsModule } from '../../modules/documents/documents.module';
+import { BrandingModule } from '../../modules/branding/branding.module';
+import { JobsModule } from '../../modules/jobs/jobs.module';
+import { RegionalModule } from '../../modules/regional/regional.module';
+import { AccountingModule } from '../../modules/accounting/accounting.module';
+import { InventoryModule } from '../../modules/inventory/inventory.module';
+import { EventsModule } from '../../modules/events/events.module';
+import { SearchModule } from '../../modules/search/search.module';
+import { LocalizationModule } from '../../modules/localization/localization.module';
+import { ReferenceDataModule } from '../../modules/reference-data/reference-data.module';
+import { ClinicRepository } from './repositories/clinic.repository';
+import { ClinicService } from './clinic.service';
+
+// Modular Feature Controllers
+import { DashboardController } from './modules/01-dashboard/dashboard.controller';
+import { PatientRegistrationController } from './modules/02-patient-registration/patient-registration.controller';
+import { PatientDirectoryController } from './modules/03-patient-directory/patient-directory.controller';
+import { AppointmentsController } from './modules/04-appointments/appointments.controller';
+import { QueueController } from './modules/05-queue/queue.controller';
+import { PractitionersController } from './modules/06-practitioners/practitioners.controller';
+import { EncountersController } from './modules/07-encounters/encounters.controller';
+import { EhrController } from './modules/08-ehr/ehr.controller';
+import { VitalsController } from './modules/09-vitals/vitals.controller';
+import { MedicalHistoryController } from './modules/10-medical-history/medical-history.controller';
+import { DiagnosesController } from './modules/11-diagnoses/diagnoses.controller';
+import { PrescriptionsController } from './modules/12-prescriptions/prescriptions.controller';
+import { LaboratoryController } from './modules/13-laboratory/laboratory.controller';
+import { PharmacyController } from './modules/14-pharmacy/pharmacy.controller';
+import { ProceduresController } from './modules/15-procedures/procedures.controller';
+import { BillingController } from './modules/16-billing/billing.controller';
+import { TariffsController } from './modules/17-tariffs/tariffs.controller';
+import { TeleconsultationController } from './modules/18-teleconsultation/teleconsultation.controller';
+import { PortalController } from './modules/19-portal/portal.controller';
+import { NotificationsController } from './modules/20-notifications/notifications.controller';
+import { DocumentsController } from './modules/21-documents/documents.controller';
+import { ClinicalFormsController } from './modules/22-clinical-forms/clinical-forms.controller';
+import { FollowUpController } from './modules/23-follow-up/follow-up.controller';
+import { StaffController } from './modules/24-staff/staff.controller';
+import { BranchesController } from './modules/25-branches/branches.controller';
+import { ReportsController } from './modules/26-reports/reports.controller';
+import { ConsentController } from './modules/27-consent/consent.controller';
+import { TerminologyController } from './modules/28-terminology/terminology.controller';
+
+// Modular Feature Services
+import { DashboardService } from './modules/01-dashboard/dashboard.service';
+import { PatientRegistrationService } from './modules/02-patient-registration/patient-registration.service';
+import { PatientDirectoryService } from './modules/03-patient-directory/patient-directory.service';
+import { AppointmentsService } from './modules/04-appointments/appointments.service';
+import { QueueService } from './modules/05-queue/queue.service';
+import { PractitionersService } from './modules/06-practitioners/practitioners.service';
+import { EncountersService } from './modules/07-encounters/encounters.service';
+import { EhrService } from './modules/08-ehr/ehr.service';
+import { VitalsService } from './modules/09-vitals/vitals.service';
+import { MedicalHistoryService } from './modules/10-medical-history/medical-history.service';
+import { DiagnosesService } from './modules/11-diagnoses/diagnoses.service';
+import { PrescriptionsService } from './modules/12-prescriptions/prescriptions.service';
+import { LaboratoryService } from './modules/13-laboratory/laboratory.service';
+import { PharmacyService } from './modules/14-pharmacy/pharmacy.service';
+import { ProceduresService } from './modules/15-procedures/procedures.service';
+import { BillingService } from './modules/16-billing/billing.service';
+import { TariffsService } from './modules/17-tariffs/tariffs.service';
+import { TeleconsultationService } from './modules/18-teleconsultation/teleconsultation.service';
+import { PortalService } from './modules/19-portal/portal.service';
+import { NotificationsService } from './modules/20-notifications/notifications.service';
+import { DocumentsService } from './modules/21-documents/documents.service';
+import { ClinicalFormsService } from './modules/22-clinical-forms/clinical-forms.service';
+import { FollowUpService } from './modules/23-follow-up/follow-up.service';
+import { StaffService } from './modules/24-staff/staff.service';
+import { BranchesService } from './modules/25-branches/branches.service';
+import { ReportsService } from './modules/26-reports/reports.service';
+import { ConsentService } from './modules/27-consent/consent.service';
+import { TerminologyService } from './modules/28-terminology/terminology.service';
+
+const featureControllers = [
+  DashboardController,
+  PatientRegistrationController,
+  PatientDirectoryController,
+  AppointmentsController,
+  QueueController,
+  PractitionersController,
+  EncountersController,
+  EhrController,
+  VitalsController,
+  MedicalHistoryController,
+  DiagnosesController,
+  PrescriptionsController,
+  LaboratoryController,
+  PharmacyController,
+  ProceduresController,
+  BillingController,
+  TariffsController,
+  TeleconsultationController,
+  PortalController,
+  NotificationsController,
+  DocumentsController,
+  ClinicalFormsController,
+  FollowUpController,
+  StaffController,
+  BranchesController,
+  ReportsController,
+  ConsentController,
+  TerminologyController,
+];
+
+const featureServices = [
+  DashboardService,
+  PatientRegistrationService,
+  PatientDirectoryService,
+  AppointmentsService,
+  QueueService,
+  PractitionersService,
+  EncountersService,
+  EhrService,
+  VitalsService,
+  MedicalHistoryService,
+  DiagnosesService,
+  PrescriptionsService,
+  LaboratoryService,
+  PharmacyService,
+  ProceduresService,
+  BillingService,
+  TariffsService,
+  TeleconsultationService,
+  PortalService,
+  NotificationsService,
+  DocumentsService,
+  ClinicalFormsService,
+  FollowUpService,
+  StaffService,
+  BranchesService,
+  ReportsService,
+  ConsentService,
+  TerminologyService,
+];
+
+@Global()
+@Module({
+  imports: [NotificationsModule, GovernanceModule, FilesModule, NumberingModule, AuditModule, CoreDocumentsModule, BrandingModule, JobsModule, RegionalModule, AccountingModule, InventoryModule, EventsModule, SearchModule, LocalizationModule, ReferenceDataModule],
+  controllers: [...featureControllers],
+  providers: [ClinicMemoryStore, ClinicRepository, ClinicService, ...featureServices],
+  exports: [ClinicMemoryStore, ClinicRepository, ClinicService, ...featureServices],
+})
+export class ClinicModule {}

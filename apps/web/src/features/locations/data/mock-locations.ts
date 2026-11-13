@@ -1,0 +1,121 @@
+/**
+ * @file mock-locations.ts
+ * @description Authentic seed data for clinic locations matching original Preclinic theme.
+ */
+
+import clinic01 from "@/assets/img/icons/clinic-01.svg";
+import clinic03 from "@/assets/img/icons/clinic-03.svg";
+import clinic04 from "@/assets/img/icons/clinic-04.svg";
+import clinic05 from "@/assets/img/icons/clinic-05.svg";
+import clinic06 from "@/assets/img/icons/clinic-06.svg";
+import clinic07 from "@/assets/img/icons/clinic-07.svg";
+import clinic08 from "@/assets/img/icons/clinic-08.svg";
+import type { Location } from "../types";
+
+export const INITIAL_LOCATIONS: Location[] = [
+  {
+    id: "loc-1",
+    name: "Harmony Health Clinic",
+    image: clinic08,
+    isDefault: true,
+    locationType: "In Person",
+    email: "harmony@example.com",
+    phone: "+1 43554 54584",
+    address1: "123 Main Street",
+    address2: "Apartment 4B",
+    country: "United States",
+    state: "California",
+    city: "Los Angeles",
+    pincode: "90001",
+  },
+  {
+    id: "loc-2",
+    name: "WellCare Medical Center",
+    image: clinic07,
+    isDefault: false,
+    locationType: "Both",
+    email: "wellcare@example.com",
+    phone: "+1 54546 45648",
+    address1: "456 Oak Avenue",
+    address2: "Suite 200",
+    country: "United States",
+    state: "Texas",
+    city: "Houston",
+    pincode: "77001",
+  },
+  {
+    id: "loc-3",
+    name: "VitalLife Clinic",
+    image: clinic06,
+    isDefault: false,
+    locationType: "Video Consultation",
+    email: "vitallife@example.com",
+    phone: "+1 32145 67890",
+    address1: "789 Pine Road",
+    address2: "Floor 3",
+    country: "United States",
+    state: "Florida",
+    city: "Miami",
+    pincode: "33101",
+  },
+  {
+    id: "loc-4",
+    name: "BrightPath Family Clinic",
+    image: clinic05,
+    isDefault: false,
+    locationType: "In Person",
+    email: "brightpath@example.com",
+    phone: "+1 78945 61230",
+    address1: "321 Elm Boulevard",
+    address2: "Building B",
+    country: "United States",
+    state: "New York",
+    city: "New York",
+    pincode: "10001",
+  },
+  {
+    id: "loc-5",
+    name: "Greeny Medical Clinic",
+    image: clinic04,
+    isDefault: false,
+    locationType: "Both",
+    email: "greeny@example.com",
+    phone: "+1 45612 78903",
+    address1: "654 Maple Street",
+    address2: "Suite 101",
+    country: "United States",
+    state: "Illinois",
+    city: "Chicago",
+    pincode: "60601",
+  },
+  {
+    id: "loc-6",
+    name: "CureWell Medical Hub",
+    image: clinic01,
+    isDefault: false,
+    locationType: "In Person",
+    email: "curewell@example.com",
+    phone: "+1 54546 45648",
+    address1: "987 Cedar Way",
+    address2: "Unit 12",
+    country: "United States",
+    state: "Ohio",
+    city: "Columbus",
+    pincode: "43004",
+  },
+  {
+    id: "loc-7",
+    name: "NovaCare Medical",
+    image: clinic03,
+    isDefault: false,
+    locationType: "Both",
+    email: "novacare@example.com",
+    phone: "+1 98765 43210",
+    address1: "159 Birch Lane",
+    address2: "Suite 5",
+    country: "United States",
+    state: "Washington",
+    city: "Seattle",
+    pincode: "98101",
+  },
+];

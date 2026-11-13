@@ -1,0 +1,30 @@
+{
+  "name": "elovira",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Elovira — Enterprise Clinic Management System (modular monolith, pnpm workspace)",
+  "packageManager": "pnpm@11.20.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"pnpm --filter @elovira/api dev\" \"pnpm --filter @elovira/web dev\"",
+    "dev:api": "pnpm --filter @elovira/api dev",
+    "dev:web": "pnpm --filter @elovira/web dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter @elovira/api test:e2e",
+    "db:migrate": "pnpm --filter @elovira/api db:migrate",
+    "db:seed": "pnpm --filter @elovira/api db:seed",
+    "db:backup": "pnpm --filter @elovira/api db:backup",
+    "format": "prettier --write \"apps/**/*.ts\" \"packages/**/*.ts\" \"scripts/**/*.ts\"",
+    "secret:scan": "gitleaks detect --config .gitleaks.toml .",
+    "clean": "pnpm -r exec rm -rf dist coverage"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.0",
+    "prettier": "^3.5.0"
+  }
+}

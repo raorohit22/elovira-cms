@@ -1,0 +1,122 @@
+﻿/**
+ * @fileoverview Request-Scoped Execution Context using AsyncLocalStorage
+ * @module common/context/request-context
+ * @description
+ * Implements a thread-local execution context abstraction utilizing Node.js native \`AsyncLocalStorage\`.
+ * Enables asynchronous propagation of critical request telemetry (correlation IDs, tenant boundaries,
+ * and authenticated user identity) across deep application call stacks without requiring parameter drilling.
+ *
+ * @enterprise-standard MNC Enterprise Distributed Tracing & Multi-Tenant Isolation Standard
+ */
+
+import { AsyncLocalStorage } from 'async_hooks';
+import { AuthenticatedUser } from '../types/auth.types';
+
+/**
+ * Metadata record stored in thread-local storage for the lifecycle of a single HTTP/RPC request.
+ */
+export interface RequestStore {
+  /**
+   * Globally unique identifier for this individual HTTP request (UUIDv4).
+   */
+  requestId: string;
+
+  /**
+   * Distributed tracing identifier passed across microservice boundaries.
+   */
+  correlationId: string;
+
+  /**
+   * Active tenant partition identifier for the current execution thread.
+   */
+  tenantId?: string;
+
+  /**
+   * Identity of the authenticated caller, if authenticated.
+   */
+  user?: AuthenticatedUser;
+
+  /**
+   * High-resolution millisecond timestamp when the request entered the pipeline.
+   */
+  timestamp: number;
+}
+
+/**
+ * Static facade providing access to current request metadata from any layer of the application.
+ */
+export class RequestContext {
+  private static readonly storage = new AsyncLocalStorage<RequestStore>();
+
+  /**
+   * Executes a callback within a scoped RequestStore context.
+   *
+   * @param store - Initialized request metadata.
+   * @param callback - Closure executed within the thread-local context.
+   * @returns Result of the callback execution.
+   */
+  static run<R>(store: RequestStore, callback: () => R): R {
+    return this.storage.run(store, callback);
+  }
+
+  /**
+   * Retrieves the raw RequestStore for the current execution context.
+   * @returns RequestStore if inside an active request, or undefined.
+   */
+  static getStore(): RequestStore | undefined {
+    return this.storage.getStore();
+  }
+
+  /**
+   * Extracts the unique request ID for log correlation.
+   */
+  static getRequestId(): string | undefined {
+    return this.getStore()?.requestId;
+  }
+
+  /**
+   * Extracts the current organization or tenant partition identifier.
+   */
+  static getTenantId(): string | undefined {
+    return this.getStore()?.tenantId;
+  }
+
+  /**
+   * Extracts the currently authenticated user identity.
+   */
+  static getUser(): AuthenticatedUser | undefined {
+    return this.getStore()?.user;
+  }
+
+  /**
+   * Extracts the currently authenticated user identifier.
+   */
+  static getUserId(): string | undefined {
+    return this.getStore()?.user?.id;
+  }
+
+  /**
+   * Associates an authenticated user with the active request store.
+   * Automatically updates tenantId if not already set.
+   */
+  static setUser(user: AuthenticatedUser): void {
+    const store = this.getStore();
+    if (store) {
+      store.user = user;
+      if (!store.tenantId && user.tenantId) {
+        store.tenantId = user.tenantId;
+      }
+    }
+  }
+
+  /**
+   * Explicitly sets or updates the tenant context for the current request.
+   */
+  static setTenantId(tenantId: string): void {
+    const store = this.getStore();
+    if (store) {
+      store.tenantId = tenantId;
+    }
+  }
+}
+

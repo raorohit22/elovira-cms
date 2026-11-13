@@ -1,0 +1,169 @@
+/**
+ * Top Application Header Navigation Bar
+ *
+ * Sticky header component providing global interaction controls:
+ * - Mobile sidebar drawer toggle with directional icons based on layout state.
+ * - Global application search bar with shortcut key badge (Command / Ctrl).
+ * - AI Assistance quick-launch banner.
+ * - Calendar and Settings navigation shortcuts.
+ * - Light / Dark mode quick-toggle button with sun/moon icon state.
+ * - Clinical notification dropdown drawer.
+ * - User authentication profile dropdown.
+ *
+ * The background and border colors adapt reactively using CSS custom properties
+ * (`--topbar-bg`, `--topbar-border`, `--topbar-fg`).
+ *
+ * @module components/layout/Header
+ */
+
+import { useLayoutStore } from "@/store/layout";
+import {
+  Search,
+  Calendar,
+  Settings,
+  Moon,
+  Sun,
+  Sparkles,
+  Command,
+  ArrowRight,
+  ListSortDescendingIcon,
+} from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import { ProfileDropdown } from "@/components/common/ProfileDropdown";
+import { NotificationDropdown } from "@/components/common/NotificationDropdown";
+import logo from "@/assets/img/logo.svg";
+import logoWhite from "@/assets/img/logo-white.svg";
+
+/**
+ * Top application header navigation bar.
+ */
+export function Header() {
+  const {
+    layoutMode,
+    toggleSidebar,
+    themeMode,
+    setThemeMode,
+    sidebarCollapsed,
+  } = useLayoutStore();
+  const isMini = layoutMode === "mini";
+
+  return (
+    <header
+      style={{ background: "var(--topbar-bg)" }}
+      className="sticky top-0 z-50 flex h-[var(--topbar-height)] w-full items-center justify-between border-b border-[var(--topbar-border)] px-5 transition-all duration-300"
+    >
+      <div className="flex items-center gap-3 flex-1">
+        {/* Horizontal Layout Logo (Desktop) */}
+        {layoutMode === "horizontal" && (
+          <Link to="/" className="hidden lg:flex items-center mr-2 flex-shrink-0">
+            <img
+              src={themeMode === "dark" ? logoWhite : logo}
+              alt="Preclinic"
+              className="h-[30px]"
+            />
+          </Link>
+        )}
+
+        {/* Sidebar Mobile / Full-Width / Hidden / Horizontal Button */}
+        <Button
+          onClick={toggleSidebar}
+          size="icon-xs"
+          className={cn(
+            "rounded-full bg-[var(--color-muted)] text-[var(--color-foreground)] hover:bg-[var(--color-primary)] hover:text-[var(--color-background)] transition-colors",
+            layoutMode === "hidden" && sidebarCollapsed
+              ? "hidden"
+              : layoutMode === "full-width" || layoutMode === "hidden"
+                ? "flex"
+                : "lg:hidden",
+          )}
+          data-title="Toggle Sidebar"
+        >
+          {isMini || layoutMode === "hidden" ? (
+            <ArrowRight className="h-4 w-4" />
+          ) : (
+            <ListSortDescendingIcon className="h-4 w-4 scale-x-[-1]" />
+          )}
+        </Button>
+
+        {/* Global Search */}
+        <div className="hidden lg:flex relative items-center">
+          <Search className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            type="text"
+            placeholder="Search"
+            className="h-8 w-53! bg-background/50 pl-8 pr-8 text-xs text-[var(--topbar-fg)] placeholder:text-[var(--topbar-fg)]/60 shadow-xs border-[var(--topbar-border)] focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary transition-colors"
+          />
+          <div className="absolute right-1.5 flex h-[22px] w-[22px] items-center justify-center rounded bg-background shadow-[0_1px_2px_rgba(0,0,0,0.1)]">
+            <Command className="h-3.5 w-3.5 text-foreground" />
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2">
+        {/* Mobile Search */}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="lg:hidden border border-[var(--topbar-border)] text-[var(--topbar-fg)] hover:bg-[var(--topbar-fg)]/10 hover:text-[var(--topbar-fg)] transition-colors"
+          data-title="Search"
+        >
+          <Search className="h-4 w-4" />
+        </Button>
+
+        {/* AI Assistance */}
+        <Link
+          to="/patient-ai-assistant"
+          className="hidden lg:flex items-center bg-gradient-to-b from-primary to-[#171E68] text-white px-3 h-8 rounded-md text-xs font-medium mr-1 shadow-sm hover:opacity-90 transition-opacity"
+        >
+          AI Assistance
+          <Sparkles className="ml-1.5 h-3.5 w-3.5" />
+        </Link>
+
+        {/* Icon Buttons */}
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="border border-[var(--topbar-border)] text-[var(--topbar-fg)] hover:bg-[var(--topbar-fg)]/10 hover:text-[var(--topbar-fg)] transition-colors"
+            data-title="Calendar"
+          >
+            <Calendar className="h-4 w-4" />
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="border border-[var(--topbar-border)] text-[var(--topbar-fg)] hover:bg-[var(--topbar-fg)]/10 hover:text-[var(--topbar-fg)] transition-colors"
+            data-title="Settings"
+          >
+            <Settings className="h-4 w-4" />
+          </Button>
+
+          <Button
+            onClick={() =>
+              setThemeMode(themeMode === "light" ? "dark" : "light")
+            }
+            variant="ghost"
+            size="icon-sm"
+            className="hidden sm:flex border border-[var(--topbar-border)] text-[var(--topbar-fg)] hover:bg-[var(--topbar-fg)]/10 hover:text-[var(--topbar-fg)] transition-colors"
+            data-title={themeMode === "dark" ? "Light Mode" : "Dark Mode"}
+          >
+            {themeMode === "dark" ? (
+              <Sun className="h-4 w-4" />
+            ) : (
+              <Moon className="h-4 w-4" />
+            )}
+          </Button>
+
+          <NotificationDropdown />
+        </div>
+
+        {/* Profile Dropdown */}
+        <ProfileDropdown />
+      </div>
+    </header>
+  );
+}

@@ -1,0 +1,59 @@
+﻿/**
+ * @fileoverview Authentication and Authorization Core Types
+ * @module common/types/auth.types
+ * @description
+ * Shared type definitions for authenticated user identity, tenant boundaries, and permissions.
+ */
+
+/**
+ * Standard contract representing an authenticated user session.
+ */
+export interface AuthenticatedUser {
+  /**
+   * Unique user identifier with domain prefix (e.g., 'usr_e0a12f').
+   */
+  id: string;
+
+  /**
+   * Verified primary email address.
+   */
+  email: string;
+
+  /**
+   * Tenant partition to which the user belongs.
+   */
+  tenantId: string;
+
+  /**
+   * Array of assigned role identifiers (e.g., ['role_admin', 'role_manager']).
+   */
+  roles: string[];
+
+  /**
+   * Array of granted granular permissions (e.g., ['users:read', 'orders:*']).
+   */
+  permissions: string[];
+
+  /**
+   * Flag indicating whether the user possesses unconditional superadmin privileges.
+   */
+  isSuperAdmin?: boolean;
+}
+
+/**
+ * Represents tenant metadata resolved during request context initialization.
+ */
+export interface TenantContextData {
+  tenantId: string;
+  subdomain?: string;
+  name?: string;
+}
+
+/**
+ * Catalog entry for a system permission.
+ */
+export interface PermissionDefinition {
+  resource: string;
+  action: string;
+  description?: string;
+}

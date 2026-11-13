@@ -1,0 +1,189 @@
+import { ClinicMemoryStore } from '../../shared/clinic-memory.store';
+import { Injectable, Optional, Logger } from '@nestjs/common';
+import * as crypto from 'crypto';
+import { ClinicRepository } from '../../repositories/clinic.repository';
+import { LabOrderRecord } from '../../clinic.types';
+import { NumberingService } from '../../../../modules/numbering/numbering.service';
+import { AuditService } from '../../../../modules/audit/audit.service';
+import { DocumentsService as CoreDocumentsService } from '../../../../modules/documents/documents.service';
+import { CreateLabOrderDto, EnterLabResultDto } from '../../dtos/clinic.dtos';
+
+@Injectable()
+export class LaboratoryService {
+  private readonly logger = new Logger(LaboratoryService.name);
+  private readonly memoryLabOrders = new Map<string, LabOrderRecord>();
+
+  constructor(
+    @Optional() private readonly repository?: ClinicRepository,
+    @Optional() private readonly memory?: ClinicMemoryStore,
+    @Optional() private readonly numberingService?: NumberingService,
+    @Optional() private readonly auditService?: AuditService,
+    @Optional() private readonly coreDocuments?: CoreDocumentsService,
+  ) {}
+
+  async createLabOrder(tenantId: string, encounterId: string, dto: CreateLabOrderDto): Promise<LabOrderRecord> {
+    let patientId = 'patient_unknown';
+    let practitionerId = 'practitioner_unknown';
+
+    if (this.repository) {
+      const enc = await this.repository.findEncounterById(tenantId, encounterId);
+      if (enc) {
+        patientId = enc.patientId;
+        practitionerId = enc.practitionerId;
+      }
+    } else if (this.memory) {
+      const enc = this.memory.encounters.get(encounterId);
+      if (enc) {
+        patientId = enc.patientId;
+        practitionerId = enc.practitionerId;
+      }
+    }
+
+    let testId = dto.testId;
+    if (this.repository) {
+      testId = await this.repository.ensureLabTest(tenantId, dto.testId);
+    }
+
+    // Sequential Atomic Identification via Core NumberingService (Enterprise Standard)
+    const ordNum = this.numberingService
+      ? await this.numberingService.generateNextNumber(tenantId, 'LAB')
+      : `LAB-${Date.now().toString().slice(-6)}`;
+    const id = `labo_${crypto.randomBytes(8).toString('hex')}`;
+
+    const record: LabOrderRecord = {
+      id,
+      tenantId,
+      orderNumber: ordNum,
+      encounterId,
+      patientId,
+      testId,
+      status: 'ORDERED',
+      practitionerId,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    if (this.repository) {
+      await this.repository.createLabOrder(record);
+    } else {
+      (this.memory ? this.memory.labOrders : this.memoryLabOrders).set(id, record);
+    }
+
+    this.logger.log(`[LaboratoryService] Created lab order ${record.orderNumber}`);
+    return record;
+  }
+
+  async enterLabResult(tenantId: string, id: string, dto: EnterLabResultDto): Promise<boolean> {
+    if (this.repository) {
+      const res = await this.repository.enterLabResult(tenantId, id, dto.resultValue, dto.resultNumeric, dto.resultInterpretation, dto.resultNotes);
+      if (this.auditService) {
+        await this.auditService.log({
+          actorId: 'technician_system',
+          action: 'clinic.lab_result.entered',
+          resource: 'lab_order',
+          resourceId: id,
+          explicitTenantId: tenantId,
+          details: { resultValue: dto.resultValue, resultNumeric: dto.resultNumeric, interpretation: dto.resultInterpretation },
+        });
+      }
+      return res;
+    }
+    const order = (this.memory ? this.memory.labOrders : this.memoryLabOrders).get(id);
+    if (order && order.tenantId === tenantId) {
+      order.status = 'RESULT_ENTERED';
+      if (this.auditService) {
+        this.auditService.log({
+          actorId: 'technician_system',
+          action: 'clinic.lab_result.entered',
+          resource: 'lab_order',
+          resourceId: id,
+          explicitTenantId: tenantId,
+          details: { resultValue: dto.resultValue, resultNumeric: dto.resultNumeric, interpretation: dto.resultInterpretation },
+        });
+      }
+      order.resultValue = dto.resultValue;
+      order.resultNumeric = dto.resultNumeric;
+      order.resultInterpretation = dto.resultInterpretation;
+      order.resultNotes = dto.resultNotes;
+      order.updatedAt = new Date();
+      return true;
+    }
+    return false;
+  }
+
+  async verifyLabResult(tenantId: string, id: string, reviewer: string): Promise<boolean> {
+    if (this.repository) {
+      const res = await this.repository.verifyLabOrder(tenantId, id, reviewer);
+      if (this.auditService) {
+        await this.auditService.log({
+          actorId: reviewer,
+          action: 'clinic.lab_order.verified',
+          resource: 'lab_order',
+          resourceId: id,
+          explicitTenantId: tenantId,
+          beforeState: { status: 'RESULT_ENTERED' },
+          afterState: { status: 'VERIFIED', verifiedBy: reviewer },
+        });
+      }
+      return res;
+    }
+    const order = (this.memory ? this.memory.labOrders : this.memoryLabOrders).get(id);
+    if (order && order.tenantId === tenantId) {
+      order.status = 'VERIFIED';
+      if (this.auditService) {
+        this.auditService.log({
+          actorId: reviewer,
+          action: 'clinic.lab_order.verified',
+          resource: 'lab_order',
+          resourceId: id,
+          explicitTenantId: tenantId,
+          beforeState: { status: 'RESULT_ENTERED' },
+          afterState: { status: 'VERIFIED', verifiedBy: reviewer },
+        });
+      }
+      order.verifiedBy = reviewer;
+      order.verifiedAt = new Date();
+      order.updatedAt = new Date();
+      return true;
+    }
+    return false;
+  }
+
+  async listLabOrders(tenantId: string, patientId: string): Promise<LabOrderRecord[]> {
+    if (this.repository) {
+      return this.repository.listLabOrdersForPatient(tenantId, patientId);
+    }
+    return Array.from((this.memory ? this.memory.labOrders : this.memoryLabOrders).values()).filter((o) => o.tenantId === tenantId && o.patientId === patientId);
+  }
+  /**
+   * Generates an official rendered lab report document via the core document template engine.
+   */
+  async renderLabReportDocument(
+    tenantId: string,
+    labOrderId: string,
+    metadata?: { clinicName?: string; testName?: string },
+  ): Promise<string> {
+    const order = (this.memory ? this.memory.labOrders : this.memoryLabOrders).get(labOrderId);
+    if (!order || order.tenantId !== tenantId) return 'Lab order not found';
+    if (!this.coreDocuments) return `LAB REPORT: ${order.orderNumber} - ${order.resultValue}`;
+
+    try {
+      await this.coreDocuments.createTemplate(tenantId, {
+        code: 'CLINICAL_LAB_REPORT',
+        name: 'Lab Report',
+        format: 'html',
+        headerTemplate: '<div class="header"><h1>{{clinicName}} Diagnostics</h1></div>',
+        content: '<div><p>Order: {{orderNumber}}</p><p>Result: {{resultValue}} ({{resultInterpretation}})</p></div>',
+      });
+    } catch (_) {}
+
+    const result = await this.coreDocuments.renderDocument(tenantId, 'CLINICAL_LAB_REPORT', {
+      clinicName: metadata?.clinicName || 'Diagnostic Lab',
+      orderNumber: order.orderNumber,
+      resultValue: order.resultValue || 'PENDING',
+      resultInterpretation: order.resultInterpretation || 'N/A',
+    });
+    return result.content;
+  }
+
+}
