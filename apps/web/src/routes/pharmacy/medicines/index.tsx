@@ -15,13 +15,14 @@
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   Plus,
   Pill,
   CheckCircle2,
   AlertTriangle,
   XCircle,
+  Loader2,
 } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -33,8 +34,10 @@ import { AddMedicineModal } from "@/features/pharmacy/components/AddMedicineModa
 import { EditMedicineModal } from "@/features/pharmacy/components/EditMedicineModal";
 import { ViewMedicineModal } from "@/features/pharmacy/components/ViewMedicineModal";
 import { INITIAL_MEDICINES } from "@/features/pharmacy/data/mock-medicines";
+import { usePharmacyInventory } from "@/lib/hooks/use-pharmacy";
 import type {
   Medicine,
+  MedicineCategory,
   MedicineFormData,
   MedicineStatus,
 } from "@/features/pharmacy/types/medicine";
@@ -43,8 +46,57 @@ export const Route = createFileRoute("/pharmacy/medicines/")({
   component: MedicinesPage,
 });
 
+/**
+ * Adapts API pharmacy stock item to the presentational Medicine type.
+ */
+function adaptApiPharmacyStock(item: Record<string, unknown>): Medicine {
+  const stock = Number(item.stock ?? item.quantity ?? 100);
+  const reorderLevel = Number(item.reorderLevel ?? 20);
+  const status: MedicineStatus =
+    stock <= 0 ? "Out of Stock" : stock <= reorderLevel ? "Low Stock" : "In Stock";
+
+  const categories: MedicineCategory[] = [
+    "Tablet", "Capsule", "Syrup", "Injectable", "Ointment", "Drops", "Inhaler"
+  ];
+  const catRaw = String(item.category ?? "Tablet");
+  const category = (categories.find(c => c.toLowerCase() === catRaw.toLowerCase()) ?? "Tablet") as MedicineCategory;
+
+  return {
+    id: String(item.id ?? `med-${Math.random()}`),
+    sku: String(item.sku ?? item.code ?? `MED-${String(item.id ?? '').slice(0, 6)}`),
+    name: String(item.name ?? "Medication"),
+    category,
+    manufacturer: String(item.manufacturer ?? "Apex Pharma"),
+    unitPrice: Number(item.unitPrice ?? item.price ?? 15),
+    stock,
+    reorderLevel,
+    expiryDate: String(item.expiryDate ?? "2027-12-31"),
+    description: String(item.description ?? ""),
+    status,
+    batches: [
+      {
+        id: `b-${String(item.id ?? '')}`,
+        batchNumber: String(item.batchNumber ?? "LOT-2026-A"),
+        quantity: stock,
+        expiryDate: String(item.expiryDate ?? "2027-12-31"),
+        status: "Good",
+      },
+    ],
+  };
+}
+
 function MedicinesPage() {
-  const [medicines, setMedicines] = useState<Medicine[]>(INITIAL_MEDICINES);
+  const { data: apiData } = usePharmacyInventory();
+  const [localList, setLocalList] = useState<Medicine[] | null>(null);
+
+  const medicines = useMemo<Medicine[]>(() => {
+    if (localList !== null) return localList;
+    if (Array.isArray(apiData) && apiData.length > 0) {
+      return apiData.map((m) => adaptApiPharmacyStock(m as unknown as Record<string, unknown>));
+    }
+    return INITIAL_MEDICINES;
+  }, [apiData, localList]);
+
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
@@ -93,14 +145,12 @@ function MedicinesPage() {
           : [],
     };
 
-    setMedicines((prev) => [newMed, ...prev]);
+    setLocalList([newMed, ...medicines]);
   };
 
   // Handle Edit Medicine
   const handleEditMedicine = (updated: Medicine) => {
-    setMedicines((prev) =>
-      prev.map((m) => (m.id === updated.id ? updated : m))
-    );
+    setLocalList(medicines.map((m) => (m.id === updated.id ? updated : m)));
     if (selectedMedicine && selectedMedicine.id === updated.id) {
       setSelectedMedicine(updated);
     }
@@ -109,7 +159,7 @@ function MedicinesPage() {
   // Handle Delete Medicine
   const handleDeleteMedicine = () => {
     if (!selectedMedicine) return;
-    setMedicines((prev) => prev.filter((m) => m.id !== selectedMedicine.id));
+    setLocalList(medicines.filter((m) => m.id !== selectedMedicine.id));
     setIsDeleteModalOpen(false);
     setSelectedMedicine(null);
   };
