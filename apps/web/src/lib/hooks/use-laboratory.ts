@@ -1,7 +1,8 @@
 /**
  * @fileoverview Laboratory module hooks
  * @module lib/hooks/use-laboratory
- * @description React Query hooks for lab test orders and results.
+ * @description React Query hooks for lab test orders, results, and verification.
+ * Endpoints target /clinic/encounters/:id/lab-orders, /clinic/lab-orders/*, /clinic/patients/:id/lab-orders.
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -35,8 +36,7 @@ export interface LabTest {
 }
 
 export interface CreateLabOrderPayload {
-  patientId: string;
-  doctorId: string;
+  encounterId: string;
   tests: { code: string; name: string; category: string }[];
   priority?: string;
   notes?: string;
@@ -44,43 +44,47 @@ export interface CreateLabOrderPayload {
 
 const LAB_KEY = ['lab-orders'] as const;
 
-/** Fetch lab orders */
+/** Fetch lab orders for a specific patient */
 export function useLabOrders(patientId?: string) {
-  const endpoint = patientId ? `/lab/orders?patientId=${patientId}` : '/lab/orders';
   return useQuery<LabOrder[]>({
     queryKey: [...LAB_KEY, { patientId }],
-    queryFn: () => apiClient.get<LabOrder[]>(endpoint),
+    queryFn: () =>
+      patientId
+        ? apiClient.get<LabOrder[]>(`/clinic/patients/${patientId}/lab-orders`)
+        : apiClient.get<LabOrder[]>('/clinic/patients/lab-orders'),
+    enabled: !!patientId,
   });
 }
 
-/** Fetch single lab order */
-export function useLabOrder(id: string) {
-  return useQuery<LabOrder>({
-    queryKey: [...LAB_KEY, id],
-    queryFn: () => apiClient.get<LabOrder>(`/lab/orders/${id}`),
-    enabled: !!id,
-  });
-}
-
-/** Create a lab order */
+/** Create a lab order for an encounter */
 export function useCreateLabOrder() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (payload: CreateLabOrderPayload) =>
-      apiClient.post<LabOrder>('/lab/orders', payload),
+      apiClient.post<LabOrder>(
+        `/clinic/encounters/${payload.encounterId}/lab-orders`,
+        payload,
+      ),
     onSuccess: () => qc.invalidateQueries({ queryKey: LAB_KEY }),
   });
 }
 
-/** Update lab test results */
-export function useUpdateLabResults(orderId: string) {
+/** Submit lab test results */
+export function useSubmitLabResult() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (results: { code: string; result: string; status: string }[]) =>
-      apiClient.patch<LabOrder>(`/lab/orders/${orderId}/results`, { results }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: LAB_KEY });
-      qc.invalidateQueries({ queryKey: [...LAB_KEY, orderId] });
-    },
+    mutationFn: (payload: { labOrderId: string; results: Record<string, unknown> }) =>
+      apiClient.post(`/clinic/lab-orders/${payload.labOrderId}/result`, payload.results),
+    onSuccess: () => qc.invalidateQueries({ queryKey: LAB_KEY }),
+  });
+}
+
+/** Verify lab test results */
+export function useVerifyLabResult() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (labOrderId: string) =>
+      apiClient.post(`/clinic/lab-orders/${labOrderId}/verify`, {}),
+    onSuccess: () => qc.invalidateQueries({ queryKey: LAB_KEY }),
   });
 }

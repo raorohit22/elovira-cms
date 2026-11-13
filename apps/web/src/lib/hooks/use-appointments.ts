@@ -2,12 +2,13 @@
  * @fileoverview Appointment management hooks
  * @module lib/hooks/use-appointments
  * @description React Query hooks for appointment CRUD and scheduling.
+ * Endpoints target the clinic app at /clinic/appointments.
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 
-/** Appointment entity */
+/** Appointment entity returned by the backend */
 export interface Appointment {
   id: string;
   patientId: string;
@@ -29,12 +30,11 @@ export interface Appointment {
 /** Payload for booking an appointment */
 export interface CreateAppointmentPayload {
   patientId: string;
-  doctorId: string;
-  departmentId?: string;
+  practitionerId: string;
   date: string;
   startTime: string;
   endTime?: string;
-  type: string;
+  type?: string;
   notes?: string;
 }
 
@@ -47,25 +47,18 @@ export interface UpdateAppointmentPayload {
   endTime?: string;
 }
 
-interface PaginatedResponse<T> {
-  data: T[];
-  total: number;
-  page: number;
-  limit: number;
-}
-
 const APPTS_KEY = ['appointments'] as const;
 
-/** Fetch paginated appointments */
+/** Fetch all appointments from the clinic module */
 export function useAppointments(page = 1, limit = 20, filters?: Record<string, string>) {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (filters) {
     Object.entries(filters).forEach(([k, v]) => params.append(k, v));
   }
 
-  return useQuery<PaginatedResponse<Appointment>>({
+  return useQuery<Appointment[]>({
     queryKey: [...APPTS_KEY, { page, limit, ...filters }],
-    queryFn: () => apiClient.get<PaginatedResponse<Appointment>>(`/appointments?${params}`),
+    queryFn: () => apiClient.get<Appointment[]>(`/clinic/appointments?${params}`),
   });
 }
 
@@ -74,7 +67,7 @@ export function useTodayAppointments() {
   const today = new Date().toISOString().split('T')[0];
   return useQuery<Appointment[]>({
     queryKey: [...APPTS_KEY, 'today'],
-    queryFn: () => apiClient.get<Appointment[]>(`/appointments?date=${today}`),
+    queryFn: () => apiClient.get<Appointment[]>(`/clinic/appointments?date=${today}`),
   });
 }
 
@@ -82,7 +75,7 @@ export function useTodayAppointments() {
 export function useAppointment(id: string) {
   return useQuery<Appointment>({
     queryKey: [...APPTS_KEY, id],
-    queryFn: () => apiClient.get<Appointment>(`/appointments/${id}`),
+    queryFn: () => apiClient.get<Appointment>(`/clinic/appointments/${id}`),
     enabled: !!id,
   });
 }
@@ -91,7 +84,7 @@ export function useAppointment(id: string) {
 export function useDoctorAppointments(doctorId: string) {
   return useQuery<Appointment[]>({
     queryKey: [...APPTS_KEY, 'doctor', doctorId],
-    queryFn: () => apiClient.get<Appointment[]>(`/appointments?doctorId=${doctorId}`),
+    queryFn: () => apiClient.get<Appointment[]>(`/clinic/appointments?doctorId=${doctorId}`),
     enabled: !!doctorId,
   });
 }
@@ -101,19 +94,7 @@ export function useCreateAppointment() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (payload: CreateAppointmentPayload) =>
-      apiClient.post<Appointment>('/appointments', payload),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: APPTS_KEY });
-    },
-  });
-}
-
-/** Update an appointment (status change, reschedule, etc.) */
-export function useUpdateAppointment(id: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: UpdateAppointmentPayload) =>
-      apiClient.patch<Appointment>(`/appointments/${id}`, payload),
+      apiClient.post<Appointment>('/clinic/appointments', payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: APPTS_KEY });
     },
@@ -125,7 +106,7 @@ export function useCancelAppointment() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) =>
-      apiClient.patch<Appointment>(`/appointments/${id}`, { status: 'cancelled' }),
+      apiClient.post<Appointment>(`/clinic/appointments/${id}/cancel`, {}),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: APPTS_KEY });
     },

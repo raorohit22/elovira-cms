@@ -21,6 +21,7 @@ import {
   Edit,
   Trash2,
   X,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,6 +37,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { toast } from "sonner";
+import { useAppointments, useCancelAppointment } from "@/lib/hooks/use-appointments";
 
 import user01 from "@/assets/img/users/user-01.jpg";
 import user02 from "@/assets/img/users/user-02.jpg";
@@ -111,9 +113,55 @@ const INITIAL_RECORDS: DoctorAppointmentRecord[] = [
   },
 ];
 
+/**
+ * Adapts API appointment entity to the presentational DoctorAppointmentRecord.
+ */
+function adaptApiDoctorAppointment(appt: Record<string, unknown>): DoctorAppointmentRecord {
+  const dateStr = String(appt.date ?? "");
+  const timeStr = String(appt.startTime ?? "");
+  const formattedDateTime = dateStr && timeStr ? `${dateStr} - ${timeStr}` : dateStr || "Scheduled";
+
+  const statusMap: Record<string, DoctorAppointmentRecord["status"]> = {
+    completed: "Checked Out",
+    "checked-in": "Checked in",
+    cancelled: "Cancelled",
+    scheduled: "Schedule",
+    "in-progress": "Checked in",
+  };
+  const statusRaw = String(appt.status ?? "scheduled").toLowerCase();
+  const status: DoctorAppointmentRecord["status"] = statusMap[statusRaw] ?? "Schedule";
+
+  const typeRaw = String(appt.type ?? "in-person").toLowerCase();
+  const mode: DoctorAppointmentRecord["mode"] =
+    typeRaw.includes("online") || typeRaw.includes("tele")
+      ? "Online Consultation"
+      : "In-person";
+
+  return {
+    id: String(appt.id ?? `apt-${Math.random()}`),
+    dateTime: formattedDateTime,
+    patientName: String(appt.patientName ?? (appt.patientId ? `Patient #${String(appt.patientId).slice(0, 6)}` : "Walk-in Patient")),
+    patientPhone: String(appt.patientPhone ?? "+1 555-0100"),
+    patientAvatar: user01,
+    mode,
+    status,
+  };
+}
+
 export const DoctorAppointmentsList: React.FC = () => {
-  const [appointments, setAppointments] =
-    useState<DoctorAppointmentRecord[]>(INITIAL_RECORDS);
+  const { data: apiData, isLoading } = useAppointments();
+  const cancelMutation = useCancelAppointment();
+
+  const [localOverrides, setLocalOverrides] = useState<DoctorAppointmentRecord[] | null>(null);
+
+  const appointments = useMemo<DoctorAppointmentRecord[]>(() => {
+    if (localOverrides !== null) return localOverrides;
+    if (Array.isArray(apiData) && apiData.length > 0) {
+      return apiData.map((a) => adaptApiDoctorAppointment(a as unknown as Record<string, unknown>));
+    }
+    return INITIAL_RECORDS;
+  }, [apiData, localOverrides]);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [modeFilter, setModeFilter] = useState<string>("All");
   const [statusFilter, setStatusFilter] = useState<string>("All");
@@ -132,7 +180,8 @@ export const DoctorAppointmentsList: React.FC = () => {
   }, [appointments, searchQuery, modeFilter, statusFilter]);
 
   const handleDelete = (id: string, name: string) => {
-    setAppointments((prev) => prev.filter((item) => item.id !== id));
+    cancelMutation.mutate(id);
+    setLocalOverrides(appointments.filter((item) => item.id !== id));
     toast.success(`Appointment for ${name} removed`);
   };
 

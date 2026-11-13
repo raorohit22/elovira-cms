@@ -5,7 +5,7 @@
  * @module features/receptionist-portal/appointments/components/ReceptionistAppointmentsList
  */
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Search,
@@ -15,6 +15,7 @@ import {
   CheckCircle,
   XCircle,
   CalendarDays,
+  Loader2,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useAppointments } from "@/lib/hooks/use-appointments";
 import user01 from "@/assets/img/users/user-01.jpg";
 import user02 from "@/assets/img/users/user-02.jpg";
 import user03 from "@/assets/img/users/user-03.jpg";
@@ -99,8 +101,50 @@ const mockAppointments: AppointmentRecord[] = [
   },
 ];
 
+function adaptApiReceptionistAppointment(appt: Record<string, unknown>): AppointmentRecord {
+  const dateStr = String(appt.date ?? "");
+  const timeStr = String(appt.startTime ?? "");
+  const formattedDateTime = dateStr && timeStr ? `${dateStr} - ${timeStr}` : dateStr || "Scheduled";
+
+  const statusMap: Record<string, AppointmentRecord["status"]> = {
+    "checked-in": "Checked In",
+    completed: "Checked Out",
+    scheduled: "Scheduled",
+    confirmed: "Confirmed",
+    cancelled: "Cancelled",
+  };
+  const statusRaw = String(appt.status ?? "scheduled").toLowerCase();
+  const status = statusMap[statusRaw] ?? "Scheduled";
+
+  const typeRaw = String(appt.type ?? "in-person").toLowerCase();
+  const mode = typeRaw.includes("online") ? ("Online" as const) : ("In-person" as const);
+
+  return {
+    id: String(appt.id ?? `apt-${Math.random()}`),
+    dateTime: formattedDateTime,
+    patientName: String(appt.patientName ?? (appt.patientId ? `Patient #${String(appt.patientId).slice(0, 6)}` : "Walk-in Patient")),
+    patientPhone: String(appt.patientPhone ?? "+1 555-0100"),
+    avatar: user01,
+    doctorName: String(appt.doctorName ?? "Dr. Mick Thompson"),
+    doctorSpecialty: String(appt.departmentId ?? "General Medicine"),
+    doctorAvatar: doctor01,
+    mode,
+    status,
+  };
+}
+
 export const ReceptionistAppointmentsList: React.FC = () => {
-  const [appointments, setAppointments] = useState<AppointmentRecord[]>(mockAppointments);
+  const { data: apiData } = useAppointments();
+  const [localList, setLocalList] = useState<AppointmentRecord[] | null>(null);
+
+  const appointments = useMemo<AppointmentRecord[]>(() => {
+    if (localList !== null) return localList;
+    if (Array.isArray(apiData) && apiData.length > 0) {
+      return apiData.map((a) => adaptApiReceptionistAppointment(a as unknown as Record<string, unknown>));
+    }
+    return mockAppointments;
+  }, [apiData, localList]);
+
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
 
@@ -118,8 +162,8 @@ export const ReceptionistAppointmentsList: React.FC = () => {
   };
 
   const handleStatusChange = (id: string, newStatus: AppointmentRecord["status"]) => {
-    setAppointments((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, status: newStatus } : a))
+    setLocalList(
+      appointments.map((a) => (a.id === id ? { ...a, status: newStatus } : a))
     );
     toast.success(`Appointment status updated to ${newStatus}`);
   };
