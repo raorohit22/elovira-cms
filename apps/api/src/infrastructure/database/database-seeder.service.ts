@@ -3,21 +3,31 @@
  * @module infrastructure/database/database-seeder.service
  * @description
  * Provisions initial baseline system data into PostgreSQL:
- * - Default 'system' tenant
- * - Core RBAC roles (SuperAdmin with wildcard, Organization Admin, Standard Member)
+ * - Default 'system' and 'tenant_system' tenants
+ * - Core RBAC roles (SuperAdmin, OrgAdmin, Doctor, Nurse, Receptionist, Pharmacist, LabTech, Member)
+ * - Cryptographically salted administrative and clinical user accounts
  * - ISO 4217 canonical currency definitions (USD, EUR, GBP, JPY)
  * - Standard operational working hours business calendar
  * - Default white-label branding configuration
+ * - Genesis cryptographic audit block & corporate headquarters geofence
+ * - Enterprise outpatient clinical master data (delegated to ClinicalSeederService)
  *
  * @enterprise-standard MNC Enterprise Multi-Tenant Bootstrapping & Seeding Standard
  */
 
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Pool } from 'pg';
+import * as bcrypt from 'bcryptjs';
+import { ClinicalSeederService } from './clinical-seeder.service';
 
 @Injectable()
 export class DatabaseSeederService {
   private readonly logger = new Logger(DatabaseSeederService.name);
+  private readonly clinicalSeeder: ClinicalSeederService;
+
+  constructor(@Optional() clinicalSeeder?: ClinicalSeederService) {
+    this.clinicalSeeder = clinicalSeeder || new ClinicalSeederService();
+  }
 
   /**
    * Seeds baseline system records if not already initialized.
@@ -30,8 +40,8 @@ export class DatabaseSeederService {
       await client.query('BEGIN');
       await client.query("SET LOCAL app.bypass_rls = 'on';");
 
-      // 1. Seed System Tenant
-      this.logger.log('[DatabaseSeeder] Seeding default system tenant...');
+      // 1. Seed System Tenants
+      this.logger.log('[DatabaseSeeder] Seeding default system tenants...');
       await client.query(`
         INSERT INTO tenants (id, name, slug, plan, is_active)
         VALUES 
@@ -41,13 +51,18 @@ export class DatabaseSeederService {
         ON CONFLICT (id) DO NOTHING;
       `);
 
-      // 2. Seed Default Roles & Wildcard Permissions
-      this.logger.log('[DatabaseSeeder] Seeding default RBAC roles...');
+      // 2. Seed Default Roles & Permissions
+      this.logger.log('[DatabaseSeeder] Seeding RBAC roles & permissions...');
       await client.query(`
         INSERT INTO roles (id, name, description, is_system, tenant_id)
         VALUES 
           ('role_superadmin', 'SuperAdmin', 'Unrestricted administrative access', true, 'system'),
           ('role_org_admin', 'Admin', 'Organization administrator', true, 'system'),
+          ('role_doctor', 'Doctor', 'Licensed clinical physician', true, 'system'),
+          ('role_nurse', 'Nurse', 'Clinical nursing staff', true, 'system'),
+          ('role_receptionist', 'Receptionist', 'Front desk and scheduling staff', true, 'system'),
+          ('role_pharmacist', 'Pharmacist', 'Medication dispensing specialist', true, 'system'),
+          ('role_lab_tech', 'Lab Technician', 'Diagnostic lab operator', true, 'system'),
           ('role_member', 'Member', 'Standard organization member', true, 'system')
         ON CONFLICT (id) DO NOTHING;
       `);
@@ -59,11 +74,57 @@ export class DatabaseSeederService {
           ('role_org_admin', 'users:*', 'system'),
           ('role_org_admin', 'teams:*', 'system'),
           ('role_org_admin', 'audit:read', 'system'),
+          ('role_org_admin', 'clinic:*', 'system'),
+          ('role_doctor', 'clinic:patients:*', 'system'),
+          ('role_doctor', 'clinic:appointments:*', 'system'),
+          ('role_doctor', 'clinic:encounters:*', 'system'),
+          ('role_doctor', 'clinic:vitals:*', 'system'),
+          ('role_doctor', 'clinic:diagnoses:*', 'system'),
+          ('role_doctor', 'clinic:prescriptions:*', 'system'),
+          ('role_doctor', 'clinic:lab:*', 'system'),
+          ('role_nurse', 'clinic:patients:read', 'system'),
+          ('role_nurse', 'clinic:vitals:*', 'system'),
+          ('role_nurse', 'clinic:queue:*', 'system'),
+          ('role_receptionist', 'clinic:patients:*', 'system'),
+          ('role_receptionist', 'clinic:appointments:*', 'system'),
+          ('role_receptionist', 'clinic:queue:*', 'system'),
+          ('role_receptionist', 'clinic:invoices:read', 'system'),
+          ('role_pharmacist', 'clinic:pharmacy:*', 'system'),
+          ('role_pharmacist', 'clinic:prescriptions:read', 'system'),
+          ('role_lab_tech', 'clinic:lab:*', 'system'),
           ('role_member', 'iam:me:read', 'system')
         ON CONFLICT (role_id, permission) DO NOTHING;
       `);
 
-      // 3. Seed Canonical Currencies
+      // 3. Seed Default System and Clinical Users (Admin123!)
+      this.logger.log('[DatabaseSeeder] Seeding administrative & clinical user accounts...');
+      const passwordHash = await bcrypt.hash('Admin123!', 10);
+
+      await client.query(`
+        INSERT INTO users (id, email, password_hash, first_name, last_name, status, failed_login_attempts, tenant_id, metadata)
+        VALUES
+          ('usr_superadmin_system', 'admin@elovira.dev', $1, 'System', 'SuperAdmin', 'active', 0, 'system', '{"isSuperAdmin":true}'::jsonb),
+          ('usr_doctor_smith', 'dr.smith@elovira.dev', $1, 'Marcus', 'Smith', 'active', 0, 'system', '{"specialty":"Cardiology"}'::jsonb),
+          ('usr_doctor_chen', 'dr.chen@elovira.dev', $1, 'Sarah', 'Chen', 'active', 0, 'system', '{"specialty":"Internal Medicine"}'::jsonb),
+          ('usr_nurse_sarah', 'nurse.sarah@elovira.dev', $1, 'Sarah', 'Jenkins', 'active', 0, 'system', '{"department":"Outpatient"}'::jsonb),
+          ('usr_receptionist_john', 'receptionist@elovira.dev', $1, 'John', 'Davis', 'active', 0, 'system', '{"counter":"Front Desk A"}'::jsonb),
+          ('usr_pharmacist_elena', 'pharmacist@elovira.dev', $1, 'Elena', 'Rostova', 'active', 0, 'system', '{"license":"RPH-8849"}'::jsonb)
+        ON CONFLICT (tenant_id, email) DO UPDATE SET password_hash = EXCLUDED.password_hash;
+      `, [passwordHash]);
+
+      await client.query(`
+        INSERT INTO user_roles (user_id, role_id, tenant_id)
+        VALUES
+          ('usr_superadmin_system', 'role_superadmin', 'system'),
+          ('usr_doctor_smith', 'role_doctor', 'system'),
+          ('usr_doctor_chen', 'role_doctor', 'system'),
+          ('usr_nurse_sarah', 'role_nurse', 'system'),
+          ('usr_receptionist_john', 'role_receptionist', 'system'),
+          ('usr_pharmacist_elena', 'role_pharmacist', 'system')
+        ON CONFLICT (user_id, role_id) DO NOTHING;
+      `);
+
+      // 4. Seed Canonical Currencies
       this.logger.log('[DatabaseSeeder] Seeding ISO 4217 currencies...');
       await client.query(`
         INSERT INTO currency_definitions (code, name, symbol, decimal_places, rate_to_base, tenant_id)
@@ -75,7 +136,7 @@ export class DatabaseSeederService {
         ON CONFLICT (tenant_id, code) DO NOTHING;
       `);
 
-      // 4. Seed Standard Business Calendar
+      // 5. Seed Standard Business Calendar
       this.logger.log('[DatabaseSeeder] Seeding standard business calendar...');
       await client.query(`
         INSERT INTO business_calendars (id, name, business_days, start_time, end_time, holidays, tenant_id)
@@ -91,19 +152,19 @@ export class DatabaseSeederService {
         ON CONFLICT (tenant_id) DO NOTHING;
       `);
 
-      // 5. Seed Default Branding
+      // 6. Seed Default Branding
       this.logger.log('[DatabaseSeeder] Seeding default white-label branding tokens...');
       await client.query(`
         INSERT INTO tenant_brand_configs (tenant_id, theme_tokens, branding_assets)
         VALUES (
           'system',
           '{"primaryColor":"#2563eb","secondaryColor":"#475569","accentColor":"#f59e0b","backgroundColor":"#ffffff","textColor":"#0f172a","borderRadius":"0.375rem","fontFamily":"Inter, sans-serif"}'::jsonb,
-          '{"appTitle":"Enterprise Core Platform","copyrightNotice":"© 2026 Enterprise Core. All rights reserved."}'::jsonb
+          '{"appTitle":"Elovira Clinic Management","copyrightNotice":"© 2026 Elovira Healthcare. All rights reserved."}'::jsonb
         )
         ON CONFLICT (tenant_id) DO NOTHING;
       `);
 
-      // 6. Seed Genesis Cryptographic Audit Block
+      // 7. Seed Genesis Cryptographic Audit Block
       this.logger.log('[DatabaseSeeder] Seeding genesis cryptographic audit block...');
       await client.query(`
         INSERT INTO audit_hash_chain (block_id, tenant_id, block_index, prev_hash, payload_hash, current_hash, metadata)
@@ -119,7 +180,7 @@ export class DatabaseSeederService {
         ON CONFLICT (tenant_id, block_index) DO NOTHING;
       `);
 
-      // 7. Seed Default Corporate Headquarters Geofence
+      // 8. Seed Default Corporate Headquarters Geofence
       this.logger.log('[DatabaseSeeder] Seeding default corporate headquarters geofence...');
       await client.query(`
         INSERT INTO geofences (id, tenant_id, name, description, geometry_type, center_latitude, center_longitude, radius_meters)
@@ -136,8 +197,11 @@ export class DatabaseSeederService {
         ON CONFLICT (id) DO NOTHING;
       `);
 
+      // 9. Seed Enterprise Clinical Domain Master Records (Outpatient Clinic)
+      await this.clinicalSeeder.seedClinicalData(client, 'system');
+
       await client.query('COMMIT');
-      this.logger.log('[DatabaseSeeder] Baseline system seeding completed successfully.');
+      this.logger.log('[DatabaseSeeder] Enterprise system seeding completed successfully.');
     } catch (error) {
       await client.query('ROLLBACK');
       this.logger.error(`[DatabaseSeeder] Failed to seed database: ${(error as Error).message}`);

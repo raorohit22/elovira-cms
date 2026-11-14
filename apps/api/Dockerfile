@@ -33,6 +33,12 @@ RUN cd apps/api && npx nest build
 # Deploy isolated self-contained production bundle with all dependencies resolved
 RUN CI=true pnpm --filter @elovira/api --prod --legacy deploy /usr/src/app/deploy
 
+# Guarantee SQL migrations are present in deploy distribution for runtime auto-migration
+RUN mkdir -p /usr/src/app/deploy/dist/infrastructure/database/migrations \
+    && cp -r apps/api/src/infrastructure/database/migrations/*.sql /usr/src/app/deploy/dist/infrastructure/database/migrations/ \
+    && mkdir -p /usr/src/app/deploy/src/infrastructure/database/migrations \
+    && cp -r apps/api/src/infrastructure/database/migrations/*.sql /usr/src/app/deploy/src/infrastructure/database/migrations/
+
 # -- Stage 2: Production runtime -----------------------------------------------
 FROM node:22-alpine AS runner
 

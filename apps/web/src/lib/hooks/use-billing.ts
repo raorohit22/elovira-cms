@@ -54,13 +54,13 @@ export interface RecordPaymentPayload {
 
 const BILLING_KEY = ['billing'] as const;
 
-/** Fetch invoices */
+/** Fetch invoices across clinic */
 export function useInvoices(page = 1, limit = 20, status?: string) {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (status) params.append('status', status);
-  return useQuery<{ data: Invoice[]; total: number }>({
+  return useQuery<{ data: Invoice[]; total: number } | Invoice[]>({
     queryKey: [...BILLING_KEY, 'invoices', { page, limit, status }],
-    queryFn: () => apiClient.get(`/billing/invoices?${params}`),
+    queryFn: () => apiClient.get(`/clinic/invoices?${params}`),
   });
 }
 
@@ -68,7 +68,7 @@ export function useInvoices(page = 1, limit = 20, status?: string) {
 export function useInvoice(id: string) {
   return useQuery<Invoice>({
     queryKey: [...BILLING_KEY, 'invoices', id],
-    queryFn: () => apiClient.get<Invoice>(`/billing/invoices/${id}`),
+    queryFn: () => apiClient.get<Invoice>(`/clinic/invoices/${id}`),
     enabled: !!id,
   });
 }

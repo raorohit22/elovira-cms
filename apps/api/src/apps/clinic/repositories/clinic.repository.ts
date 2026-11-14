@@ -757,6 +757,123 @@ export class ClinicRepository extends BasePostgresRepository<PatientRecord> {
     }));
   }
 
+  async listAllLabTests(tenantId: string): Promise<any[]> {
+    const res = await this.executeQuery<any>(
+      `SELECT * FROM cln_lab_tests WHERE tenant_id = $1 ORDER BY test_name ASC`,
+      [tenantId],
+      tenantId,
+    );
+    return res.rows.map((r) => ({
+      id: r.id,
+      testCode: r.test_code,
+      name: r.test_name,
+      testName: r.test_name,
+      category: r.category,
+      specimenType: r.specimen_type,
+      normalRangeText: r.normal_range_text,
+      price: parseFloat(r.price),
+      turnaroundHours: r.turnaround_hours,
+      isActive: r.is_active,
+    }));
+  }
+
+  async listAllLabOrders(tenantId: string): Promise<any[]> {
+    const res = await this.executeQuery<any>(
+      `SELECT o.*, t.test_name, t.category,
+              p.first_name as patient_first, p.last_name as patient_last, p.mrn as patient_mrn,
+              pr.first_name as doc_first, pr.last_name as doc_last
+       FROM cln_lab_orders o
+       JOIN cln_lab_tests t ON t.id = o.test_id
+       LEFT JOIN cln_patients p ON p.id = o.patient_id
+       LEFT JOIN cln_practitioners pr ON pr.id = o.practitioner_id
+       WHERE o.tenant_id = $1
+       ORDER BY o.created_at DESC`,
+      [tenantId],
+      tenantId,
+    );
+    return res.rows.map((r) => ({
+      id: r.id,
+      orderNumber: r.order_number,
+      patientId: r.patient_id,
+      patientName: r.patient_first ? `${r.patient_first} ${r.patient_last}` : 'Unknown Patient',
+      patientMrn: r.patient_mrn || '',
+      practitionerId: r.practitioner_id,
+      doctorName: r.doc_first ? `Dr. ${r.doc_first} ${r.doc_last}` : 'Practitioner',
+      testId: r.test_id,
+      testName: r.test_name,
+      category: r.category,
+      status: r.status,
+      resultValue: r.result_value,
+      resultNumeric: r.result_numeric ? Number(r.result_numeric) : undefined,
+      resultInterpretation: r.result_interpretation,
+      resultNotes: r.result_notes,
+      verifiedBy: r.verified_by,
+      verifiedAt: r.verified_at,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    }));
+  }
+
+  async listPharmacyStock(tenantId: string): Promise<any[]> {
+    const res = await this.executeQuery<any>(
+      `SELECT i.*, COALESCE(b.batch_number, 'LOT-STD') as batch_number, b.expiry_date
+       FROM cln_pharmacy_items i
+       LEFT JOIN cln_pharmacy_batches b ON i.id = b.pharmacy_item_id
+       WHERE i.tenant_id = $1
+       ORDER BY i.item_name ASC`,
+      [tenantId],
+      tenantId,
+    );
+    return res.rows.map((r) => ({
+      id: r.id,
+      itemCode: r.item_code,
+      name: r.item_name,
+      itemName: r.item_name,
+      genericName: r.generic_name,
+      category: r.dosage_form,
+      dosageForm: r.dosage_form,
+      strength: r.strength,
+      unitPrice: parseFloat(r.unit_price),
+      currentStock: parseFloat(r.current_stock),
+      reorderLevel: parseFloat(r.reorder_level),
+      batchNumber: r.batch_number,
+      expiryDate: r.expiry_date,
+      status: parseFloat(r.current_stock) <= parseFloat(r.reorder_level) ? 'LOW_STOCK' : 'AVAILABLE',
+      isActive: r.is_active,
+    }));
+  }
+
+  async listAllInvoices(tenantId: string): Promise<InvoiceRecord[]> {
+    const res = await this.executeQuery<any>(
+      `SELECT i.*, p.first_name, p.last_name, p.mrn, p.email
+       FROM cln_invoices i
+       LEFT JOIN cln_patients p ON i.patient_id = p.id
+       WHERE i.tenant_id = $1
+       ORDER BY i.created_at DESC`,
+      [tenantId],
+      tenantId,
+    );
+    return res.rows.map((r) => ({
+      id: r.id,
+      tenantId: r.tenant_id,
+      invoiceNumber: r.invoice_number,
+      patientId: r.patient_id,
+      patientName: r.first_name ? `${r.first_name} ${r.last_name}` : 'Unknown Patient',
+      patientMrn: r.mrn || '',
+      encounterId: r.encounter_id,
+      subtotal: parseFloat(r.subtotal),
+      discountAmount: parseFloat(r.discount_amount),
+      taxAmount: parseFloat(r.tax_amount),
+      totalAmount: parseFloat(r.total_amount),
+      paidAmount: parseFloat(r.paid_amount),
+      balanceAmount: parseFloat(r.balance_amount),
+      status: r.status,
+      dueDate: r.due_date,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    }));
+  }
+
   // ==========================================================================
   // Billing & Invoices
   // ==========================================================================

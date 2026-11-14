@@ -62,8 +62,9 @@ function InvoicesPage() {
 
   // Adapt API data or fall back to mock
   const data = useMemo<Invoice[]>(() => {
-    if (apiData?.data && apiData.data.length > 0) {
-      return apiData.data.map((inv) =>
+    const rawList = Array.isArray(apiData) ? apiData : (apiData as { data?: unknown[] })?.data;
+    if (Array.isArray(rawList) && rawList.length > 0) {
+      return rawList.map((inv) =>
         adaptApiInvoice(inv as unknown as Record<string, unknown>),
       );
     }

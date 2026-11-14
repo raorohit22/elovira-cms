@@ -335,4 +335,15 @@ export class BillingService {
     return this.localizationService.formatCurrency(tenantId, amount, currencyCode);
   }
 
+  /**
+   * Lists all invoices across the clinic within a tenant scope.
+   */
+  async listAllInvoices(tenantId: string): Promise<InvoiceRecord[]> {
+    if (this.repository) {
+      return this.repository.listAllInvoices(tenantId);
+    }
+    return Array.from(this.memory ? this.memory.invoices.values() : this.memoryInvoices.values()).filter(
+      (i) => i.tenantId === tenantId,
+    );
+  }
 }

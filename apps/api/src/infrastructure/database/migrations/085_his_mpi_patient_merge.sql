@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS his_mpi_duplicate_candidates (
     dismissed_reason TEXT,
     detected_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT fk_mpi_dup_tenant FOREIGN KEY (tenant_id) REFERENCES app_tenants(id) ON DELETE CASCADE
+    CONSTRAINT fk_mpi_dup_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS idx_mpi_dup_tenant_status ON his_mpi_duplicate_candidates (tenant_id, status);
@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS his_patient_merge_audits (
     remapped_counts_json JSONB NOT NULL, -- Counts of remapped Rx, Labs, Radiology, Encounters, etc.
     surviving_historical_mrns JSONB NOT NULL DEFAULT '[]'::jsonb,
     merged_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT fk_mpi_merge_tenant FOREIGN KEY (tenant_id) REFERENCES app_tenants(id) ON DELETE CASCADE
+    CONSTRAINT fk_mpi_merge_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS idx_mpi_merge_tenant_target ON his_patient_merge_audits (tenant_id, target_patient_id);

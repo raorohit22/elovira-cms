@@ -14,7 +14,7 @@
  * @enterprise-standard MNC Enterprise PostgreSQL Multi-Pool & PgBouncer Scaling Architecture
  */
 
-import { Injectable, Logger, OnApplicationShutdown } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationShutdown, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Pool, PoolClient, QueryResult } from 'pg';
 import { MigrationRunnerService } from './migration-runner.service';
@@ -52,7 +52,7 @@ export interface DatabaseTelemetry {
 }
 
 @Injectable()
-export class DatabaseService implements OnApplicationShutdown {
+export class DatabaseService implements OnApplicationShutdown, OnModuleInit {
   private readonly logger = new Logger(DatabaseService.name);
   private primaryPool: Pool | null = null;
   private replicaPool: Pool | null = null;
@@ -390,6 +390,33 @@ export class DatabaseService implements OnApplicationShutdown {
       throw new Error('Database pool not initialized. Cannot run seeds.');
     }
     return this.databaseSeeder.seed(this.primaryPool);
+  }
+
+  /**
+   * Automatically executes migrations and baseline database seeding on module initialization.
+   */
+  async onModuleInit(): Promise<void> {
+    const autoMigrate =
+      this.configService.get<string>('DATABASE_AUTO_MIGRATE') ??
+      process.env.DATABASE_AUTO_MIGRATE ??
+      'true';
+
+    if (autoMigrate !== 'false' && this.primaryPool) {
+      try {
+        this.logger.log('[DatabaseService] Automatically checking and running pending schema migrations...');
+        const applied = await this.runMigrations();
+        this.logger.log(`[DatabaseService] Schema migrations check complete. Applied ${applied.length} new migration(s).`);
+
+        this.logger.log('[DatabaseService] Automatically executing baseline database seeding...');
+        await this.seed();
+        this.logger.log('[DatabaseService] Baseline database seeding verified and complete.');
+      } catch (error) {
+        this.logger.error(
+          `[DatabaseService] Automated startup migration/seeding encountered an issue: ${(error as Error).message}`,
+          (error as Error).stack,
+        );
+      }
+    }
   }
 
   /**

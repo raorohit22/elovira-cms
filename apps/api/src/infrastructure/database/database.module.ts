@@ -2,10 +2,11 @@
 import { DatabaseService } from './database.service';
 import { MigrationRunnerService } from './migration-runner.service';
 import { DatabaseSeederService } from './database-seeder.service';
+import { ClinicalSeederService } from './clinical-seeder.service';
 
 @Global()
 @Module({
-  providers: [DatabaseService, MigrationRunnerService, DatabaseSeederService],
-  exports: [DatabaseService, MigrationRunnerService, DatabaseSeederService],
+  providers: [DatabaseService, MigrationRunnerService, DatabaseSeederService, ClinicalSeederService],
+  exports: [DatabaseService, MigrationRunnerService, DatabaseSeederService, ClinicalSeederService],
 })
 export class DatabaseModule {}

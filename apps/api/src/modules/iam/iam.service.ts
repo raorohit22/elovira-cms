@@ -212,12 +212,60 @@ export class IamService {
       );
     }
 
-    // 2. Locate user record
+    // 2. Locate user record (in-memory or persistent store)
     let foundUser: UserEntity | null = null;
     for (const u of this.users.values()) {
       if (u.email === email) {
         foundUser = u;
         break;
+      }
+    }
+
+    if (!foundUser && this.dbService?.getPool?.()) {
+      try {
+        const res = await this.dbService.query(
+          `SELECT u.id, u.email, u.password_hash, u.first_name, u.last_name, u.status, u.tenant_id, u.metadata, u.created_at, u.updated_at,
+                  COALESCE(array_agg(ur.role_id) FILTER (WHERE ur.role_id IS NOT NULL), '{}') as roles
+           FROM users u
+           LEFT JOIN user_roles ur ON u.id = ur.user_id
+           WHERE LOWER(u.email) = LOWER($1)
+           GROUP BY u.id`,
+          [email],
+          'system',
+        );
+
+        if (res.rows.length > 0) {
+          const row = res.rows[0];
+          const roles = row.roles || [];
+          const isSuperAdmin = row.metadata?.isSuperAdmin || roles.includes('role_superadmin') || false;
+          let permissions: string[] = isSuperAdmin ? ['*'] : [];
+
+          if (!isSuperAdmin && roles.length > 0) {
+            const permRes = await this.dbService.query(
+              `SELECT DISTINCT permission FROM role_permissions WHERE role_id = ANY($1)`,
+              [roles],
+              row.tenant_id,
+            );
+            permissions = permRes.rows.map((r: any) => r.permission);
+          }
+
+          foundUser = {
+            id: row.id,
+            email: row.email,
+            passwordHash: row.password_hash,
+            fullName: `${row.first_name || ''} ${row.last_name || ''}`.trim() || row.email,
+            tenantId: row.tenant_id,
+            roles,
+            permissions,
+            isSuperAdmin,
+            isActive: row.status === 'active',
+            createdAt: row.created_at,
+            updatedAt: row.updated_at,
+          };
+          this.users.set(foundUser.id, foundUser);
+        }
+      } catch (err) {
+        this.logger.warn(`[IamService] Failed to load user from DB during login: ${(err as Error).message}`);
       }
     }
 
@@ -331,11 +379,48 @@ export class IamService {
    */
   async listRoles(tenantId: string): Promise<RoleEntity[]> {
     const results: RoleEntity[] = [];
+    const seenIds = new Set<string>();
+
     for (const role of this.roles.values()) {
       if (role.tenantId === tenantId || role.tenantId === 'system') {
         results.push(role);
+        seenIds.add(role.id);
       }
     }
+
+    if (this.dbService?.getPool?.()) {
+      try {
+        const res = await this.dbService.query(
+          `SELECT r.id, r.name, r.description, r.tenant_id, r.created_at, r.updated_at,
+                  COALESCE(array_agg(rp.permission) FILTER (WHERE rp.permission IS NOT NULL), '{}') as permissions
+           FROM roles r
+           LEFT JOIN role_permissions rp ON r.id = rp.role_id
+           WHERE r.tenant_id = $1 OR r.tenant_id = 'system'
+           GROUP BY r.id`,
+          [tenantId],
+          tenantId,
+        );
+        for (const row of res.rows) {
+          if (!seenIds.has(row.id)) {
+            const role: RoleEntity = {
+              id: row.id,
+              name: row.name,
+              description: row.description,
+              tenantId: row.tenant_id,
+              permissions: row.permissions || [],
+              createdAt: row.created_at,
+              updatedAt: row.updated_at,
+            };
+            results.push(role);
+            this.roles.set(role.id, role);
+            seenIds.add(role.id);
+          }
+        }
+      } catch (err) {
+        this.logger.warn(`[IamService] DB listRoles error: ${(err as Error).message}`);
+      }
+    }
+
     return results;
   }
 
@@ -374,13 +459,61 @@ export class IamService {
   }
 
   /**
-   * Resolves user identity by user ID.
+   * Resolves user identity by user ID (in-memory or persistent store).
    *
    * @param userId - Unique user ID.
    * @returns AuthenticatedUser structure or null.
    */
   async getUserById(userId: string): Promise<AuthenticatedUser | null> {
-    const user = this.users.get(userId);
+    let user = this.users.get(userId);
+    if (!user && this.dbService?.getPool?.()) {
+      try {
+        const res = await this.dbService.query(
+          `SELECT u.id, u.email, u.password_hash, u.first_name, u.last_name, u.status, u.tenant_id, u.metadata, u.created_at, u.updated_at,
+                  COALESCE(array_agg(ur.role_id) FILTER (WHERE ur.role_id IS NOT NULL), '{}') as roles
+           FROM users u
+           LEFT JOIN user_roles ur ON u.id = ur.user_id
+           WHERE u.id = $1
+           GROUP BY u.id`,
+          [userId],
+          'system',
+        );
+
+        if (res.rows.length > 0) {
+          const row = res.rows[0];
+          const roles = row.roles || [];
+          const isSuperAdmin = row.metadata?.isSuperAdmin || roles.includes('role_superadmin') || false;
+          let permissions: string[] = isSuperAdmin ? ['*'] : [];
+
+          if (!isSuperAdmin && roles.length > 0) {
+            const permRes = await this.dbService.query(
+              `SELECT DISTINCT permission FROM role_permissions WHERE role_id = ANY($1)`,
+              [roles],
+              row.tenant_id,
+            );
+            permissions = permRes.rows.map((r: any) => r.permission);
+          }
+
+          user = {
+            id: row.id,
+            email: row.email,
+            passwordHash: row.password_hash,
+            fullName: `${row.first_name || ''} ${row.last_name || ''}`.trim() || row.email,
+            tenantId: row.tenant_id,
+            roles,
+            permissions,
+            isSuperAdmin,
+            isActive: row.status === 'active',
+            createdAt: row.created_at,
+            updatedAt: row.updated_at,
+          };
+          this.users.set(user.id, user);
+        }
+      } catch (err) {
+        this.logger.warn(`[IamService] Failed to load user by ID from DB: ${(err as Error).message}`);
+      }
+    }
+
     if (!user) return null;
 
     return {

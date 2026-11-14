@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS his_clinical_forms (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT uq_his_form_code_version UNIQUE (tenant_id, code, version),
-    CONSTRAINT fk_his_form_tenant FOREIGN KEY (tenant_id) REFERENCES app_tenants(id) ON DELETE CASCADE
+    CONSTRAINT fk_his_form_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS idx_his_form_tenant_status ON his_clinical_forms (tenant_id, status);
@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS his_clinical_form_submissions (
     submitted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT fk_his_form_sub_tenant FOREIGN KEY (tenant_id) REFERENCES app_tenants(id) ON DELETE CASCADE,
+    CONSTRAINT fk_his_form_sub_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE,
     CONSTRAINT fk_his_form_sub_form FOREIGN KEY (form_id) REFERENCES his_clinical_forms(id) ON DELETE RESTRICT
 );
 

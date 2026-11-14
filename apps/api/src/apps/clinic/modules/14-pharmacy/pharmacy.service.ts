@@ -82,6 +82,9 @@ export class PharmacyService {
   }
 
   async getStock(tenantId: string): Promise<any[]> {
+    if (this.repository) {
+      return this.repository.listPharmacyStock(tenantId);
+    }
     return [];
   }
 }

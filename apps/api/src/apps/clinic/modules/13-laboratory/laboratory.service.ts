@@ -155,6 +155,22 @@ export class LaboratoryService {
     }
     return Array.from((this.memory ? this.memory.labOrders : this.memoryLabOrders).values()).filter((o) => o.tenantId === tenantId && o.patientId === patientId);
   }
+
+  async listAllTests(tenantId: string): Promise<any[]> {
+    if (this.repository) {
+      return this.repository.listAllLabTests(tenantId);
+    }
+    return [];
+  }
+
+  async listAllOrders(tenantId: string): Promise<any[]> {
+    if (this.repository) {
+      return this.repository.listAllLabOrders(tenantId);
+    }
+    return Array.from((this.memory ? this.memory.labOrders : this.memoryLabOrders).values()).filter(
+      (o) => o.tenantId === tenantId,
+    );
+  }
   /**
    * Generates an official rendered lab report document via the core document template engine.
    */

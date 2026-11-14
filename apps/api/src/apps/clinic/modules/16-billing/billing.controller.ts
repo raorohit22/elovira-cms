@@ -11,6 +11,15 @@ import { CreateInvoiceDto, RecordPaymentDto } from '../../dtos/clinic.dtos';
 export class BillingController {
   constructor(private readonly billingService: BillingService) {}
 
+  @Get('invoices')
+  @RequirePermissions('clinic:read')
+  @ApiOperation({ summary: 'List all clinic invoices' })
+  @ApiResponse({ status: 200, description: 'All invoices retrieved successfully' })
+  async listAll() {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.billingService.listAllInvoices(tenantId);
+  }
+
   @Post('invoices')
   @RequirePermissions('billing:write')
   @ApiOperation({ summary: 'Create itemized clinic invoice with taxes and discounts' })

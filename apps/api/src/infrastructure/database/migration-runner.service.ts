@@ -50,6 +50,26 @@ export class MigrationRunnerService {
   }
 
   /**
+   * Resolves the migration directory across monorepo dev, standalone build, and container environments.
+   */
+  public resolveMigrationsDir(migrationsDir?: string): string {
+    const candidates = [
+      migrationsDir,
+      path.join(__dirname, 'migrations'),
+      path.join(__dirname, '../../src/infrastructure/database/migrations'),
+      path.join(process.cwd(), 'src/infrastructure/database/migrations'),
+      path.join(process.cwd(), 'apps/api/src/infrastructure/database/migrations'),
+      path.join(process.cwd(), 'dist/infrastructure/database/migrations'),
+      path.join(process.cwd(), 'apps/api/dist/infrastructure/database/migrations'),
+    ].filter(Boolean) as string[];
+
+    const found = candidates.find(
+      (dir) => fs.existsSync(dir) && fs.readdirSync(dir).some((f) => f.endsWith('.sql')),
+    );
+    return found || path.join(__dirname, 'migrations');
+  }
+
+  /**
    * Runs all pending migration scripts against a PostgreSQL pool.
    *
    * @param pool - Initialized pg.Pool connection.
@@ -57,7 +77,7 @@ export class MigrationRunnerService {
    * @returns Array of applied migration filenames.
    */
   async runMigrations(pool: Pool, migrationsDir?: string): Promise<string[]> {
-    const dir = migrationsDir || path.join(__dirname, 'migrations');
+    const dir = this.resolveMigrationsDir(migrationsDir);
     if (!fs.existsSync(dir)) {
       this.logger.warn(`[MigrationRunner] Migrations directory '${dir}' not found. Skipping.`);
       return [];
@@ -124,7 +144,7 @@ export class MigrationRunnerService {
    * Returns status of all migration files.
    */
   async getStatus(pool: Pool, migrationsDir?: string): Promise<MigrationStatus[]> {
-    const dir = migrationsDir || path.join(__dirname, 'migrations');
+    const dir = this.resolveMigrationsDir(migrationsDir);
     if (!fs.existsSync(dir)) return [];
 
     const files = fs

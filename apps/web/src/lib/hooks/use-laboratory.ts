@@ -44,15 +44,22 @@ export interface CreateLabOrderPayload {
 
 const LAB_KEY = ['lab-orders'] as const;
 
-/** Fetch lab orders for a specific patient */
+/** Fetch lab orders across clinic or for a specific patient */
 export function useLabOrders(patientId?: string) {
   return useQuery<LabOrder[]>({
     queryKey: [...LAB_KEY, { patientId }],
     queryFn: () =>
       patientId
         ? apiClient.get<LabOrder[]>(`/clinic/patients/${patientId}/lab-orders`)
-        : apiClient.get<LabOrder[]>('/clinic/patients/lab-orders'),
-    enabled: !!patientId,
+        : apiClient.get<LabOrder[]>('/clinic/lab/orders'),
+  });
+}
+
+/** Fetch diagnostic laboratory tests catalogue */
+export function useLabTests() {
+  return useQuery<LabTest[]>({
+    queryKey: ['lab-tests'],
+    queryFn: () => apiClient.get<LabTest[]>('/clinic/lab/tests'),
   });
 }
 
