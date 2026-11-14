@@ -119,12 +119,15 @@ export function usePatientInvoices(patientId: string) {
   });
 }
 
-/** Fetch patient vitals */
-export function usePatientVitals(patientId: string) {
-  return useQuery({
-    queryKey: [...PATIENTS_KEY, patientId, 'vitals'],
-    queryFn: () => apiClient.get(`/clinic/patients/${patientId}/vitals`),
-    enabled: !!patientId,
+/** Delete a patient */
+export function useDeletePatient() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiClient.delete<void>(`/clinic/patients/${id}`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: PATIENTS_KEY });
+    },
   });
 }
 

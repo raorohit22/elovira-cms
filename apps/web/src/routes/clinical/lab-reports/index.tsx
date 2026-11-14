@@ -12,7 +12,7 @@
 
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
-import { FlaskConical, Upload, Loader2 } from "lucide-react";
+import { FlaskConical, Upload } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";

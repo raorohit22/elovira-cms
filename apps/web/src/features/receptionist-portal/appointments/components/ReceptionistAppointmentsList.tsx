@@ -15,7 +15,6 @@ import {
   CheckCircle,
   XCircle,
   CalendarDays,
-  Loader2,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";

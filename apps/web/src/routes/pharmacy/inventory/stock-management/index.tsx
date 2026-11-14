@@ -14,7 +14,7 @@
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   ArrowRightLeft,
   SlidersHorizontal,
@@ -32,8 +32,10 @@ import { StockTableView } from "@/features/inventory/components/StockTableView";
 import { AdjustStockModal } from "@/features/inventory/components/AdjustStockModal";
 import { TransferStockModal } from "@/features/inventory/components/TransferStockModal";
 import { INITIAL_STOCK_ITEMS } from "@/features/inventory/data/mock-inventory";
+import { usePharmacyInventory } from "@/lib/hooks/use-pharmacy";
 import type {
   StockItem,
+  StockStatus,
   AdjustStockFormData,
   NewTransferFormData,
 } from "@/features/inventory/types/inventory";
@@ -42,8 +44,51 @@ export const Route = createFileRoute("/pharmacy/inventory/stock-management/")({
   component: StockManagementPage,
 });
 
+/**
+ * Adapts API stock/inventory item to the presentational StockItem.
+ */
+function adaptApiStockItem(item: Record<string, unknown>): StockItem {
+  const availableQty = Number(item.stock ?? item.quantity ?? item.availableQty ?? 100);
+  const reorderLevel = Number(item.reorderLevel ?? 25);
+  const status: StockStatus =
+    availableQty <= 0
+      ? "Out of Stock"
+      : availableQty <= reorderLevel
+      ? "Low Stock"
+      : "In Stock";
+
+  return {
+    id: String(item.id ?? `stk-${Math.random()}`),
+    medicineName: String(item.name ?? item.medicineName ?? "Pharmaceutical Product"),
+    category: String(item.category ?? "Analgesics"),
+    location: "Main Pharmacy",
+    availableQty,
+    reorderLevel,
+    lastUpdated: item.updatedAt
+      ? new Date(String(item.updatedAt)).toLocaleDateString("en-GB", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        })
+      : "Today",
+    status,
+    sku: String(item.sku ?? `SKU-${String(item.id ?? '').slice(0, 5)}`),
+    unitPrice: Number(item.unitPrice ?? 12.5),
+  };
+}
+
 function StockManagementPage() {
-  const [stockItems, setStockItems] = useState<StockItem[]>(INITIAL_STOCK_ITEMS);
+  const { data: apiData } = usePharmacyInventory();
+  const [localOverrides, setLocalOverrides] = useState<StockItem[] | null>(null);
+
+  const stockItems = useMemo<StockItem[]>(() => {
+    if (localOverrides !== null) return localOverrides;
+    if (Array.isArray(apiData) && apiData.length > 0) {
+      return apiData.map((s) => adaptApiStockItem(s as unknown as Record<string, unknown>));
+    }
+    return INITIAL_STOCK_ITEMS;
+  }, [apiData, localOverrides]);
+
   const [isAdjustModalOpen, setIsAdjustModalOpen] = useState(false);
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
   const [selectedStockItem, setSelectedStockItem] = useState<StockItem | null>(null);
@@ -55,33 +100,33 @@ function StockManagementPage() {
 
   // Handle Adjust Stock
   const handleAdjustStock = (data: AdjustStockFormData) => {
-    setStockItems((prev) => {
-      const existing = prev.find(
-        (i) => i.medicineName === data.medicineName && i.location === data.location
-      );
+    const existing = stockItems.find(
+      (i) => i.medicineName === data.medicineName && i.location === data.location
+    );
 
-      const today = new Date().toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
+    const today = new Date().toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
 
-      if (existing) {
-        let newQty = existing.availableQty;
-        if (data.adjustmentType === "Stock In") {
-          newQty += data.quantity;
-        } else {
-          newQty = Math.max(0, newQty - data.quantity);
-        }
+    if (existing) {
+      let newQty = existing.availableQty;
+      if (data.adjustmentType === "Stock In") {
+        newQty += data.quantity;
+      } else {
+        newQty = Math.max(0, newQty - data.quantity);
+      }
 
-        const newStatus =
-          newQty <= 0
-            ? "Out of Stock"
-            : newQty <= existing.reorderLevel
-            ? "Low Stock"
-            : "In Stock";
+      const newStatus =
+        newQty <= 0
+          ? "Out of Stock"
+          : newQty <= existing.reorderLevel
+          ? "Low Stock"
+          : "In Stock";
 
-        return prev.map((item) =>
+      setLocalOverrides(
+        stockItems.map((item) =>
           item.id === existing.id
             ? {
                 ...item,
@@ -90,43 +135,43 @@ function StockManagementPage() {
                 status: newStatus,
               }
             : item
-        );
-      }
+        )
+      );
+      return;
+    }
 
-      // If new item-location combination
-      const newStatus =
-        data.quantity <= 0
-          ? "Out of Stock"
-          : data.quantity <= 30
-          ? "Low Stock"
-          : "In Stock";
+    // If new item-location combination
+    const newStatus =
+      data.quantity <= 0
+        ? "Out of Stock"
+        : data.quantity <= 30
+        ? "Low Stock"
+        : "In Stock";
 
-      const newItem: StockItem = {
-        id: `stk-${Date.now()}`,
-        medicineName: data.medicineName,
-        category: "General",
-        location: data.location,
-        availableQty: data.quantity,
-        reorderLevel: 30,
-        lastUpdated: today,
-        status: newStatus,
-      };
+    const newItem: StockItem = {
+      id: `stk-${Date.now()}`,
+      medicineName: data.medicineName,
+      category: "General",
+      location: data.location,
+      availableQty: data.quantity,
+      reorderLevel: 30,
+      lastUpdated: today,
+      status: newStatus,
+    };
 
-      return [newItem, ...prev];
-    });
+    setLocalOverrides([newItem, ...stockItems]);
   };
 
   // Handle Transfer Stock
   const handleTransferStock = (data: NewTransferFormData) => {
-    // Deduct from origin, add to destination
-    setStockItems((prev) => {
-      const today = new Date().toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
+    const today = new Date().toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
 
-      return prev.map((item) => {
+    setLocalOverrides(
+      stockItems.map((item) => {
         if (
           item.medicineName === data.medicineName &&
           item.location === data.fromLocation
@@ -160,8 +205,8 @@ function StockManagementPage() {
           };
         }
         return item;
-      });
-    });
+      })
+    );
   };
 
   const handleTriggerRowAdjust = (item: StockItem) => {

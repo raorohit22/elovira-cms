@@ -21,7 +21,6 @@ import {
   Edit,
   Trash2,
   X,
-  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -149,7 +148,7 @@ function adaptApiDoctorAppointment(appt: Record<string, unknown>): DoctorAppoint
 }
 
 export const DoctorAppointmentsList: React.FC = () => {
-  const { data: apiData, isLoading } = useAppointments();
+  const { data: apiData } = useAppointments();
   const cancelMutation = useCancelAppointment();
 
   const [localOverrides, setLocalOverrides] = useState<DoctorAppointmentRecord[] | null>(null);

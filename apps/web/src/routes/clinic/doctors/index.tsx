@@ -76,8 +76,8 @@ function DoctorsPage() {
 
   // Adapt API data or fall back to mock
   const doctorsList = useMemo<Doctor[]>(() => {
-    if (apiData?.data && apiData.data.length > 0) {
-      return apiData.data.map((d) =>
+    if (Array.isArray(apiData) && apiData.length > 0) {
+      return apiData.map((d) =>
         adaptApiDoctor(d as unknown as Record<string, unknown>),
       );
     }

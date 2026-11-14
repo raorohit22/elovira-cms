@@ -28,19 +28,27 @@ export const Route = createFileRoute("/invoices/")(  {
  * Adapts the API invoice shape to the presentational Invoice type.
  */
 function adaptApiInvoice(raw: Record<string, unknown>): Invoice {
+  const statusRaw = String(raw.status ?? "Unpaid").toLowerCase();
+  const status: Invoice["status"] =
+    statusRaw.includes("paid") && !statusRaw.includes("un")
+      ? statusRaw.includes("part")
+        ? "Partially Paid"
+        : "Paid"
+      : "Unpaid";
+
   return {
-    id: String(raw.id ?? ''),
-    invoiceNumber: String(raw.invoiceNumber ?? raw.id ?? ''),
-    patientName: String(raw.patientName ?? ''),
-    patientId: String(raw.patientId ?? ''),
-    amount: Number(raw.totalAmount ?? raw.amount ?? 0),
-    paidAmount: Number(raw.paidAmount ?? 0),
-    dueAmount: Number(raw.dueAmount ?? 0),
-    status: String(raw.status ?? 'pending') as Invoice['status'],
-    date: String(raw.createdAt ?? raw.date ?? ''),
-    dueDate: String(raw.dueDate ?? ''),
-    paymentMethod: String(raw.paymentMethod ?? ''),
-  } as Invoice;
+    id: String(raw.id ?? ""),
+    invoiceId: String(raw.invoiceNumber ?? raw.invoiceId ?? `#INV-${String(raw.id ?? '').slice(0, 4)}`),
+    patient: {
+      name: String(raw.patientName ?? "Patient"),
+      avatar: "/src/assets/img/users/user-01.jpg",
+      email: String(raw.patientEmail ?? "patient@example.com"),
+    },
+    createdDate: String(raw.createdAt ?? raw.date ?? "2026-11-13"),
+    dueDate: String(raw.dueDate ?? "2026-11-20"),
+    amount: `$${Number(raw.totalAmount ?? raw.amount ?? 0).toLocaleString()}`,
+    status,
+  };
 }
 
 /**
