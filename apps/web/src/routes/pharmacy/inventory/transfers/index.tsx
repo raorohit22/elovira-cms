@@ -13,7 +13,9 @@
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import {
   Plus,
   Clock,
@@ -31,6 +33,8 @@ import { ViewTransferModal } from "@/features/inventory/components/ViewTransferM
 import { INITIAL_TRANSFERS } from "@/features/inventory/data/mock-inventory";
 import type {
   StockTransfer,
+  StockLocation,
+  TransferStatus,
   NewTransferFormData,
 } from "@/features/inventory/types/inventory";
 
@@ -38,9 +42,61 @@ export const Route = createFileRoute("/pharmacy/inventory/transfers/")({
   component: TransfersPage,
 });
 
+function adaptApiTransfer(r: Record<string, unknown>): StockTransfer {
+  const locMap: Record<string, StockLocation> = {
+    'wh-central': 'Main Pharmacy',
+    'wh-emergency': 'Ward Store',
+    'wh-opd-disp': 'Ward Store',
+    'wh-icu-station': 'ICU Store',
+    'wh-surgical': 'OT Store',
+    'main pharmacy': 'Main Pharmacy',
+    'emergency store': 'Ward Store',
+    'ot store': 'OT Store',
+    'icu store': 'ICU Store',
+    'ward store': 'Ward Store',
+  };
+  const fromRaw = String(r.fromLocation ?? "Main Pharmacy").toLowerCase();
+  const toRaw = String(r.toLocation ?? "Ward Store").toLowerCase();
+
+  const fromLocation: StockLocation = locMap[fromRaw] || "Main Pharmacy";
+  const toLocation: StockLocation = locMap[toRaw] || "Ward Store";
+
+  const statusRaw = String(r.status ?? "Pending");
+  const status: TransferStatus =
+    statusRaw.includes("Transit") ? "In Transit" :
+    statusRaw.includes("Complet") ? "Completed" :
+    statusRaw.includes("Cancel") ? "Cancelled" : "Pending";
+
+  return {
+    id: String(r.id ?? `tr-${Math.random()}`),
+    transferId: String(r.transferId ?? `#TR-${String(r.id ?? '').slice(0, 4)}`),
+    medicineName: String(r.medicineName ?? "Medication"),
+    fromLocation,
+    toLocation,
+    quantity: Number(r.quantity ?? 10),
+    date: String(r.date ?? "14 Nov 2026"),
+    priority: "Routine",
+    status,
+    notes: String(r.notes ?? ""),
+  };
+}
+
 function TransfersPage() {
-  const [transfers, setTransfers] =
-    useState<StockTransfer[]>(INITIAL_TRANSFERS);
+  const { data: apiData } = useQuery({
+    queryKey: ['pharmacy', 'transfers'],
+    queryFn: () => apiClient.get<Record<string, unknown>[]>('/clinic/pharmacy/transfers'),
+  });
+
+  const [localList, setLocalList] = useState<StockTransfer[] | null>(null);
+
+  const transfers = useMemo<StockTransfer[]>(() => {
+    if (localList !== null) return localList;
+    if (Array.isArray(apiData) && apiData.length > 0) {
+      return apiData.map(adaptApiTransfer);
+    }
+    return INITIAL_TRANSFERS;
+  }, [apiData, localList]);
+
   const [isNewOpen, setIsNewOpen] = useState(false);
   const [isViewOpen, setIsViewOpen] = useState(false);
   const [selectedTransfer, setSelectedTransfer] =
@@ -72,7 +128,7 @@ function TransfersPage() {
       notes: data.notes,
     };
 
-    setTransfers((prev) => [newTransfer, ...prev]);
+    setLocalList([newTransfer, ...transfers]);
   };
 
   const handleTriggerView = (transfer: StockTransfer) => {
@@ -81,8 +137,8 @@ function TransfersPage() {
   };
 
   const handleConfirmReceipt = (transfer: StockTransfer) => {
-    setTransfers((prev) =>
-      prev.map((t) =>
+    setLocalList(
+      transfers.map((t) =>
         t.id === transfer.id ? { ...t, status: "Completed" } : t
       )
     );

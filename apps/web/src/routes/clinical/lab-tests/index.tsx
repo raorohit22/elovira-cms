@@ -54,14 +54,26 @@ function adaptApiLabTest(order: Record<string, unknown>): LabTest {
   const status: LabTestStatus =
     statusRaw.includes("collect") ? "Sample Collected" :
     statusRaw.includes("progress") || statusRaw.includes("process") ? "In Progress" :
-    statusRaw.includes("complete") ? "Completed" : "Pending Collection";
+    statusRaw.includes("verif") || statusRaw.includes("complete") ? "Completed" : "Pending Collection";
 
   const priorityRaw = String(order.priority ?? "routine").toLowerCase();
   const priority: LabTestPriority = priorityRaw.includes("urgent") || priorityRaw.includes("stat") ? "Urgent" : "Routine";
 
+  const orderNum = String(order.orderNumber ?? "");
+  const testId = orderNum ? `#LT-${orderNum.replace("LAB-ORD-2026-", "")}` : String(order.testId ?? `#LT-${String(order.id ?? '').slice(0, 4)}`);
+
+  const dateRaw = order.createdAt || order.orderedAt;
+  const date = dateRaw
+    ? new Date(String(dateRaw)).toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      })
+    : "27 May 2025";
+
   return {
     id: String(order.id ?? `lt-${Math.random()}`),
-    testId: String(order.testId ?? `#LT-${String(order.id ?? '').slice(0, 4)}`),
+    testId,
     patient: {
       id: String(order.patientId ?? "p-1"),
       name: String(order.patientName ?? "Patient"),
@@ -71,16 +83,10 @@ function adaptApiLabTest(order: Record<string, unknown>): LabTest {
     },
     testName,
     referredBy: String(order.doctorName ?? order.referredBy ?? "Dr. Michael Smith"),
-    date: order.orderedAt
-      ? new Date(String(order.orderedAt)).toLocaleDateString("en-GB", {
-          day: "2-digit",
-          month: "short",
-          year: "numeric",
-        })
-      : "27 May 2025",
+    date,
     priority,
     status,
-    clinicalNotes: String(order.notes ?? ""),
+    clinicalNotes: String(order.notes ?? order.resultNotes ?? ""),
   };
 }
 

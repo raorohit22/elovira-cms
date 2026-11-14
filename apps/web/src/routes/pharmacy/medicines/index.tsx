@@ -49,38 +49,48 @@ export const Route = createFileRoute("/pharmacy/medicines/")({
  * Adapts API pharmacy stock item to the presentational Medicine type.
  */
 function adaptApiPharmacyStock(item: Record<string, unknown>): Medicine {
-  const stock = Number(item.stock ?? item.quantity ?? 100);
-  const reorderLevel = Number(item.reorderLevel ?? 20);
+  const stock = Number(item.currentStock ?? item.stock ?? item.quantity ?? 0);
+  const reorderLevel = Number(item.reorderLevel ?? 10);
   const status: MedicineStatus =
     stock <= 0 ? "Out of Stock" : stock <= reorderLevel ? "Low Stock" : "In Stock";
 
   const categories: MedicineCategory[] = [
     "Tablet", "Capsule", "Syrup", "Injectable", "Ointment", "Drops", "Inhaler"
   ];
-  const catRaw = String(item.category ?? "Tablet");
+  const catRaw = String(item.category ?? item.dosageForm ?? "Tablet");
   const category = (categories.find(c => c.toLowerCase() === catRaw.toLowerCase()) ?? "Tablet") as MedicineCategory;
+
+  const batches = Array.isArray(item.batches) && item.batches.length > 0
+    ? (item.batches as Array<Record<string, unknown>>).map((b) => ({
+        id: String(b.id ?? `b-${item.id}`),
+        batchNumber: String(b.batchNumber ?? "LOT-2026-A"),
+        quantity: Number(b.quantity ?? stock),
+        expiryDate: String(b.expiryDate ?? "2028-12-31"),
+        status: "Good" as const,
+      }))
+    : [
+        {
+          id: `b-${String(item.id ?? '')}`,
+          batchNumber: String(item.batchNumber ?? "LOT-2026-A"),
+          quantity: stock,
+          expiryDate: String(item.expiryDate ?? "2028-12-31"),
+          status: "Good" as const,
+        },
+      ];
 
   return {
     id: String(item.id ?? `med-${Math.random()}`),
-    sku: String(item.sku ?? item.code ?? `MED-${String(item.id ?? '').slice(0, 6)}`),
-    name: String(item.name ?? "Medication"),
+    sku: String(item.sku ?? item.itemCode ?? item.code ?? `MED-${String(item.id ?? '').slice(0, 6)}`),
+    name: String(item.name ?? item.itemName ?? "Medication"),
     category,
-    manufacturer: String(item.manufacturer ?? "Apex Pharma"),
+    manufacturer: String(item.manufacturer ?? "Apex Pharma Ltd"),
     unitPrice: Number(item.unitPrice ?? item.price ?? 15),
     stock,
     reorderLevel,
-    expiryDate: String(item.expiryDate ?? "2027-12-31"),
-    description: String(item.description ?? ""),
+    expiryDate: String(item.expiryDate ?? "2028-12-31"),
+    description: String(item.description ?? item.genericName ?? ""),
     status,
-    batches: [
-      {
-        id: `b-${String(item.id ?? '')}`,
-        batchNumber: String(item.batchNumber ?? "LOT-2026-A"),
-        quantity: stock,
-        expiryDate: String(item.expiryDate ?? "2027-12-31"),
-        status: "Good",
-      },
-    ],
+    batches,
   };
 }
 

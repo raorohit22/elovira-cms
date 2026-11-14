@@ -8,6 +8,7 @@
 
 import { Injectable, Optional, Logger } from '@nestjs/common';
 import { ClinicRepository } from '../../repositories/clinic.repository';
+import { DiagnosticsPharmacyRepository } from '../../repositories/diagnostics-pharmacy.repository';
 import { InventoryService } from '../../../../modules/inventory/inventory.service';
 import { StockBalanceRecord, StockLedgerEntryRecord } from '../../../../modules/inventory/inventory.types';
 
@@ -18,6 +19,7 @@ export class PharmacyService {
   constructor(
     @Optional() private readonly repository?: ClinicRepository,
     @Optional() private readonly inventoryService?: InventoryService,
+    @Optional() private readonly diagRepo?: DiagnosticsPharmacyRepository,
   ) {}
 
   /**
@@ -82,8 +84,50 @@ export class PharmacyService {
   }
 
   async getStock(tenantId: string): Promise<any[]> {
+    if (this.diagRepo) {
+      return this.diagRepo.listPharmacyMedicines(tenantId);
+    }
     if (this.repository) {
       return this.repository.listPharmacyStock(tenantId);
+    }
+    return [];
+  }
+
+  async listMedicines(tenantId: string): Promise<any[]> {
+    return this.getStock(tenantId);
+  }
+
+  async listSuppliers(tenantId: string): Promise<any[]> {
+    if (this.diagRepo) {
+      return this.diagRepo.listSuppliers(tenantId);
+    }
+    return [];
+  }
+
+  async listPurchaseOrders(tenantId: string): Promise<any[]> {
+    if (this.diagRepo) {
+      return this.diagRepo.listPurchaseOrders(tenantId);
+    }
+    return [];
+  }
+
+  async listTransfers(tenantId: string): Promise<any[]> {
+    if (this.diagRepo) {
+      return this.diagRepo.listStockTransfers(tenantId);
+    }
+    return [];
+  }
+
+  async listExpiryAlerts(tenantId: string): Promise<any[]> {
+    if (this.diagRepo) {
+      return this.diagRepo.listExpiryAlerts(tenantId);
+    }
+    return [];
+  }
+
+  async listRadiologyOrders(tenantId: string): Promise<any[]> {
+    if (this.diagRepo) {
+      return this.diagRepo.listRadiologyOrders(tenantId);
     }
     return [];
   }

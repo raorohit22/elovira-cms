@@ -24,6 +24,7 @@ import { LocalizationModule } from '../../modules/localization/localization.modu
 import { ReferenceDataModule } from '../../modules/reference-data/reference-data.module';
 import { ClinicRepository } from './repositories/clinic.repository';
 import { ClinicOperationsRepository } from './repositories/clinic-operations.repository';
+import { DiagnosticsPharmacyRepository } from './repositories/diagnostics-pharmacy.repository';
 import { ClinicService } from './clinic.service';
 
 // Modular Feature Controllers
@@ -40,7 +41,7 @@ import { MedicalHistoryController } from './modules/10-medical-history/medical-h
 import { DiagnosesController } from './modules/11-diagnoses/diagnoses.controller';
 import { PrescriptionsController } from './modules/12-prescriptions/prescriptions.controller';
 import { LaboratoryController } from './modules/13-laboratory/laboratory.controller';
-import { PharmacyController } from './modules/14-pharmacy/pharmacy.controller';
+import { PharmacyController, RadiologyController } from './modules/14-pharmacy/pharmacy.controller';
 import { ProceduresController } from './modules/15-procedures/procedures.controller';
 import { BillingController } from './modules/16-billing/billing.controller';
 import { TariffsController, SpecializationsController } from './modules/17-tariffs/tariffs.controller';
@@ -107,6 +108,7 @@ const featureControllers = [
   PrescriptionsController,
   LaboratoryController,
   PharmacyController,
+  RadiologyController,
   ProceduresController,
   BillingController,
   TariffsController,
@@ -163,7 +165,7 @@ const featureServices = [
 @Module({
   imports: [NotificationsModule, GovernanceModule, FilesModule, NumberingModule, AuditModule, CoreDocumentsModule, BrandingModule, JobsModule, RegionalModule, AccountingModule, InventoryModule, EventsModule, SearchModule, LocalizationModule, ReferenceDataModule],
   controllers: [...featureControllers],
-  providers: [ClinicMemoryStore, ClinicRepository, ClinicOperationsRepository, ClinicService, ...featureServices],
-  exports: [ClinicMemoryStore, ClinicRepository, ClinicOperationsRepository, ClinicService, ...featureServices],
+  providers: [ClinicMemoryStore, ClinicRepository, ClinicOperationsRepository, DiagnosticsPharmacyRepository, ClinicService, ...featureServices],
+  exports: [ClinicMemoryStore, ClinicRepository, ClinicOperationsRepository, DiagnosticsPharmacyRepository, ClinicService, ...featureServices],
 })
 export class ClinicModule {}

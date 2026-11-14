@@ -15,7 +15,9 @@
  */
 
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import {
   Plus,
   Truck,
@@ -35,6 +37,7 @@ import { ViewSupplierModal } from "@/features/inventory/components/ViewSupplierM
 import { INITIAL_SUPPLIERS } from "@/features/inventory/data/mock-inventory";
 import type {
   Supplier,
+  SupplierStatus,
   SupplierFormData,
 } from "@/features/inventory/types/inventory";
 
@@ -42,9 +45,44 @@ export const Route = createFileRoute("/pharmacy/inventory/suppliers/")({
   component: SuppliersPage,
 });
 
+function adaptApiSupplier(r: Record<string, unknown>): Supplier {
+  const statusRaw = String(r.status ?? "Active");
+  const status: SupplierStatus = statusRaw.toLowerCase() === "inactive" ? "Inactive" : "Active";
+
+  return {
+    id: String(r.id ?? `sup-${Math.random()}`),
+    name: String(r.name ?? "Supplier"),
+    category: String(r.category ?? "Pharmaceuticals"),
+    phone: String(r.phone ?? "+1 (555) 000-0000"),
+    email: String(r.email ?? "orders@supplier.com"),
+    address: String(r.address ?? "Medical Center Blvd"),
+    city: String(r.city ?? "Springfield"),
+    country: String(r.country ?? "USA"),
+    contactPerson: r.contactPerson ? String(r.contactPerson) : undefined,
+    contractDate: r.contractDate ? String(r.contractDate) : undefined,
+    status,
+    ordersThisMonth: Number(r.ordersThisMonth ?? 2),
+    onTimeRate: Number(r.onTimeRate ?? 95),
+    notes: r.notes ? String(r.notes) : undefined,
+  };
+}
+
 function SuppliersPage() {
   const navigate = useNavigate();
-  const [suppliers, setSuppliers] = useState<Supplier[]>(INITIAL_SUPPLIERS);
+  const { data: apiData } = useQuery({
+    queryKey: ['pharmacy', 'suppliers'],
+    queryFn: () => apiClient.get<Record<string, unknown>[]>('/clinic/pharmacy/suppliers'),
+  });
+
+  const [localList, setLocalList] = useState<Supplier[] | null>(null);
+
+  const suppliers = useMemo<Supplier[]>(() => {
+    if (localList !== null) return localList;
+    if (Array.isArray(apiData) && apiData.length > 0) {
+      return apiData.map(adaptApiSupplier);
+    }
+    return INITIAL_SUPPLIERS;
+  }, [apiData, localList]);
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -76,20 +114,20 @@ function SuppliersPage() {
       onTimeRate: 100,
       notes: data.notes,
     };
-    setSuppliers((prev) => [newSup, ...prev]);
+    setLocalList([newSup, ...suppliers]);
   };
 
   // Handle Edit Supplier
   const handleSaveSupplier = (updated: Supplier) => {
-    setSuppliers((prev) =>
-      prev.map((s) => (s.id === updated.id ? updated : s))
+    setLocalList(
+      suppliers.map((s) => (s.id === updated.id ? updated : s))
     );
   };
 
   // Handle Delete Supplier
   const handleDeleteSupplier = () => {
     if (!selectedSupplier) return;
-    setSuppliers((prev) => prev.filter((s) => s.id !== selectedSupplier.id));
+    setLocalList(suppliers.filter((s) => s.id !== selectedSupplier.id));
     setIsDeleteOpen(false);
     setSelectedSupplier(null);
   };

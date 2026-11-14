@@ -13,7 +13,9 @@
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import {
   Plus,
   Clock,
@@ -31,6 +33,7 @@ import { ViewPurchaseOrderModal } from "@/features/inventory/components/ViewPurc
 import { INITIAL_PURCHASE_ORDERS } from "@/features/inventory/data/mock-inventory";
 import type {
   PurchaseOrder,
+  PurchaseOrderStatus,
   NewPurchaseOrderFormData,
 } from "@/features/inventory/types/inventory";
 
@@ -38,9 +41,42 @@ export const Route = createFileRoute("/pharmacy/inventory/purchase-orders/")({
   component: PurchaseOrdersPage,
 });
 
+function adaptApiPurchaseOrder(r: Record<string, unknown>): PurchaseOrder {
+  const statusRaw = String(r.status ?? "Pending Approval");
+  const status: PurchaseOrderStatus =
+    statusRaw.includes("Transit") ? "In Transit" :
+    statusRaw.includes("Deliver") ? "Delivered" :
+    statusRaw.includes("Cancel") ? "Cancelled" : "Pending Approval";
+
+  return {
+    id: String(r.id ?? `po-${Math.random()}`),
+    orderId: String(r.orderId ?? `#PO-${String(r.id ?? '').slice(0, 4)}`),
+    supplier: String(r.supplier ?? "Supplier"),
+    items: String(r.items ?? "Medical Supplies"),
+    amount: Number(r.amount ?? 0),
+    orderDate: String(r.orderDate ?? "14 Nov 2026"),
+    expectedDate: r.expectedDate ? String(r.expectedDate) : undefined,
+    status,
+    notes: String(r.notes ?? ""),
+  };
+}
+
 function PurchaseOrdersPage() {
-  const [orders, setOrders] =
-    useState<PurchaseOrder[]>(INITIAL_PURCHASE_ORDERS);
+  const { data: apiData } = useQuery({
+    queryKey: ['pharmacy', 'purchase-orders'],
+    queryFn: () => apiClient.get<Record<string, unknown>[]>('/clinic/pharmacy/purchase-orders'),
+  });
+
+  const [localList, setLocalList] = useState<PurchaseOrder[] | null>(null);
+
+  const orders = useMemo<PurchaseOrder[]>(() => {
+    if (localList !== null) return localList;
+    if (Array.isArray(apiData) && apiData.length > 0) {
+      return apiData.map(adaptApiPurchaseOrder);
+    }
+    return INITIAL_PURCHASE_ORDERS;
+  }, [apiData, localList]);
+
   const [isNewOpen, setIsNewOpen] = useState(false);
   const [isViewOpen, setIsViewOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<PurchaseOrder | null>(null);
@@ -72,7 +108,7 @@ function PurchaseOrdersPage() {
       notes: data.notes,
     };
 
-    setOrders((prev) => [newPO, ...prev]);
+    setLocalList([newPO, ...orders]);
   };
 
   const handleTriggerView = (order: PurchaseOrder) => {

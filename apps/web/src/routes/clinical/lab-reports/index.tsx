@@ -35,9 +35,25 @@ function adaptApiLabReport(order: Record<string, unknown>): LabReport {
   const firstTest = tests[0] as Record<string, unknown> | undefined;
   const testName = String(firstTest?.name ?? order.testName ?? "Laboratory Analysis");
 
+  const orderNum = String(order.orderNumber ?? "");
+  const reportId = orderNum ? `#RP-${orderNum.replace("LAB-ORD-2026-", "")}` : String(order.reportId ?? `#RP-${String(order.id ?? '').slice(0, 4)}`);
+
+  const dateRaw = order.verifiedAt || order.createdAt || order.completedAt || order.orderedAt;
+  const date = dateRaw
+    ? new Date(String(dateRaw)).toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      })
+    : "27 May 2025";
+
+  const interp = String(order.resultInterpretation ?? "").toUpperCase();
+  const result: ReportResult = interp.includes("CRIT") ? "Critical" : interp.includes("ABNORM") ? "Abnormal" : "Normal";
+  const isReviewed = !!order.verifiedBy || String(order.status ?? "").toUpperCase() === "VERIFIED";
+
   return {
     id: String(order.id ?? `lr-${Math.random()}`),
-    reportId: String(order.reportId ?? `#RP-${String(order.id ?? '').slice(0, 4)}`),
+    reportId,
     patient: {
       id: String(order.patientId ?? "p-1"),
       name: String(order.patientName ?? "Patient"),
@@ -46,16 +62,10 @@ function adaptApiLabReport(order: Record<string, unknown>): LabReport {
       age: 38,
     },
     testName,
-    reviewedBy: String(order.doctorName ?? "Dr. Patrick Clark"),
-    date: order.completedAt || order.orderedAt
-      ? new Date(String(order.completedAt || order.orderedAt)).toLocaleDateString("en-GB", {
-          day: "2-digit",
-          month: "short",
-          year: "numeric",
-        })
-      : "27 May 2025",
-    result: (order.result as ReportResult) || "Normal",
-    status: order.completedAt ? "Reviewed" : "Pending Review",
+    reviewedBy: String(order.verifiedBy ?? order.doctorName ?? "Dr. Patrick Clark"),
+    date,
+    result,
+    status: isReviewed ? "Reviewed" : "Pending Review",
     category: "Pathology",
   };
 }

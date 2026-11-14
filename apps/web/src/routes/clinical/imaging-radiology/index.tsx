@@ -14,6 +14,8 @@
 
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import { Plus, FileText, Search } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -36,6 +38,8 @@ import {
 } from "@/features/clinical/data/mock-clinical";
 import type {
   ImagingStudy,
+  ImagingModality,
+  ImagingStatus,
   RequestImagingFormData,
 } from "@/features/clinical/types/clinical";
 
@@ -45,9 +49,60 @@ export const Route = createFileRoute("/clinical/imaging-radiology/")({
   component: ImagingRadiologyPage,
 });
 
+function adaptApiRadiologyStudy(r: Record<string, unknown>): ImagingStudy {
+  const patientRaw = (r.patient as Record<string, unknown>) || {};
+  const patient = {
+    id: String(patientRaw.id ?? "pat_unknown"),
+    name: String(patientRaw.name ?? "Patient"),
+    avatar: CLINICAL_PATIENTS[0]?.avatar ?? "",
+    gender: "Male",
+    age: 38,
+  };
+
+  const modalityRaw = String(r.modality ?? "X-Ray");
+  const modality: ImagingModality =
+    modalityRaw.includes("MRI") ? "MRI" :
+    modalityRaw.includes("CT") ? "CT Scan" :
+    modalityRaw.includes("Ultra") ? "Ultrasound" : "X-Ray";
+
+  const statusRaw = String(r.status ?? "Scheduled");
+  const status: ImagingStatus =
+    statusRaw.includes("Report") ? "Reported" :
+    statusRaw.includes("Review") ? "Pending Review" : "Scheduled";
+
+  return {
+    id: String(r.id ?? `im-${Math.random()}`),
+    studyId: String(r.studyId ?? `#IM-${String(r.id ?? '').slice(0, 4)}`),
+    studyName: String(r.studyName ?? `${r.bodyArea} ${modality}`),
+    modality,
+    patient,
+    referredBy: String(r.referredBy ?? "Dr. Physician"),
+    date: String(r.date ?? "14 Nov 2026"),
+    priority: "Routine",
+    status,
+    bodyArea: String(r.bodyArea ?? "Chest"),
+    indication: String(r.indication ?? ""),
+    imageThumbnail: studyBg01,
+  };
+}
+
 function ImagingRadiologyPage() {
   const navigate = useNavigate();
-  const [studies, setStudies] = useState<ImagingStudy[]>(INITIAL_IMAGING_STUDIES);
+  const { data: apiData } = useQuery({
+    queryKey: ['radiology', 'orders'],
+    queryFn: () => apiClient.get<Record<string, unknown>[]>('/clinic/radiology/orders'),
+  });
+
+  const [localList, setLocalList] = useState<ImagingStudy[] | null>(null);
+
+  const studies = useMemo<ImagingStudy[]>(() => {
+    if (localList !== null) return localList;
+    if (Array.isArray(apiData) && apiData.length > 0) {
+      return apiData.map(adaptApiRadiologyStudy);
+    }
+    return INITIAL_IMAGING_STUDIES;
+  }, [apiData, localList]);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [modalityFilter, setModalityFilter] = useState("all");
   const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
@@ -89,7 +144,7 @@ function ImagingRadiologyPage() {
       imageThumbnail: studyBg01,
     };
 
-    setStudies((prev) => [newStudy, ...prev]);
+    setLocalList([newStudy, ...studies]);
   };
 
   // Handle View Study Details

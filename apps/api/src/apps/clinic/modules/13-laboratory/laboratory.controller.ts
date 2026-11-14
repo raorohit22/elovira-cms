@@ -11,7 +11,7 @@ import { CreateLabOrderDto, EnterLabResultDto } from '../../dtos/clinic.dtos';
 export class LaboratoryController {
   constructor(private readonly labService: LaboratoryService) {}
 
-  @Get('lab/tests')
+  @Get(['lab/tests', 'lab-tests'])
   @RequirePermissions('clinic:read')
   @ApiOperation({ summary: 'List all diagnostic laboratory tests in catalogue' })
   async listAllTests() {
@@ -19,7 +19,7 @@ export class LaboratoryController {
     return this.labService.listAllTests(tenantId);
   }
 
-  @Get('lab/orders')
+  @Get(['lab/orders', 'lab-orders', 'lab/reports', 'lab-reports'])
   @RequirePermissions('clinic:read')
   @ApiOperation({ summary: 'List all diagnostic laboratory orders and reports across clinic' })
   async listAllOrders() {

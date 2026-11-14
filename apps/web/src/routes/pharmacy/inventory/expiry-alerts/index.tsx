@@ -12,7 +12,9 @@
  */
 
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import {
   Package,
   XCircle,
@@ -27,16 +29,50 @@ import { Button } from "@/components/ui/button";
 import { ExpiryAlertsTableView } from "@/features/inventory/components/ExpiryAlertsTableView";
 import { WriteOffModal } from "@/features/inventory/components/WriteOffModal";
 import { INITIAL_EXPIRY_ITEMS } from "@/features/inventory/data/mock-inventory";
-import type { ExpiryAlertItem } from "@/features/inventory/types/inventory";
+import type { ExpiryAlertItem, ExpiryStatus } from "@/features/inventory/types/inventory";
 
 export const Route = createFileRoute("/pharmacy/inventory/expiry-alerts/")({
   component: ExpiryAlertsPage,
 });
 
+function adaptApiExpiryAlert(r: Record<string, unknown>): ExpiryAlertItem {
+  const days = Number(r.daysRemaining ?? 30);
+  let status: ExpiryStatus = "Good";
+  if (days <= 0) status = "Expired";
+  else if (days <= 5) status = "Expiring in 5 Days";
+  else if (days <= 14) status = "Expiring in 14 Days";
+  else if (days <= 28) status = "Expiring in 28 Days";
+
+  return {
+    id: String(r.id ?? `exp-${Math.random()}`),
+    medicineName: String(r.medicineName ?? "Medication"),
+    batchNumber: String(r.batchNumber ?? "LOT-STD"),
+    location: "Main Pharmacy",
+    quantity: Number(r.quantity ?? 10),
+    expiryDate: String(r.expiryDate ?? "2026-12-31"),
+    daysRemaining: days,
+    status,
+    unitPrice: Number(r.unitPrice ?? 1),
+  };
+}
+
 function ExpiryAlertsPage() {
   const navigate = useNavigate();
-  const [expiryItems, setExpiryItems] =
-    useState<ExpiryAlertItem[]>(INITIAL_EXPIRY_ITEMS);
+  const { data: apiData } = useQuery({
+    queryKey: ['pharmacy', 'expiry-alerts'],
+    queryFn: () => apiClient.get<Record<string, unknown>[]>('/clinic/pharmacy/expiry-alerts'),
+  });
+
+  const [localList, setLocalList] = useState<ExpiryAlertItem[] | null>(null);
+
+  const expiryItems = useMemo<ExpiryAlertItem[]>(() => {
+    if (localList !== null) return localList;
+    if (Array.isArray(apiData) && apiData.length > 0) {
+      return apiData.map(adaptApiExpiryAlert);
+    }
+    return INITIAL_EXPIRY_ITEMS;
+  }, [apiData, localList]);
+
   const [isWriteOffOpen, setIsWriteOffOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<ExpiryAlertItem | null>(null);
 
@@ -62,8 +98,8 @@ function ExpiryAlertsPage() {
     item: ExpiryAlertItem,
     writtenOffQty: number
   ) => {
-    setExpiryItems((prev) =>
-      prev
+    setLocalList(
+      expiryItems
         .map((i) => {
           if (i.id === item.id) {
             const remaining = i.quantity - writtenOffQty;

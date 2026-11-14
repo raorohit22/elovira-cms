@@ -20,19 +20,23 @@ import { Pool } from 'pg';
 import * as bcrypt from 'bcryptjs';
 import { ClinicalSeederService } from './clinical-seeder.service';
 import { OperationalSeederService } from './operational-seeder.service';
+import { DiagnosticsPharmacySeederService } from './diagnostics-pharmacy-seeder.service';
 
 @Injectable()
 export class DatabaseSeederService {
   private readonly logger = new Logger(DatabaseSeederService.name);
   private readonly clinicalSeeder: ClinicalSeederService;
   private readonly operationalSeeder: OperationalSeederService;
+  private readonly diagnosticsPharmacySeeder: DiagnosticsPharmacySeederService;
 
   constructor(
     @Optional() clinicalSeeder?: ClinicalSeederService,
     @Optional() operationalSeeder?: OperationalSeederService,
+    @Optional() diagnosticsPharmacySeeder?: DiagnosticsPharmacySeederService,
   ) {
     this.clinicalSeeder = clinicalSeeder || new ClinicalSeederService();
     this.operationalSeeder = operationalSeeder || new OperationalSeederService();
+    this.diagnosticsPharmacySeeder = diagnosticsPharmacySeeder || new DiagnosticsPharmacySeederService();
   }
 
   /**
@@ -208,6 +212,9 @@ export class DatabaseSeederService {
 
       // 10. Seed Enterprise Operational, HRM, Assets & Expenses
       await this.operationalSeeder.seedOperationalData(client, 'system');
+
+      // 11. Seed Enterprise Diagnostics, Radiology, Pharmacy & Procurement
+      await this.diagnosticsPharmacySeeder.seedDiagnosticsAndPharmacy(client, 'system');
 
       await client.query('COMMIT');
       this.logger.log('[DatabaseSeeder] Enterprise system seeding completed successfully.');
