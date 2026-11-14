@@ -23,6 +23,7 @@ import { SearchModule } from '../../modules/search/search.module';
 import { LocalizationModule } from '../../modules/localization/localization.module';
 import { ReferenceDataModule } from '../../modules/reference-data/reference-data.module';
 import { ClinicRepository } from './repositories/clinic.repository';
+import { ClinicOperationsRepository } from './repositories/clinic-operations.repository';
 import { ClinicService } from './clinic.service';
 
 // Modular Feature Controllers
@@ -42,14 +43,20 @@ import { LaboratoryController } from './modules/13-laboratory/laboratory.control
 import { PharmacyController } from './modules/14-pharmacy/pharmacy.controller';
 import { ProceduresController } from './modules/15-procedures/procedures.controller';
 import { BillingController } from './modules/16-billing/billing.controller';
-import { TariffsController } from './modules/17-tariffs/tariffs.controller';
+import { TariffsController, SpecializationsController } from './modules/17-tariffs/tariffs.controller';
 import { TeleconsultationController } from './modules/18-teleconsultation/teleconsultation.controller';
 import { PortalController } from './modules/19-portal/portal.controller';
 import { NotificationsController } from './modules/20-notifications/notifications.controller';
 import { DocumentsController } from './modules/21-documents/documents.controller';
 import { ClinicalFormsController } from './modules/22-clinical-forms/clinical-forms.controller';
 import { FollowUpController } from './modules/23-follow-up/follow-up.controller';
-import { StaffController } from './modules/24-staff/staff.controller';
+import {
+  StaffController,
+  DepartmentsController,
+  AssetsController,
+  ExpensesController,
+  HrmOperationsController,
+} from './modules/24-staff/staff.controller';
 import { BranchesController } from './modules/25-branches/branches.controller';
 import { ReportsController } from './modules/26-reports/reports.controller';
 import { ConsentController } from './modules/27-consent/consent.controller';
@@ -103,6 +110,7 @@ const featureControllers = [
   ProceduresController,
   BillingController,
   TariffsController,
+  SpecializationsController,
   TeleconsultationController,
   PortalController,
   NotificationsController,
@@ -110,6 +118,10 @@ const featureControllers = [
   ClinicalFormsController,
   FollowUpController,
   StaffController,
+  DepartmentsController,
+  AssetsController,
+  ExpensesController,
+  HrmOperationsController,
   BranchesController,
   ReportsController,
   ConsentController,
@@ -151,7 +163,7 @@ const featureServices = [
 @Module({
   imports: [NotificationsModule, GovernanceModule, FilesModule, NumberingModule, AuditModule, CoreDocumentsModule, BrandingModule, JobsModule, RegionalModule, AccountingModule, InventoryModule, EventsModule, SearchModule, LocalizationModule, ReferenceDataModule],
   controllers: [...featureControllers],
-  providers: [ClinicMemoryStore, ClinicRepository, ClinicService, ...featureServices],
-  exports: [ClinicMemoryStore, ClinicRepository, ClinicService, ...featureServices],
+  providers: [ClinicMemoryStore, ClinicRepository, ClinicOperationsRepository, ClinicService, ...featureServices],
+  exports: [ClinicMemoryStore, ClinicRepository, ClinicOperationsRepository, ClinicService, ...featureServices],
 })
 export class ClinicModule {}

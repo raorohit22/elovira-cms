@@ -14,8 +14,10 @@
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { format } from "date-fns";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import { Plus } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -39,8 +41,45 @@ export const Route = createFileRoute("/hrm/leaves/")({
   component: LeavesPage,
 });
 
+function adaptApiLeave(l: any): LeaveRequest {
+  const start = l.start_date ? new Date(l.start_date) : new Date();
+  const end = l.end_date ? new Date(l.end_date) : new Date();
+  let leaveType: "Sick Leave" | "Casual Leave" | "Emergency" | "Vacation" = "Casual Leave";
+  if (l.leave_type_name?.includes("Sick") || l.leave_type_name?.includes("Medical")) leaveType = "Sick Leave";
+  else if (l.leave_type_name?.includes("Privilege") || l.leave_type_name?.includes("Annual")) leaveType = "Vacation";
+
+  let status: "Approved" | "Rejected" | "Pending" = "Pending";
+  if (l.status === "APPROVED") status = "Approved";
+  else if (l.status === "REJECTED") status = "Rejected";
+
+  return {
+    id: l.id,
+    employeeId: l.employee_number || "EMP-001",
+    employeeName: `${l.first_name} ${l.last_name}`,
+    employeeAvatar: "",
+    leaveType,
+    fromDate: format(start, "dd MMM yyyy"),
+    toDate: format(end, "dd MMM yyyy"),
+    daysCount: Math.round(Number(l.total_days || 1)),
+    appliedOn: format(new Date(), "dd MMM yyyy"),
+    reason: l.reason || "Personal leave request",
+    status,
+  };
+}
+
 function LeavesPage() {
+  const { data: apiLeaves } = useQuery<any[]>({
+    queryKey: ["clinic-leaves"],
+    queryFn: () => apiClient.get<any[]>("/clinic/hrm/leaves"),
+  });
+
   const [leaves, setLeaves] = useState<LeaveRequest[]>(INITIAL_LEAVES);
+
+  useEffect(() => {
+    if (apiLeaves && apiLeaves.length > 0) {
+      setLeaves(apiLeaves.map(adaptApiLeave));
+    }
+  }, [apiLeaves]);
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);

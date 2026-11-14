@@ -14,7 +14,10 @@
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { format } from "date-fns";
+import { apiClient } from "@/lib/api-client";
 import { Plus } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -31,8 +34,46 @@ export const Route = createFileRoute("/clinic/assets/")({
   component: AssetsPage,
 });
 
+function adaptApiAsset(a: any): Asset {
+  const years = Math.max(1, Math.round((a.useful_life_months || 36) / 12));
+  const purchase = new Date(a.purchase_date || Date.now());
+  const expiry = new Date(purchase);
+  expiry.setFullYear(purchase.getFullYear() + years);
+
+  return {
+    id: a.id,
+    assetId: a.asset_code,
+    assetName: a.asset_name,
+    user: PREDEFINED_ASSET_USERS[0],
+    purchaseDate: format(purchase, "dd MMM yyyy"),
+    purchaseFrom: "Certified Medical Technologies",
+    manufacturer: "GE / Philips / Tuttnauer",
+    model: a.category,
+    serialNumber: `SN-${a.asset_code}-2026`,
+    supplier: "MedGlobal Supplies Inc.",
+    condition: "Good one",
+    warranty: `${years} Years`,
+    warrantyEnd: format(expiry, "dd MMM yyyy"),
+    amount: Number(a.purchase_cost || 0),
+    status: a.status === "ACTIVE" ? "Approved" : "Pending",
+    description: `${a.asset_name} [${a.category}]`,
+  };
+}
+
 function AssetsPage() {
+  const { data: apiAssets } = useQuery<any[]>({
+    queryKey: ["clinic-assets"],
+    queryFn: () => apiClient.get<any[]>("/clinic/assets"),
+  });
+
   const [assets, setAssets] = useState<Asset[]>(INITIAL_ASSETS);
+
+  useEffect(() => {
+    if (apiAssets && apiAssets.length > 0) {
+      setAssets(apiAssets.map(adaptApiAsset));
+    }
+  }, [apiAssets]);
+
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);

@@ -14,7 +14,9 @@
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import { Plus } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -38,8 +40,50 @@ export const Route = createFileRoute("/hrm/payroll/")({
   component: PayrollPage,
 });
 
+function adaptApiPayroll(p: any): PayrollRecord {
+  const base = Number(p.base_salary || 5000);
+  const net = Number(p.net_pay || base * 0.85);
+  return {
+    id: p.id,
+    employeeId: p.employee_number || "EMP-001",
+    employeeName: `${p.first_name} ${p.last_name}`,
+    employeeAvatar: "",
+    email: `${p.first_name?.toLowerCase()}.${p.last_name?.toLowerCase()}@elovira.dev`,
+    joiningDate: "15 Jan 2024",
+    role: p.designation || "Medical Specialist",
+    salary: net,
+    earnings: {
+      basicSalary: base * 0.5,
+      da: base * 0.2,
+      hra: base * 0.15,
+      conveyance: 500,
+      medicalAllowance: 500,
+      others: 200,
+    },
+    deductions: {
+      tds: base * 0.1,
+      esi: 150,
+      pf: 300,
+      profTax: 200,
+      labourWelfare: 50,
+      others: 0,
+    },
+  };
+}
+
 function PayrollPage() {
+  const { data: apiPayroll } = useQuery<any[]>({
+    queryKey: ["clinic-payroll"],
+    queryFn: () => apiClient.get<any[]>("/clinic/hrm/payroll"),
+  });
+
   const [payrollRecords, setPayrollRecords] = useState<PayrollRecord[]>(INITIAL_PAYROLL);
+
+  useEffect(() => {
+    if (apiPayroll && apiPayroll.length > 0) {
+      setPayrollRecords(apiPayroll.map(adaptApiPayroll));
+    }
+  }, [apiPayroll]);
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);

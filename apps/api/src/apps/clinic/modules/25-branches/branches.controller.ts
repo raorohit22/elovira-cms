@@ -6,7 +6,7 @@ import { BranchesService } from './branches.service';
 
 @ApiTags('Clinic: 25. Multi-Clinic & Branches')
 @ApiBearerAuth()
-@Controller('clinic/branches')
+@Controller(['clinic/branches', 'clinic/locations', 'locations'])
 export class BranchesController {
   constructor(private readonly branchesService: BranchesService) {}
 

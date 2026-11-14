@@ -14,7 +14,9 @@
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import { Plus } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -31,8 +33,38 @@ export const Route = createFileRoute("/clinic/locations/")({
   component: LocationsPage,
 });
 
+function adaptApiLocation(b: any, index: number): Location {
+  return {
+    id: b.id,
+    name: b.name,
+    image: "",
+    isDefault: b.code === "BR-MAIN" || index === 0,
+    locationType: "Both",
+    email: b.email || "clinic@elovira.dev",
+    phone: b.phone || "+1 (555) 019-2831",
+    address1: b.address || "100 Healthcare Blvd",
+    address2: b.code === "BR-MAIN" ? "Suite 400" : "Fl 12",
+    country: "United States",
+    state: "New York",
+    city: "New York",
+    pincode: "10001",
+  };
+}
+
 function LocationsPage() {
+  const { data: apiLocations } = useQuery<any[]>({
+    queryKey: ["clinic-locations"],
+    queryFn: () => apiClient.get<any[]>("/clinic/locations"),
+  });
+
   const [locations, setLocations] = useState<Location[]>(INITIAL_LOCATIONS);
+
+  useEffect(() => {
+    if (apiLocations && apiLocations.length > 0) {
+      setLocations(apiLocations.map(adaptApiLocation));
+    }
+  }, [apiLocations]);
+
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);

@@ -15,8 +15,10 @@
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
+import { apiClient } from "@/lib/api-client";
 import {
   Plus,
   Users,
@@ -43,8 +45,46 @@ export const Route = createFileRoute("/hrm/staffs/")({
   component: StaffsPage,
 });
 
+function adaptApiStaff(e: any): Staff {
+  const joining = e.joining_date ? new Date(e.joining_date) : new Date();
+  return {
+    id: e.id,
+    staffId: e.employee_number || `#STF${e.id.slice(0, 4)}`,
+    name: `${e.first_name} ${e.last_name}`,
+    avatar: undefined,
+    role: e.department_name || "Clinical",
+    designation: e.designation,
+    phone: "+1 (555) 019-2832",
+    email: e.email,
+    dob: "15/01/1988",
+    gender: "Male",
+    bloodGroup: "O+",
+    joiningDate: format(joining, "dd MMM yyyy"),
+    staffType: e.employment_type === "FULL_TIME" ? "Permanent" : "Contract",
+    addressLine1: "100 Healthcare Blvd",
+    addressLine2: "Staff Quarters",
+    country: "United States",
+    state: "New York",
+    city: "New York",
+    pincode: "10001",
+    status: e.status === "ACTIVE" ? "Available" : "Unavailable",
+    salaryHistory: [],
+  };
+}
+
 function StaffsPage() {
+  const { data: apiStaffs } = useQuery<any[]>({
+    queryKey: ["clinic-staffs"],
+    queryFn: () => apiClient.get<any[]>("/clinic/staff"),
+  });
+
   const [staffs, setStaffs] = useState<Staff[]>(INITIAL_STAFFS);
+
+  useEffect(() => {
+    if (apiStaffs && apiStaffs.length > 0) {
+      setStaffs(apiStaffs.map(adaptApiStaff));
+    }
+  }, [apiStaffs]);
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);

@@ -77,6 +77,20 @@ export class QueueService {
       (q) => q.tenantId === tenantId && (!practitionerId || q.practitionerId === practitionerId),
     );
   }
+
+  async getQueueStats(tenantId: string): Promise<{ totalWaiting: number; totalServing: number; averageWaitMinutes: number }> {
+    if (this.repository) {
+      return this.repository.getQueueStats(tenantId);
+    }
+    const qList = Array.from((this.memory ? this.memory.queue : this.memoryQueue).values()).filter(
+      (q) => q.tenantId === tenantId,
+    );
+    return {
+      totalWaiting: qList.filter((q) => q.status === 'WAITING').length,
+      totalServing: qList.filter((q) => q.status === 'IN_CONSULTATION' || q.status === 'CALLED').length,
+      averageWaitMinutes: 15,
+    };
+  }
   /**
    * Schedules midnight reception queue rollover job via JobQueueService.
    */

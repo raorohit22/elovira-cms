@@ -5,8 +5,10 @@
  * @module features/receptionist-portal/queue/components/ReceptionistLiveQueue
  */
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "@tanstack/react-router";
+import { format } from "date-fns";
+import { useQueue, useQueueStats, useCallNextPatient } from "@/lib/hooks/use-queue";
 import {
   Clock,
   UserCheck,
@@ -98,8 +100,47 @@ const mockTokens: TokenEntry[] = [
   },
 ];
 
+function adaptApiQueueToken(q: any): TokenEntry {
+  const isUrgent = q.priority === "URGENT" || q.priority === "urgent" || q.priority === "EMERGENCY";
+  let status: "Waiting" | "In Consultation" | "Completed" = "Waiting";
+  if (q.status === "IN_CONSULTATION" || q.status === "serving") status = "In Consultation";
+  else if (q.status === "COMPLETED" || q.status === "served") status = "Completed";
+
+  let formattedTime = "09:30 AM";
+  try {
+    if (q.checkInTime) {
+      formattedTime = format(new Date(q.checkInTime), "hh:mm a");
+    }
+  } catch {}
+
+  return {
+    id: q.id,
+    token: q.tokenNumber || q.token || "T-101",
+    time: formattedTime,
+    patientName: q.patientName || "Eleanor Vance",
+    patientPhone: q.patientPhone || "+1 (555) 234-5678",
+    avatar: user01,
+    doctorName: q.doctorName || "Dr. Marcus Smith",
+    doctorSpecialty: q.doctorSpecialty || "Cardiologist",
+    doctorAvatar: doctor01,
+    priority: isUrgent ? "Urgent" : "Normal",
+    status,
+  };
+}
+
 export const ReceptionistLiveQueue: React.FC = () => {
+  const { data: apiTokens } = useQueue();
+  const { data: queueStats } = useQueueStats();
+  const callNextMutation = useCallNextPatient();
+
   const [tokens, setTokens] = useState<TokenEntry[]>(mockTokens);
+
+  useEffect(() => {
+    if (apiTokens && apiTokens.length > 0) {
+      setTokens(apiTokens.map(adaptApiQueueToken));
+    }
+  }, [apiTokens]);
+
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
 
@@ -119,6 +160,7 @@ export const ReceptionistLiveQueue: React.FC = () => {
       toast.info("No waiting patients in queue.");
       return;
     }
+    callNextMutation.mutate(nextWaiting.id);
     setTokens((prev) =>
       prev.map((t) => {
         if (t.id === nextWaiting.id) return { ...t, status: "In Consultation" };
@@ -141,9 +183,13 @@ export const ReceptionistLiveQueue: React.FC = () => {
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs rounded-xs px-2.5 py-1 text-center flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">Now Serving:</span>
+            <span className="text-xs text-muted-foreground">Waiting:</span>
+            <span className="px-2 py-0.5 rounded-xs bg-amber-500 text-white text-xs font-semibold">
+              {queueStats?.totalWaiting ?? tokens.filter((t) => t.status === "Waiting").length}
+            </span>
+            <span className="text-xs text-muted-foreground ml-1">Serving:</span>
             <span className="px-2 py-0.5 rounded-xs bg-primary text-white text-xs font-semibold">
-              T-014
+              {queueStats?.totalServing ?? tokens.filter((t) => t.status === "In Consultation").length}
             </span>
           </div>
           <Button

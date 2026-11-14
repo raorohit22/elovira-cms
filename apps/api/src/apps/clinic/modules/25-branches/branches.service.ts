@@ -8,6 +8,7 @@
 
 import { Injectable, Optional } from '@nestjs/common';
 import { ClinicRepository } from '../../repositories/clinic.repository';
+import { ClinicOperationsRepository } from '../../repositories/clinic-operations.repository';
 import { BrandingService } from '../../../../modules/branding/branding.service';
 import { TenantBrandConfig } from '../../../../modules/branding/branding.types';
 import { UpdateThemeDto } from '../../../../modules/branding/dtos/update-theme.dto';
@@ -17,10 +18,14 @@ import { UpdateAssetsDto } from '../../../../modules/branding/dtos/update-assets
 export class BranchesService {
   constructor(
     @Optional() private readonly repository?: ClinicRepository,
+    @Optional() private readonly operationsRepository?: ClinicOperationsRepository,
     @Optional() private readonly brandingService?: BrandingService,
   ) {}
 
   async listBranches(tenantId: string): Promise<any[]> {
+    if (this.operationsRepository) {
+      return this.operationsRepository.listBranches(tenantId);
+    }
     return [];
   }
 

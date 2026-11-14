@@ -13,8 +13,10 @@
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { format } from "date-fns";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import { Plus } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -34,8 +36,31 @@ export const Route = createFileRoute("/hrm/designation/")({
   component: DesignationPage,
 });
 
+function adaptApiDesignation(d: any, idx: number): Designation {
+  const isDoctor = d.name?.includes("Doctor") || d.name?.includes("Consultant") || d.name?.includes("Physician") || d.name?.includes("Cardiologist");
+  return {
+    id: `des-${idx + 1}`,
+    name: d.name,
+    department: "Clinical Operations",
+    type: isDoctor ? "Doctor" : "Staff",
+    createdDate: "10 Jan 2026",
+    status: "Active",
+  };
+}
+
 function DesignationPage() {
+  const { data: apiDesignations } = useQuery<any[]>({
+    queryKey: ["clinic-designations"],
+    queryFn: () => apiClient.get<any[]>("/clinic/hrm/designation"),
+  });
+
   const [designations, setDesignations] = useState<Designation[]>(INITIAL_DESIGNATIONS);
+
+  useEffect(() => {
+    if (apiDesignations && apiDesignations.length > 0) {
+      setDesignations(apiDesignations.map(adaptApiDesignation));
+    }
+  }, [apiDesignations]);
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);

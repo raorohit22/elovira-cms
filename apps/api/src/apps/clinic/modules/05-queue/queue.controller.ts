@@ -7,12 +7,12 @@ import { CheckInQueueDto } from '../../dtos/clinic.dtos';
 
 @ApiTags('Clinic: 05. Queue & Token Management')
 @ApiBearerAuth()
-@Controller('clinic/queue')
+@Controller(['clinic/queue', 'queue'])
 export class QueueController {
   constructor(private readonly queueService: QueueService) {}
 
   @Post('check-in')
-  @RequirePermissions('queue:write')
+  @RequirePermissions('queue:write', 'clinic:admin')
   @ApiOperation({ summary: 'Check in patient at reception and allocate sequential queue token' })
   @ApiResponse({ status: 201, description: 'Queue token generated successfully' })
   async checkIn(@Body() dto: CheckInQueueDto) {
@@ -21,11 +21,19 @@ export class QueueController {
   }
 
   @Get()
-  @RequirePermissions('queue:read')
+  @RequirePermissions('queue:read', 'clinic:read')
   @ApiOperation({ summary: 'Get active queue list for waiting room or specific doctor' })
   async list(@Query('practitionerId') practitionerId?: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
     return this.queueService.listQueue(tenantId, practitionerId);
+  }
+
+  @Get('stats')
+  @RequirePermissions('queue:read', 'clinic:read')
+  @ApiOperation({ summary: 'Get live waiting room queue statistics' })
+  async getStats() {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.queueService.getQueueStats(tenantId);
   }
 
   @Post(':id/call')

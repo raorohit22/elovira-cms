@@ -19,14 +19,20 @@ import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Pool } from 'pg';
 import * as bcrypt from 'bcryptjs';
 import { ClinicalSeederService } from './clinical-seeder.service';
+import { OperationalSeederService } from './operational-seeder.service';
 
 @Injectable()
 export class DatabaseSeederService {
   private readonly logger = new Logger(DatabaseSeederService.name);
   private readonly clinicalSeeder: ClinicalSeederService;
+  private readonly operationalSeeder: OperationalSeederService;
 
-  constructor(@Optional() clinicalSeeder?: ClinicalSeederService) {
+  constructor(
+    @Optional() clinicalSeeder?: ClinicalSeederService,
+    @Optional() operationalSeeder?: OperationalSeederService,
+  ) {
     this.clinicalSeeder = clinicalSeeder || new ClinicalSeederService();
+    this.operationalSeeder = operationalSeeder || new OperationalSeederService();
   }
 
   /**
@@ -199,6 +205,9 @@ export class DatabaseSeederService {
 
       // 9. Seed Enterprise Clinical Domain Master Records (Outpatient Clinic)
       await this.clinicalSeeder.seedClinicalData(client, 'system');
+
+      // 10. Seed Enterprise Operational, HRM, Assets & Expenses
+      await this.operationalSeeder.seedOperationalData(client, 'system');
 
       await client.query('COMMIT');
       this.logger.log('[DatabaseSeeder] Enterprise system seeding completed successfully.');

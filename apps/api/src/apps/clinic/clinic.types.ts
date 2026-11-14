@@ -196,6 +196,10 @@ export interface QueueEntryRecord {
   calledTime?: Date;
   completedTime?: Date;
   roomNumber?: string;
+  patientName?: string;
+  patientPhone?: string;
+  doctorName?: string;
+  doctorSpecialty?: string;
   createdAt: Date;
   updatedAt: Date;
 }

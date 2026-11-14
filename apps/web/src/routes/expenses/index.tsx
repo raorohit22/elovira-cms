@@ -13,7 +13,10 @@
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { format } from "date-fns";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import { Plus } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -36,8 +39,36 @@ export const Route = createFileRoute("/expenses/")({
   component: ExpensesPage,
 });
 
+function adaptApiExpense(e: any): ExpenseItem {
+  return {
+    id: e.id,
+    expenseName: e.purpose || "Medical supplies replenishment",
+    category: e.category || "Medical Consumables",
+    purchasedBy: {
+      id: e.claimant_staff_id,
+      name: e.claimant_name,
+      avatar: "",
+    },
+    date: e.created_at ? format(new Date(e.created_at), "dd MMM yyyy") : "10 Feb 2026",
+    amount: Number(e.total_amount || 0),
+    paymentMethod: "Bank Transfer",
+    status: e.status === "APPROVED" || e.status === "DISBURSED" ? "Approved" : "Pending",
+  };
+}
+
 function ExpensesPage() {
+  const { data: apiExpenses } = useQuery<any[]>({
+    queryKey: ["clinic-expenses"],
+    queryFn: () => apiClient.get<any[]>("/clinic/expenses"),
+  });
+
   const [expenses, setExpenses] = useState<ExpenseItem[]>(INITIAL_EXPENSES);
+
+  useEffect(() => {
+    if (apiExpenses && apiExpenses.length > 0) {
+      setExpenses(apiExpenses.map(adaptApiExpense));
+    }
+  }, [apiExpenses]);
 
   // Modal visibility states
   const [isAddOpen, setIsAddOpen] = useState(false);

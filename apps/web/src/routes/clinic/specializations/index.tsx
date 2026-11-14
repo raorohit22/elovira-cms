@@ -14,7 +14,9 @@
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import { Plus } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -31,8 +33,32 @@ export const Route = createFileRoute("/clinic/specializations/")({
   component: SpecializationsPage,
 });
 
+function adaptApiSpecialization(s: any, idx: number): Specialization {
+  return {
+    id: `spec-${idx + 1}`,
+    name: s.name,
+    description: `Specialized ${s.name} diagnosis and outpatient care consultations.`,
+    image: "",
+    createdDate: "15 Jan 2026",
+    doctorCount: Number(s.doctor_count || 1),
+    status: "Active",
+  };
+}
+
 function SpecializationsPage() {
+  const { data: apiSpecializations } = useQuery<any[]>({
+    queryKey: ["clinic-specializations"],
+    queryFn: () => apiClient.get<any[]>("/clinic/specializations"),
+  });
+
   const [specializations, setSpecializations] = useState<Specialization[]>(INITIAL_SPECIALIZATIONS);
+
+  useEffect(() => {
+    if (apiSpecializations && apiSpecializations.length > 0) {
+      setSpecializations(apiSpecializations.map(adaptApiSpecialization));
+    }
+  }, [apiSpecializations]);
+
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);

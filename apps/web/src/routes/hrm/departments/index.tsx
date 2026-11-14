@@ -14,8 +14,10 @@
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { format } from "date-fns";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import { Plus } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -35,8 +37,30 @@ export const Route = createFileRoute("/hrm/departments/")({
   component: DepartmentsPage,
 });
 
+function adaptApiDepartment(d: any): Department {
+  return {
+    id: d.id,
+    name: d.department_name || d.name,
+    createdDate: d.created_at ? format(new Date(d.created_at), "dd MMM yyyy") : "12 Jan 2026",
+    doctorCount: d.employee_count ?? 5,
+    status: "Active",
+    description: `${d.department_name || d.name} clinical department`,
+  };
+}
+
 function DepartmentsPage() {
+  const { data: apiDepartments } = useQuery<any[]>({
+    queryKey: ["clinic-departments"],
+    queryFn: () => apiClient.get<any[]>("/clinic/departments"),
+  });
+
   const [departments, setDepartments] = useState<Department[]>(INITIAL_DEPARTMENTS);
+
+  useEffect(() => {
+    if (apiDepartments && apiDepartments.length > 0) {
+      setDepartments(apiDepartments.map(adaptApiDepartment));
+    }
+  }, [apiDepartments]);
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);

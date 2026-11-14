@@ -13,8 +13,10 @@
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { format } from "date-fns";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import { Plus } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -34,8 +36,31 @@ export const Route = createFileRoute("/hrm/holidays/")({
   component: HolidaysPage,
 });
 
+function adaptApiHoliday(h: any): Holiday {
+  const d = h.date ? new Date(h.date) : new Date();
+  return {
+    id: h.id,
+    name: h.name,
+    date: format(d, "dd MMM yyyy"),
+    day: h.day || format(d, "EEEE"),
+    status: h.status || "Upcoming",
+    description: `Official holiday: ${h.name}`,
+  };
+}
+
 function HolidaysPage() {
+  const { data: apiHolidays } = useQuery<any[]>({
+    queryKey: ["clinic-holidays"],
+    queryFn: () => apiClient.get<any[]>("/clinic/hrm/holidays"),
+  });
+
   const [holidays, setHolidays] = useState<Holiday[]>(INITIAL_HOLIDAYS);
+
+  useEffect(() => {
+    if (apiHolidays && apiHolidays.length > 0) {
+      setHolidays(apiHolidays.map(adaptApiHoliday));
+    }
+  }, [apiHolidays]);
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);

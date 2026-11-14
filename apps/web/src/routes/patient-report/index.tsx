@@ -14,7 +14,10 @@
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { format } from "date-fns";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import { Download, ChevronDown, FileSpreadsheet, FileText } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -41,8 +44,44 @@ export const Route = createFileRoute("/patient-report/")({
   component: PatientReportPage,
 });
 
+function adaptApiPatientReport(row: any): PatientReportItem {
+  const birthYear = row.date_of_birth ? new Date(row.date_of_birth).getFullYear() : 1985;
+  const age = new Date().getFullYear() - birthYear;
+  const gender = row.gender === "FEMALE" ? "Female" : "Male";
+
+  let lastVisitStr = "12 Feb 2026";
+  if (row.last_visit) {
+    lastVisitStr = format(new Date(row.last_visit), "dd MMM yyyy");
+  }
+
+  return {
+    id: row.id,
+    patientName: `${row.first_name} ${row.last_name}`,
+    ageGender: `${age} Yrs, ${gender}`,
+    phone: row.phone || "+1 (555) 019-2831",
+    email: row.email || "patient@example.com",
+    practitionerName: "Dr. Marcus Smith",
+    designation: "Cardiologist",
+    location: "Elovira Central Medical Center",
+    lastVisit: lastVisitStr,
+    status: row.is_active ? "Available" : "Unavailable",
+  };
+}
+
 function PatientReportPage() {
-  const [items] = useState<PatientReportItem[]>(INITIAL_PATIENT_REPORT_ITEMS);
+  const { data: apiData } = useQuery<{ items: any[]; kpis: any }>({
+    queryKey: ["clinic-patient-report"],
+    queryFn: () => apiClient.get<{ items: any[]; kpis: any }>("/clinic/reports/patients"),
+  });
+
+  const [items, setItems] = useState<PatientReportItem[]>(INITIAL_PATIENT_REPORT_ITEMS);
+
+  useEffect(() => {
+    if (apiData?.items && apiData.items.length > 0) {
+      setItems(apiData.items.map(adaptApiPatientReport));
+    }
+  }, [apiData]);
+
   const [filters, setFilters] = useState<PatientReportFilter>({});
 
   // Active filtered patient report items

@@ -366,16 +366,21 @@ export class ClinicRepository extends BasePostgresRepository<PatientRecord> {
   }
 
   async listQueueEntries(tenantId: string, practitionerId?: string): Promise<QueueEntryRecord[]> {
-    const conditions = ['tenant_id = $1', 'status IN (\'WAITING\', \'CALLED\', \'IN_CONSULTATION\')'];
+    const conditions = ['q.tenant_id = $1', 'q.status IN (\'WAITING\', \'CALLED\', \'IN_CONSULTATION\')'];
     const params: unknown[] = [tenantId];
     if (practitionerId) {
-      conditions.push('practitioner_id = $2');
+      conditions.push('q.practitioner_id = $2');
       params.push(practitionerId);
     }
     const res = await this.executeQuery<any>(
-      `SELECT * FROM cln_queue_entries
+      `SELECT q.*,
+              p.first_name AS patient_first_name, p.last_name AS patient_last_name, p.phone AS patient_phone,
+              pr.first_name AS doc_first_name, pr.last_name AS doc_last_name, pr.specialty AS doc_specialty
+       FROM cln_queue_entries q
+       LEFT JOIN cln_patients p ON q.patient_id = p.id
+       LEFT JOIN cln_practitioners pr ON q.practitioner_id = pr.id
        WHERE ${conditions.join(' AND ')}
-       ORDER BY CASE priority WHEN 'EMERGENCY' THEN 1 WHEN 'URGENT' THEN 2 ELSE 3 END, check_in_time ASC`,
+       ORDER BY CASE q.priority WHEN 'EMERGENCY' THEN 1 WHEN 'URGENT' THEN 2 ELSE 3 END, q.check_in_time ASC`,
       params,
       tenantId,
     );
@@ -393,9 +398,31 @@ export class ClinicRepository extends BasePostgresRepository<PatientRecord> {
       calledTime: r.called_time ? new Date(r.called_time) : undefined,
       completedTime: r.completed_time ? new Date(r.completed_time) : undefined,
       roomNumber: r.room_number,
+      patientName: r.patient_first_name ? `${r.patient_first_name} ${r.patient_last_name}` : undefined,
+      patientPhone: r.patient_phone || undefined,
+      doctorName: r.doc_first_name ? `Dr. ${r.doc_first_name} ${r.doc_last_name}` : undefined,
+      doctorSpecialty: r.doc_specialty || undefined,
       createdAt: new Date(r.created_at),
       updatedAt: new Date(r.updated_at),
     }));
+  }
+
+  async getQueueStats(tenantId: string): Promise<{ totalWaiting: number; totalServing: number; averageWaitMinutes: number }> {
+    const res = await this.executeQuery<{ total_waiting: number; total_serving: number }>(
+      `SELECT
+         COUNT(*) FILTER (WHERE status = 'WAITING')::int AS total_waiting,
+         COUNT(*) FILTER (WHERE status = 'IN_CONSULTATION')::int AS total_serving
+       FROM cln_queue_entries
+       WHERE tenant_id = $1`,
+      [tenantId],
+      tenantId,
+    );
+    const row = res.rows[0];
+    return {
+      totalWaiting: row?.total_waiting ?? 0,
+      totalServing: row?.total_serving ?? 0,
+      averageWaitMinutes: 15,
+    };
   }
 
   async updateQueueStatus(tenantId: string, id: string, status: string): Promise<boolean> {

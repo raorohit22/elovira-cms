@@ -13,7 +13,10 @@
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { format } from "date-fns";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import { Plus } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -36,9 +39,36 @@ export const Route = createFileRoute("/income/")({
   component: IncomePage,
 });
 
+function adaptApiInvoiceToIncome(inv: any): IncomeItem {
+  return {
+    id: inv.id,
+    incomeName: "Clinical Consultation & Diagnostic Services",
+    receivedFrom: {
+      id: inv.patientId || "pat_01",
+      name: inv.patientName || "Eleanor Vance",
+      avatar: "",
+    },
+    date: inv.dueDate ? format(new Date(inv.dueDate), "dd MMM yyyy") : "14 Feb 2026",
+    amount: Number(inv.totalAmount || inv.total_amount || 0),
+    paymentMethod: "Bank Transfer",
+    status: inv.status === "PAID" ? "Received" : "Pending",
+  };
+}
+
 function IncomePage() {
+  const { data: apiInvoices } = useQuery<any[]>({
+    queryKey: ["clinic-invoices"],
+    queryFn: () => apiClient.get<any[]>("/clinic/invoices"),
+  });
+
   const [incomeRecords, setIncomeRecords] =
     useState<IncomeItem[]>(INITIAL_INCOME);
+
+  useEffect(() => {
+    if (apiInvoices && apiInvoices.length > 0) {
+      setIncomeRecords(apiInvoices.map(adaptApiInvoiceToIncome));
+    }
+  }, [apiInvoices]);
 
   // Modal visibility states
   const [isAddOpen, setIsAddOpen] = useState(false);

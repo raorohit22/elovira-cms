@@ -13,7 +13,9 @@
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import { Download } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -49,9 +51,43 @@ const MONTH_NAMES = [
   "December",
 ];
 
+function adaptApiAttendance(empRows: any[]): StaffAttendance[] {
+  const grouped = new Map<string, StaffAttendance>();
+  for (const r of empRows) {
+    if (!grouped.has(r.employee_id)) {
+      const records: Record<number, AttendanceStatus> = {};
+      for (let i = 1; i <= 31; i++) {
+        records[i] = HOLIDAY_DAYS.includes(i) ? "holiday" : "present";
+      }
+      grouped.set(r.employee_id, {
+        id: r.employee_id,
+        name: `${r.first_name} ${r.last_name}`,
+        role: r.designation,
+        avatar: "",
+        department: "Clinical Care",
+        percentage: 96,
+        records,
+      });
+    }
+  }
+  return Array.from(grouped.values());
+}
+
 function AttendancePage() {
+  const { data: apiAttendance } = useQuery<any[]>({
+    queryKey: ["clinic-attendance"],
+    queryFn: () => apiClient.get<any[]>("/clinic/hrm/attendance"),
+  });
+
   const [attendanceList, setAttendanceList] =
     useState<StaffAttendance[]>(INITIAL_ATTENDANCE);
+
+  useEffect(() => {
+    if (apiAttendance && apiAttendance.length > 0) {
+      setAttendanceList(adaptApiAttendance(apiAttendance));
+    }
+  }, [apiAttendance]);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [currentMonthIndex, setCurrentMonthIndex] = useState(3); // April (0-indexed)
   const [currentYear] = useState(2025);

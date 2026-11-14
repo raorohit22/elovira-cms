@@ -13,7 +13,9 @@
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import { Plus } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -33,9 +35,28 @@ export const Route = createFileRoute("/expense-category/")({
   component: ExpenseCategoryPage,
 });
 
+function adaptApiCategory(c: any): ExpenseCategory {
+  return {
+    id: c.id,
+    name: c.name,
+    status: c.status || "Active",
+  };
+}
+
 function ExpenseCategoryPage() {
+  const { data: apiCategories } = useQuery<any[]>({
+    queryKey: ["clinic-expense-categories"],
+    queryFn: () => apiClient.get<any[]>("/clinic/expenses/categories"),
+  });
+
   const [categories, setCategories] =
     useState<ExpenseCategory[]>(INITIAL_CATEGORIES);
+
+  useEffect(() => {
+    if (apiCategories && apiCategories.length > 0) {
+      setCategories(apiCategories.map(adaptApiCategory));
+    }
+  }, [apiCategories]);
 
   // Modal visibility states
   const [isAddOpen, setIsAddOpen] = useState(false);

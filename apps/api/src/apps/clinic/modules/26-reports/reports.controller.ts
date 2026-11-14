@@ -6,7 +6,7 @@ import { ReportsService } from './reports.service';
 
 @ApiTags('Clinic: 26. Reports & Operational Analytics')
 @ApiBearerAuth()
-@Controller('clinic/reports')
+@Controller(['clinic/reports', 'reports'])
 export class ReportsController {
   constructor(private readonly reportsService: ReportsService) {}
 
@@ -16,5 +16,21 @@ export class ReportsController {
   async getReports() {
     const tenantId = RequestContext.getTenantId() || 'system';
     return this.reportsService.getReports(tenantId);
+  }
+
+  @Get('appointments')
+  @RequirePermissions('clinic:read')
+  @ApiOperation({ summary: 'Get comprehensive clinic appointment reports & KPIs' })
+  async getAppointmentReport() {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.reportsService.getAppointmentReport(tenantId);
+  }
+
+  @Get('patients')
+  @RequirePermissions('clinic:read')
+  @ApiOperation({ summary: 'Get clinic patient demographic analysis & KPIs' })
+  async getPatientReport() {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.reportsService.getPatientReport(tenantId);
   }
 }
