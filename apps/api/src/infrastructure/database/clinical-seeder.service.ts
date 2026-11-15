@@ -325,13 +325,8 @@ export class ClinicalSeederService {
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
-    `);
-
-    await client.query(`
       CREATE INDEX IF NOT EXISTS idx_cln_doctor_reviews_prac ON cln_doctor_reviews(tenant_id, practitioner_id);
-    `);
 
-    await client.query(`
       INSERT INTO cln_doctor_reviews (id, tenant_id, practitioner_id, patient_id, rating, comment, reply, replied_at, created_at)
       VALUES
         ('rev_001', $1, 'prac_dr_smith', 'pat_alberto_ripley', 5.0, 'Dr. Marcus Smith was incredibly thorough and attentive. He took the time to explain my ECG results in plain English, and the recommended treatment worked within days.', 'Thank you Alberto! Glad to hear you are feeling better. Remember your follow-up in June.', NOW() - INTERVAL '15 days', NOW() - INTERVAL '20 days'),

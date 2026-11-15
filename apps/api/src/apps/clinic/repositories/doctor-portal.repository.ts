@@ -656,10 +656,8 @@ export class DoctorPortalRepository {
     practitionerId = 'prac_dr_smith',
   ): Promise<{
     rating: number;
-    averageRating: number;
     totalReviews: number;
     breakdown: { star5: number; star4: number; star3: number; star2: number; star1: number };
-    distribution: { 5: number; 4: number; 3: number; 2: number; 1: number };
     reviews: DoctorReviewItemDto[];
   }> {
     const res = await this.dbService.query<Record<string, unknown>>(
@@ -699,16 +697,8 @@ export class DoctorPortalRepository {
 
     return {
       rating,
-      averageRating: rating,
       totalReviews,
       breakdown,
-      distribution: {
-        5: breakdown.star5,
-        4: breakdown.star4,
-        3: breakdown.star3,
-        2: breakdown.star2,
-        1: breakdown.star1,
-      },
       reviews,
     };
   }
@@ -737,7 +727,6 @@ export class DoctorPortalRepository {
     _practitionerId = 'prac_dr_smith',
   ): Promise<{
     balances: { medical: number; casual: number; annual: number; other: number };
-    summary: { medical: number; casual: number; annual: number; other: number };
     leaves: DoctorLeaveRecordDto[];
   }> {
     const res = await this.dbService.query<Record<string, unknown>>(
@@ -768,11 +757,8 @@ export class DoctorPortalRepository {
       };
     });
 
-    const leaveStats = { medical: 12, casual: 8, annual: 18, other: 5 };
-
     return {
-      balances: leaveStats,
-      summary: leaveStats,
+      balances: { medical: 12, casual: 8, annual: 18, other: 5 },
       leaves,
     };
   }
@@ -783,32 +769,17 @@ export class DoctorPortalRepository {
   async applyDoctorLeave(
     tenantId: string,
     dto: { leaveType: string; from: string; to: string; days?: number; reason: string },
-  ): Promise<{ id: string; success: boolean; message: string }> {
+  ): Promise<{ id: string; message: string }> {
     const id = `lv_${Date.now()}`;
     const days = dto.days || 2;
-
-    const empRes = await this.dbService.query<{ id: string }>(
-      `SELECT id FROM hr_employees WHERE tenant_id = $1 AND (id = 'emp_marcus_smith' OR last_name ILIKE '%smith%') LIMIT 1`,
-      [tenantId],
-      tenantId,
-    );
-    const employeeId = empRes.rows[0]?.id || 'emp_marcus_smith';
-
-    const ltMap: Record<string, string> = {
-      'Medical Leave': 'lt_sick',
-      'Casual Leave': 'lt_casual',
-      'Annual Leave': 'lt_annual',
-      'Emergency Leave': 'lt_casual',
-    };
-    const leaveTypeId = ltMap[dto.leaveType] || 'lt_sick';
-
     await this.dbService.query(
       `INSERT INTO hr_leave_applications (
          id, tenant_id, employee_id, leave_type_id, start_date, end_date, total_days, status, reason
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, 'APPROVED', $8)`,
-      [id, tenantId, employeeId, leaveTypeId, dto.from, dto.to, days, dto.reason],
+       ) VALUES ($1, $2, 'emp_dr_smith', 'lt_sick', $3, $4, $5, 'APPROVED', $6)`,
+      [id, tenantId, dto.from, dto.to, days, dto.reason],
       tenantId,
     );
-    return { id, success: true, message: 'Leave request recorded and approved' };
+    return { id, message: 'Leave request recorded and approved' };
   }
 }
+

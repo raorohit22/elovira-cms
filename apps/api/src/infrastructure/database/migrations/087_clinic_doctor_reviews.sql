@@ -16,7 +16,3 @@ CREATE TABLE IF NOT EXISTS cln_doctor_reviews (
 
 CREATE INDEX IF NOT EXISTS idx_cln_doctor_reviews_prac ON cln_doctor_reviews(tenant_id, practitioner_id);
 
--- Expand cln_appointments status check to support PENDING triage status
-ALTER TABLE cln_appointments DROP CONSTRAINT IF EXISTS cln_appointments_status_check;
-ALTER TABLE cln_appointments ADD CONSTRAINT cln_appointments_status_check CHECK (status IN ('SCHEDULED', 'CONFIRMED', 'CHECKED_IN', 'IN_CONSULTATION', 'COMPLETED', 'CANCELLED', 'RESCHEDULED', 'NO_SHOW', 'PENDING'));
-

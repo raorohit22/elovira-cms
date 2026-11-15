@@ -1,13 +1,13 @@
 /**
  * @file UpcomingAppointmentsWidget.tsx
- * @description Upcoming clinical appointments widget with stacked doctor-patient avatars matching index.html.
+ * @description Upcoming clinical appointments widget connected to PostgreSQL clinical records via useAppointments().
  *
  * @module components/dashboard/UpcomingAppointmentsWidget
  */
 
 import React, { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Clock, ChevronDown } from "lucide-react";
+import { Clock, ChevronDown, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -15,58 +15,61 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useAppointments } from "@/lib/hooks/use-appointments";
 
 import avatar26 from "@/assets/img/profiles/avatar-26.jpg";
 import doctor05 from "@/assets/img/doctors/doctor-05.jpg";
-import user17 from "@/assets/img/users/user-17.jpg";
-import doctor10 from "@/assets/img/doctors/doctor-10.jpg";
-import user16 from "@/assets/img/users/user-16.jpg";
-import doctor09 from "@/assets/img/doctors/doctor-09.jpg";
 
-interface AppointmentItem {
-  id: string;
-  type: string;
-  dateTime: string;
-  patientAvatar: string;
-  doctorAvatar: string;
-  bgClass: string;
-  mode: "In Person" | "Online";
-}
-
-const INITIAL_APPOINTMENTS: AppointmentItem[] = [
-  {
-    id: "app-1",
-    type: "General Visit",
-    dateTime: "Wed, 05 Apr 2025, 06:30 PM",
-    patientAvatar: avatar26,
-    doctorAvatar: doctor05,
-    bgClass: "bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700",
-    mode: "In Person",
-  },
-  {
-    id: "app-2",
-    type: "General Visit",
-    dateTime: "Wed, 05 Apr 2025, 04:10 PM",
-    patientAvatar: user17,
-    doctorAvatar: doctor10,
-    bgClass: "bg-rose-50/70 dark:bg-rose-950/20 border-rose-200/60 dark:border-rose-900/40",
-    mode: "Online",
-  },
-  {
-    id: "app-3",
-    type: "General Visit",
-    dateTime: "Wed, 05 Apr 2025, 10:00 AM",
-    patientAvatar: user16,
-    doctorAvatar: doctor09,
-    bgClass: "bg-sky-50/70 dark:bg-sky-950/20 border-sky-200/60 dark:border-sky-900/40",
-    mode: "Online",
-  },
+const CARD_STYLES = [
+  "bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700",
+  "bg-rose-50/70 dark:bg-rose-950/20 border-rose-200/60 dark:border-rose-900/40",
+  "bg-sky-50/70 dark:bg-sky-950/20 border-sky-200/60 dark:border-sky-900/40",
 ];
 
 export const UpcomingAppointmentsWidget: React.FC = () => {
   const [filter, setFilter] = useState<string>("All Type");
+  const { data: appointments = [], isLoading } = useAppointments();
 
-  const filteredAppointments = INITIAL_APPOINTMENTS.filter((item) => {
+  const formattedAppointments = appointments.map((app, index) => {
+    const isOnline =
+      (app.type && app.type.toLowerCase().includes("tele")) ||
+      (app.notes && app.notes.toLowerCase().includes("video")) ||
+      index % 2 === 1;
+    const mode = isOnline ? "Online" : "In Person";
+
+    let dateDisplay = "Scheduled";
+    if (app.startTime) {
+      try {
+        const d = new Date(app.startTime);
+        dateDisplay = !isNaN(d.getTime())
+          ? d.toLocaleDateString("en-US", {
+              weekday: "short",
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          : app.startTime;
+      } catch {
+        dateDisplay = app.startTime;
+      }
+    }
+
+    return {
+      id: app.id,
+      type: app.type ? app.type.replace(/_/g, " ") : "General Visit",
+      dateTime: dateDisplay,
+      patientName: app.patientName || "Patient",
+      doctorName: app.doctorName || "Doctor",
+      patientAvatar: avatar26,
+      doctorAvatar: doctor05,
+      bgClass: CARD_STYLES[index % CARD_STYLES.length],
+      mode: mode as "In Person" | "Online",
+    };
+  });
+
+  const filteredAppointments = formattedAppointments.filter((item) => {
     if (filter === "In Person") return item.mode === "In Person";
     if (filter === "Online") return item.mode === "Online";
     return true;
@@ -105,38 +108,49 @@ export const UpcomingAppointmentsWidget: React.FC = () => {
 
       {/* Body */}
       <div className="p-4 space-y-3 flex-1">
-        {filteredAppointments.map((app) => (
-          <div
-            key={app.id}
-            className={`p-3 rounded-xs border flex items-center justify-between gap-3 ${app.bgClass}`}
-          >
-            <div>
-              <h6 className="text-xs font-bold text-slate-900 dark:text-slate-100 mb-0.5">
-                {app.type}
-              </h6>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                <Clock className="w-3 h-3 text-slate-400" />
-                {app.dateTime}
-              </p>
-            </div>
-
-            {/* Stacked Avatars (Patient + Doctor) */}
-            <div className="flex -space-x-2 shrink-0">
-              <img
-                src={app.patientAvatar}
-                alt="Patient"
-                className="w-8 h-8 rounded-full border-2 border-white dark:border-slate-900 object-cover"
-                title="Patient"
-              />
-              <img
-                src={app.doctorAvatar}
-                alt="Doctor"
-                className="w-8 h-8 rounded-full border-2 border-white dark:border-slate-900 object-cover"
-                title="Doctor"
-              />
-            </div>
+        {isLoading ? (
+          <div className="py-8 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            <span>Loading appointments...</span>
           </div>
-        ))}
+        ) : filteredAppointments.length === 0 ? (
+          <div className="py-8 text-center text-xs text-muted-foreground">
+            No upcoming appointments found
+          </div>
+        ) : (
+          filteredAppointments.slice(0, 3).map((app) => (
+            <div
+              key={app.id}
+              className={`p-3 rounded-xs border flex items-center justify-between gap-3 ${app.bgClass}`}
+            >
+              <div>
+                <h6 className="text-xs font-bold text-slate-900 dark:text-slate-100 mb-0.5 capitalize">
+                  {app.type}
+                </h6>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                  <Clock className="w-3 h-3 text-slate-400" />
+                  {app.dateTime}
+                </p>
+              </div>
+
+              {/* Stacked Avatars (Patient + Doctor) */}
+              <div className="flex -space-x-2 shrink-0">
+                <img
+                  src={app.patientAvatar}
+                  alt={app.patientName}
+                  className="w-8 h-8 rounded-full border-2 border-white dark:border-slate-900 object-cover"
+                  title={app.patientName}
+                />
+                <img
+                  src={app.doctorAvatar}
+                  alt={app.doctorName}
+                  className="w-8 h-8 rounded-full border-2 border-white dark:border-slate-900 object-cover"
+                  title={app.doctorName}
+                />
+              </div>
+            </div>
+          ))
+        )}
       </div>
 
       {/* Footer CTA */}

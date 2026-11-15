@@ -104,13 +104,21 @@ async function main() {
   console.log(postStats);
 
   // Compile Comprehensive Markdown Report
-  const reportPath = path.resolve(process.cwd(), 'docs/benchmarks/LOAD_TEST_REPORT.md');
+  const rootReportPath = path.resolve(__dirname, '../../../../docs/benchmarks/LOAD_TEST_REPORT.md');
+  const localReportPath = path.resolve(process.cwd(), 'docs/benchmarks/LOAD_TEST_REPORT.md');
   const report = generateMarkdownReport({ results, preStats, postStats, baseUrl, duration, connections });
-  fs.writeFileSync(reportPath, report, 'utf8');
+
+  fs.mkdirSync(path.dirname(rootReportPath), { recursive: true });
+  fs.writeFileSync(rootReportPath, report, 'utf8');
+
+  if (localReportPath !== rootReportPath) {
+    fs.mkdirSync(path.dirname(localReportPath), { recursive: true });
+    fs.writeFileSync(localReportPath, report, 'utf8');
+  }
 
   console.log('\n================================================================');
   console.log('✓ Load Benchmark Complete! Full Report Generated:');
-  console.log(`  ${reportPath}`);
+  console.log(`  ${rootReportPath}`);
   console.log('================================================================\n');
 }
 
