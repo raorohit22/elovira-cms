@@ -44,7 +44,7 @@ export const LoginCoverView: React.FC = () => {
           </p>
         </div>
 
-        {/* Central Hospital/Doctor Cover Artwork */}
+        {/* Central Clinic/Doctor Cover Artwork */}
         <div className="relative z-10 mx-auto max-w-sm xl:max-w-md w-full my-auto px-4">
           <img
             src={coverImg1}

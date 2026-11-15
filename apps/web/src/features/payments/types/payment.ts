@@ -1,5 +1,5 @@
 /**
- * Hospital Payments & Financial Ledger Domain Contracts
+ * Clinic Payments & Financial Ledger Domain Contracts
  *
  * Defines entities, settlement statuses, and form state models for clinical payments.
  *

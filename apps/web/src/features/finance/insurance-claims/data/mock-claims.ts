@@ -282,7 +282,7 @@ export const INITIAL_CLAIMS: InsuranceClaim[] = [
       },
       {
         id: "step-3",
-        title: "Payment disbursed to hospital",
+        title: "Payment disbursed to clinic",
         date: "23 May 2025",
         status: "completed",
       },

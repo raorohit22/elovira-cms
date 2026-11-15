@@ -7,7 +7,7 @@
  * - Solid and linear gradient sidebar background palettes.
  * - Solid and linear gradient top navigation bar palettes.
  * - Primary brand accent colors.
- * - One-click theme reset restoring default hospital styling tokens.
+ * - One-click theme reset restoring default clinic styling tokens.
  *
  * @module components/layout/ThemeCustomizer
  */

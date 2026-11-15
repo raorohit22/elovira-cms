@@ -232,7 +232,7 @@ export const ViewTransferModal: React.FC<ViewTransferModalProps> = ({
                   Dispatched from {transfer.fromLocation} &middot; 09:40 AM
                 </p>
                 <p className="text-slate-400 text-[11px] mb-0">
-                  Dispatched via internal hospital transport
+                  Dispatched via internal clinic transport
                 </p>
               </div>
             </div>

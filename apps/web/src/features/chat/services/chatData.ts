@@ -1,5 +1,5 @@
 /**
- * Hospital Staff Chat Mock Dataset Service
+ * Clinic Staff Chat Mock Dataset Service
  *
  * Provides initial conversation threads, message histories, online statuses,
  * and sample thread dialogues between clinical departments.

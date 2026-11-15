@@ -2,7 +2,7 @@
  * Clinical Appointment & Scheduling Domain Contracts
  *
  * Defines FullCalendar event contracts, participant avatars, slot durations,
- * and authoring payloads for hospital scheduling.
+ * and authoring payloads for clinic scheduling.
  *
  * @module features/calendar/types
  */
@@ -23,7 +23,7 @@ export interface CalendarEvent {
   backgroundColor?: string;
   /** CSS class name overrides applied to event element */
   className?: string;
-  /** Extended hospital-specific metadata */
+  /** Extended clinic-specific metadata */
   extendedProps?: {
     /** Assigned physician and medical staff avatar asset URLs */
     avatars?: string[];

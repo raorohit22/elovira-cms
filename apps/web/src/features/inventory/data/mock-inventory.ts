@@ -315,7 +315,7 @@ export const INITIAL_PURCHASE_ORDERS: PurchaseOrder[] = [
     expectedDate: "30 May 2025",
     amount: 1800,
     status: "Delivered",
-    notes: "Quarterly hospital replenishment order.",
+    notes: "Quarterly clinic replenishment order.",
   },
   {
     id: "po-5",

@@ -1,6 +1,6 @@
 /**
  * @file IncomeTableView.tsx
- * @description Enterprise TanStack Data Table for Hospital Income matching income.html.
+ * @description Enterprise TanStack Data Table for Clinic Income matching income.html.
  *
  * Implements:
  * - Multi-select checkboxes with consistent alignment (w-[50px] pl-5)

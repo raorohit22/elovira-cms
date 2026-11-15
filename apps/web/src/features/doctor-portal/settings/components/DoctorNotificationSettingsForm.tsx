@@ -93,7 +93,7 @@ export const DoctorNotificationSettingsForm: React.FC = () => {
                 Critical Patient Updates
               </p>
               <p className="text-[11px] text-slate-500 mb-0">
-                Emergency clinical messages from hospital triage and nursing staff.
+                Emergency clinical messages from clinic triage and nursing staff.
               </p>
             </div>
             <Switch checked={smsUrgent} onCheckedChange={setSmsUrgent} />

@@ -60,7 +60,7 @@ export const INITIAL_DELETE_REQUESTS: DeleteAccountRequestItem[] = [
     requisitionDate: "05 Mar 2025",
     deleteRequestDate: "12 Mar 2025",
     status: "Available",
-    reason: "Transferred to partner hospital division.",
+    reason: "Transferred to partner clinic division.",
   },
   {
     id: "req-05",

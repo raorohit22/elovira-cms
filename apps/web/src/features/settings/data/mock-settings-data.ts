@@ -644,10 +644,10 @@ export const INITIAL_QUEUE_TOKEN_CONFIG: QueueTokenPrefixConfig = {
 
 /** Initial SEO setup configuration matching seo-setup-settings.html */
 export const INITIAL_SEO_CONFIG: SeoSetupConfig = {
-  metaTitle: "Preclinic - Medical & Hospital Management Admin Dashboard",
-  metaDescription: "Comprehensive medical practice management system for clinics, doctors, patients, appointments, billing, and lab records.",
-  keywords: "Admin, Clinic, Management, Medical, Hospital, Doctor, Healthcare",
-  ogTitle: "Preclinic - Healthcare Admin Dashboard",
+  metaTitle: "Elovira - Clinical Management System Admin Dashboard",
+  metaDescription: "Comprehensive clinical management system for clinics, doctors, patients, appointments, billing, and lab records.",
+  keywords: "Admin, Clinic, Management, Medical, Clinical Management System, Doctor, Healthcare",
+  ogTitle: "Elovira - Clinical Management System Dashboard",
   ogDescription: "Enterprise EHR and Clinic Management platform with real-time patient queue, scheduling, and billing.",
   ogImage: "",
 };

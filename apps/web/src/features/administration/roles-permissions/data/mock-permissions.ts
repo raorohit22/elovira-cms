@@ -3,7 +3,7 @@
  * @description Standardized initial permission matrices matching permissions.html.
  *
  * Implements:
- * - 4 core hospital sections: Clinic, Hrm, Finance & Accounts, Administration
+ * - 4 core clinic sections: Clinic, Hrm, Finance & Accounts, Administration
  * - Exact checkbox states as defined in the HTML template
  * - Support for role-based initial presets
  *

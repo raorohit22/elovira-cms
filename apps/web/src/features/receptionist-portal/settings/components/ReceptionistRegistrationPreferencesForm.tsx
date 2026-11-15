@@ -124,7 +124,7 @@ export const ReceptionistRegistrationPreferencesForm: React.FC = () => {
             <div>
               <p className="text-xs font-semibold text-foreground">Send Welcome Notice</p>
               <p className="text-[11px] text-muted-foreground">
-                Dispatch portal credentials and hospital orientation to new patient email/SMS
+                Dispatch portal credentials and clinic orientation to new patient email/SMS
               </p>
             </div>
             <Switch

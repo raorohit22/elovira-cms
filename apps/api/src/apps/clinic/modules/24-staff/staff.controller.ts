@@ -27,7 +27,7 @@ export class DepartmentsController {
 
   @Get()
   @RequirePermissions('clinic:read')
-  @ApiOperation({ summary: 'List hospital and clinic departments' })
+  @ApiOperation({ summary: 'List clinic departments' })
   async list() {
     const tenantId = RequestContext.getTenantId() || 'system';
     return this.staffService.listDepartments(tenantId);

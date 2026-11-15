@@ -172,7 +172,7 @@ export const PageModal: React.FC<PageModalProps> = ({
               <Input
                 value={metaKeywords}
                 onChange={(e) => setMetaKeywords(e.target.value)}
-                placeholder="e.g. hospital, doctors, clinic"
+                placeholder="e.g. medical, doctors, clinic"
                 className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs"
               />
             </div>

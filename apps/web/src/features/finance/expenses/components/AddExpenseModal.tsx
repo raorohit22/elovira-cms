@@ -1,6 +1,6 @@
 /**
  * @file AddExpenseModal.tsx
- * @description Dialog modal for creating a new hospital expense item matching #add_new_expense in expenses.html.
+ * @description Dialog modal for creating a new clinic expense item matching #add_new_expense in expenses.html.
  *
  * Implements:
  * - Expense Name input

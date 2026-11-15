@@ -88,9 +88,9 @@ export const ReceptionistSecuritySettingsForm: React.FC = () => {
         <div className="space-y-4 pt-1">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs font-semibold text-foreground">Hospital Network IP Whitelist</p>
+              <p className="text-xs font-semibold text-foreground">Clinic Network IP Whitelist</p>
               <p className="text-[11px] text-muted-foreground">
-                Restrict login solely to authorized hospital intranet IP addresses
+                Restrict login solely to authorized clinic intranet IP addresses
               </p>
             </div>
             <Switch checked={ipWhitelisting} onCheckedChange={setIpWhitelisting} />

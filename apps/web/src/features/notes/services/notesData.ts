@@ -109,7 +109,7 @@ export const INITIAL_NOTES: Note[] = [
     title: "Create a new project",
     date: "27 Jan 2024",
     description:
-      "New hospital clinical flow tracking module specification and user journey mockups.",
+      "New clinical flow tracking module specification and user journey mockups.",
     priority: "High",
     tag: "Work",
     assigneeName: "Arman Janes",

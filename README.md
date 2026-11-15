@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🏥 Elovira Enterprise Clinic & Hospital Management System (CMS / HIS)
+# 🏥 Elovira Enterprise Clinical Management System (CMS)
 
 ### *The Unified, High-Throughput Healthcare Monolith for Modern Clinical Networks*
 
@@ -21,9 +21,9 @@
 
 ## 📌 Executive Summary
 
-**Elovira Enterprise CMS / HIS** is an all-in-one healthcare enterprise operating platform engineered for multi-specialty hospitals, outpatient clinical networks, diagnostic centers, and telemedicine practices. 
+**Elovira Enterprise CMS** is an all-in-one clinical management platform engineered for multi-specialty clinics, outpatient medical networks, diagnostic centers, and telemedicine practices. 
 
-Architected as a resilient **modular monolith**, Elovira unifies **Electronic Medical Records (EMR)**, **Hospital Information Systems (HIS)**, **Human Resource Management (HRM)**, **Diagnostic Pathology & Imaging**, **Formulary Pharmacy Inventory**, **Double-Entry General Ledger**, and **HIPAA-Compliant Patient Portals** into a single cohesive runtime.
+Architected as a resilient **modular monolith**, Elovira unifies **Electronic Medical Records (EMR)**, **Clinical Practice Workstations**, **Human Resource Management (HRM)**, **Diagnostic Pathology & Imaging**, **Formulary Pharmacy Inventory**, **Double-Entry General Ledger**, and **HIPAA-Compliant Patient Portals** into a single cohesive runtime.
 
 ### Key Architectural Tenets
 - **Zero Client-Side Mock Data**: 100% of routes, dashboards, and operational widgets are wired to relational database endpoints with TanStack Query caching and mutation invalidation.
@@ -50,7 +50,7 @@ flowchart TB
 
     subgraph Monolith["Elovira Core API Monolith (NestJS 10 - Port 3000)"]
         IAM["IAM & Security Domain\n(JWT, RBAC, Multi-Tenant Context)"]
-        Clinic["Clinical EMR & HIS Domain\n(Appointments, SOAP, Encounters)"]
+        Clinic["Clinical EMR & Care Domain\n(Appointments, SOAP, Encounters)"]
         DoctorPortal["Doctor Workstation Domain\n(Schedule Planner, Triage, Leaves)"]
         PatientPortal["Patient Portal & Telemedicine\n(WebRTC Rooms, Health Reports)"]
         Diagnostics["Diagnostics & Laboratory\n(Test Catalog, Orders, Results)"]
@@ -79,7 +79,7 @@ flowchart TB
 
 | Module | Description | Key Capabilities |
 | :--- | :--- | :--- |
-| **🩺 Clinical EMR & HIS** | Core Electronic Health Records | Patient demographics, clinical encounters, diagnostic SOAP notes, vitals telemetry, ICD-10 codification, collision-free appointment scheduling. |
+| **🩺 Clinical EMR & Encounters** | Core Electronic Medical Records | Patient demographics, clinical encounters, diagnostic SOAP notes, vitals telemetry, ICD-10 codification, collision-free appointment scheduling. |
 | **👨‍⚕️ Doctor Workstation** | Clinician Operations Suite | Real-time triage queues, weekly availability planner, electronic prescription dispatch, leave requests, and verified patient reviews. |
 | **📱 Patient Portal & Telemedicine** | Self-Service Patient Engagement | Appointment self-booking, personal health reports, itemized billing payment settlement, dynamic medical forms, and WebRTC video consultations. |
 | **🧪 Diagnostics & Pathology** | Laboratory Information System (LIS) | Diagnostic test catalog, specimen tracking, multi-parameter lab orders, and pathologist verification workflows. |
@@ -251,8 +251,7 @@ elovira/
 │   ├── api/                           # NestJS 10 Modular Monolith Backend
 │   │   ├── src/
 │   │   │   ├── apps/
-│   │   │   │   ├── clinic/            # Clinical EMR, Encounters, Invoices, Appointments
-│   │   │   │   └── his/               # Hospital Information System & Patient Portals
+│   │   │   │   └── clinic/            # Clinical EMR, Encounters, Invoices, Appointments, Workstations
 │   │   │   ├── common/                # Decorators, Filters, Guards, RequestContext
 │   │   │   ├── infrastructure/
 │   │   │   │   └── database/          # Migrations (001–087), Seeders, DatabaseService
@@ -298,7 +297,7 @@ elovira/
 
 This software is licensed under the **Proprietary Enterprise License**. All rights reserved.
 
-For commercial licensing, hospital deployment consulting, or technical support:
+For commercial licensing, clinical deployment consulting, or technical support:
 - **Repository**: [https://github.com/raorohit22/elovira-cms](https://github.com/raorohit22/elovira-cms)
 - **Organization**: Elovira Health Technologies
 - **Lead Maintainer**: `@raorohit22`

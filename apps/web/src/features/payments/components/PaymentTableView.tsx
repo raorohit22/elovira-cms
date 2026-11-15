@@ -1,5 +1,5 @@
 /**
- * Hospital Payments Headless Data Table Component
+ * Clinic Payments Headless Data Table Component
  *
  * Implements a TanStack Table grid for payment reconciliation:
  * - Checkbox row selection for bulk batch settlement.

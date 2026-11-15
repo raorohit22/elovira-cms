@@ -1,5 +1,5 @@
 /**
- * Hospital Staff & Contacts Domain Contracts
+ * Clinic Staff & Contacts Domain Contracts
  *
  * Defines directory records, role designations, and form input structures
  * for clinical practitioners, nursing personnel, administrative staff, and patients.
@@ -8,7 +8,7 @@
  */
 
 /**
- * Domain entity representing an individual staff member or hospital contact.
+ * Domain entity representing an individual staff member or clinic contact.
  */
 export interface Contact {
   /** Unique entity identifier */

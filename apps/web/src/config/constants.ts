@@ -8,7 +8,7 @@
  */
 
 /**
- * Domain entity representing a hospital directory contact.
+ * Domain entity representing a clinic directory contact.
  * Encompasses clinical staff, doctors, nurses, administrators, and patients.
  */
 export type Contact = {
@@ -29,7 +29,7 @@ export type Contact = {
 };
 
 /**
- * Baseline seed dataset of clinical contacts across hospital departments.
+ * Baseline seed dataset of clinical contacts across clinic departments.
  */
 export const INITIAL_CONTACTS: Contact[] = [
   {

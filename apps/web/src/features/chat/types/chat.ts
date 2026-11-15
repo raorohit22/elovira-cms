@@ -2,7 +2,7 @@
  * Clinical Staff Messaging & Chat Domain Contracts
  *
  * Defines entities, conversation partners, online statuses, and message threads
- * for real-time internal hospital communication.
+ * for real-time internal clinic communication.
  *
  * @module features/chat/types
  */

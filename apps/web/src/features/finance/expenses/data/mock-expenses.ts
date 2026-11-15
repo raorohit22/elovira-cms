@@ -22,7 +22,7 @@ import doctor03 from "@/assets/img/doctors/doctor-03.jpg";
 import doctor04 from "@/assets/img/doctors/doctor-04.jpg";
 
 /**
- * List of authorized hospital staff who can purchase items or file expenses.
+ * List of authorized clinic staff who can purchase items or file expenses.
  */
 export const MOCK_PURCHASERS: ExpensePurchaser[] = [
   { id: "staff-01", name: "James Adair", avatar: user01, role: "Admin", email: "james@trustcare.com" },

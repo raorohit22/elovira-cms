@@ -25,8 +25,7 @@
     "test:load": "node test/load/run-benchmarks.js",
     "test:load:quick": "node test/load/run-benchmarks.js --duration=5 --connections=25",
     "test:load:full": "node test/load/run-benchmarks.js --duration=15 --connections=100",
-    "test:his": "jest --testPathPattern=src/apps/his --runInBand --forceExit",
-    "test:his:e2e": "jest test/his-enterprise-lifecycle.e2e-spec.ts --config ./test/jest-e2e.json --runInBand --forceExit"
+    "test:clinic:e2e": "jest test/clinic-lifecycle.e2e-spec.ts --config ./test/jest-e2e.json --runInBand --forceExit"
   },
   "dependencies": {
     "@nestjs/common": "^10.3.8",

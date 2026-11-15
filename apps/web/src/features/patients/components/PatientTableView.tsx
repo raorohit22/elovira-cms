@@ -1,5 +1,5 @@
 /**
- * Hospital Patients Headless Data Table Component
+ * Clinic Patients Headless Data Table Component
  *
  * Implements a TanStack Table grid for patient directory management matching `patients.html`:
  * - Row selection checkboxes.

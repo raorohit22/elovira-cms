@@ -1,6 +1,6 @@
 /**
  * @file mock-transactions.ts
- * @description Standardized mock dataset for hospital Transactions ledger matching transactions.html.
+ * @description Standardized mock dataset for clinic Transactions ledger matching transactions.html.
  *
  * @module features/finance/transactions/data/mock-transactions
  */

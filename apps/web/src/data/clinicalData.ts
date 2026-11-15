@@ -1,5 +1,5 @@
 /**
- * Enterprise Clinical & Hospital Mock Datasets
+ * Enterprise Clinical Mock Datasets
  *
  * Provides realistic domain entity generators for clinical performance testing,
  * headless data table virtualization, and financial formula aggregations.
@@ -108,9 +108,9 @@ export function generateClinicalRecords(count: number = 1000): ClinicalPatientRe
 }
 
 /**
- * Domain entity representing quarterly departmental hospital revenue and expenditure.
+ * Domain entity representing quarterly departmental clinic revenue and expenditure.
  */
-export interface HospitalFinancialRecord {
+export interface ClinicFinancialRecord {
   /** Unique financial ledger code */
   id: string
   /** Fiscal reporting quarter */
@@ -137,17 +137,19 @@ export interface HospitalFinancialRecord {
   budgetTarget: number
 }
 
-const QUARTERS: HospitalFinancialRecord["quarter"][] = ["Q1", "Q2", "Q3", "Q4"]
-const CATEGORIES: HospitalFinancialRecord["category"][] = ["Surgical", "Diagnostics", "Pharmacy", "Outpatient", "Emergency"]
+export type HospitalFinancialRecord = ClinicFinancialRecord;
+
+const QUARTERS: ClinicFinancialRecord["quarter"][] = ["Q1", "Q2", "Q3", "Q4"]
+const CATEGORIES: ClinicFinancialRecord["category"][] = ["Surgical", "Diagnostics", "Pharmacy", "Outpatient", "Emergency"]
 
 /**
- * Generates hospital financial dataset for aggregation, formula computation, and pivot analysis.
+ * Generates clinic financial dataset for aggregation, formula computation, and pivot analysis.
  *
  * @param count - Total ledger rows to synthesize (defaults to 500).
- * @returns Array of HospitalFinancialRecord objects.
+ * @returns Array of ClinicFinancialRecord objects.
  */
-export function generateFinancialRecords(count: number = 500): HospitalFinancialRecord[] {
-  const records: HospitalFinancialRecord[] = []
+export function generateFinancialRecords(count: number = 500): ClinicFinancialRecord[] {
+  const records: ClinicFinancialRecord[] = []
 
   for (let i = 1; i <= count; i++) {
     const dept = DEPARTMENTS[i % DEPARTMENTS.length]

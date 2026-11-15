@@ -139,7 +139,7 @@ export const INITIAL_TICKETS: TicketItem[] = [
     category: "Technical Issues",
     phone: "+1 51425 21498",
     email: "glen@example.com",
-    description: "Invoices printed with MM/DD/YYYY instead of standard DD/MM/YYYY hospital format.",
+    description: "Invoices printed with MM/DD/YYYY instead of standard DD/MM/YYYY clinic format.",
   },
   {
     id: "tkt-9",

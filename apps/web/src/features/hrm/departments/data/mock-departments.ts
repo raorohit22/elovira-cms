@@ -38,7 +38,7 @@ export const INITIAL_DEPARTMENTS: Department[] = [
     createdDate: "05 Mar 2025",
     doctorCount: 13,
     status: "Active",
-    description: "Billing handles hospital invoicing, health insurance claims, and accounts.",
+    description: "Billing handles clinic invoicing, health insurance claims, and accounts.",
   },
   {
     id: "dep-05",
@@ -78,7 +78,7 @@ export const INITIAL_DEPARTMENTS: Department[] = [
     createdDate: "01 Feb 2025",
     doctorCount: 19,
     status: "Active",
-    description: "Biomedical maintains hospital electronic machinery and diagnostic equipment.",
+    description: "Biomedical maintains clinic electronic machinery and diagnostic equipment.",
   },
   {
     id: "dep-10",

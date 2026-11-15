@@ -71,7 +71,7 @@ export const INITIAL_ANNOUNCEMENTS: AnnouncementItem[] = [
     id: "ann-8",
     createdOn: "16 Feb 2025",
     title: "Emergency Contact Directory Updated",
-    content: "All hospital department heads must verify their updated emergency call trees.",
+    content: "All clinic department heads must verify their updated emergency call trees.",
     type: "Staff Update",
     status: "Active",
   },

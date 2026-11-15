@@ -1,6 +1,6 @@
 /**
  * @file TransactionsTableView.tsx
- * @description Enterprise TanStack Data Table for hospital transactions matching transactions.html.
+ * @description Enterprise TanStack Data Table for clinic transactions matching transactions.html.
  *
  * Implements:
  * - Read-only transaction ledger view (no checkbox column, no action column per requirements)

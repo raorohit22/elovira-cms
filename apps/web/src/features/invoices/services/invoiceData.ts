@@ -1,7 +1,7 @@
 /**
  * Clinical Invoices Mock Seed Dataset Service
  *
- * Provides initial billing records representing consultations, hospital stays,
+ * Provides initial billing records representing consultations, clinic visits,
  * and surgical procedures across statuses (`Paid`, `Partially Paid`, `Unpaid`).
  *
  * @module features/invoices/services/invoiceData

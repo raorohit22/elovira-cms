@@ -1,5 +1,5 @@
 /**
- * Hospital Payments Ledger Route Orchestrator
+ * Clinic Payments Ledger Route Orchestrator
  *
  * Route endpoint (`/finance-accounts/payments/`):
  * - Displays 4-card metric overview for received transactions.

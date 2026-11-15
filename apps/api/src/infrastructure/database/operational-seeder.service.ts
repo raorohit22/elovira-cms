@@ -3,7 +3,7 @@
  * @module infrastructure/database/operational-seeder.service
  * @description
  * Seeds enterprise-grade HRM, asset, and operational expense data into PostgreSQL:
- * - Hospital & Clinic departments and organizational hierarchy
+ * - Clinic departments and organizational hierarchy
  * - Medical and administrative staff employees
  * - Clinic shift definitions and daily attendance records
  * - Leave policies, annual entitlements, and leave applications
@@ -41,7 +41,7 @@ export class OperationalSeederService {
         ('dep_pathology', $1, 'Pathology & Diagnostic Laboratory', NULL),
         ('dep_pharmacy', $1, 'Clinical Pharmacy', NULL),
         ('dep_nursing', $1, 'Inpatient & Outpatient Nursing', NULL),
-        ('dep_administration', $1, 'Hospital Administration', NULL)
+        ('dep_administration', $1, 'Clinic Administration', NULL)
       ON CONFLICT (id) DO NOTHING;
     `, [tenantId]);
 

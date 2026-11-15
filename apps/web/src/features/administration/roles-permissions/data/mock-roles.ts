@@ -3,7 +3,7 @@
  * @description Standardized initial dataset for Roles & Permissions matching roles-and-permissions.html.
  *
  * Implements:
- * - Hospital staff roles: Admin, Nurse, Receptionist, Lab Technician, Pharmacist, Accountant, Doctor, Radiologist
+ * - Clinic staff roles: Admin, Nurse, Receptionist, Lab Technician, Pharmacist, Accountant, Doctor, Radiologist
  * - Created date audit and active/inactive status
  *
  * @module features/administration/roles-permissions/data/mock-roles

@@ -3,7 +3,7 @@
  * @description Standardized initial dataset and KPI statistics for Expense Report matching expense-report.html.
  *
  * Implements:
- * - 10 authentic hospital expense records with categories, amounts, dates, purchasers, status, and payment methods
+ * - 10 authentic clinic expense records with categories, amounts, dates, purchasers, status, and payment methods
  * - 4 Summary KPI cards with decorative SVG backgrounds (Total Expenses, Doctor Payouts, Staff Salaries, Utilities & Rent)
  * - Filter reference lists for Category, Purchaser, and Status
  *

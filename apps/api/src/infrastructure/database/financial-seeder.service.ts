@@ -5,7 +5,7 @@
  * Seeds financial accounting, payments, and insurance claims entities:
  * - Patient invoice payment receipts across tender types (Cash, Credit Card, Debit Card)
  * - Third-Party Administrator (TPA) pre-authorizations
- * - Hospital insurance claims with adjudication statuses and claim control numbers
+ * - Clinical insurance claims with adjudication statuses and claim control numbers
  * - Additional clinical invoices for multi-year financial statements
  *
  * @enterprise-standard Clean Architecture / Database Seeder Standard
@@ -70,7 +70,7 @@ export class FinancialSeederService {
       ON CONFLICT (id) DO NOTHING;
     `, [tenantId]);
 
-    // 3. Hospital Insurance Claims (his_insurance_claims)
+    // 3. Clinical Insurance Claims (his_insurance_claims)
     await client.query(`
       INSERT INTO his_insurance_claims (
         id, tenant_id, pre_auth_id, invoice_id, patient_id, tpa_provider,

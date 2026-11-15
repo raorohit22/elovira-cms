@@ -1,6 +1,6 @@
 /**
  * @file AddDepartmentModal.tsx
- * @description Centered Modal dialog for creating a new clinic or hospital department.
+ * @description Centered Modal dialog for creating a new clinic department.
  * Replaces #add_department in hrm-departments.html.
  *
  * Implements:

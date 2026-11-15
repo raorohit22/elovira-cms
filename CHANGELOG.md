@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to the **Elovira Enterprise Clinic & Hospital Management System (CMS/HIS)** are documented in this file.
+All notable changes to the **Elovira Enterprise Clinical Management System (CMS)** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [v1.0.0-enterprise] - 2026-11-15
 
-### Enterprise Production Release: The Unified Healthcare Monolith
+### Enterprise Production Release: The Unified Clinical Operating System
 
 This milestone represents the completion of all 9 enterprise tracks, comprehensive production hardening, complete elimination of client-side mock/dummy data, end-to-end multi-tenant Row-Level Security (RLS) enforcement, and full load benchmarking under high concurrency.
 

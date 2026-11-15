@@ -46,7 +46,7 @@ export const INITIAL_GALLERY_ITEMS: GalleryItem[] = [
   },
   {
     id: "gal-4",
-    title: "Hospital Main Lobby",
+    title: "Clinic Main Lobby",
     category: "Facilities",
     src: gallery04,
   },

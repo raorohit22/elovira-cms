@@ -1,6 +1,6 @@
 /**
  * @file mock-income.ts
- * @description Standardized mock dataset for hospital Income module matching income.html.
+ * @description Standardized mock dataset for clinic Income module matching income.html.
  *
  * @module features/finance/income/data/mock-income
  */
@@ -17,7 +17,7 @@ import user07 from "@/assets/img/users/user-07.jpg";
 import user08 from "@/assets/img/users/user-08.jpg";
 
 /**
- * Standard list of patients / clients from whom hospital income is received.
+ * Standard list of patients / clients from whom clinic income is received.
  */
 export const MOCK_INCOME_PAYERS: IncomePayer[] = [
   { id: "payer-01", name: "James Carter", avatar: user01, email: "james.carter@gmail.com", role: "Patient" },

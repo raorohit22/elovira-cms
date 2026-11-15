@@ -1,6 +1,6 @@
 /**
  * @file EditExpenseModal.tsx
- * @description Dialog modal for editing an existing hospital expense item matching #edit_new_expense in expenses.html.
+ * @description Dialog modal for editing an existing clinic expense item matching #edit_new_expense in expenses.html.
  *
  * Implements:
  * - Pre-filled fields from selected Expense item

@@ -1,6 +1,6 @@
 /**
  * @file AddIncomeModal.tsx
- * @description Dialog modal for creating a new hospital income record matching #add_new_income in income.html.
+ * @description Dialog modal for creating a new clinic income record matching #add_new_income in income.html.
  *
  * Implements:
  * - Income Name text input

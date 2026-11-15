@@ -151,7 +151,7 @@ export const ReceptionistMessagesView: React.FC = () => {
       <div className="pb-3 border-b border-slate-200 dark:border-slate-800">
         <h1 className="text-lg font-bold text-foreground">Front-Desk Messages</h1>
         <p className="text-xs text-muted-foreground">
-          Real-time communications with doctors, nurses, and hospital staff
+          Real-time communications with doctors, nurses, and clinic staff
         </p>
       </div>
 

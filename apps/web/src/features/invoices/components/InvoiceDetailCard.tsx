@@ -2,10 +2,10 @@
  * Printable Clinical Invoice Details View Card
  *
  * Renders an official medical receipt / billing document:
- * - Hospital header logo (adapts to light/dark branding).
+ * - Clinic header logo (adapts to light/dark branding).
  * - Due status badge countdown alert.
  * - Invoice metadata block (Invoice number, Issue date, Due date, PO reference).
- * - Provider hospital billing information and patient recipient details.
+ * - Provider clinic billing information and patient recipient details.
  * - Tabular line items breakdown with unit costs, quantities, and totals.
  * - Financial summary: Subtotal, applied discount, taxes, and final payable amount.
  * - Authorized doctor signature graphic and bank remittance guidelines.

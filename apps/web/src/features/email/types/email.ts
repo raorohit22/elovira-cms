@@ -2,7 +2,7 @@
  * Clinical Email & Communication Domain Contracts
  *
  * Defines mailbox folder categories, thread entities, and message recipient metadata
- * for internal hospital communications and patient follow-ups.
+ * for internal clinic communications and patient follow-ups.
  *
  * @module features/email/types
  */

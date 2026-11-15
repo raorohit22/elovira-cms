@@ -138,7 +138,7 @@ export const ReceptionistPrinterSettingsForm: React.FC = () => {
               </SelectTrigger>
               <SelectContent className="text-xs">
                 <SelectItem value="1">1 Copy (Patient Only)</SelectItem>
-                <SelectItem value="2">2 Copies (Patient + Hospital Records)</SelectItem>
+                <SelectItem value="2">2 Copies (Patient + Clinic Records)</SelectItem>
               </SelectContent>
             </Select>
           </div>

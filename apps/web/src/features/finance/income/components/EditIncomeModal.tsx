@@ -1,6 +1,6 @@
 /**
  * @file EditIncomeModal.tsx
- * @description Dialog modal for editing an existing hospital income record matching #edit_new_income in income.html.
+ * @description Dialog modal for editing an existing clinic income record matching #edit_new_income in income.html.
  *
  * Implements:
  * - Pre-filled fields from selected Income item

@@ -1,10 +1,10 @@
 /**
- * Hospital Staff & Contacts Route Orchestrator
+ * Clinic Staff & Contacts Route Orchestrator
  *
  * Route endpoint (`/applications/contacts/`):
  * - Manages staff directory collection in memory.
  * - Renders headless `ContactTableView` data grid with search, column filters, and sorting.
- * - Bridges `AddContactModal` lifecycle for onboarding new hospital personnel.
+ * - Bridges `AddContactModal` lifecycle for onboarding new clinic personnel.
  *
  * @module routes/applications/contacts/index
  */

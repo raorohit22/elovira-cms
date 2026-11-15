@@ -21,15 +21,18 @@ async function exportOpenApi(): Promise<void> {
   const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'] });
 
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('Enterprise Healthcare & Core Platform API')
+    .setTitle('Elovira Clinical Management System (CMS) API')
     .setDescription(
-      'Unified enterprise platform combining:\n' +
-      '- Enterprise Core Platform (37 Modules: IAM, RBAC, Tenancy, Audit, Outbox, Job Queue, Workflows)\n' +
-      '- Enterprise Business Modules (Waves 1-7: Commerce, Inventory, Accounting, Manufacturing, Subcontracting)\n' +
-      '- Enterprise Clinic Management System (CMS - 28 Modules)\n' +
-      '- Enterprise Hospital Information System (HIS - 54 Tier-1 Modules across 7 Strategic Waves: ADT, Ward Management, Cath Lab, Operation Theatre, Blood Bank, Pharmacy, Laboratory, RIS/PACS, Revenue Cycle TPA Claims, Geofencing, PHI Encryption, Multilingual, Offline Sync, FHIR R4, ABDM India Gateway, and Hospital Analytics).'
+      'Enterprise Clinical Management System (CMS) API combining:\n' +
+      '- Core Platform (IAM, RBAC, Multi-Tenancy, Audit Logging, Outbox, Job Queue, Workflows)\n' +
+      '- Clinical Operations (Appointments, Encounters, SOAP Notes, Prescriptions, Telemedicine)\n' +
+      '- Diagnostic Services (Laboratory Orders, Pathology, Specimen Tracking, Test Catalog)\n' +
+      '- Pharmacy & Inventory (Formulary, Stock Management, Batch Expiry, Dispensing)\n' +
+      '- Financial Accounting (Invoices, Payment Settlement, Double-Entry General Ledger)\n' +
+      '- Human Resource Management (Staff Directory, Attendance, Leaves, Payroll)\n' +
+      '- Patient & Doctor Portals (Self-Service Engagement, Clinical Workstations, Consents)'
     )
-    .setVersion('2.0.0')
+    .setVersion('1.0.0')
     .addBearerAuth()
     .build();
 

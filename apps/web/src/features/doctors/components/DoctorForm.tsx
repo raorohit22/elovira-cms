@@ -11,7 +11,7 @@
  * - Spoken blood group and gender selection with shadcn Select.
  * - Clinical biography text area using shadcn Textarea.
  * - Working hours & schedule time using TimePicker components.
- * - Hospital feature status toggle using shadcn Switch.
+ * - Clinic feature status toggle using shadcn Switch.
  * - Practice address information: Address 1, Address 2, Country, City.
  * - Cohesive enterprise styling adhering to `rounded-sm` and `shadow-xs`.
  *
@@ -500,7 +500,7 @@ export const DoctorForm: React.FC<DoctorFormProps> = ({
                 htmlFor="feature-website"
                 className="text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer"
               >
-                Feature this doctor on the hospital public portal & popular widgets
+                Feature this doctor on the clinic public portal & popular widgets
               </Label>
             </div>
           </div>

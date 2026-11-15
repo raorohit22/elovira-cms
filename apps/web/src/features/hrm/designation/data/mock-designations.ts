@@ -2,7 +2,7 @@
  * @file mock-designations.ts
  * @description Standardized initial mock dataset for HRM Designation module matching designation.html.
  *
- * Contains 10 clinical and administrative hospital roles with assigned departments,
+ * Contains 10 clinical and administrative clinic roles with assigned departments,
  * staff classifications, creation dates, operational statuses, and clinical descriptions.
  *
  * @module features/hrm/designation/data/mock-designations

@@ -2,7 +2,7 @@
  * Medical Invoices & Billing Domain Contracts
  *
  * Defines domain models, line item formulas, patient bill recipient structures,
- * and form contracts for hospital invoicing.
+ * and form contracts for clinic invoicing.
  *
  * @module features/invoices/types
  */
@@ -79,7 +79,7 @@ export interface InvoiceFormData {
   patientName?: string;
   /** Notification email address */
   email?: string;
-  /** Hospital department providing procedure */
+  /** Clinic department providing procedure */
   department?: string;
   /** Tax percentage rate */
   tax?: string;
@@ -97,6 +97,6 @@ export interface InvoiceFormData {
   bankName?: string;
   /** General invoice annotations */
   notes?: string;
-  /** Legal payment terms and hospital policy conditions */
+  /** Legal payment terms and clinic policy conditions */
   terms?: string;
 }
