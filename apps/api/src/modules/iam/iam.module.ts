@@ -11,6 +11,7 @@ import { UserPermissionService } from './services/user-permission.service';
 import { UserPermissionController } from './controllers/user-permission.controller';
 import { ImpersonationService } from './services/impersonation.service';
 import { ImpersonationController } from './controllers/impersonation.controller';
+import { UserManagementService } from './services/user-management.service';
 
 @Global()
 @Module({
@@ -29,6 +30,7 @@ import { ImpersonationController } from './controllers/impersonation.controller'
     FieldPermissionService,
     UserPermissionService,
     ImpersonationService,
+    UserManagementService,
   ],
   exports: [
     IamService,
@@ -39,6 +41,7 @@ import { ImpersonationController } from './controllers/impersonation.controller'
     FieldPermissionService,
     UserPermissionService,
     ImpersonationService,
+    UserManagementService,
   ],
 })
 export class IamModule {}

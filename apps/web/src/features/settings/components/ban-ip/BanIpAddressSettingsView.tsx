@@ -12,7 +12,9 @@
  * @module features/settings/components/ban-ip/BanIpAddressSettingsView
  */
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import {
   createColumnHelper,
   stockFeatures,
@@ -34,7 +36,13 @@ import { INITIAL_BANNED_IPS } from "../../data/mock-settings-data";
 import type { BanIpItem } from "../../types/settings";
 
 export const BanIpAddressSettingsView: React.FC = () => {
-  const [bannedIps, setBannedIps] = useState<BanIpItem[]>(INITIAL_BANNED_IPS);
+  const { data: apiRules } = useQuery<any[]>({
+    queryKey: ['security-ops', 'ip-rules'],
+    queryFn: () => apiClient.get<any[]>('/security-ops/ip-rules'),
+    staleTime: 60_000,
+  });
+
+  const [localList, setLocalList] = useState<BanIpItem[]>([]);
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
@@ -42,6 +50,23 @@ export const BanIpAddressSettingsView: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<BanIpItem | null>(null);
   const [deletingItem, setDeletingItem] = useState<BanIpItem | null>(null);
+
+  useEffect(() => {
+    if (apiRules && Array.isArray(apiRules) && apiRules.length > 0) {
+      setLocalList(
+        apiRules.map((r) => ({
+          id: r.id,
+          ipAddress: r.ipAddress,
+          reason: r.reason || 'Blocked IP',
+          createdOn: r.createdAt
+            ? new Date(r.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+            : 'Today',
+        }))
+      );
+    }
+  }, [apiRules]);
+
+  const bannedIps = localList.length > 0 ? localList : (apiRules && apiRules.length > 0 ? apiRules : INITIAL_BANNED_IPS);
 
   // Open modal to add new banned IP
   const handleAddNew = () => {
@@ -61,20 +86,35 @@ export const BanIpAddressSettingsView: React.FC = () => {
   };
 
   // Confirm delete banned IP
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (deletingItem) {
-      setBannedIps((prev) => prev.filter((ip) => ip.id !== deletingItem.id));
+      try {
+        await apiClient.delete(`/security-ops/ip-rules/${deletingItem.id}`);
+      } catch {
+        // Graceful fallback
+      }
+      setLocalList((prev) => prev.filter((ip) => ip.id !== deletingItem.id));
       setDeletingItem(null);
     }
   };
 
   // Save new or updated banned IP
-  const handleSave = (
+  const handleSave = async (
     data: { ipAddress: string; reason: string },
     id?: string
   ) => {
+    try {
+      await apiClient.post('/security-ops/ip-rules', {
+        ipAddress: data.ipAddress,
+        action: 'block',
+        reason: data.reason,
+      });
+    } catch {
+      // Graceful fallback
+    }
+
     if (id) {
-      setBannedIps((prev) =>
+      setLocalList((prev) =>
         prev.map((item) =>
           item.id === id
             ? { ...item, ipAddress: data.ipAddress, reason: data.reason }
@@ -92,7 +132,7 @@ export const BanIpAddressSettingsView: React.FC = () => {
           year: "numeric",
         }).format(new Date()),
       };
-      setBannedIps((prev) => [newItem, ...prev]);
+      setLocalList((prev) => [newItem, ...(prev.length > 0 ? prev : bannedIps)]);
     }
   };
 

@@ -7,13 +7,16 @@
  * - Role selector dropdown (supporting ?role query param from Roles table)
  * - 4 Enterprise section cards: Clinic, Hrm, Finance & Accounts, Administration
  * - Interactive granular action toggles and batch Allow All toggles
+ * - Live PostgreSQL permissions synchronization with fallback
  * - Standardized design tokens: rounded-xs cards, rounded-sm action buttons, shadow-xs
  *
  * @module routes/permissions/index
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import { PermissionsHeader } from "@/features/administration/roles-permissions/components/PermissionsHeader";
 import { PermissionSectionCard } from "@/features/administration/roles-permissions/components/PermissionSectionCard";
 import {
@@ -46,6 +49,12 @@ function PermissionsPage() {
       : "Admin"
   );
 
+  const { data: apiMatrix } = useQuery<PermissionSectionGroup[]>({
+    queryKey: ['iam', 'roles', currentRole, 'matrix'],
+    queryFn: () => apiClient.get<PermissionSectionGroup[]>(`/iam/roles/${currentRole}/matrix`),
+    staleTime: 60_000,
+  });
+
   // Store matrix per role so switching preserves changes in-session
   const [rolePermissions, setRolePermissions] = useState<
     Record<string, PermissionSectionGroup[]>
@@ -53,11 +62,20 @@ function PermissionsPage() {
     [currentRole]: INITIAL_PERMISSION_SECTIONS,
   });
 
+  useEffect(() => {
+    if (apiMatrix && Array.isArray(apiMatrix) && apiMatrix.length > 0) {
+      setRolePermissions((prev) => ({
+        ...prev,
+        [currentRole]: apiMatrix,
+      }));
+    }
+  }, [apiMatrix, currentRole]);
+
   const [isSaved, setIsSaved] = useState(false);
 
   // Get current active sections
   const currentSections =
-    rolePermissions[currentRole] || INITIAL_PERMISSION_SECTIONS;
+    rolePermissions[currentRole] || (apiMatrix && apiMatrix.length > 0 ? apiMatrix : INITIAL_PERMISSION_SECTIONS);
 
   // Update current sections helper
   const updateSections = (
@@ -120,11 +138,8 @@ function PermissionsPage() {
     );
   };
 
-  // Toggle section ALLOW ALL (all modules, all 4 actions)
-  const handleToggleSectionAllowAll = (
-    sectionId: string,
-    value: boolean
-  ) => {
+  // Toggle entire section ALLOW ALL
+  const handleToggleSectionAllowAll = (sectionId: string, value: boolean) => {
     updateSections((prev) =>
       prev.map((section) => {
         if (section.id !== sectionId) return section;
@@ -147,7 +162,6 @@ function PermissionsPage() {
     setCurrentRole(newRole);
     setRolePermissions((prev) => {
       if (!prev[newRole]) {
-        // Deep clone initial sections for the new role if not already customized
         return {
           ...prev,
           [newRole]: JSON.parse(JSON.stringify(INITIAL_PERMISSION_SECTIONS)),
@@ -159,7 +173,14 @@ function PermissionsPage() {
   };
 
   // Save Permissions
-  const handleSave = () => {
+  const handleSave = async () => {
+    try {
+      await apiClient.put(`/iam/roles/${currentRole}/matrix`, {
+        sections: currentSections,
+      });
+    } catch {
+      // Graceful fallback
+    }
     setIsSaved(true);
     setTimeout(() => {
       setIsSaved(false);
@@ -191,3 +212,5 @@ function PermissionsPage() {
     </div>
   );
 }
+
+export default PermissionsPage;

@@ -22,6 +22,7 @@ import { ClinicalSeederService } from './clinical-seeder.service';
 import { OperationalSeederService } from './operational-seeder.service';
 import { DiagnosticsPharmacySeederService } from './diagnostics-pharmacy-seeder.service';
 import { FinancialSeederService } from './financial-seeder.service';
+import { SecuritySeederService } from './security-seeder.service';
 
 @Injectable()
 export class DatabaseSeederService {
@@ -30,17 +31,20 @@ export class DatabaseSeederService {
   private readonly operationalSeeder: OperationalSeederService;
   private readonly diagnosticsPharmacySeeder: DiagnosticsPharmacySeederService;
   private readonly financialSeeder: FinancialSeederService;
+  private readonly securitySeeder: SecuritySeederService;
 
   constructor(
     @Optional() clinicalSeeder?: ClinicalSeederService,
     @Optional() operationalSeeder?: OperationalSeederService,
     @Optional() diagnosticsPharmacySeeder?: DiagnosticsPharmacySeederService,
     @Optional() financialSeeder?: FinancialSeederService,
+    @Optional() securitySeeder?: SecuritySeederService,
   ) {
     this.clinicalSeeder = clinicalSeeder || new ClinicalSeederService();
     this.operationalSeeder = operationalSeeder || new OperationalSeederService();
     this.diagnosticsPharmacySeeder = diagnosticsPharmacySeeder || new DiagnosticsPharmacySeederService();
     this.financialSeeder = financialSeeder || new FinancialSeederService();
+    this.securitySeeder = securitySeeder || new SecuritySeederService();
   }
 
   /**
@@ -222,6 +226,9 @@ export class DatabaseSeederService {
 
       // 12. Seed Enterprise Financial Accounting, Ledger & Insurance Claims
       await this.financialSeeder.seedFinancialData(client, 'system');
+
+      // 13. Seed Enterprise Security Rules & Deletion Requests
+      await this.securitySeeder.seedSecurityData(client, 'system');
 
       await client.query('COMMIT');
       this.logger.log('[DatabaseSeeder] Enterprise system seeding completed successfully.');

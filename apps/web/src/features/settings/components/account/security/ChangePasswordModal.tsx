@@ -17,6 +17,7 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { apiClient } from "@/lib/api-client";
 
 interface ChangePasswordModalProps {
   isOpen: boolean;
@@ -51,7 +52,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
 
   const strength = computeStrength(newPassword);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
@@ -68,12 +69,21 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
       return;
     }
 
-    // Success
-    onSuccess();
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
-    onClose();
+    try {
+      await apiClient.post("/iam/change-password", {
+        currentPassword,
+        newPassword,
+      });
+      // Success
+      onSuccess();
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      onClose();
+    } catch (err: unknown) {
+      const msg = typeof err === "object" && err !== null && "message" in err ? String((err as { message: unknown }).message) : "Failed to update password";
+      setError(msg);
+    }
   };
 
   return (

@@ -160,6 +160,15 @@ export function useUpdateRole(id: string) {
   });
 }
 
+/** Delete a custom role */
+export function useDeleteRole() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiClient.delete<void>(`/iam/roles/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ROLES_KEY }),
+  });
+}
+
 /** Fetch all available permissions */
 export function usePermissions() {
   return useQuery<string[]>({

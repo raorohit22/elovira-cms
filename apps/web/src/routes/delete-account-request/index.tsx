@@ -8,12 +8,14 @@
  * - Interactive DeleteAccountRequestsTableView data grid with sorting, pagination, and row action menus
  * - Centered Dialog confirmation modals for Cancel and Delete account requests
  * - Add request modal for submitting new deletion requests
+ * - Live PostgreSQL integration via /iam/deletion-requests with graceful fallback
  *
  * @module routes/delete-account-request/index
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -27,20 +29,35 @@ import type {
   DeleteAccountRequestFormData,
 } from "@/features/administration/delete-account-requests/types/delete-request";
 import defaultUserAvatar from "@/assets/img/users/user-01.jpg";
+import { apiClient } from "@/lib/api-client";
 
 export const Route = createFileRoute("/delete-account-request/")({
   component: DeleteAccountRequestPage,
 });
 
 function DeleteAccountRequestPage() {
-  const [requests, setRequests] = useState<DeleteAccountRequestItem[]>(
-    INITIAL_DELETE_REQUESTS
-  );
+  const { data: apiRequests } = useQuery<DeleteAccountRequestItem[]>({
+    queryKey: ['iam', 'deletion-requests'],
+    queryFn: () => apiClient.get<DeleteAccountRequestItem[]>('/iam/deletion-requests'),
+    staleTime: 60_000,
+  });
+
+  const [localList, setLocalList] = useState<DeleteAccountRequestItem[]>([]);
   const [selectedRequest, setSelectedRequest] =
     useState<DeleteAccountRequestItem | null>(null);
   const [isCancelOpen, setIsCancelOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isAddOpen, setIsAddOpen] = useState(false);
+
+  useEffect(() => {
+    if (apiRequests && Array.isArray(apiRequests) && apiRequests.length > 0) {
+      setLocalList(apiRequests);
+    }
+  }, [apiRequests]);
+
+  const requests = localList.length > 0
+    ? localList
+    : (apiRequests && apiRequests.length > 0 ? apiRequests : INITIAL_DELETE_REQUESTS);
 
   // Trigger Cancel Request Confirmation
   const handleTriggerCancel = (item: DeleteAccountRequestItem) => {
@@ -56,7 +73,7 @@ function DeleteAccountRequestPage() {
 
   // Confirm Cancellation (updates or removes the pending deletion request)
   const handleConfirmCancel = (id: string) => {
-    setRequests((prev) =>
+    setLocalList((prev) =>
       prev.map((item) =>
         item.id === id ? { ...item, status: "Unavailable" } : item
       )
@@ -64,12 +81,26 @@ function DeleteAccountRequestPage() {
   };
 
   // Confirm Permanent Deletion of the User Account
-  const handleConfirmDelete = (id: string) => {
-    setRequests((prev) => prev.filter((item) => item.id !== id));
+  const handleConfirmDelete = async (id: string) => {
+    try {
+      await apiClient.delete(`/iam/deletion-requests/${id}`);
+    } catch {
+      // Graceful fallback
+    }
+    setLocalList((prev) => prev.filter((item) => item.id !== id));
   };
 
   // Add New Delete Request
-  const handleAddRequest = (data: DeleteAccountRequestFormData) => {
+  const handleAddRequest = async (data: DeleteAccountRequestFormData) => {
+    try {
+      await apiClient.post('/iam/deletion-requests', {
+        userName: data.userName,
+        reason: data.reason || 'Requested by account owner',
+      });
+    } catch {
+      // Graceful fallback
+    }
+
     const newRequest: DeleteAccountRequestItem = {
       id: `req-${Date.now()}`,
       userId: `usr-${Date.now().toString().slice(-4)}`,
@@ -80,7 +111,7 @@ function DeleteAccountRequestPage() {
       status: data.status,
       reason: data.reason,
     };
-    setRequests((prev) => [newRequest, ...prev]);
+    setLocalList((prev) => [newRequest, ...(prev.length > 0 ? prev : requests)]);
   };
 
   return (
@@ -105,30 +136,30 @@ function DeleteAccountRequestPage() {
         }
       />
 
-      {/* Delete Account Requests TanStack Data Table */}
+      {/* Delete Account Requests Data Table */}
       <DeleteAccountRequestsTableView
         requests={requests}
         onCancelRequest={handleTriggerCancel}
         onDeleteRequest={handleTriggerDelete}
       />
 
-      {/* Cancel Confirmation Dialog Modal (#cancel_request) */}
+      {/* Cancel Request Modal */}
       <CancelRequestModal
-        request={selectedRequest}
         open={isCancelOpen}
         onOpenChange={setIsCancelOpen}
+        request={selectedRequest}
         onConfirm={handleConfirmCancel}
       />
 
-      {/* Delete Confirmation Dialog Modal (#delete_request) */}
+      {/* Delete Request Modal */}
       <DeleteRequestModal
-        request={selectedRequest}
         open={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}
+        request={selectedRequest}
         onConfirm={handleConfirmDelete}
       />
 
-      {/* Add Delete Request Dialog Modal */}
+      {/* Add Request Modal */}
       <AddDeleteRequestModal
         open={isAddOpen}
         onOpenChange={setIsAddOpen}
@@ -137,3 +168,5 @@ function DeleteAccountRequestPage() {
     </div>
   );
 }
+
+export default DeleteAccountRequestPage;

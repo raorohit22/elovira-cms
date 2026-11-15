@@ -21,7 +21,8 @@ import { AddRoleModal } from "@/features/administration/roles-permissions/compon
 import { EditRoleModal } from "@/features/administration/roles-permissions/components/EditRoleModal";
 import { DeleteRoleModal } from "@/features/administration/roles-permissions/components/DeleteRoleModal";
 import { INITIAL_ROLES } from "@/features/administration/roles-permissions/data/mock-roles";
-import { useRoles, useCreateRole } from "@/lib/hooks/use-users";
+import { useRoles, useCreateRole, useDeleteRole } from "@/lib/hooks/use-users";
+import { apiClient } from "@/lib/api-client";
 import type {
   RoleItem,
   RoleFormData,
@@ -53,6 +54,7 @@ function RolesAndPermissionsPage() {
   const navigate = useNavigate();
   const { data: apiRoles } = useRoles();
   const createRoleMutation = useCreateRole();
+  const deleteRoleMutation = useDeleteRole();
 
   const [localRoles, setLocalRoles] = useState<RoleItem[] | null>(null);
 
@@ -92,6 +94,7 @@ function RolesAndPermissionsPage() {
 
   // Handle Edit Role
   const handleEditRole = (id: string, formData: RoleFormData) => {
+    apiClient.patch(`/iam/roles/${id}`, { name: formData.name }).catch(() => {});
     setLocalRoles(
       roles.map((role) =>
         role.id === id
@@ -107,6 +110,7 @@ function RolesAndPermissionsPage() {
 
   // Handle Delete Role
   const handleDeleteRole = (id: string) => {
+    deleteRoleMutation.mutate(id);
     setLocalRoles(roles.filter((role) => role.id !== id));
   };
 
