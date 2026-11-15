@@ -49,7 +49,10 @@ export class ClinicalSeederService {
         ('prac_dr_smith', $1, 'usr_doctor_smith', 'MD-CAR-84920', 'Marcus', 'Smith', 'Cardiology', '+1 (555) 019-2832', 'dr.smith@elovira.dev', 150.0000, 'branch_main', true),
         ('prac_dr_chen', $1, 'usr_doctor_chen', 'MD-INT-99231', 'Sarah', 'Chen', 'Internal Medicine', '+1 (555) 019-2833', 'dr.chen@elovira.dev', 120.0000, 'branch_main', true),
         ('prac_dr_patel', $1, NULL, 'MD-PED-55104', 'Rajesh', 'Patel', 'Pediatrics', '+1 (555) 019-2834', 'dr.patel@elovira.dev', 130.0000, 'branch_downtown', true),
-        ('prac_dr_williams', $1, NULL, 'MD-DER-31409', 'Emily', 'Williams', 'Dermatology', '+1 (555) 019-2835', 'dr.williams@elovira.dev', 140.0000, 'branch_main', true)
+        ('prac_dr_williams', $1, NULL, 'MD-DER-31409', 'Emily', 'Williams', 'Dermatology', '+1 (555) 019-2835', 'dr.williams@elovira.dev', 140.0000, 'branch_main', true),
+        ('prac_dr_johnson', $1, NULL, 'MD-ORT-72019', 'Sarah', 'Johnson', 'Orthopedic Surgery', '+1 (555) 019-2836', 'dr.johnson@elovira.dev', 160.0000, 'branch_main', true),
+        ('prac_dr_lee', $1, NULL, 'MD-GYN-41920', 'David', 'Lee', 'Obstetrics & Gynecology', '+1 (555) 019-2837', 'dr.lee@elovira.dev', 140.0000, 'branch_main', true),
+        ('prac_dr_kim', $1, NULL, 'MD-PSY-83192', 'Anna', 'Kim', 'Psychiatry', '+1 (555) 019-2838', 'dr.kim@elovira.dev', 180.0000, 'branch_main', true)
       ON CONFLICT (tenant_id, license_number) DO NOTHING;
     `, [tenantId]);
 
@@ -168,7 +171,10 @@ export class ClinicalSeederService {
       INSERT INTO cln_prescriptions (id, tenant_id, prescription_number, encounter_id, patient_id, practitioner_id, status, notes)
       VALUES
         ('rx_001', $1, 'RX-2026-0001', 'enc_001', 'pat_eleanor_vance', 'prac_dr_smith', 'DISPENSED', 'Maintenance cardioprotective prescription'),
-        ('rx_002', $1, 'RX-2026-0002', 'enc_002', 'pat_james_wilson', 'prac_dr_chen', 'ISSUED', 'First-line glucose control')
+        ('rx_002', $1, 'RX-2026-0002', 'enc_002', 'pat_james_wilson', 'prac_dr_chen', 'ISSUED', 'First-line glucose control'),
+        ('rx_003', $1, 'RX-2026-0003', 'enc_001', 'pat_eleanor_vance', 'prac_dr_johnson', 'ISSUED', 'Orthopedic post-procedure antimicrobial coverage'),
+        ('rx_004', $1, 'RX-2026-0004', 'enc_001', 'pat_eleanor_vance', 'prac_dr_patel', 'DISPENSED', 'Seasonal allergic rhinitis maintenance'),
+        ('rx_005', $1, 'RX-2026-0005', 'enc_001', 'pat_eleanor_vance', 'prac_dr_lee', 'DISPENSED', 'Prenatal wellness nutrition regimen')
       ON CONFLICT (tenant_id, prescription_number) DO NOTHING;
     `, [tenantId]);
 
@@ -177,7 +183,11 @@ export class ClinicalSeederService {
       VALUES
         ('rx_item_001', $1, 'rx_001', 'med_atorvastatin', 'Atorvastatin 20mg', '20', 'mg', 'ORAL', 'Once daily at bedtime', 90, 90.00, 'Take at bedtime with water'),
         ('rx_item_002', $1, 'rx_001', 'med_lisinopril', 'Lisinopril 10mg', '10', 'mg', 'ORAL', 'Once daily in the morning', 90, 90.00, 'Monitor blood pressure weekly'),
-        ('rx_item_003', $1, 'rx_002', 'med_metformin', 'Metformin 850mg', '850', 'mg', 'ORAL', 'Twice daily with meals', 30, 60.00, 'Take with food to minimize GI discomfort')
+        ('rx_item_003', $1, 'rx_002', 'med_metformin', 'Metformin 850mg', '850', 'mg', 'ORAL', 'Twice daily with meals', 30, 60.00, 'Take with food to minimize GI discomfort'),
+        ('rx_item_004', $1, 'rx_003', 'med_amoxicillin', 'Amoxicillin 500mg', '500', 'mg', 'ORAL', '3 times daily for 7 days', 7, 21.00, 'Finish entire course of antibiotics'),
+        ('rx_item_005', $1, 'rx_003', 'med_ibuprofen', 'Ibuprofen 400mg', '400', 'mg', 'ORAL', 'Every 6 hours as needed for pain', 10, 30.00, 'Take with food or milk'),
+        ('rx_item_006', $1, 'rx_004', 'med_cetirizine', 'Cetirizine 10mg', '10', 'mg', 'ORAL', 'Once daily in evening', 30, 30.00, 'May cause mild drowsiness'),
+        ('rx_item_007', $1, 'rx_005', 'med_prenatal', 'Prenatal Multivitamin', '1', 'tablet', 'ORAL', 'Once daily with breakfast', 90, 90.00, 'Take with adequate hydration')
       ON CONFLICT (id) DO NOTHING;
     `, [tenantId]);
 
@@ -217,11 +227,14 @@ export class ClinicalSeederService {
 
     // 16. Invoices & Billing Items
     await client.query(`
-      INSERT INTO cln_invoices (id, tenant_id, invoice_number, patient_id, encounter_id, subtotal, discount_amount, tax_amount, total_amount, paid_amount, balance_amount, status, due_date)
+      INSERT INTO cln_invoices (id, tenant_id, invoice_number, patient_id, encounter_id, subtotal, discount_amount, tax_amount, total_amount, paid_amount, balance_amount, status, due_date, created_at)
       VALUES
-        ('inv_001', $1, 'INV-2026-0001', 'pat_eleanor_vance', 'enc_001', 195.0000, 0.0000, 0.0000, 195.0000, 195.0000, 0.0000, 'PAID', CURRENT_DATE),
-        ('inv_002', $1, 'INV-2026-0002', 'pat_james_wilson', 'enc_002', 155.0000, 0.0000, 0.0000, 155.0000, 0.0000, 155.0000, 'UNPAID', CURRENT_DATE + INTERVAL '14 days'),
-        ('inv_003', $1, 'INV-2026-0003', 'pat_sophia_martinez', NULL, 140.0000, 0.0000, 0.0000, 140.0000, 70.0000, 70.0000, 'PARTIALLY_PAID', CURRENT_DATE + INTERVAL '7 days')
+        ('inv_001', $1, 'INV-2026-0001', 'pat_eleanor_vance', 'enc_001', 195.0000, 0.0000, 0.0000, 195.0000, 195.0000, 0.0000, 'PAID', CURRENT_DATE, NOW() - INTERVAL '20 days'),
+        ('inv_002', $1, 'INV-2026-0002', 'pat_james_wilson', 'enc_002', 155.0000, 0.0000, 0.0000, 155.0000, 0.0000, 155.0000, 'UNPAID', CURRENT_DATE + INTERVAL '14 days', NOW() - INTERVAL '10 days'),
+        ('inv_003', $1, 'INV-2026-0003', 'pat_sophia_martinez', NULL, 140.0000, 0.0000, 0.0000, 140.0000, 70.0000, 70.0000, 'PARTIALLY_PAID', CURRENT_DATE + INTERVAL '7 days', NOW() - INTERVAL '5 days'),
+        ('inv_004', $1, 'INV-2026-0004', 'pat_eleanor_vance', 'enc_001', 210.0000, 0.0000, 0.0000, 210.0000, 210.0000, 0.0000, 'PAID', CURRENT_DATE, NOW() - INTERVAL '45 days'),
+        ('inv_005', $1, 'INV-2026-0005', 'pat_eleanor_vance', 'enc_001', 180.0000, 0.0000, 0.0000, 180.0000, 180.0000, 0.0000, 'PAID', CURRENT_DATE, NOW() - INTERVAL '60 days'),
+        ('inv_006', $1, 'INV-2026-0006', 'pat_eleanor_vance', NULL, 130.0000, 0.0000, 0.0000, 130.0000, 0.0000, 130.0000, 'UNPAID', CURRENT_DATE + INTERVAL '21 days', NOW() - INTERVAL '2 days')
       ON CONFLICT (tenant_id, invoice_number) DO NOTHING;
     `, [tenantId]);
 
@@ -232,7 +245,10 @@ export class ClinicalSeederService {
         ('inv_item_002', $1, 'inv_001', 'LABORATORY', 'TAR-LAB-LIP', 'Comprehensive Lipid Profile', 1.00, 45.0000, 45.0000),
         ('inv_item_003', $1, 'inv_002', 'CONSULTATION', 'TAR-CON-GEN', 'General Medical Consultation - Dr. Sarah Chen', 1.00, 120.0000, 120.0000),
         ('inv_item_004', $1, 'inv_002', 'LABORATORY', 'TAR-LAB-A1C', 'Glycated Hemoglobin (HbA1c) Test', 1.00, 35.0000, 35.0000),
-        ('inv_item_005', $1, 'inv_003', 'CONSULTATION', 'TAR-CON-SPEC', 'Dermatology Consultation - Dr. Emily Williams', 1.00, 140.0000, 140.0000)
+        ('inv_item_005', $1, 'inv_003', 'CONSULTATION', 'TAR-CON-SPEC', 'Dermatology Consultation - Dr. Emily Williams', 1.00, 140.0000, 140.0000),
+        ('inv_item_006', $1, 'inv_004', 'CONSULTATION', 'TAR-CON-SPEC', 'Resting 12-Lead ECG & Assessment', 1.00, 210.0000, 210.0000),
+        ('inv_item_007', $1, 'inv_005', 'LABORATORY', 'TAR-LAB-CMP', 'Comprehensive Metabolic Panel (CMP)', 1.00, 180.0000, 180.0000),
+        ('inv_item_008', $1, 'inv_006', 'CONSULTATION', 'TAR-CON-GEN', 'Routine Wellness Checkup', 1.00, 130.0000, 130.0000)
       ON CONFLICT (id) DO NOTHING;
     `, [tenantId]);
 
@@ -243,6 +259,45 @@ export class ClinicalSeederService {
         ('tele_001', $1, 'apt_001', 'pat_eleanor_vance', 'prac_dr_smith', 'room_cardiology_101', 'https://meet.elovira.dev/room_cardiology_101', 'CONNECTED', NOW() - INTERVAL '15 minutes'),
         ('tele_002', $1, 'apt_002', 'pat_james_wilson', 'prac_dr_chen', 'room_general_202', 'https://meet.elovira.dev/room_general_202', 'SCHEDULED', NULL),
         ('tele_003', $1, 'apt_003', 'pat_sophia_martinez', 'prac_dr_williams', 'room_derm_303', 'https://meet.elovira.dev/room_derm_303', 'SCHEDULED', NULL)
+      ON CONFLICT (id) DO NOTHING;
+    `, [tenantId]);
+
+    // 18. Clinical Documents & Diagnostic Reports
+    await client.query(`
+      INSERT INTO cln_documents (id, tenant_id, patient_id, encounter_id, document_name, document_category, file_path, file_size_bytes, mime_type, uploaded_by, created_at)
+      VALUES
+        ('doc_001', $1, 'pat_eleanor_vance', 'enc_001', 'Comprehensive Metabolic Panel (CMP)', 'LAB_SCAN', 'tenants/system/documents/cmp_report_2026.pdf', 245760, 'application/pdf', 'Dr. Marcus Smith', NOW() - INTERVAL '20 days'),
+        ('doc_002', $1, 'pat_eleanor_vance', 'enc_001', 'Lipid Profile & Cholesterol Assessment', 'LAB_SCAN', 'tenants/system/documents/lipid_panel_2026.pdf', 184320, 'application/pdf', 'Dr. Marcus Smith', NOW() - INTERVAL '15 days'),
+        ('doc_003', $1, 'pat_eleanor_vance', 'enc_001', 'Chest X-Ray (AP & Lateral View)', 'CLINICAL_NOTE', 'tenants/system/documents/chest_xray_2026.pdf', 512000, 'application/pdf', 'Dr. Sarah Chen', NOW() - INTERVAL '12 days'),
+        ('doc_004', $1, 'pat_eleanor_vance', 'enc_001', '12-Lead Resting Electrocardiogram (ECG)', 'CLINICAL_NOTE', 'tenants/system/documents/resting_ecg_2026.pdf', 320000, 'application/pdf', 'Dr. Marcus Smith', NOW() - INTERVAL '7 days'),
+        ('doc_005', $1, 'pat_eleanor_vance', 'enc_001', 'Complete Blood Count (CBC) with Differential', 'LAB_SCAN', 'tenants/system/documents/cbc_diff_2026.pdf', 195000, 'application/pdf', 'Dr. Emily Williams', NOW() - INTERVAL '3 days')
+      ON CONFLICT (id) DO NOTHING;
+    `, [tenantId]);
+
+    // 19. Patient Consents & Privacy Directives
+    await client.query(`
+      INSERT INTO cln_patient_consents (id, tenant_id, patient_id, consent_type, granted, ip_address, notes, valid_until, created_at, updated_at)
+      VALUES
+        ('cst_001', $1, 'pat_eleanor_vance', 'GENERAL_TREATMENT', true, '192.168.1.101', 'General medical treatment and physical examination authorization', NOW() + INTERVAL '1 year', NOW() - INTERVAL '30 days', NOW() - INTERVAL '30 days'),
+        ('cst_002', $1, 'pat_eleanor_vance', 'TELEHEALTH_CONSULTATION', true, '192.168.1.101', 'Virtual teleconsultation and encrypted audio/video transmission consent', NOW() + INTERVAL '1 year', NOW() - INTERVAL '20 days', NOW() - INTERVAL '20 days'),
+        ('cst_003', $1, 'pat_eleanor_vance', 'DATA_SHARING_RESEARCH', false, '192.168.1.101', 'Patient opted out of secondary de-identified clinical research sharing', NOW() + INTERVAL '1 year', NOW() - INTERVAL '20 days', NOW() - INTERVAL '20 days')
+      ON CONFLICT (id) DO NOTHING;
+    `, [tenantId]);
+
+    // 20. Clinical Form Definitions & Intake Submissions
+    await client.query(`
+      INSERT INTO cln_form_definitions (id, tenant_id, form_code, form_name, specialty, version, schema_json, is_active)
+      VALUES
+        ('form_intake_gen', $1, 'FORM-INTAKE-01', 'Adult General Health Intake', 'GENERAL', 1, '{"fields": [{"id": "allergies", "label": "Known Drug Allergies", "type": "text"}, {"id": "surgeries", "label": "Past Surgical History", "type": "textarea"}]}'::jsonb, true),
+        ('form_cardio_assess', $1, 'FORM-CARDIO-01', 'Cardiovascular Symptom Questionnaire', 'CARDIOLOGY', 1, '{"fields": [{"id": "chest_pain", "label": "Chest pain with exertion?", "type": "boolean"}, {"id": "shortness_breath", "label": "Shortness of breath lying flat?", "type": "boolean"}]}'::jsonb, true)
+      ON CONFLICT (tenant_id, form_code, version) DO NOTHING;
+    `, [tenantId]);
+
+    await client.query(`
+      INSERT INTO cln_form_submissions (id, tenant_id, form_definition_id, encounter_id, patient_id, version_snapshot, answers_json, submitted_by)
+      VALUES
+        ('sub_001', $1, 'form_intake_gen', 'enc_001', 'pat_eleanor_vance', 1, '{"allergies": "Penicillin (rash)", "surgeries": "Appendectomy (2012)"}'::jsonb, 'pat_eleanor_vance'),
+        ('sub_002', $1, 'form_cardio_assess', 'enc_001', 'pat_eleanor_vance', 1, '{"chest_pain": false, "shortness_breath": false}'::jsonb, 'pat_eleanor_vance')
       ON CONFLICT (id) DO NOTHING;
     `, [tenantId]);
 

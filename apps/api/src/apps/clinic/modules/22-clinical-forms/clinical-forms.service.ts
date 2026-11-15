@@ -7,8 +7,18 @@
  */
 
 import { Injectable, Optional } from '@nestjs/common';
+import * as crypto from 'crypto';
 import { ClinicRepository } from '../../repositories/clinic.repository';
 import { LocalizationService } from '../../../../modules/localization/localization.service';
+
+export interface SubmitFormDto {
+  formDefinitionId: string;
+  encounterId?: string;
+  patientId: string;
+  versionSnapshot?: number;
+  answers: Record<string, unknown>;
+  submittedBy?: string;
+}
 
 @Injectable()
 export class ClinicalFormsService {
@@ -18,7 +28,33 @@ export class ClinicalFormsService {
   ) {}
 
   async listDefinitions(tenantId: string): Promise<any[]> {
+    if (this.repository) {
+      return this.repository.listFormDefinitions(tenantId);
+    }
     return [];
+  }
+
+  async listSubmissions(tenantId: string, patientId?: string): Promise<any[]> {
+    if (this.repository) {
+      return this.repository.listFormSubmissions(tenantId, patientId);
+    }
+    return [];
+  }
+
+  async submitForm(tenantId: string, dto: SubmitFormDto): Promise<any> {
+    const id = `sub_${crypto.randomBytes(6).toString('hex')}`;
+    if (this.repository) {
+      return this.repository.createFormSubmission(tenantId, {
+        id,
+        formDefinitionId: dto.formDefinitionId,
+        encounterId: dto.encounterId,
+        patientId: dto.patientId,
+        versionSnapshot: dto.versionSnapshot || 1,
+        answers: dto.answers,
+        submittedBy: dto.submittedBy || dto.patientId,
+      });
+    }
+    return { id, ...dto, createdAt: new Date() };
   }
 
   getLocalizedFormTitle(tenantId: string, formCode: string, localeCode = 'en-US'): string {

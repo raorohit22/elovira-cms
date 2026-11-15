@@ -84,4 +84,36 @@ export class PatientPortalController {
     const tenantId = RequestContext.getTenantId() || 'system';
     return this.teleService.answerAiQuery(tenantId, body);
   }
+
+  @Get('health-reports')
+  @RequirePermissions('clinic:read')
+  @ApiOperation({ summary: 'Get diagnostic health reports, monthly testing volume series, and status counts' })
+  async getHealthReports(@Query('patientId') patientId?: string) {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.teleService.getHealthReports(tenantId, patientId);
+  }
+
+  @Get('invoices')
+  @RequirePermissions('clinic:read')
+  @ApiOperation({ summary: 'Get patient billing invoices and itemized ledgers' })
+  async getInvoices(@Query('patientId') patientId?: string) {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.teleService.getPatientInvoices(tenantId, patientId);
+  }
+
+  @Get('prescriptions')
+  @RequirePermissions('clinic:read')
+  @ApiOperation({ summary: 'Get active medication courses and digital prescriptions' })
+  async getPrescriptions(@Query('patientId') patientId?: string) {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.teleService.getPatientPrescriptions(tenantId, patientId);
+  }
+
+  @Get('doctors')
+  @RequirePermissions('clinic:read')
+  @ApiOperation({ summary: 'Get medical doctors and specialists directory with consultation fees' })
+  async getDoctors() {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.teleService.getDoctorsDirectory(tenantId);
+  }
 }

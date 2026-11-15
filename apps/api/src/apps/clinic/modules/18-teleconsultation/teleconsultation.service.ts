@@ -14,6 +14,10 @@ import {
   TeleconsultationSession,
   PatientDashboardDto,
   VitalsDashboardDto,
+  PatientHealthReportsDto,
+  PatientInvoiceRecord,
+  PatientPrescriptionRecord,
+  DoctorDirectoryItem,
 } from '../../repositories/patient-portal.repository';
 
 export interface RecordVitalsDto {
@@ -211,5 +215,33 @@ export class TeleconsultationService {
       reply,
       timestamp: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
     };
+  }
+
+  /**
+   * Retrieves diagnostic health reports, monthly testing volume series, and status counts.
+   */
+  async getHealthReports(tenantId: string, patientId?: string): Promise<PatientHealthReportsDto> {
+    return this.repository.getHealthReports(tenantId, patientId);
+  }
+
+  /**
+   * Retrieves invoices and itemized billing ledger for the patient portal.
+   */
+  async getPatientInvoices(tenantId: string, patientId?: string): Promise<PatientInvoiceRecord[]> {
+    return this.repository.getPatientInvoices(tenantId, patientId);
+  }
+
+  /**
+   * Retrieves prescriptions and active medication courses for the patient portal.
+   */
+  async getPatientPrescriptions(tenantId: string, patientId?: string): Promise<PatientPrescriptionRecord[]> {
+    return this.repository.getPatientPrescriptions(tenantId, patientId);
+  }
+
+  /**
+   * Retrieves verified active medical doctors and specialists directory.
+   */
+  async getDoctorsDirectory(tenantId: string): Promise<DoctorDirectoryItem[]> {
+    return this.repository.getDoctorsDirectory(tenantId);
   }
 }

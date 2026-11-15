@@ -1176,6 +1176,90 @@ export class ClinicRepository extends BasePostgresRepository<PatientRecord> {
     }));
   }
 
+  async listFormDefinitions(tenantId: string): Promise<any[]> {
+    const res = await this.executeQuery<any>(
+      `SELECT id, tenant_id, form_code, form_name, specialty, version, schema_json, is_active, created_at, updated_at
+       FROM cln_form_definitions
+       WHERE tenant_id = $1 AND is_active = true
+       ORDER BY form_name ASC`,
+      [tenantId],
+      tenantId,
+    );
+    return res.rows.map((r: any) => ({
+      id: r.id,
+      tenantId: r.tenant_id,
+      formCode: r.form_code,
+      formName: r.form_name,
+      specialty: r.specialty,
+      version: r.version,
+      schema: r.schema_json,
+      isActive: r.is_active,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    }));
+  }
+
+  async listFormSubmissions(tenantId: string, patientId?: string): Promise<any[]> {
+    const params: any[] = [tenantId];
+    let query = `
+      SELECT
+        s.id, s.tenant_id, s.form_definition_id, fd.form_code, fd.form_name,
+        s.encounter_id, s.patient_id, s.version_snapshot, s.answers_json,
+        s.submitted_by, s.created_at
+      FROM cln_form_submissions s
+      JOIN cln_form_definitions fd ON s.form_definition_id = fd.id
+      WHERE s.tenant_id = $1
+    `;
+    if (patientId) {
+      params.push(patientId);
+      query += ` AND s.patient_id = $2`;
+    }
+    query += ` ORDER BY s.created_at DESC`;
+    const res = await this.executeQuery<any>(query, params, tenantId);
+    return res.rows.map((r: any) => ({
+      id: r.id,
+      tenantId: r.tenant_id,
+      formDefinitionId: r.form_definition_id,
+      formCode: r.form_code,
+      formName: r.form_name,
+      encounterId: r.encounter_id,
+      patientId: r.patient_id,
+      versionSnapshot: r.version_snapshot,
+      answers: r.answers_json,
+      submittedBy: r.submitted_by,
+      createdAt: r.created_at,
+    }));
+  }
+
+  async createFormSubmission(tenantId: string, data: {
+    id: string;
+    formDefinitionId: string;
+    encounterId?: string;
+    patientId: string;
+    versionSnapshot?: number;
+    answers: Record<string, unknown>;
+    submittedBy?: string;
+  }): Promise<any> {
+    const res = await this.executeQuery<any>(
+      `INSERT INTO cln_form_submissions (
+         id, tenant_id, form_definition_id, encounter_id, patient_id, version_snapshot, answers_json, submitted_by
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING *`,
+      [
+        data.id,
+        tenantId,
+        data.formDefinitionId,
+        data.encounterId || 'enc_001',
+        data.patientId,
+        data.versionSnapshot || 1,
+        JSON.stringify(data.answers || {}),
+        data.submittedBy || data.patientId,
+      ],
+      tenantId,
+    );
+    return res.rows[0];
+  }
+
   private mapPatientRow(r: any): PatientRecord {
     return {
       id: r.id,
