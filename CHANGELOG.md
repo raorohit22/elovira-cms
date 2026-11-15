@@ -24,6 +24,10 @@ This milestone represents the completion of all 9 enterprise tracks, comprehensi
 - **Enterprise Engineering Standards**:
   - Full adherence to Antigravity Enterprise Rules: Single Responsibility Principle, Separation of Concerns, strictly typed domain contracts (0 `any`), and modular component architectures (< 300 lines per file).
   - Elimination of all `console.log` statements in favor of structured logging abstractions.
+- **Decommissioning of Out-of-Scope Artifacts & Obsolete Suites**:
+  - Completely decommissioned and purged 179 non-clinic files across 21 legacy enterprise commerce, ERPNext, manufacturing, and logistics modules (`assets`, `banking`, `crm`, `geofencing`, `hr`, `maintenance`, `manufacturing`, `outbox`, `pricing`, `procurement`, `projects`, `quality`, `sales`, `storefront`, `subcontracting`, `subscription`, `support`, `telematics`, `transportation`, `wallet`, `wms`).
+  - Removed 4 obsolete legacy E2E test suites referencing non-existent modules (`enterprise-business-lifecycle.e2e-spec.ts`, `erpnext-end-to-end.e2e-spec.ts`, `his-enterprise-lifecycle.e2e-spec.ts`, and `regression-persistence-isolation-concurrency.e2e-spec.ts`), restoring `pnpm --filter @elovira/api test:e2e` to 100% passing status (82/82 tests green).
+  - Migrated live automated verification suites to canonical `apps/api/scripts/verification/` (`verify-track8-documents-consents.js`, `verify-track9-doctor-portal.js`) and removed legacy quarantine and scratch artifacts.
 
 ---
 

@@ -18,6 +18,8 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/jest/bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "verify:cms": "ts-node scripts/verify-cms.ts",
+    "verify:track8": "node scripts/verification/verify-track8-documents-consents.js",
+    "verify:track9": "node scripts/verification/verify-track9-doctor-portal.js",
     "openapi:export": "ts-node scripts/export-openapi.ts",
     "db:migrate": "ts-node scripts/run-migrations.ts",
     "db:seed": "ts-node scripts/run-seed.ts",

@@ -16,13 +16,8 @@ import { ClinicModule } from './apps/clinic/clinic.module';
  * - TransformResponseInterceptor: Standardized enterprise JSON payload envelopes.
  */
 
-// Out-of-scope enterprise commerce / ERPNext / logistics / HIS modules
-// (assets, projects, quality, subscription, banking, pricing, procurement,
-// sales, wms, transportation, wallet, outbox, subcontracting, subscription,
-// hr, maintenance, telematics, geofencing, storefront, manufacturing, crm,
-// support) and the entire HIS app are intentionally NOT registered here in
-// Phase 1. They have been isolated under apps/api/out-of-scope/ for future
-// evaluation. Elovira is a Clinic Management System — not an HIS or an ERP.
+// Elovira is an Enterprise Clinic Management System (CMS).
+// Out-of-scope commerce, ERPNext, manufacturing, and logistics modules have been decommissioned.
 // `regional` stays in scope: apps/clinic imports its service and types.
 
 
