@@ -1,32 +1,28 @@
 /**
  * @file DoctorSchedulePlanner.tsx
- * @description Doctor schedule planner and availability manager matching doctors-schedules.html.
+ * @description Doctor schedule planner and availability manager wired to live PostgreSQL practitioner schedules.
  *
  * Implements:
  * - Clinic location selector and slot duration configuration.
  * - Weekly schedule matrix (Monday - Sunday) with availability switches, start/end times, and break periods.
- * - Save changes trigger with instant toast confirmation.
+ * - Save changes trigger with instant toast confirmation and database persistence.
  *
  * @module features/doctor-portal/schedule/components/DoctorSchedulePlanner
  */
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Clock, Building2, Save, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
+import {
+  useDoctorSchedule,
+  useSaveDoctorSchedule,
+  type DoctorScheduleSlot,
+} from "@/lib/hooks/use-doctor-portal";
 
-interface DaySlot {
-  day: string;
-  enabled: boolean;
-  startTime: string;
-  endTime: string;
-  breakStart: string;
-  breakEnd: string;
-}
-
-const INITIAL_DAYS: DaySlot[] = [
+const DEFAULT_DAYS: DoctorScheduleSlot[] = [
   { day: "Monday", enabled: true, startTime: "09:00 AM", endTime: "05:00 PM", breakStart: "01:00 PM", breakEnd: "02:00 PM" },
   { day: "Tuesday", enabled: true, startTime: "09:00 AM", endTime: "05:00 PM", breakStart: "01:00 PM", breakEnd: "02:00 PM" },
   { day: "Wednesday", enabled: true, startTime: "09:00 AM", endTime: "05:00 PM", breakStart: "01:00 PM", breakEnd: "02:00 PM" },
@@ -37,9 +33,22 @@ const INITIAL_DAYS: DaySlot[] = [
 ];
 
 export const DoctorSchedulePlanner: React.FC = () => {
+  const { data: scheduleData, isLoading } = useDoctorSchedule();
+  const saveScheduleMutation = useSaveDoctorSchedule();
+
   const [clinic, setClinic] = useState("Trustcare Clinic");
   const [slotDuration, setSlotDuration] = useState("30");
-  const [days, setDays] = useState<DaySlot[]>(INITIAL_DAYS);
+  const [days, setDays] = useState<DoctorScheduleSlot[]>(DEFAULT_DAYS);
+
+  useEffect(() => {
+    if (scheduleData) {
+      if (scheduleData.clinic) setClinic(scheduleData.clinic);
+      if (scheduleData.slotDuration) setSlotDuration(scheduleData.slotDuration);
+      if (Array.isArray(scheduleData.days) && scheduleData.days.length > 0) {
+        setDays(scheduleData.days);
+      }
+    }
+  }, [scheduleData]);
 
   const toggleDay = (dayName: string) => {
     setDays((prev) =>
@@ -59,7 +68,21 @@ export const DoctorSchedulePlanner: React.FC = () => {
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success("Schedule availability updated successfully");
+    saveScheduleMutation.mutate(
+      {
+        clinic,
+        slotDuration,
+        days,
+      },
+      {
+        onSuccess: () => {
+          toast.success("Schedule availability saved successfully");
+        },
+        onError: () => {
+          toast.error("Failed to save schedule");
+        },
+      }
+    );
   };
 
   return (
@@ -114,7 +137,9 @@ export const DoctorSchedulePlanner: React.FC = () => {
             Weekly Operating Schedule
           </h5>
           <p className="text-xs text-slate-500 dark:text-slate-400 mb-0">
-            Configure working hours and break times for each day of the week.
+            {isLoading
+              ? "Loading schedule from database..."
+              : "Configure working hours and break times for each day of the week."}
           </p>
         </div>
 
@@ -178,7 +203,7 @@ export const DoctorSchedulePlanner: React.FC = () => {
                       Break Start
                     </span>
                     <Input
-                      value={slot.breakStart}
+                      value={slot.breakStart || "--:--"}
                       onChange={(e) =>
                         updateTime(slot.day, "breakStart", e.target.value)
                       }
@@ -190,7 +215,7 @@ export const DoctorSchedulePlanner: React.FC = () => {
                       Break End
                     </span>
                     <Input
-                      value={slot.breakEnd}
+                      value={slot.breakEnd || "--:--"}
                       onChange={(e) =>
                         updateTime(slot.day, "breakEnd", e.target.value)
                       }
@@ -213,7 +238,7 @@ export const DoctorSchedulePlanner: React.FC = () => {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => setDays(INITIAL_DAYS)}
+            onClick={() => setDays(DEFAULT_DAYS)}
             className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-700"
           >
             <RotateCcw className="w-3.5 h-3.5 mr-1" />
@@ -221,11 +246,12 @@ export const DoctorSchedulePlanner: React.FC = () => {
           </Button>
           <Button
             type="submit"
+            disabled={saveScheduleMutation.isPending}
             size="sm"
             className="h-8 text-xs font-semibold rounded-xs bg-primary hover:bg-primary/95 text-white shadow-xs"
           >
             <Save className="w-3.5 h-3.5 mr-1" />
-            Save Schedule Changes
+            {saveScheduleMutation.isPending ? "Saving..." : "Save Schedule Changes"}
           </Button>
         </div>
       </div>

@@ -11,6 +11,7 @@
 export * from './use-patients';
 export * from './use-appointments';
 export * from './use-doctors';
+export * from './use-doctor-portal';
 export * from './use-pharmacy';
 export * from './use-laboratory';
 export * from './use-billing';

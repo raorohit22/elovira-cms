@@ -80,7 +80,10 @@ export class ClinicalSeederService {
         ('pat_sophia_martinez', $1, 'MRN-2026-0003', 'Sophia', 'Martinez', '1994-08-19', 'FEMALE', 'B+', '+1 (555) 456-7890', 'sophia.martinez@example.com', '350 Fifth Ave, Apt 4B', 'New York', '10118', true),
         ('pat_david_kim', $1, 'MRN-2026-0004', 'David', 'Kim', '1968-02-05', 'MALE', 'AB+', '+1 (555) 567-8901', 'david.kim@example.com', '88 Queen Street West', 'Toronto', 'M5H2M5', true),
         ('pat_aisha_khan', $1, 'MRN-2026-0005', 'Aisha', 'Khan', '2001-07-30', 'FEMALE', 'O-', '+1 (555) 678-9012', 'aisha.khan@example.com', '15 Baker Street', 'London', 'NW16XE', true),
-        ('pat_robert_taylor', $1, 'MRN-2026-0006', 'Robert', 'Taylor', '1955-09-14', 'MALE', 'A-', '+1 (555) 789-0123', 'robert.taylor@example.com', '500 Market St', 'San Francisco', '94105', true)
+        ('pat_robert_taylor', $1, 'MRN-2026-0006', 'Robert', 'Taylor', '1955-09-14', 'MALE', 'A-', '+1 (555) 789-0123', 'robert.taylor@example.com', '500 Market St', 'San Francisco', '94105', true),
+        ('pat_alberto_ripley', $1, 'MRN-2026-0007', 'Alberto', 'Ripley', '1990-03-15', 'MALE', 'B+', '+1 56556 54565', 'alberto.ripley@example.com', '12 Ocean Drive', 'Miami', '33139', true),
+        ('pat_susan_babin', $1, 'MRN-2026-0008', 'Susan', 'Babin', '1995-06-22', 'FEMALE', 'A-', '+1 65658 95654', 'susan.babin@example.com', '45 Highland Ave', 'Boston', '02138', true),
+        ('pat_carol_lam', $1, 'MRN-2026-0009', 'Carol', 'Lam', '1982-10-08', 'FEMALE', 'O+', '+1 55654 56647', 'carol.lam@example.com', '789 Sunset Blvd', 'Los Angeles', '90028', true)
       ON CONFLICT (tenant_id, mrn) DO NOTHING;
     `, [tenantId]);
 
@@ -92,7 +95,14 @@ export class ClinicalSeederService {
         ('apt_002', $1, 'APT-2026-0002', 'pat_james_wilson', 'prac_dr_chen', 'branch_main', 'CONSULTATION', NOW() - INTERVAL '30 minutes', NOW() - INTERVAL '15 minutes', 15, 'IN_CONSULTATION', 'Type 2 Diabetes ongoing management'),
         ('apt_003', $1, 'APT-2026-0003', 'pat_sophia_martinez', 'prac_dr_williams', 'branch_main', 'CONSULTATION', NOW() + INTERVAL '2 hours', NOW() + INTERVAL '2 hours 30 minutes', 30, 'SCHEDULED', 'Skin examination and rash evaluation'),
         ('apt_004', $1, 'APT-2026-0004', 'pat_david_kim', 'prac_dr_smith', 'branch_main', 'FOLLOW_UP', NOW() + INTERVAL '4 hours', NOW() + INTERVAL '4 hours 20 minutes', 20, 'CONFIRMED', 'Holter monitor follow-up'),
-        ('apt_005', $1, 'APT-2026-0005', 'pat_aisha_khan', 'prac_dr_patel', 'branch_downtown', 'CONSULTATION', NOW() + INTERVAL '1 day', NOW() + INTERVAL '1 day 20 minutes', 20, 'SCHEDULED', 'Routine pediatric consultation')
+        ('apt_005', $1, 'APT-2026-0005', 'pat_aisha_khan', 'prac_dr_patel', 'branch_downtown', 'CONSULTATION', NOW() + INTERVAL '1 day', NOW() + INTERVAL '1 day 20 minutes', 20, 'SCHEDULED', 'Routine pediatric consultation'),
+        ('apt_006', $1, 'APT-2026-0006', 'pat_alberto_ripley', 'prac_dr_smith', 'branch_main', 'TELEHEALTH', NOW() - INTERVAL '1 day', NOW() - INTERVAL '1 day' + INTERVAL '30 minutes', 30, 'COMPLETED', 'Arrhythmia and palpitations post-exercise evaluation'),
+        ('apt_007', $1, 'APT-2026-0007', 'pat_susan_babin', 'prac_dr_smith', 'branch_main', 'TELEHEALTH', NOW() - INTERVAL '15 minutes', NOW() + INTERVAL '15 minutes', 30, 'IN_CONSULTATION', 'Hypertension maintenance and dosage titrations'),
+        ('apt_008', $1, 'APT-2026-0008', 'pat_carol_lam', 'prac_dr_smith', 'branch_main', 'CONSULTATION', NOW() - INTERVAL '3 days', NOW() - INTERVAL '3 days' + INTERVAL '20 minutes', 20, 'CANCELLED', 'Patient travel schedule conflict; rescheduled'),
+        ('apt_009', $1, 'APT-2026-0009', 'pat_robert_taylor', 'prac_dr_smith', 'branch_main', 'CONSULTATION', NOW() + INTERVAL '6 hours', NOW() + INTERVAL '6 hours 30 minutes', 30, 'SCHEDULED', 'Pre-operative cardiac risk clearance assessment'),
+        ('apt_010', $1, 'APT-2026-0010', 'pat_alberto_ripley', 'prac_dr_smith', 'branch_main', 'CONSULTATION', NOW() + INTERVAL '2 days', NOW() + INTERVAL '2 days 30 minutes', 30, 'PENDING', 'Severe chest discomfort after exercising, shortness of breath'),
+        ('apt_011', $1, 'APT-2026-0011', 'pat_susan_babin', 'prac_dr_smith', 'branch_main', 'TELEHEALTH', NOW() + INTERVAL '3 days', NOW() + INTERVAL '3 days 30 minutes', 30, 'PENDING', 'Follow-up consultation for prescribed hypertension medication'),
+        ('apt_012', $1, 'APT-2026-0012', 'pat_carol_lam', 'prac_dr_smith', 'branch_main', 'CONSULTATION', NOW() + INTERVAL '4 days', NOW() + INTERVAL '4 days 20 minutes', 20, 'PENDING', 'Elevated cholesterol lab review and dietary guidance')
       ON CONFLICT (tenant_id, appointment_number) DO NOTHING;
     `, [tenantId]);
 
@@ -298,6 +308,36 @@ export class ClinicalSeederService {
       VALUES
         ('sub_001', $1, 'form_intake_gen', 'enc_001', 'pat_eleanor_vance', 1, '{"allergies": "Penicillin (rash)", "surgeries": "Appendectomy (2012)"}'::jsonb, 'pat_eleanor_vance'),
         ('sub_002', $1, 'form_cardio_assess', 'enc_001', 'pat_eleanor_vance', 1, '{"chest_pain": false, "shortness_breath": false}'::jsonb, 'pat_eleanor_vance')
+      ON CONFLICT (id) DO NOTHING;
+    `, [tenantId]);
+
+    // 21. Patient Reviews & Doctor Ratings
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS cln_doctor_reviews (
+        id VARCHAR(64) PRIMARY KEY,
+        tenant_id VARCHAR(64) NOT NULL,
+        practitioner_id VARCHAR(64) NOT NULL REFERENCES cln_practitioners(id) ON DELETE CASCADE,
+        patient_id VARCHAR(64) NOT NULL REFERENCES cln_patients(id) ON DELETE CASCADE,
+        rating NUMERIC(2,1) NOT NULL CHECK (rating >= 1.0 AND rating <= 5.0),
+        comment TEXT NOT NULL,
+        reply TEXT,
+        replied_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS idx_cln_doctor_reviews_prac ON cln_doctor_reviews(tenant_id, practitioner_id);
+    `);
+
+    await client.query(`
+      INSERT INTO cln_doctor_reviews (id, tenant_id, practitioner_id, patient_id, rating, comment, reply, replied_at, created_at)
+      VALUES
+        ('rev_001', $1, 'prac_dr_smith', 'pat_alberto_ripley', 5.0, 'Dr. Marcus Smith was incredibly thorough and attentive. He took the time to explain my ECG results in plain English, and the recommended treatment worked within days.', 'Thank you Alberto! Glad to hear you are feeling better. Remember your follow-up in June.', NOW() - INTERVAL '15 days', NOW() - INTERVAL '20 days'),
+        ('rev_002', $1, 'prac_dr_smith', 'pat_susan_babin', 5.0, 'The telehealth consultation was seamless. High video quality and the doctor was well prepared with my medical records beforehand. Very professional.', NULL, NULL, NOW() - INTERVAL '14 days'),
+        ('rev_003', $1, 'prac_dr_smith', 'pat_carol_lam', 4.0, 'Great cardiologist, wait time was about 15 minutes past appointment time but the care and attention received made up for it.', 'Apologies for the slight delay Carol, we had an urgent case. Thank you for your patience!', NOW() - INTERVAL '7 days', NOW() - INTERVAL '10 days'),
+        ('rev_004', $1, 'prac_dr_smith', 'pat_eleanor_vance', 5.0, 'Outstanding clinic experience. Highly recommended Dr. Smith to any patient needing expert heart care.', 'Appreciate your trust Eleanor! Keep maintaining your dietary lifestyle.', NOW() - INTERVAL '2 days', NOW() - INTERVAL '4 days')
       ON CONFLICT (id) DO NOTHING;
     `, [tenantId]);
 

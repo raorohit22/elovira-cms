@@ -27,6 +27,7 @@ import { ClinicOperationsRepository } from './repositories/clinic-operations.rep
 import { DiagnosticsPharmacyRepository } from './repositories/diagnostics-pharmacy.repository';
 import { FinancialRepository } from './repositories/financial.repository';
 import { PatientPortalRepository } from './repositories/patient-portal.repository';
+import { DoctorPortalRepository } from './repositories/doctor-portal.repository';
 import { ClinicService } from './clinic.service';
 
 // Modular Feature Controllers
@@ -66,6 +67,7 @@ import { BranchesController } from './modules/25-branches/branches.controller';
 import { ReportsController } from './modules/26-reports/reports.controller';
 import { ConsentController } from './modules/27-consent/consent.controller';
 import { TerminologyController } from './modules/28-terminology/terminology.controller';
+import { DoctorPortalController } from './modules/29-doctor-portal/doctor-portal.controller';
 
 // Modular Feature Services
 import { DashboardService } from './modules/01-dashboard/dashboard.service';
@@ -96,6 +98,7 @@ import { BranchesService } from './modules/25-branches/branches.service';
 import { ReportsService } from './modules/26-reports/reports.service';
 import { ConsentService } from './modules/27-consent/consent.service';
 import { TerminologyService } from './modules/28-terminology/terminology.service';
+import { DoctorPortalService } from './modules/29-doctor-portal/doctor-portal.service';
 
 const featureControllers = [
   DashboardController,
@@ -134,6 +137,7 @@ const featureControllers = [
   ReportsController,
   ConsentController,
   TerminologyController,
+  DoctorPortalController,
 ];
 
 const featureServices = [
@@ -165,13 +169,14 @@ const featureServices = [
   ReportsService,
   ConsentService,
   TerminologyService,
+  DoctorPortalService,
 ];
 
 @Global()
 @Module({
   imports: [NotificationsModule, GovernanceModule, FilesModule, NumberingModule, AuditModule, CoreDocumentsModule, BrandingModule, JobsModule, RegionalModule, AccountingModule, InventoryModule, EventsModule, SearchModule, LocalizationModule, ReferenceDataModule],
   controllers: [...featureControllers],
-  providers: [ClinicMemoryStore, ClinicRepository, ClinicOperationsRepository, DiagnosticsPharmacyRepository, FinancialRepository, PatientPortalRepository, ClinicService, ...featureServices],
-  exports: [ClinicMemoryStore, ClinicRepository, ClinicOperationsRepository, DiagnosticsPharmacyRepository, FinancialRepository, PatientPortalRepository, ClinicService, ...featureServices],
+  providers: [ClinicMemoryStore, ClinicRepository, ClinicOperationsRepository, DiagnosticsPharmacyRepository, FinancialRepository, PatientPortalRepository, DoctorPortalRepository, ClinicService, ...featureServices],
+  exports: [ClinicMemoryStore, ClinicRepository, ClinicOperationsRepository, DiagnosticsPharmacyRepository, FinancialRepository, PatientPortalRepository, DoctorPortalRepository, ClinicService, ...featureServices],
 })
 export class ClinicModule {}

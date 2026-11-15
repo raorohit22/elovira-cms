@@ -1,6 +1,6 @@
 /**
  * @file DoctorLeavesView.tsx
- * @description Doctor Portal Leave management and request view matching doctors-leaves.html.
+ * @description Doctor Portal Leave management and request view wired to PostgreSQL hr_leave_applications.
  *
  * Implements:
  * - 4 Leave Balance summary tiles (Medical, Casual, Annual, Other).
@@ -11,111 +11,27 @@
  */
 
 import React, { useState } from "react";
-import {
-  Plus,
-  Clock,
-  CheckCircle,
-  XCircle,
-  Trash2,
-} from "lucide-react";
+import { Plus, Clock, CheckCircle, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { toast } from "sonner";
-
-interface LeaveRecord {
-  id: string;
-  leaveType: string;
-  from: string;
-  to: string;
-  days: number;
-  reason: string;
-  status: "Approved" | "Pending" | "Rejected";
-}
-
-const INITIAL_LEAVES: LeaveRecord[] = [
-  {
-    id: "lv-1",
-    leaveType: "Medical Leave",
-    from: "12 May 2025",
-    to: "14 May 2025",
-    days: 3,
-    reason: "Undergoing minor dental surgery and recovery.",
-    status: "Approved",
-  },
-  {
-    id: "lv-2",
-    leaveType: "Casual Leave",
-    from: "04 Jun 2025",
-    to: "05 Jun 2025",
-    days: 2,
-    reason: "Attending family milestone event in Chicago.",
-    status: "Pending",
-  },
-  {
-    id: "lv-3",
-    leaveType: "Annual Leave",
-    from: "15 Jul 2025",
-    to: "21 Jul 2025",
-    days: 7,
-    reason: "Summer vacation with family.",
-    status: "Approved",
-  },
-  {
-    id: "lv-4",
-    leaveType: "Emergency Leave",
-    from: "10 Mar 2025",
-    to: "11 Mar 2025",
-    days: 2,
-    reason: "Family emergency travel.",
-    status: "Rejected",
-  },
-];
+  useDoctorLeaves,
+  type DoctorLeaveRecord,
+} from "@/lib/hooks/use-doctor-portal";
+import { ApplyLeaveModal } from "./ApplyLeaveModal";
 
 export const DoctorLeavesView: React.FC = () => {
-  const [leaves, setLeaves] = useState<LeaveRecord[]>(INITIAL_LEAVES);
   const [modalOpen, setModalOpen] = useState(false);
+  const { data, isLoading } = useDoctorLeaves();
 
-  // Modal Form State
-  const [leaveType, setLeaveType] = useState("Medical Leave");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [daysCount, setDaysCount] = useState(1);
-  const [reason, setReason] = useState("");
-
-  const handleAddLeave = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!from || !to) {
-      toast.error("Please enter both start and end dates");
-      return;
-    }
-    const newRecord: LeaveRecord = {
-      id: `lv-${Date.now()}`,
-      leaveType,
-      from,
-      to,
-      days: Number(daysCount) || 1,
-      reason: reason || "Personal reasons",
-      status: "Pending",
-    };
-    setLeaves((prev) => [newRecord, ...prev]);
-    setModalOpen(false);
-    setReason("");
-    toast.success("Leave request submitted for clinic administrator approval");
+  const summary = data?.summary ?? {
+    medical: 8,
+    casual: 10,
+    annual: 14,
+    other: 5,
   };
+  const leaves: DoctorLeaveRecord[] = data?.leaves ?? [];
 
-  const handleDelete = (id: string) => {
-    setLeaves((prev) => prev.filter((item) => item.id !== id));
-    toast.info("Leave request deleted");
-  };
-
-  const getStatusBadge = (status: LeaveRecord["status"]) => {
+  const getStatusBadge = (status: DoctorLeaveRecord["status"]) => {
     switch (status) {
       case "Approved":
         return (
@@ -148,10 +64,10 @@ export const DoctorLeavesView: React.FC = () => {
           </p>
           <div className="flex items-baseline justify-between">
             <h3 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-              08 <span className="text-xs font-normal text-slate-400">/ 12 Days</span>
+              {String(summary.medical).padStart(2, "0")} <span className="text-xs font-normal text-slate-400">/ 12 Days</span>
             </h3>
             <span className="text-[11px] font-semibold text-emerald-600">
-              Used: 04
+              Used: {String(Math.max(0, 12 - summary.medical)).padStart(2, "0")}
             </span>
           </div>
         </div>
@@ -162,10 +78,10 @@ export const DoctorLeavesView: React.FC = () => {
           </p>
           <div className="flex items-baseline justify-between">
             <h3 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-              10 <span className="text-xs font-normal text-slate-400">/ 12 Days</span>
+              {String(summary.casual).padStart(2, "0")} <span className="text-xs font-normal text-slate-400">/ 12 Days</span>
             </h3>
             <span className="text-[11px] font-semibold text-emerald-600">
-              Used: 02
+              Used: {String(Math.max(0, 12 - summary.casual)).padStart(2, "0")}
             </span>
           </div>
         </div>
@@ -176,10 +92,10 @@ export const DoctorLeavesView: React.FC = () => {
           </p>
           <div className="flex items-baseline justify-between">
             <h3 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-              14 <span className="text-xs font-normal text-slate-400">/ 20 Days</span>
+              {String(summary.annual).padStart(2, "0")} <span className="text-xs font-normal text-slate-400">/ 20 Days</span>
             </h3>
             <span className="text-[11px] font-semibold text-emerald-600">
-              Used: 06
+              Used: {String(Math.max(0, 20 - summary.annual)).padStart(2, "0")}
             </span>
           </div>
         </div>
@@ -190,10 +106,10 @@ export const DoctorLeavesView: React.FC = () => {
           </p>
           <div className="flex items-baseline justify-between">
             <h3 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-              05 <span className="text-xs font-normal text-slate-400">/ 05 Days</span>
+              {String(summary.other).padStart(2, "0")} <span className="text-xs font-normal text-slate-400">/ 05 Days</span>
             </h3>
             <span className="text-[11px] font-semibold text-slate-400">
-              Used: 00
+              Used: {String(Math.max(0, 5 - summary.other)).padStart(2, "0")}
             </span>
           </div>
         </div>
@@ -222,156 +138,61 @@ export const DoctorLeavesView: React.FC = () => {
                 <th className="py-2.5 px-4">Leave Type</th>
                 <th className="py-2.5 px-4">From</th>
                 <th className="py-2.5 px-4">To</th>
-                <th className="py-2.5 px-4">No of Days</th>
+                <th className="py-2.5 px-4">No. of Days</th>
                 <th className="py-2.5 px-4">Reason</th>
                 <th className="py-2.5 px-4">Status</th>
-                <th className="py-2.5 px-4 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {leaves.map((item) => (
-                <tr
-                  key={item.id}
-                  className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
-                >
-                  <td className="py-3 px-4 font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                    {item.leaveType}
-                  </td>
-                  <td className="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                    {item.from}
-                  </td>
-                  <td className="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                    {item.to}
-                  </td>
-                  <td className="py-3 px-4 font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">
-                    {item.days} {item.days > 1 ? "Days" : "Day"}
-                  </td>
-                  <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
-                    {item.reason}
-                  </td>
-                  <td className="py-3 px-4 whitespace-nowrap">
-                    {getStatusBadge(item.status)}
-                  </td>
-                  <td className="py-3 px-4 text-right whitespace-nowrap">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-slate-400 hover:text-danger rounded-xs"
-                      onClick={() => handleDelete(item.id)}
-                      title="Cancel Request"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </Button>
+              {isLoading ? (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-slate-500">
+                    Loading leave applications from database...
                   </td>
                 </tr>
-              ))}
+              ) : leaves.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-slate-500">
+                    No leave applications recorded.
+                  </td>
+                </tr>
+              ) : (
+                leaves.map((item) => (
+                  <tr
+                    key={item.id}
+                    className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
+                  >
+                    <td className="py-3 px-4 font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                      {item.leaveType}
+                    </td>
+                    <td className="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                      {item.from}
+                    </td>
+                    <td className="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                      {item.to}
+                    </td>
+                    <td className="py-3 px-4 font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                      {item.days} {item.days === 1 ? "Day" : "Days"}
+                    </td>
+                    <td className="py-3 px-4 text-slate-500 dark:text-slate-400 max-w-xs truncate">
+                      {item.reason}
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      {getStatusBadge(item.status)}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* Add New Leave Dialog */}
-      <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="max-w-md rounded-xs p-5">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Apply For Leave
-            </DialogTitle>
-          </DialogHeader>
-
-          <form onSubmit={handleAddLeave} className="space-y-3 mt-2 text-xs">
-            <div>
-              <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                Leave Type
-              </label>
-              <select
-                value={leaveType}
-                onChange={(e) => setLeaveType(e.target.value)}
-                className="w-full h-8 rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2 text-xs"
-              >
-                <option value="Medical Leave">Medical Leave</option>
-                <option value="Casual Leave">Casual Leave</option>
-                <option value="Annual Leave">Annual Leave</option>
-                <option value="Special Leave">Special Leave</option>
-              </select>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  From Date
-                </label>
-                <Input
-                  type="date"
-                  value={from}
-                  onChange={(e) => setFrom(e.target.value)}
-                  className="h-8 text-xs rounded-xs"
-                  required
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  To Date
-                </label>
-                <Input
-                  type="date"
-                  value={to}
-                  onChange={(e) => setTo(e.target.value)}
-                  className="h-8 text-xs rounded-xs"
-                  required
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                Number of Days
-              </label>
-              <Input
-                type="number"
-                min="1"
-                max="30"
-                value={daysCount}
-                onChange={(e) => setDaysCount(Number(e.target.value))}
-                className="h-8 text-xs rounded-xs"
-              />
-            </div>
-
-            <div>
-              <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                Reason for Leave
-              </label>
-              <textarea
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder="Brief reason for your absence..."
-                rows={3}
-                className="w-full p-2 border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900 text-xs"
-                required
-              />
-            </div>
-
-            <DialogFooter className="pt-2 flex items-center justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setModalOpen(false)}
-                className="h-8 text-xs rounded-xs"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                size="sm"
-                className="h-8 text-xs rounded-xs bg-primary hover:bg-primary/95 text-white"
-              >
-                Submit Request
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {/* Add New Leave Modal */}
+      <ApplyLeaveModal
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+      />
     </div>
   );
 };

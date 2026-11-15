@@ -1,9 +1,9 @@
 /**
  * @file DoctorAvailabilityWidget.tsx
- * @description Doctor weekly clinic schedule and availability widget matching doctor-dashboard.html lines 936-993.
+ * @description Doctor weekly clinic schedule and availability widget wired to live practitioner schedules.
  *
  * Implements:
- * - Clinic location selector dropdown (Trustcare Clinic, CureWell Medical Hub, NovaCare Medical, Greeny Medical Clinic).
+ * - Clinic location selector dropdown.
  * - Mon-Sun daily operating time slots with visual closed day indicators.
  * - Direct link action to full availability scheduler.
  *
@@ -21,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { DayAvailability } from "../types";
+import { useDoctorDashboard, type DoctorDashboardData } from "@/lib/hooks/use-doctor-portal";
 
 const CLINIC_OPTIONS = [
   "Trustcare Clinic",
@@ -29,7 +30,7 @@ const CLINIC_OPTIONS = [
   "Greeny Medical Clinic",
 ];
 
-const WEEKLY_SCHEDULE: DayAvailability[] = [
+const DEFAULT_SCHEDULE: DayAvailability[] = [
   { day: "Mon", timeSlot: "11:00 AM - 12:30 PM" },
   { day: "Tue", timeSlot: "11:00 AM - 12:30 PM" },
   { day: "Wed", timeSlot: "11:00 AM - 12:30 PM" },
@@ -39,8 +40,18 @@ const WEEKLY_SCHEDULE: DayAvailability[] = [
   { day: "Sun", timeSlot: "Closed", isClosed: true },
 ];
 
-export const DoctorAvailabilityWidget: React.FC = () => {
+interface DoctorAvailabilityWidgetProps {
+  availability?: DoctorDashboardData["availability"];
+}
+
+export const DoctorAvailabilityWidget: React.FC<DoctorAvailabilityWidgetProps> = ({
+  availability: propAvailability,
+}) => {
   const [clinic, setClinic] = useState<string>("Trustcare Clinic");
+  const { data: dashboardData } = useDoctorDashboard();
+
+  const weeklySchedule: DayAvailability[] =
+    propAvailability ?? dashboardData?.availability ?? DEFAULT_SCHEDULE;
 
   return (
     <div className="border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900 shadow-xs flex flex-col justify-between h-full">
@@ -76,7 +87,7 @@ export const DoctorAvailabilityWidget: React.FC = () => {
       {/* Schedule List */}
       <div className="p-4 flex-1 flex flex-col justify-between">
         <div className="divide-y divide-slate-100 dark:divide-slate-800">
-          {WEEKLY_SCHEDULE.map((item) => (
+          {weeklySchedule.map((item) => (
             <div
               key={item.day}
               className="py-2 flex items-center justify-between text-xs"
@@ -106,7 +117,7 @@ export const DoctorAvailabilityWidget: React.FC = () => {
             variant="outline"
             className="w-full h-8 text-xs font-semibold rounded-xs border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 text-slate-700 dark:text-slate-200 shadow-xs"
           >
-            <Link to="/clinic/doctors/doctor-schedule">
+            <Link to="/doctors-schedules">
               Edit Availability
             </Link>
           </Button>

@@ -1,6 +1,6 @@
 /**
  * @file DoctorAppointmentsChart.tsx
- * @description Appointments volume analytics chart for Doctor Dashboard matching doctor-dashboard.html lines 600-630 and s-col-20.
+ * @description Appointments volume analytics chart for Doctor Dashboard wired to live PostgreSQL aggregates.
  *
  * Implements:
  * - Mixed Bar + Area smooth line chart via Apache ECharts.
@@ -24,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useLayoutStore } from "@/store/layout";
+import { useDoctorDashboard, type DoctorDashboardData } from "@/lib/hooks/use-doctor-portal";
 
 type TimelineFilter = "Monthly" | "Weekly" | "Yearly";
 
@@ -34,22 +35,9 @@ interface ChartDataSet {
   maxVal: number;
 }
 
-const APPOINTMENTS_DATA: Record<TimelineFilter, ChartDataSet> = {
+const DEFAULT_APPOINTMENTS_DATA: Record<TimelineFilter, ChartDataSet> = {
   Monthly: {
-    categories: [
-      "Jan",
-      "Feb",
-      "Mar",
-      "Apr",
-      "May",
-      "Jun",
-      "Jul",
-      "Aug",
-      "Sep",
-      "Oct",
-      "Nov",
-      "Dec",
-    ],
+    categories: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
     total: [360, 280, 290, 270, 340, 220, 230, 180, 260, 200, 350, 400],
     completed: [200, 195, 190, 185, 200, 160, 170, 165, 210, 215, 225, 230],
     maxVal: 450,
@@ -68,12 +56,19 @@ const APPOINTMENTS_DATA: Record<TimelineFilter, ChartDataSet> = {
   },
 };
 
-export const DoctorAppointmentsChart: React.FC = () => {
+interface DoctorAppointmentsChartProps {
+  chartData?: DoctorDashboardData["chartData"];
+}
+
+export const DoctorAppointmentsChart: React.FC<DoctorAppointmentsChartProps> = ({
+  chartData: propChartData,
+}) => {
   const [period, setPeriod] = useState<TimelineFilter>("Monthly");
   const { themeMode } = useLayoutStore();
   const isDark = themeMode === "dark";
 
-  const data = APPOINTMENTS_DATA[period];
+  const { data: dashboardData } = useDoctorDashboard();
+  const activeDataset = (propChartData ?? dashboardData?.chartData)?.[period] ?? DEFAULT_APPOINTMENTS_DATA[period];
 
   const chartOptions = useMemo(() => {
     const textColor = isDark ? "#94a3b8" : "#64748b";
@@ -103,14 +98,11 @@ export const DoctorAppointmentsChart: React.FC = () => {
           color: isDark ? "#f8fafc" : "#0f172a",
           fontSize: 12,
         },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        formatter: (params: any[]) => {
+        formatter: (params: Array<{ axisValue: string; color: string; seriesName: string; value: number }>) => {
           if (!params || !params.length) return "";
           const header = `<div class="font-bold mb-1.5">${params[0].axisValue}</div>`;
           const rows = params
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            .map((item: any) => {
-              return `
+            .map((item) => `
               <div class="flex items-center justify-between gap-4 py-0.5 text-xs">
                 <span class="flex items-center gap-1.5">
                   <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:${item.color};"></span>
@@ -118,15 +110,14 @@ export const DoctorAppointmentsChart: React.FC = () => {
                 </span>
                 <span class="font-bold">${Number(item.value).toLocaleString()}</span>
               </div>
-            `;
-            })
+            `)
             .join("");
           return `<div style="min-width: 140px;">${header}${rows}</div>`;
         },
       },
       xAxis: {
         type: "category",
-        data: data.categories,
+        data: activeDataset.categories,
         axisLine: { show: false },
         axisTick: { show: false },
         axisLabel: {
@@ -138,7 +129,7 @@ export const DoctorAppointmentsChart: React.FC = () => {
       yAxis: {
         type: "value",
         min: 0,
-        max: data.maxVal,
+        max: activeDataset.maxVal || 10,
         axisLine: { show: false },
         axisTick: { show: false },
         splitLine: {
@@ -161,40 +152,45 @@ export const DoctorAppointmentsChart: React.FC = () => {
             color: "#3B28CC",
             borderRadius: [4, 4, 0, 0],
           },
-          data: data.total,
+          data: activeDataset.total,
         },
         {
-          name: "Completed",
+          name: "Completed Appointments",
           type: "line",
           smooth: true,
           showSymbol: false,
-          symbolSize: 6,
+          itemStyle: {
+            color: "#00B96B",
+          },
           lineStyle: {
-            width: 2.5,
+            width: 3,
             color: "#00B96B",
           },
           areaStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: "rgba(0, 185, 107, 0.35)" },
+              { offset: 0, color: "rgba(0, 185, 107, 0.25)" },
               { offset: 1, color: "rgba(0, 185, 107, 0.0)" },
             ]),
           },
-          itemStyle: {
-            color: "#00B96B",
-          },
-          data: data.completed,
+          data: activeDataset.completed,
         },
       ],
     };
-  }, [data, isDark, period]);
+  }, [activeDataset, isDark, period]);
 
   return (
     <div className="border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900 shadow-xs flex flex-col justify-between h-full">
       {/* Header */}
       <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-        <h5 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-          Appointments
-        </h5>
+        <div>
+          <h5 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            Appointments
+          </h5>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mb-0">
+            Total appointments & completed visits
+          </p>
+        </div>
+
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -205,7 +201,7 @@ export const DoctorAppointmentsChart: React.FC = () => {
               {period} <ChevronDown className="w-3 h-3 text-slate-400" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-28 rounded-xs">
+          <DropdownMenuContent align="end" className="w-32 rounded-xs">
             <DropdownMenuItem
               onClick={() => setPeriod("Monthly")}
               className="text-xs cursor-pointer"
@@ -228,29 +224,13 @@ export const DoctorAppointmentsChart: React.FC = () => {
         </DropdownMenu>
       </div>
 
-      {/* Chart Body */}
-      <div className="p-4 flex-1 flex flex-col justify-between">
-        {/* Custom Legend Badges */}
-        <div className="flex items-center justify-end gap-4 mb-2 flex-wrap">
-          <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#3B28CC]" />
-            <span className="font-medium">Total Appointments</span>
-          </div>
-          <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#00B96B]" />
-            <span className="font-medium">Completed Appointments</span>
-          </div>
-        </div>
-
-        {/* ECharts Canvas */}
-        <div className="w-full h-[250px]">
-          <ReactECharts
-            option={chartOptions}
-            style={{ height: "100%", width: "100%" }}
-            opts={{ renderer: "svg" }}
-            notMerge={true}
-          />
-        </div>
+      {/* Chart Canvas */}
+      <div className="p-4 flex-1 min-h-[280px]">
+        <ReactECharts
+          option={chartOptions}
+          style={{ height: "100%", width: "100%", minHeight: "260px" }}
+          opts={{ renderer: "svg" }}
+        />
       </div>
     </div>
   );

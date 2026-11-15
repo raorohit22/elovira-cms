@@ -1,10 +1,10 @@
 /**
  * @file DoctorAppointmentStatsDonut.tsx
- * @description Donut status analytics visualization for Doctor Dashboard matching doctor-dashboard.html lines 996-1035 and circle-chart-2.
+ * @description Donut status analytics visualization for Doctor Dashboard wired to live PostgreSQL stats.
  *
  * Implements:
  * - Interactive Apache ECharts Donut Chart with inner total counter.
- * - Completed (260, #27AE60), Pending (21, #E2B93B), Cancelled (50, #EF1E1E).
+ * - Completed, Pending, Cancelled breakdown.
  * - Reactive dropdown switcher (Monthly, Weekly, Yearly).
  * - Light and Dark theme adaptation via useLayoutStore.
  *
@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useLayoutStore } from "@/store/layout";
+import { useDoctorDashboard, type DoctorDashboardData } from "@/lib/hooks/use-doctor-portal";
 
 type Period = "Monthly" | "Weekly" | "Yearly";
 
@@ -31,18 +32,37 @@ interface DonutStats {
   cancelled: number;
 }
 
-const STATS_BY_PERIOD: Record<Period, DonutStats> = {
+const DEFAULT_STATS_BY_PERIOD: Record<Period, DonutStats> = {
   Monthly: { completed: 260, pending: 21, cancelled: 50 },
   Weekly: { completed: 62, pending: 6, cancelled: 12 },
   Yearly: { completed: 3120, pending: 240, cancelled: 480 },
 };
 
-export const DoctorAppointmentStatsDonut: React.FC = () => {
+interface DoctorAppointmentStatsDonutProps {
+  statusBreakdown?: DoctorDashboardData["statusBreakdown"];
+}
+
+export const DoctorAppointmentStatsDonut: React.FC<DoctorAppointmentStatsDonutProps> = ({
+  statusBreakdown: propStatusBreakdown,
+}) => {
   const [period, setPeriod] = useState<Period>("Monthly");
   const { themeMode } = useLayoutStore();
   const isDark = themeMode === "dark";
 
-  const currentStats = STATS_BY_PERIOD[period];
+  const { data: dashboardData } = useDoctorDashboard();
+  const breakdown = propStatusBreakdown ?? dashboardData?.statusBreakdown;
+
+  const currentStats: DonutStats = useMemo(() => {
+    if (breakdown) {
+      return {
+        completed: breakdown.checkedOut || 0,
+        pending: (breakdown.checkedIn || 0) + (breakdown.scheduled || 0),
+        cancelled: breakdown.cancelled || 0,
+      };
+    }
+    return DEFAULT_STATS_BY_PERIOD[period];
+  }, [breakdown, period]);
+
   const total =
     currentStats.completed + currentStats.pending + currentStats.cancelled;
 
@@ -135,71 +155,66 @@ export const DoctorAppointmentStatsDonut: React.FC = () => {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-28 rounded-xs">
-            <DropdownMenuItem
-              onClick={() => setPeriod("Monthly")}
-              className="text-xs cursor-pointer"
-            >
-              Monthly
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => setPeriod("Weekly")}
-              className="text-xs cursor-pointer"
-            >
-              Weekly
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => setPeriod("Yearly")}
-              className="text-xs cursor-pointer"
-            >
-              Yearly
-            </DropdownMenuItem>
+            {(["Monthly", "Weekly", "Yearly"] as Period[]).map((p) => (
+              <DropdownMenuItem
+                key={p}
+                onClick={() => setPeriod(p)}
+                className="text-xs cursor-pointer"
+              >
+                {p}
+              </DropdownMenuItem>
+            ))}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
 
-      {/* Body */}
-      <div className="p-4 flex-1 flex flex-col justify-center">
-        {/* Donut Chart */}
-        <div className="w-full h-[180px]">
+      {/* Donut Chart Canvas */}
+      <div className="p-4 flex-1 flex items-center justify-center min-h-[220px]">
+        <div className="w-[180px] h-[180px]">
           <ReactECharts
             option={chartOptions}
             style={{ height: "100%", width: "100%" }}
             opts={{ renderer: "svg" }}
-            notMerge={true}
           />
         </div>
+      </div>
 
-        {/* Legend / Metrics Footer */}
-        <div className="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-center">
-          <div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-0.5 flex items-center justify-center gap-1 font-medium">
-              <span className="w-2 h-2 rounded-full bg-[#27AE60]" />
+      {/* Legend Footer */}
+      <div className="p-4 pt-2 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-3 gap-2 text-center">
+        <div>
+          <div className="flex items-center justify-center gap-1.5 mb-0.5">
+            <span className="w-2 h-2 rounded-full bg-[#27AE60]" />
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
               Completed
-            </p>
-            <h5 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-0">
-              {currentStats.completed}
-            </h5>
+            </span>
           </div>
+          <p className="text-xs font-bold text-slate-900 dark:text-slate-100 mb-0">
+            {currentStats.completed}
+          </p>
+        </div>
 
-          <div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-0.5 flex items-center justify-center gap-1 font-medium">
-              <span className="w-2 h-2 rounded-full bg-[#E2B93B]" />
+        <div>
+          <div className="flex items-center justify-center gap-1.5 mb-0.5">
+            <span className="w-2 h-2 rounded-full bg-[#E2B93B]" />
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
               Pending
-            </p>
-            <h5 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-0">
-              {currentStats.pending}
-            </h5>
+            </span>
           </div>
+          <p className="text-xs font-bold text-slate-900 dark:text-slate-100 mb-0">
+            {currentStats.pending}
+          </p>
+        </div>
 
-          <div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-0.5 flex items-center justify-center gap-1 font-medium">
-              <span className="w-2 h-2 rounded-full bg-[#EF1E1E]" />
+        <div>
+          <div className="flex items-center justify-center gap-1.5 mb-0.5">
+            <span className="w-2 h-2 rounded-full bg-[#EF1E1E]" />
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
               Cancelled
-            </p>
-            <h5 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-0">
-              {currentStats.cancelled}
-            </h5>
+            </span>
           </div>
+          <p className="text-xs font-bold text-slate-900 dark:text-slate-100 mb-0">
+            {currentStats.cancelled}
+          </p>
         </div>
       </div>
     </div>

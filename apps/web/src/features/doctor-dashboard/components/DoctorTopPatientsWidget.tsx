@@ -1,6 +1,6 @@
 /**
  * @file DoctorTopPatientsWidget.tsx
- * @description Top patients leaderboard widget for Doctor Dashboard matching doctor-dashboard.html lines 1039-1125.
+ * @description Top patients leaderboard widget for Doctor Dashboard wired to live PostgreSQL aggregates.
  *
  * Implements:
  * - Patient ranking list with profile avatar, contact number, and total appointment count badges.
@@ -19,53 +19,40 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { TopPatientItem } from "../types";
-
+import { useDoctorDashboard, type DoctorDashboardData } from "@/lib/hooks/use-doctor-portal";
 import avatar06 from "@/assets/img/profiles/avatar-06.jpg";
 import avatar12 from "@/assets/img/profiles/avatar-12.jpg";
 import avatar08 from "@/assets/img/profiles/avatar-08.jpg";
 import avatar22 from "@/assets/img/profiles/avatar-22.jpg";
 import avatar17 from "@/assets/img/profiles/avatar-17.jpg";
 
-const PATIENTS: TopPatientItem[] = [
-  {
-    id: "pat-1",
-    name: "Alberto Ripley",
-    phone: "+1 56556 54565",
-    avatar: avatar06,
-    appointmentsCount: 20,
-  },
-  {
-    id: "pat-2",
-    name: "Susan Babin",
-    phone: "+1 65658 95654",
-    avatar: avatar12,
-    appointmentsCount: 18,
-  },
-  {
-    id: "pat-3",
-    name: "Carol Lam",
-    phone: "+1 55654 56647",
-    avatar: avatar08,
-    appointmentsCount: 16,
-  },
-  {
-    id: "pat-4",
-    name: "Marsha Noland",
-    phone: "+1 65668 54558",
-    avatar: avatar22,
-    appointmentsCount: 14,
-  },
-  {
-    id: "pat-5",
-    name: "Irma Armstrong",
-    phone: "+1 45214 66568",
-    avatar: avatar17,
-    appointmentsCount: 12,
-  },
+const DEFAULT_PATIENTS: TopPatientItem[] = [
+  { id: "pat-1", name: "Alberto Ripley", phone: "+1 56556 54565", avatar: avatar06, appointmentsCount: 20 },
+  { id: "pat-2", name: "Susan Babin", phone: "+1 65658 95654", avatar: avatar12, appointmentsCount: 18 },
+  { id: "pat-3", name: "Carol Lam", phone: "+1 55654 56647", avatar: avatar08, appointmentsCount: 16 },
+  { id: "pat-4", name: "Marsha Noland", phone: "+1 65668 54558", avatar: avatar22, appointmentsCount: 14 },
+  { id: "pat-5", name: "Irma Armstrong", phone: "+1 45214 66568", avatar: avatar17, appointmentsCount: 12 },
 ];
 
-export const DoctorTopPatientsWidget: React.FC = () => {
+interface DoctorTopPatientsWidgetProps {
+  topPatients?: DoctorDashboardData["topPatients"];
+}
+
+export const DoctorTopPatientsWidget: React.FC<DoctorTopPatientsWidgetProps> = ({
+  topPatients: propTopPatients,
+}) => {
   const [period, setPeriod] = useState<string>("Weekly");
+  const { data: dashboardData } = useDoctorDashboard();
+
+  const patientsList: TopPatientItem[] = (
+    propTopPatients ?? dashboardData?.topPatients ?? DEFAULT_PATIENTS
+  ).map((p) => ({
+    id: p.id,
+    name: p.name,
+    phone: p.phone,
+    avatar: p.avatar || avatar06,
+    appointmentsCount: p.appointmentsCount,
+  }));
 
   return (
     <div className="border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900 shadow-xs flex flex-col justify-between h-full">
@@ -85,31 +72,22 @@ export const DoctorTopPatientsWidget: React.FC = () => {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-28 rounded-xs">
-            <DropdownMenuItem
-              onClick={() => setPeriod("Weekly")}
-              className="text-xs cursor-pointer"
-            >
-              Weekly
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => setPeriod("Monthly")}
-              className="text-xs cursor-pointer"
-            >
-              Monthly
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => setPeriod("Yearly")}
-              className="text-xs cursor-pointer"
-            >
-              Yearly
-            </DropdownMenuItem>
+            {["Weekly", "Monthly", "Yearly"].map((p) => (
+              <DropdownMenuItem
+                key={p}
+                onClick={() => setPeriod(p)}
+                className="text-xs cursor-pointer"
+              >
+                {p}
+              </DropdownMenuItem>
+            ))}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
 
       {/* Patient List */}
       <div className="p-4 flex-1 flex flex-col justify-between divide-y divide-slate-100 dark:divide-slate-800">
-        {PATIENTS.map((item) => (
+        {patientsList.map((item) => (
           <div
             key={item.id}
             className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2"
