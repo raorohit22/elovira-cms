@@ -15,6 +15,8 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import { Download, ChevronDown, FileSpreadsheet, FileText } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -41,7 +43,23 @@ export const Route = createFileRoute("/income-report/")({
 });
 
 function IncomeReportPage() {
-  const [items] = useState<IncomeReportItem[]>(INITIAL_INCOME_REPORT_ITEMS);
+  const { data: apiData } = useQuery<{
+    items: IncomeReportItem[];
+    kpis: typeof INITIAL_INCOME_KPIS;
+  }>({
+    queryKey: ['finance', 'income-report'],
+    queryFn: () => apiClient.get('/clinic/finance/income-report'),
+  });
+
+  const items = useMemo<IncomeReportItem[]>(() => {
+    if (Array.isArray(apiData?.items) && apiData.items.length > 0) {
+      return apiData.items;
+    }
+    return INITIAL_INCOME_REPORT_ITEMS;
+  }, [apiData]);
+
+  const kpis = apiData?.kpis ?? INITIAL_INCOME_KPIS;
+
   const [filters, setFilters] = useState<IncomeReportFilter>({});
 
   // Active filtered transactions
@@ -114,7 +132,7 @@ function IncomeReportPage() {
       />
 
       {/* Top Summary KPI Cards */}
-      <IncomeReportStatsCards stats={INITIAL_INCOME_KPIS} />
+      <IncomeReportStatsCards stats={kpis} />
 
       {/* Filter Card */}
       <IncomeReportFilterCard

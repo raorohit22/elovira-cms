@@ -81,7 +81,7 @@ export class OperationalSeederService {
         ('att_004', $1, 'emp_john_davis', CURRENT_DATE, 'PRESENT', CURRENT_DATE + TIME '08:02:00', NULL, 'shift_morning', 0),
         ('att_005', $1, 'emp_elena_rostova', CURRENT_DATE, 'PRESENT', CURRENT_DATE + TIME '08:45:00', NULL, 'shift_general', 0),
         ('att_006', $1, 'emp_robert_green', CURRENT_DATE, 'LATE', CURRENT_DATE + TIME '09:20:00', NULL, 'shift_general', 20)
-      ON CONFLICT (tenant_id, employee_id, attendance_date) DO NOTHING;
+      ON CONFLICT (id) DO NOTHING;
     `, [tenantId]);
 
     // 5. HR Leave Types
@@ -104,7 +104,7 @@ export class OperationalSeederService {
         ('la_chen_ann', $1, 'emp_sarah_chen', 'lt_annual', 2026, 21.00, 5.00, 16.00),
         ('la_jenkins_ann', $1, 'emp_sarah_jenkins', 'lt_annual', 2026, 21.00, 2.00, 19.00),
         ('la_davis_ann', $1, 'emp_john_davis', 'lt_annual', 2026, 21.00, 4.00, 17.00)
-      ON CONFLICT (tenant_id, employee_id, leave_type_id, year) DO NOTHING;
+      ON CONFLICT (id) DO NOTHING;
     `, [tenantId]);
 
     // 7. HR Leave Applications
@@ -124,7 +124,7 @@ export class OperationalSeederService {
         ('sal_chen', $1, 'emp_sarah_chen', 14000.00, '[{"name": "Medical Allowance", "amount": 1000.00}, {"name": "Housing", "amount": 2000.00}]'::jsonb, '[{"name": "Tax", "amount": 3500.00}]'::jsonb, 'USD'),
         ('sal_jenkins', $1, 'emp_sarah_jenkins', 7800.00, '[{"name": "Shift Allowance", "amount": 600.00}]'::jsonb, '[{"name": "Tax", "amount": 1400.00}]'::jsonb, 'USD'),
         ('sal_davis', $1, 'emp_john_davis', 5200.00, '[{"name": "Transport", "amount": 400.00}]'::jsonb, '[{"name": "Tax", "amount": 850.00}]'::jsonb, 'USD')
-      ON CONFLICT (tenant_id, employee_id) DO NOTHING;
+      ON CONFLICT (id) DO NOTHING;
     `, [tenantId]);
 
     // 9. HR Payroll Entries (Recent Monthly Run)
@@ -156,7 +156,7 @@ export class OperationalSeederService {
         ('ast_004', $1, 'AST-004', 'Mindray ePM 12M Patient Vital Signs Monitor', 'MONITORING', '2024-03-11', 5400.00, 4900.00, 800.00, 36, 'ACTIVE'),
         ('ast_005', $1, 'AST-005', 'Zoll AED Plus Automatic External Defibrillator', 'EMERGENCY', '2024-05-02', 3200.00, 2900.00, 500.00, 36, 'ACTIVE'),
         ('ast_006', $1, 'AST-006', 'Tuttnauer 3870EA Large Capacity Autoclave Sterilizer', 'STERILIZATION', '2023-11-28', 9800.00, 8500.00, 1200.00, 60, 'ACTIVE')
-      ON CONFLICT (tenant_id, asset_code) DO NOTHING;
+      ON CONFLICT (id) DO NOTHING;
     `, [tenantId]);
 
     // 12. HIS Operational Expense Claims
@@ -168,7 +168,7 @@ export class OperationalSeederService {
         ('exp_003', $1, 'EXP-2026-0003', 'emp_john_davis', 'John Davis', 'Administration', 'CC-ADMIN-01', 'FACILITIES', 360.00, 'USD', 'HVAC medical-grade HEPA air filters seasonal replacement', 'APPROVED', 'admin@elovira.dev', NOW() - INTERVAL '2 days', NULL, NULL),
         ('exp_004', $1, 'EXP-2026-0004', 'emp_elena_rostova', 'Elena Rostova', 'Pharmacy', 'CC-PHARM-01', 'PHARMACY', 215.00, 'USD', 'Vaccine refrigeration dual temperature monitoring sensors', 'DISBURSED', 'admin@elovira.dev', NOW() - INTERVAL '7 days', 'Elena Rostova', NOW() - INTERVAL '6 days'),
         ('exp_005', $1, 'EXP-2026-0005', 'emp_john_davis', 'John Davis', 'Administration', 'CC-ADMIN-01', 'OFFICE', 110.00, 'USD', 'Thermal printer paper rolls and patient appointment chart folders', 'SUBMITTED', NULL, NULL, NULL, NULL)
-      ON CONFLICT (claim_number) DO NOTHING;
+      ON CONFLICT (id) DO NOTHING;
     `, [tenantId]);
 
     this.logger.log(`[OperationalSeeder] Successfully seeded enterprise operational & HRM data for tenant '${tenantId}'.`);

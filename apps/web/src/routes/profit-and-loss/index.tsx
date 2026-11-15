@@ -15,6 +15,8 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import { Download, ChevronDown, FileSpreadsheet, FileText, Calendar, Check } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -36,8 +38,18 @@ export const Route = createFileRoute("/profit-and-loss/")({
 });
 
 function ProfitAndLossPage() {
-  const [selectedYear, setSelectedYear] = useState("2025");
-  const [statementRows] = useState(INITIAL_PROFIT_LOSS_ROWS);
+  const [selectedYear, setSelectedYear] = useState("2026");
+
+  const { data: apiData } = useQuery<{
+    kpis: typeof INITIAL_PROFIT_LOSS_KPIS;
+    rows: typeof INITIAL_PROFIT_LOSS_ROWS;
+  }>({
+    queryKey: ['finance', 'profit-loss', selectedYear],
+    queryFn: () => apiClient.get(`/clinic/finance/profit-loss?year=${selectedYear}`),
+  });
+
+  const kpis = apiData?.kpis ?? INITIAL_PROFIT_LOSS_KPIS;
+  const statementRows = apiData?.rows ?? INITIAL_PROFIT_LOSS_ROWS;
 
   return (
     <div className="w-full space-y-4">
@@ -122,7 +134,7 @@ function ProfitAndLossPage() {
       />
 
       {/* Top Summary KPI Cards */}
-      <ProfitLossStatsCards stats={INITIAL_PROFIT_LOSS_KPIS} />
+      <ProfitLossStatsCards stats={kpis} />
 
       {/* Profit & Loss Statement Table */}
       <ProfitLossTableView rows={statementRows} />

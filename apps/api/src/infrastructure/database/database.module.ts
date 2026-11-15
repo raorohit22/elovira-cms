@@ -5,6 +5,7 @@ import { DatabaseSeederService } from './database-seeder.service';
 import { ClinicalSeederService } from './clinical-seeder.service';
 import { OperationalSeederService } from './operational-seeder.service';
 import { DiagnosticsPharmacySeederService } from './diagnostics-pharmacy-seeder.service';
+import { FinancialSeederService } from './financial-seeder.service';
 
 @Global()
 @Module({
@@ -15,6 +16,7 @@ import { DiagnosticsPharmacySeederService } from './diagnostics-pharmacy-seeder.
     ClinicalSeederService,
     OperationalSeederService,
     DiagnosticsPharmacySeederService,
+    FinancialSeederService,
   ],
   exports: [
     DatabaseService,
@@ -23,6 +25,7 @@ import { DiagnosticsPharmacySeederService } from './diagnostics-pharmacy-seeder.
     ClinicalSeederService,
     OperationalSeederService,
     DiagnosticsPharmacySeederService,
+    FinancialSeederService,
   ],
 })
 export class DatabaseModule {}

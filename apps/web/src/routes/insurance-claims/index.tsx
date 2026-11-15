@@ -3,17 +3,19 @@
  * @description Insurance Claims route orchestrator matching insurance-claims.html.
  *
  * Implements:
- * - Enterprise PageHeader with "Total Claims : 168" badge, Export dropdown, and "+ New Claim" action
+ * - Enterprise PageHeader with "Total Claims" badge, Export dropdown, and "+ New Claim" action
  * - 4-column overview metrics (Submitted, Under Review, Approved, Rejected)
  * - Apache ECharts analytics grid: 6-Month Claims Trend bar chart & Claims by Insurer donut chart
  * - TanStack data table with live filters by status & insurer, and quick search
+ * - Live PostgreSQL TanStack Query integration with graceful fallback
  * - Slide-over modals for claim submission and full claim details
  *
  * @module routes/insurance-claims/index
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -29,19 +31,39 @@ import {
 } from "@/features/finance/insurance-claims/data/mock-claims";
 import type {
   InsuranceClaim,
+  InsuranceClaimsOverviewStats,
   NewClaimFormData,
 } from "@/features/finance/insurance-claims/types/claim";
 import avatar06 from "@/assets/img/profiles/avatar-06.jpg";
+import { apiClient } from "@/lib/api-client";
 
 export const Route = createFileRoute("/insurance-claims/")({
   component: InsuranceClaimsPage,
 });
 
 function InsuranceClaimsPage() {
-  const [claims, setClaims] = useState<InsuranceClaim[]>(INITIAL_CLAIMS);
+  const { data: apiData } = useQuery<{ items: InsuranceClaim[]; overview: InsuranceClaimsOverviewStats }>({
+    queryKey: ["clinic", "finance", "insurance-claims"],
+    queryFn: () =>
+      apiClient.get<{ items: InsuranceClaim[]; overview: InsuranceClaimsOverviewStats }>(
+        "/clinic/finance/insurance-claims"
+      ),
+    staleTime: 60_000,
+  });
+
+  const [localList, setLocalList] = useState<InsuranceClaim[]>([]);
   const [selectedClaim, setSelectedClaim] = useState<InsuranceClaim | null>(null);
   const [isNewClaimOpen, setIsNewClaimOpen] = useState(false);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+
+  useEffect(() => {
+    if (apiData?.items && apiData.items.length > 0) {
+      setLocalList(apiData.items);
+    }
+  }, [apiData]);
+
+  const claims = localList.length > 0 ? localList : (apiData?.items && apiData.items.length > 0 ? apiData.items : INITIAL_CLAIMS);
+  const overviewStats = apiData?.overview ?? OVERVIEW_STATS;
 
   // Handle viewing claim details
   const handleViewClaim = (claim: InsuranceClaim) => {
@@ -95,7 +117,7 @@ function InsuranceClaimsPage() {
       ],
     };
 
-    setClaims((prev) => [newClaim, ...prev]);
+    setLocalList((prev) => [newClaim, ...(prev.length > 0 ? prev : claims)]);
   };
 
   return (
@@ -120,7 +142,7 @@ function InsuranceClaimsPage() {
       />
 
       {/* Metrics Stat Cards */}
-      <InsuranceClaimsStatsCards stats={OVERVIEW_STATS} />
+      <InsuranceClaimsStatsCards stats={overviewStats} />
 
       {/* Apache ECharts Analytics Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">

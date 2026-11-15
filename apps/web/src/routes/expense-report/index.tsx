@@ -15,6 +15,8 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import { Download, ChevronDown, FileSpreadsheet, FileText } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -34,6 +36,7 @@ import {
 import type {
   ExpenseReportItem,
   ExpenseReportFilter,
+  ExpenseReportKPICardData,
 } from "@/features/administration/reports/types/expense-report";
 
 export const Route = createFileRoute("/expense-report/")({
@@ -41,7 +44,31 @@ export const Route = createFileRoute("/expense-report/")({
 });
 
 function ExpenseReportPage() {
-  const [items] = useState<ExpenseReportItem[]>(INITIAL_EXPENSE_REPORT_ITEMS);
+  const { data: apiData } = useQuery<{
+    items: ExpenseReportItem[];
+    kpis: ExpenseReportKPICardData[];
+  }>({
+    queryKey: ['finance', 'expense-report'],
+    queryFn: () => apiClient.get('/clinic/finance/expense-report'),
+  });
+
+  const items = useMemo<ExpenseReportItem[]>(() => {
+    if (Array.isArray(apiData?.items) && apiData.items.length > 0) {
+      return apiData.items;
+    }
+    return INITIAL_EXPENSE_REPORT_ITEMS;
+  }, [apiData]);
+
+  const kpis = useMemo<ExpenseReportKPICardData[]>(() => {
+    if (Array.isArray(apiData?.kpis) && apiData.kpis.length > 0) {
+      return apiData.kpis.map((k, i) => ({
+        ...k,
+        bgImage: INITIAL_EXPENSE_KPIS[i]?.bgImage ?? "",
+      }));
+    }
+    return INITIAL_EXPENSE_KPIS;
+  }, [apiData]);
+
   const [filters, setFilters] = useState<ExpenseReportFilter>({});
 
   // Active filtered transactions
@@ -114,7 +141,7 @@ function ExpenseReportPage() {
       />
 
       {/* Top Summary KPI Cards with Decorative SVG Vector Backgrounds */}
-      <ExpenseReportStatsCards stats={INITIAL_EXPENSE_KPIS} />
+      <ExpenseReportStatsCards stats={kpis} />
 
       {/* Filter Card */}
       <ExpenseReportFilterCard

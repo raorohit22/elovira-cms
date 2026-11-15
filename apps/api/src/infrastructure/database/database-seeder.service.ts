@@ -21,6 +21,7 @@ import * as bcrypt from 'bcryptjs';
 import { ClinicalSeederService } from './clinical-seeder.service';
 import { OperationalSeederService } from './operational-seeder.service';
 import { DiagnosticsPharmacySeederService } from './diagnostics-pharmacy-seeder.service';
+import { FinancialSeederService } from './financial-seeder.service';
 
 @Injectable()
 export class DatabaseSeederService {
@@ -28,15 +29,18 @@ export class DatabaseSeederService {
   private readonly clinicalSeeder: ClinicalSeederService;
   private readonly operationalSeeder: OperationalSeederService;
   private readonly diagnosticsPharmacySeeder: DiagnosticsPharmacySeederService;
+  private readonly financialSeeder: FinancialSeederService;
 
   constructor(
     @Optional() clinicalSeeder?: ClinicalSeederService,
     @Optional() operationalSeeder?: OperationalSeederService,
     @Optional() diagnosticsPharmacySeeder?: DiagnosticsPharmacySeederService,
+    @Optional() financialSeeder?: FinancialSeederService,
   ) {
     this.clinicalSeeder = clinicalSeeder || new ClinicalSeederService();
     this.operationalSeeder = operationalSeeder || new OperationalSeederService();
     this.diagnosticsPharmacySeeder = diagnosticsPharmacySeeder || new DiagnosticsPharmacySeederService();
+    this.financialSeeder = financialSeeder || new FinancialSeederService();
   }
 
   /**
@@ -215,6 +219,9 @@ export class DatabaseSeederService {
 
       // 11. Seed Enterprise Diagnostics, Radiology, Pharmacy & Procurement
       await this.diagnosticsPharmacySeeder.seedDiagnosticsAndPharmacy(client, 'system');
+
+      // 12. Seed Enterprise Financial Accounting, Ledger & Insurance Claims
+      await this.financialSeeder.seedFinancialData(client, 'system');
 
       await client.query('COMMIT');
       this.logger.log('[DatabaseSeeder] Enterprise system seeding completed successfully.');
