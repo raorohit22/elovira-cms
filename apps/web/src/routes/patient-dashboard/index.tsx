@@ -19,6 +19,10 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
+import {
+  PatientDashboardProvider,
+  usePatientDashboardData,
+} from "@/features/patient-dashboard/context/PatientDashboardContext";
 import { PatientStatCards } from "@/features/patient-dashboard/components/PatientStatCards";
 import { MyDoctorsWidget } from "@/features/patient-dashboard/components/MyDoctorsWidget";
 import { PatientPrescriptionsWidget } from "@/features/patient-dashboard/components/PatientPrescriptionsWidget";
@@ -33,8 +37,9 @@ export const Route = createFileRoute("/patient-dashboard/")({
   component: PatientDashboardPage,
 });
 
-function PatientDashboardPage() {
+function PatientDashboardContent() {
   const [newAppointmentOpen, setNewAppointmentOpen] = useState(false);
+  const { refetch } = usePatientDashboardData();
 
   return (
     <div className="space-y-6">
@@ -78,7 +83,16 @@ function PatientDashboardPage() {
       <PatientNewAppointmentModal
         open={newAppointmentOpen}
         onOpenChange={setNewAppointmentOpen}
+        onSuccess={refetch}
       />
     </div>
+  );
+}
+
+function PatientDashboardPage() {
+  return (
+    <PatientDashboardProvider>
+      <PatientDashboardContent />
+    </PatientDashboardProvider>
   );
 }

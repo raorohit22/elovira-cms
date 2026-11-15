@@ -113,10 +113,16 @@ export class ClinicalSeederService {
 
     // 8. Patient Vitals & Observations
     await client.query(`
-      INSERT INTO cln_observations (id, tenant_id, encounter_id, patient_id, bp_systolic, bp_diastolic, pulse_rate, temperature_celsius, respiratory_rate, spo2_percent, height_cm, weight_kg, bmi, notes)
+      INSERT INTO cln_observations (id, tenant_id, encounter_id, patient_id, bp_systolic, bp_diastolic, pulse_rate, temperature_celsius, respiratory_rate, spo2_percent, height_cm, weight_kg, bmi, notes, recorded_at)
       VALUES
-        ('obs_001', $1, 'enc_001', 'pat_eleanor_vance', 124, 78, 72, 36.8, 16, 99.00, 165.0, 62.5, 22.96, 'Vitals stable. Normal S1/S2 heart sounds, clear lungs bilaterally.'),
-        ('obs_002', $1, 'enc_002', 'pat_james_wilson', 138, 88, 80, 37.0, 18, 98.00, 178.0, 84.0, 26.51, 'Elevated stage 1 diastolic pressure. Advised sodium restriction.')
+        ('obs_001', $1, 'enc_001', 'pat_eleanor_vance', 120, 80, 72, 36.8, 16, 99.00, 165.0, 62.5, 22.96, 'Vitals stable. Normal S1/S2 heart sounds, clear lungs bilaterally.', NOW() - INTERVAL '6 days'),
+        ('obs_002', $1, 'enc_002', 'pat_james_wilson', 138, 88, 80, 37.0, 18, 98.00, 178.0, 84.0, 26.51, 'Elevated stage 1 diastolic pressure. Advised sodium restriction.', NOW() - INTERVAL '1 day'),
+        ('obs_003', $1, 'enc_001', 'pat_eleanor_vance', 122, 79, 75, 36.6, 16, 98.00, 165.0, 62.6, 23.00, 'Morning check - baseline stable.', NOW() - INTERVAL '5 days'),
+        ('obs_004', $1, 'enc_001', 'pat_eleanor_vance', 119, 78, 78, 36.7, 16, 99.00, 165.0, 62.5, 22.96, 'Home monitoring log.', NOW() - INTERVAL '4 days'),
+        ('obs_005', $1, 'enc_001', 'pat_eleanor_vance', 125, 82, 74, 36.9, 17, 98.00, 165.0, 62.4, 22.92, 'Post-exercise reading.', NOW() - INTERVAL '3 days'),
+        ('obs_006', $1, 'enc_001', 'pat_eleanor_vance', 118, 77, 80, 36.7, 16, 99.00, 165.0, 62.5, 22.96, 'Resting vitals.', NOW() - INTERVAL '2 days'),
+        ('obs_007', $1, 'enc_001', 'pat_eleanor_vance', 121, 79, 76, 36.8, 16, 98.00, 165.0, 62.3, 22.88, 'Evening check.', NOW() - INTERVAL '1 day'),
+        ('obs_008', $1, 'enc_001', 'pat_eleanor_vance', 120, 80, 78, 36.7, 16, 97.00, 165.0, 78.0, 28.65, 'Daily check - feeling well.', NOW() - INTERVAL '2 hours')
       ON CONFLICT (id) DO NOTHING;
     `, [tenantId]);
 
@@ -227,6 +233,16 @@ export class ClinicalSeederService {
         ('inv_item_003', $1, 'inv_002', 'CONSULTATION', 'TAR-CON-GEN', 'General Medical Consultation - Dr. Sarah Chen', 1.00, 120.0000, 120.0000),
         ('inv_item_004', $1, 'inv_002', 'LABORATORY', 'TAR-LAB-A1C', 'Glycated Hemoglobin (HbA1c) Test', 1.00, 35.0000, 35.0000),
         ('inv_item_005', $1, 'inv_003', 'CONSULTATION', 'TAR-CON-SPEC', 'Dermatology Consultation - Dr. Emily Williams', 1.00, 140.0000, 140.0000)
+      ON CONFLICT (id) DO NOTHING;
+    `, [tenantId]);
+
+    // 17. Teleconsultation Sessions
+    await client.query(`
+      INSERT INTO cln_teleconsultations (id, tenant_id, appointment_id, patient_id, practitioner_id, meeting_room_id, join_url, session_status, started_at)
+      VALUES
+        ('tele_001', $1, 'apt_001', 'pat_eleanor_vance', 'prac_dr_smith', 'room_cardiology_101', 'https://meet.elovira.dev/room_cardiology_101', 'CONNECTED', NOW() - INTERVAL '15 minutes'),
+        ('tele_002', $1, 'apt_002', 'pat_james_wilson', 'prac_dr_chen', 'room_general_202', 'https://meet.elovira.dev/room_general_202', 'SCHEDULED', NULL),
+        ('tele_003', $1, 'apt_003', 'pat_sophia_martinez', 'prac_dr_williams', 'room_derm_303', 'https://meet.elovira.dev/room_derm_303', 'SCHEDULED', NULL)
       ON CONFLICT (id) DO NOTHING;
     `, [tenantId]);
 

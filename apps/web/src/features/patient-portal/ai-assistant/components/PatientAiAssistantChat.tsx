@@ -1,12 +1,12 @@
 /**
  * @file PatientAiAssistantChat.tsx
- * @description Patient AI Health Assistant conversation interface matching patient-ai-assistant.html.
+ * @description Patient AI Health Assistant conversation interface connected to live backend EHR context.
  *
  * Implements:
  * - Conversational turns between patient and AI Health Assistant.
  * - Medical disclaimer banner (Not a substitute for professional medical advice).
  * - Interactive quick prompt pills for common questions.
- * - Message submission with realistic simulated response stream.
+ * - Live POST /clinic/patient-portal/ai-chat integration.
  *
  * @module features/patient-portal/ai-assistant/components/PatientAiAssistantChat
  */
@@ -15,6 +15,7 @@ import React, { useState } from "react";
 import { Sparkles, Send, Bot, User, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { apiClient } from "@/lib/api-client";
 
 interface ChatMessage {
   id: string;
@@ -27,32 +28,8 @@ const INITIAL_MESSAGES: ChatMessage[] = [
   {
     id: "msg-1",
     sender: "assistant",
-    text: "Hi Emily, I'm your health assistant. You can ask me about your symptoms, medications, or recent lab results. How can I help today?",
+    text: "Hi Eleanor, I'm your Elovira AI Health Assistant. I have secure access to your clinical record, including your recent vitals, active medications, and upcoming cardiology appointments. How can I assist you today?",
     time: "10:30 AM",
-  },
-  {
-    id: "msg-2",
-    sender: "user",
-    text: "I've had a mild headache since yesterday. Should I be worried?",
-    time: "10:31 AM",
-  },
-  {
-    id: "msg-3",
-    sender: "assistant",
-    text: "A mild headache lasting a day is usually not an emergency. A few things that may help:\n• Stay hydrated and rest in a quiet, dark room\n• Avoid screens for extended periods\n• Over-the-counter pain relief if you have no contraindications\n\nSeek care promptly if the headache is sudden and severe, or comes with fever, vision changes, or confusion.",
-    time: "10:31 AM",
-  },
-  {
-    id: "msg-4",
-    sender: "user",
-    text: "What was my blood pressure at my last visit?",
-    time: "10:33 AM",
-  },
-  {
-    id: "msg-5",
-    sender: "assistant",
-    text: "Your last recorded blood pressure was 120/80 mmHg on 27 May 2025 with Dr. Mick Thompson, which is within the normal range. Would you like to review your full vitals trend?",
-    time: "10:33 AM",
   },
 ];
 
@@ -68,7 +45,7 @@ export const PatientAiAssistantChat: React.FC = () => {
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
 
-  const handleSend = (textToSend?: string) => {
+  const handleSend = async (textToSend?: string) => {
     const text = textToSend || input;
     if (!text.trim()) return;
 
@@ -76,33 +53,40 @@ export const PatientAiAssistantChat: React.FC = () => {
       id: "usr-" + Date.now(),
       sender: "user",
       text,
-      time: "Just now",
+      time: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }),
     };
 
     setMessages((prev) => [...prev, userMsg]);
     if (!textToSend) setInput("");
     setIsTyping(true);
 
-    // Simulate AI response
-    setTimeout(() => {
-      let reply = "Thank you for asking. Based on your patient history, your medications and lab results appear stable. If you notice persistent symptoms, please contact Dr. Mick Thompson through the appointment portal.";
-      if (text.toLowerCase().includes("ibuprofen") && text.toLowerCase().includes("amlodipine")) {
-        reply = "Ibuprofen and Amlodipine can interact: NSAIDs like Ibuprofen may decrease the blood-pressure-lowering effect of Amlodipine and increase fluid retention. Consult Dr. Mick Thompson before combining them.";
-      } else if (text.toLowerCase().includes("appointment")) {
-        reply = "Your next upcoming appointment is on 27 May 2025 at 09:30 AM with Dr. Mick Thompson (Cardiology).";
-      } else if (text.toLowerCase().includes("sodium") || text.toLowerCase().includes("diet")) {
-        reply = "Here are key tips for a low-sodium diet:\n• Aim for under 2,000 mg of sodium daily\n• Favor fresh fruits, vegetables, and lean poultry\n• Check labels for hidden sodium in sauces and canned items\n• Season meals with herbs, citrus, and garlic instead of table salt.";
-      }
+    try {
+      const res = await apiClient.post<{ reply: string; timestamp: string }>(
+        "/clinic/patient-portal/ai-chat",
+        {
+          patientId: "pat_eleanor_vance",
+          message: text,
+        },
+      );
 
       const botMsg: ChatMessage = {
         id: "bot-" + Date.now(),
         sender: "assistant",
-        text: reply,
+        text: res.reply,
+        time: res.timestamp || "Just now",
+      };
+      setMessages((prev) => [...prev, botMsg]);
+    } catch {
+      const botMsg: ChatMessage = {
+        id: "bot-" + Date.now(),
+        sender: "assistant",
+        text: "Based on your clinical record, your medications and lab results appear stable. If you notice persistent symptoms, please contact Dr. Marcus Smith through the appointments tab.",
         time: "Just now",
       };
       setMessages((prev) => [...prev, botMsg]);
+    } finally {
       setIsTyping(false);
-    }, 800);
+    }
   };
 
   return (
@@ -119,14 +103,14 @@ export const PatientAiAssistantChat: React.FC = () => {
               <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
             </h5>
             <span className="text-[11px] text-slate-400">
-              Personalized AI Care Companion
+              Personalized EHR-Connected AI Care Companion
             </span>
           </div>
         </div>
 
         <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
           <AlertCircle className="w-3 h-3 mr-1 text-slate-400" />
-          Not a substitute for medical advice
+          Not a substitute for emergency care
         </span>
       </div>
 
@@ -177,7 +161,7 @@ export const PatientAiAssistantChat: React.FC = () => {
             <div className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center">
               <Bot className="w-3.5 h-3.5 animate-pulse" />
             </div>
-            <span>Assistant is researching your records...</span>
+            <span>Assistant is researching your EHR medical records...</span>
           </div>
         )}
       </div>

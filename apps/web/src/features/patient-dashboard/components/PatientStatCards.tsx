@@ -3,10 +3,10 @@
  * @description Patient Dashboard top KPI stat tiles with ECharts sparklines matching patient-dashboard.html lines 468-546.
  *
  * Implements:
- * - Total Appointments card with primary calendar icon and +95% trend.
- * - Online Consultations card with danger users icon and -15% trend.
- * - Blood Pressure card with 89 g/dl readout and smooth gradient area sparkline (s-col-8).
- * - Heart Rate card with 87 bpm readout and smooth gradient area sparkline (s-col-9).
+ * - Total Appointments card with primary calendar icon and dynamic metrics.
+ * - Online Consultations card with danger users icon and dynamic metrics.
+ * - Blood Pressure card with biometric readout and smooth gradient area sparkline.
+ * - Heart Rate card with biometric readout and smooth gradient area sparkline.
  *
  * @module features/patient-dashboard/components/PatientStatCards
  */
@@ -14,8 +14,12 @@
 import React from "react";
 import ReactECharts from "echarts-for-react";
 import { CalendarHeart, Users } from "lucide-react";
+import { usePatientDashboardData } from "../context/PatientDashboardContext";
 
 export const PatientStatCards: React.FC = () => {
+  const { data } = usePatientDashboardData();
+  const stats = data?.stats;
+
   // Sparkline configuration for Blood Pressure (s-col-8)
   const bpSparklineOption = {
     grid: { left: 0, right: 0, top: 4, bottom: 0 },
@@ -27,7 +31,7 @@ export const PatientStatCards: React.FC = () => {
     yAxis: { type: "value", show: false },
     series: [
       {
-        data: [22, 35, 30, 40, 28, 45, 40],
+        data: [118, 122, 120, 125, 119, 121, 120],
         type: "line",
         smooth: true,
         showSymbol: false,
@@ -56,12 +60,12 @@ export const PatientStatCards: React.FC = () => {
     xAxis: {
       type: "category",
       show: false,
-      data: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
+      data: ["1", "2", "3", "4", "5", "6", "7"],
     },
     yAxis: { type: "value", show: false },
     series: [
       {
-        data: [10, 20, 15, 25, 18, 30, 28, 35, 32, 38],
+        data: [72, 75, 78, 74, 80, 76, 78],
         type: "line",
         smooth: true,
         showSymbol: false,
@@ -97,7 +101,7 @@ export const PatientStatCards: React.FC = () => {
               Total Appointments
             </p>
             <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-0">
-              24
+              {stats?.totalAppointments ?? 5}
             </h3>
           </div>
         </div>
@@ -122,13 +126,13 @@ export const PatientStatCards: React.FC = () => {
               Online Consultations
             </p>
             <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-0">
-              36
+              {stats?.onlineConsultations ?? 2}
             </h3>
           </div>
         </div>
         <div className="flex items-center">
           <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[11px] font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 mr-2">
-            -15%
+            Active
           </span>
           <p className="text-xs text-slate-500 dark:text-slate-400 mb-0">
             in last 7 Days
@@ -144,14 +148,14 @@ export const PatientStatCards: React.FC = () => {
               Blood Pressure
             </p>
             <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-              +95%
+              {stats?.bloodPressure.status ?? "Normal"}
             </span>
           </div>
           <div className="flex items-baseline">
             <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 mr-1 mb-0">
-              89
+              {stats?.bloodPressure.value ?? "120/80"}
             </h3>
-            <span className="text-xs text-slate-500 dark:text-slate-400">g/dl</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">mmHg</span>
           </div>
         </div>
         <div className="h-9 w-full">
@@ -170,12 +174,12 @@ export const PatientStatCards: React.FC = () => {
               Heart Rate
             </p>
             <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-              +95%
+              {stats?.heartRate.status ?? "Optimal"}
             </span>
           </div>
           <div className="flex items-baseline">
             <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 mr-1 mb-0">
-              87
+              {stats?.heartRate.value ? stats.heartRate.value.replace(/\D/g, "") : "78"}
             </h3>
             <span className="text-xs text-slate-500 dark:text-slate-400">bpm</span>
           </div>

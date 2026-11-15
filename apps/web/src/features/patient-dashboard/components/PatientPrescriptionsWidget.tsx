@@ -1,13 +1,13 @@
 /**
  * @file PatientPrescriptionsWidget.tsx
- * @description Patient Dashboard widget showing recent prescriptions with preview and download triggers matching patient-dashboard.html lines 626-712.
+ * @description Patient Dashboard widget showing active medications and prescriptions connected to PostgreSQL cln_prescriptions.
  *
  * @module features/patient-dashboard/components/PatientPrescriptionsWidget
  */
 
 import React, { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { FileText, Eye, Download } from "lucide-react";
+import { Pill, Eye, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,21 +17,24 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import type { PatientPrescriptionItem } from "../types";
+import { usePatientDashboardData } from "../context/PatientDashboardContext";
 
-const RECENT_PRESCRIPTIONS: PatientPrescriptionItem[] = [
-  { id: "rx-1", title: "Cardiology Prescription", date: "20 Apr 2025" },
-  { id: "rx-2", title: "Dentist Prescription", date: "25 Mar 2025" },
-  { id: "rx-3", title: "Dentist Prescription", date: "16 Mar 2025" },
-  { id: "rx-4", title: "Dentist Prescription", date: "12 Feb 2025" },
-  { id: "rx-5", title: "Cardiology Prescription", date: "04 Jan 2025" },
-];
+interface PrescriptionItemView {
+  id: string;
+  medicationName: string;
+  dosage: string;
+  frequency: string;
+  status: string;
+  durationDays: number;
+}
 
 export const PatientPrescriptionsWidget: React.FC = () => {
-  const [selectedRx, setSelectedRx] = useState<PatientPrescriptionItem | null>(null);
+  const { data } = usePatientDashboardData();
+  const prescriptions = data?.prescriptions ?? [];
+  const [selectedRx, setSelectedRx] = useState<PrescriptionItemView | null>(null);
 
-  const handleDownload = (title: string) => {
-    toast.success(`Downloading ${title} PDF...`);
+  const handleDownload = (name: string) => {
+    toast.success(`Downloading ${name} Prescription Summary PDF...`);
   };
 
   return (
@@ -49,21 +52,21 @@ export const PatientPrescriptionsWidget: React.FC = () => {
       </div>
 
       <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
-        {RECENT_PRESCRIPTIONS.map((rx) => (
+        {prescriptions.map((rx) => (
           <div
             key={rx.id}
             className="flex items-center justify-between gap-2"
           >
             <div className="flex items-center min-w-0">
               <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0 mr-2.5">
-                <FileText className="w-5 h-5 text-slate-500" />
+                <Pill className="w-5 h-5 text-primary" />
               </div>
               <div className="min-w-0">
                 <h6 className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate mb-0">
-                  {rx.title}
+                  {rx.medicationName}
                 </h6>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mb-0">
-                  {rx.date}
+                  {rx.dosage} • {rx.frequency}
                 </p>
               </div>
             </div>
@@ -81,7 +84,7 @@ export const PatientPrescriptionsWidget: React.FC = () => {
               <Button
                 variant="outline"
                 size="icon"
-                onClick={() => handleDownload(rx.title)}
+                onClick={() => handleDownload(rx.medicationName)}
                 className="h-7 w-7 rounded-xs border-slate-200 dark:border-slate-700 shadow-xs text-slate-600 dark:text-slate-300"
                 title="Download Prescription"
               >
@@ -97,28 +100,34 @@ export const PatientPrescriptionsWidget: React.FC = () => {
         <DialogContent className="max-w-md rounded-xs p-6">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100">
-              {selectedRx?.title}
+              {selectedRx?.medicationName}
             </DialogTitle>
           </DialogHeader>
-          <div className="py-3 text-xs text-slate-600 dark:text-slate-300 space-y-3">
-            <div className="p-3 rounded-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-              <p className="font-semibold text-slate-900 dark:text-slate-100 mb-1">
-                Prescription Date: {selectedRx?.date}
-              </p>
-              <p className="text-slate-500 mb-0">Prescribed by: Dr. Mick Thompson (Cardiology)</p>
+
+          {selectedRx && (
+            <div className="space-y-3 py-2 text-xs">
+              <div className="grid grid-cols-2 gap-2 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xs border border-slate-100 dark:border-slate-800">
+                <div>
+                  <span className="text-slate-500 block mb-0.5">Dosage</span>
+                  <span className="font-semibold text-slate-900 dark:text-slate-100">{selectedRx.dosage}</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 block mb-0.5">Frequency</span>
+                  <span className="font-semibold text-slate-900 dark:text-slate-100">{selectedRx.frequency}</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 block mb-0.5">Duration</span>
+                  <span className="font-semibold text-slate-900 dark:text-slate-100">{selectedRx.durationDays} Days</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 block mb-0.5">Fulfillment Status</span>
+                  <span className="font-semibold text-emerald-600">{selectedRx.status}</span>
+                </div>
+              </div>
             </div>
-            <div>
-              <p className="font-semibold text-slate-900 dark:text-slate-100 mb-1.5">
-                Medications &amp; Instructions:
-              </p>
-              <ul className="list-disc pl-5 space-y-1">
-                <li>Amlodipine 5mg - 1 tablet daily morning after breakfast</li>
-                <li>Atorvastatin 20mg - 1 tablet nightly at bedtime</li>
-                <li>Low sodium diet &amp; daily 30-min walking routine</li>
-              </ul>
-            </div>
-          </div>
-          <DialogFooter className="flex justify-end gap-2">
+          )}
+
+          <DialogFooter>
             <Button
               variant="outline"
               size="sm"
@@ -126,16 +135,6 @@ export const PatientPrescriptionsWidget: React.FC = () => {
               className="h-8 text-xs rounded-xs"
             >
               Close
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => {
-                if (selectedRx) handleDownload(selectedRx.title);
-                setSelectedRx(null);
-              }}
-              className="h-8 text-xs rounded-xs bg-primary text-white"
-            >
-              <Download className="w-3.5 h-3.5 mr-1" /> Download
             </Button>
           </DialogFooter>
         </DialogContent>
