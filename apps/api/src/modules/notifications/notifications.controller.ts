@@ -6,7 +6,7 @@
  * and managing user notification inboxes.
  */
 
-import { Controller, Post, Get, Put, Body, Param, Query } from '@nestjs/common';
+import { Controller, Post, Get, Put, Patch, Delete, Body, Param, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { NotificationsService } from './notifications.service';
 import { CreateNotificationTemplateDto } from './dtos/create-template.dto';
@@ -30,6 +30,37 @@ export class NotificationsController {
     @CurrentTenant() tenantId: string,
   ) {
     return this.notificationsService.createTemplate(dto, tenantId || 'system');
+  }
+
+  @Get('templates')
+  @ApiBearerAuth()
+  @RequirePermissions('notifications:read')
+  @ApiOperation({ summary: 'List notification templates for current tenant' })
+  async listTemplates(
+    @CurrentTenant() tenantId: string,
+    @Query('channel') channel?: 'email' | 'sms' | 'in_app' | 'push' | 'webhook',
+  ) {
+    return this.notificationsService.listTemplates(tenantId || 'system', channel);
+  }
+
+  @Patch('templates/:id')
+  @ApiBearerAuth()
+  @RequirePermissions('notifications:manage')
+  @ApiOperation({ summary: 'Update a notification template' })
+  async updateTemplate(
+    @Param('id') id: string,
+    @Body() body: { name?: string; subjectTemplate?: string; bodyTemplate?: string; variables?: string[]; isActive?: boolean },
+    @CurrentTenant() tenantId: string,
+  ) {
+    return this.notificationsService.updateTemplate(id, body, tenantId || 'system');
+  }
+
+  @Delete('templates/:id')
+  @ApiBearerAuth()
+  @RequirePermissions('notifications:manage')
+  @ApiOperation({ summary: 'Delete a notification template' })
+  async deleteTemplate(@Param('id') id: string, @CurrentTenant() tenantId: string) {
+    return this.notificationsService.deleteTemplate(id, tenantId || 'system');
   }
 
   @Post('send')
@@ -78,5 +109,17 @@ export class NotificationsController {
     @CurrentTenant() tenantId: string,
   ) {
     return this.notificationsService.markAllAsRead(user.id, tenantId || 'system');
+  }
+
+  @Delete(':id')
+  @ApiBearerAuth()
+  @RequirePermissions('notifications:read')
+  @ApiOperation({ summary: 'Dismiss/delete a notification from user inbox' })
+  async deleteNotification(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @CurrentTenant() tenantId: string,
+  ) {
+    return this.notificationsService.deleteNotification(id, user.id, tenantId || 'system');
   }
 }

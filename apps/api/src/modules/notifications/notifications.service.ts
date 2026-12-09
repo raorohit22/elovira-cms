@@ -52,11 +52,12 @@ export class NotificationsService {
 
     const template: NotificationTemplateRecord = {
       id: templateId,
-      name: dto.name.toLowerCase().trim(),
+      name: dto.name.trim(),
       channel: dto.channel,
       subjectTemplate: dto.subjectTemplate?.trim(),
       bodyTemplate: dto.bodyTemplate.trim(),
       variables: dto.variables || [],
+      isActive: dto.isActive ?? true,
       tenantId,
       createdAt: now,
       updatedAt: now,
@@ -67,11 +68,11 @@ export class NotificationsService {
     if (this.dbService?.getPool?.()) {
       try {
         await this.dbService.query(
-          `INSERT INTO notification_templates (id, name, channel, subject_template, body_template, variables, tenant_id, created_at, updated_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-           ON CONFLICT (id) DO UPDATE
-           SET subject_template = EXCLUDED.subject_template, body_template = EXCLUDED.body_template, updated_at = EXCLUDED.updated_at`,
-          [template.id, template.name, template.channel, template.subjectTemplate || null, template.bodyTemplate, template.variables, tenantId, template.createdAt, template.updatedAt],
+          `INSERT INTO notification_templates (id, name, channel, subject_template, body_template, variables, is_active, tenant_id, created_at, updated_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+           ON CONFLICT (tenant_id, name, channel) DO UPDATE
+           SET subject_template = EXCLUDED.subject_template, body_template = EXCLUDED.body_template, variables = EXCLUDED.variables, is_active = EXCLUDED.is_active, updated_at = EXCLUDED.updated_at`,
+          [template.id, template.name, template.channel, template.subjectTemplate || null, template.bodyTemplate, template.variables, template.isActive, tenantId, template.createdAt, template.updatedAt],
           tenantId,
         );
       } catch (err) {
@@ -86,12 +87,110 @@ export class NotificationsService {
    * Retrieves a template by name within the tenant.
    */
   async getTemplate(name: string, tenantId: string): Promise<NotificationTemplateRecord> {
+    if (this.dbService?.getPool?.()) {
+      const res = await this.dbService.query<Record<string, unknown>>(
+        `SELECT * FROM notification_templates WHERE tenant_id = $1 AND LOWER(name) = LOWER($2) LIMIT 1`,
+        [tenantId, name],
+        tenantId,
+      );
+      if (res.rows[0]) return this.mapTemplateRow(res.rows[0]);
+    }
     const templateKey = `${tenantId}:${name.toLowerCase()}`;
     const template = this.templatesStore.get(templateKey);
     if (!template) {
       throw new NotFoundException(`Notification template '${name}' not found in tenant '${tenantId}'`);
     }
     return template;
+  }
+
+  /** Lists all notification templates for a tenant, optionally filtered by channel. */
+  async listTemplates(tenantId: string, channel?: NotificationChannel): Promise<NotificationTemplateRecord[]> {
+    if (this.dbService?.getPool?.()) {
+      const params: unknown[] = [tenantId];
+      let sql = `SELECT * FROM notification_templates WHERE tenant_id = $1`;
+      if (channel) {
+        sql += ` AND LOWER(channel) = LOWER($2)`;
+        params.push(channel);
+      }
+      sql += ` ORDER BY updated_at DESC`;
+      const res = await this.dbService.query<Record<string, unknown>>(sql, params, tenantId);
+      return res.rows.map((r) => this.mapTemplateRow(r));
+    }
+    return Array.from(this.templatesStore.values()).filter(
+      (t) => t.tenantId === tenantId && (!channel || t.channel === channel),
+    );
+  }
+
+  /** Updates a notification template by id. */
+  async updateTemplate(
+    id: string,
+    patch: Partial<{ name: string; subjectTemplate: string; bodyTemplate: string; variables: string[]; isActive: boolean }>,
+    tenantId: string,
+  ): Promise<NotificationTemplateRecord> {
+    if (this.dbService?.getPool?.()) {
+      const res = await this.dbService.query<Record<string, unknown>>(
+        `UPDATE notification_templates
+         SET name = COALESCE(NULLIF($3, ''), name),
+             subject_template = COALESCE($4, subject_template),
+             body_template = COALESCE($5, body_template),
+             variables = COALESCE($6, variables),
+             is_active = COALESCE($7, is_active),
+             updated_at = NOW()
+         WHERE tenant_id = $1 AND id = $2
+         RETURNING *`,
+        [
+          tenantId,
+          id,
+          patch.name?.trim() ?? null,
+          patch.subjectTemplate ?? null,
+          patch.bodyTemplate ?? null,
+          patch.variables ?? null,
+          typeof patch.isActive === 'boolean' ? patch.isActive : null,
+        ],
+        tenantId,
+      );
+      if (res.rows[0]) return this.mapTemplateRow(res.rows[0]);
+      throw new NotFoundException(`Template '${id}' not found in tenant '${tenantId}'`);
+    }
+    for (const [k, existing] of this.templatesStore.entries()) {
+      if (existing.id === id && existing.tenantId === tenantId) {
+        const updated: NotificationTemplateRecord = { ...existing, ...patch, updatedAt: new Date() };
+        this.templatesStore.set(k, updated);
+        return updated;
+      }
+    }
+    throw new NotFoundException(`Template '${id}' not found in tenant '${tenantId}'`);
+  }
+
+  /** Deletes a notification template by id. */
+  async deleteTemplate(id: string, tenantId: string): Promise<{ deleted: boolean }> {
+    if (this.dbService?.getPool?.()) {
+      await this.dbService.query(
+        `DELETE FROM notification_templates WHERE tenant_id = $1 AND id = $2`,
+        [tenantId, id],
+        tenantId,
+      );
+      return { deleted: true };
+    }
+    for (const [key, val] of this.templatesStore.entries()) {
+      if (val.id === id && val.tenantId === tenantId) this.templatesStore.delete(key);
+    }
+    return { deleted: true };
+  }
+
+  private mapTemplateRow(row: Record<string, unknown>): NotificationTemplateRecord {
+    return {
+      id: String(row.id),
+      name: String(row.name),
+      channel: String(row.channel) as NotificationChannel,
+      subjectTemplate: row.subject_template ? String(row.subject_template) : undefined,
+      bodyTemplate: String(row.body_template || ''),
+      variables: Array.isArray(row.variables) ? (row.variables as string[]) : [],
+      isActive: row.is_active !== false,
+      tenantId: String(row.tenant_id),
+      createdAt: new Date(String(row.created_at)),
+      updatedAt: new Date(String(row.updated_at)),
+    };
   }
 
   // ==========================================
@@ -178,6 +277,23 @@ export class NotificationsService {
     tenantId: string,
     unreadOnly = false,
   ): Promise<NotificationRecord[]> {
+    if (this.dbService?.getPool?.()) {
+      const sql = `SELECT * FROM user_notifications WHERE tenant_id = $1 AND recipient_id = $2 ${unreadOnly ? 'AND is_read = false' : ''} ORDER BY created_at DESC LIMIT 50`;
+      const res = await this.dbService.query<Record<string, unknown>>(sql, [tenantId, userId], tenantId);
+      return res.rows.map((r) => ({
+        id: String(r.id),
+        recipientId: String(r.recipient_id),
+        channel: String(r.channel) as NotificationChannel,
+        title: String(r.title),
+        body: String(r.body),
+        isRead: Boolean(r.is_read),
+        readAt: r.read_at ? new Date(String(r.read_at)) : undefined,
+        status: 'delivered',
+        metadata: (r.data as Record<string, string>) || {},
+        tenantId: String(r.tenant_id),
+        createdAt: new Date(String(r.created_at)),
+      }));
+    }
     return Array.from(this.notificationsStore.values())
       .filter((n) => {
         if (n.tenantId !== tenantId || n.recipientId !== userId) return false;
@@ -195,6 +311,32 @@ export class NotificationsService {
     userId: string,
     tenantId: string,
   ): Promise<NotificationRecord> {
+    if (this.dbService?.getPool?.()) {
+      const res = await this.dbService.query<Record<string, unknown>>(
+        `UPDATE user_notifications SET is_read = true, read_at = NOW()
+         WHERE tenant_id = $1 AND id = $2 AND recipient_id = $3
+         RETURNING *`,
+        [tenantId, notificationId, userId],
+        tenantId,
+      );
+      if (res.rows[0]) {
+        const r = res.rows[0];
+        return {
+          id: String(r.id),
+          recipientId: String(r.recipient_id),
+          channel: String(r.channel) as NotificationChannel,
+          title: String(r.title),
+          body: String(r.body),
+          isRead: true,
+          readAt: r.read_at ? new Date(String(r.read_at)) : new Date(),
+          status: 'delivered',
+          metadata: (r.data as Record<string, string>) || {},
+          tenantId: String(r.tenant_id),
+          createdAt: new Date(String(r.created_at)),
+        };
+      }
+      throw new NotFoundException(`Notification '${notificationId}' not found for user '${userId}'`);
+    }
     const notification = this.notificationsStore.get(notificationId);
     if (!notification || notification.tenantId !== tenantId || notification.recipientId !== userId) {
       throw new NotFoundException(`Notification '${notificationId}' not found for user '${userId}'`);
@@ -211,6 +353,15 @@ export class NotificationsService {
    * Marks all notifications as read for a user inbox.
    */
   async markAllAsRead(userId: string, tenantId: string): Promise<{ updatedCount: number }> {
+    if (this.dbService?.getPool?.()) {
+      const res = await this.dbService.query(
+        `UPDATE user_notifications SET is_read = true, read_at = NOW()
+         WHERE tenant_id = $1 AND recipient_id = $2 AND is_read = false`,
+        [tenantId, userId],
+        tenantId,
+      );
+      return { updatedCount: res.rowCount ?? 0 };
+    }
     let count = 0;
     const now = new Date();
     for (const notif of this.notificationsStore.values()) {
@@ -221,5 +372,19 @@ export class NotificationsService {
       }
     }
     return { updatedCount: count };
+  }
+
+  /** Dismisses (deletes) a notification from a user inbox. */
+  async deleteNotification(notificationId: string, userId: string, tenantId: string): Promise<{ deleted: boolean }> {
+    if (this.dbService?.getPool?.()) {
+      await this.dbService.query(
+        `DELETE FROM user_notifications WHERE tenant_id = $1 AND id = $2 AND recipient_id = $3`,
+        [tenantId, notificationId, userId],
+        tenantId,
+      );
+      return { deleted: true };
+    }
+    this.notificationsStore.delete(notificationId);
+    return { deleted: true };
   }
 }

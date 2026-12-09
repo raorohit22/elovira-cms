@@ -9,6 +9,7 @@
 import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { v4 as uuidv4 } from 'uuid';
 import { DatabaseService } from '../../infrastructure/database/database.service';
+import { RedisService } from '../../infrastructure/redis/redis.service';
 import { EncryptionService } from '../security-ops/services/encryption.service';
 import { UpdateSettingDto } from './dtos/update-setting.dto';
 
@@ -33,6 +34,7 @@ export class SettingsService {
   constructor(
     @Optional() private readonly dbService?: DatabaseService,
     @Optional() private readonly encryptionService?: EncryptionService,
+    @Optional() private readonly redisService?: RedisService,
   ) {}
 
   /** Persists or updates a configuration setting, encrypting secrets when `isEncrypted` is set. */
@@ -237,6 +239,43 @@ export class SettingsService {
     return {
       ...record,
       value: REDACTED_SECRET_MASK,
+    };
+  }
+
+  /** Returns live cache and process memory metrics for administrator cache settings. */
+  async getCacheStats(tenantId = 'system') {
+    const cacheInfo = this.redisService
+      ? await this.redisService.getStats()
+      : { mode: 'memory' as const, cachedKeys: this.localStore.size };
+    const mem = process.memoryUsage();
+    return {
+      tenantId,
+      cacheMode: cacheInfo.mode,
+      cachedKeys: cacheInfo.cachedKeys,
+      settingsCached: this.localStore.size,
+      heapUsedMb: Number((mem.heapUsed / (1024 * 1024)).toFixed(2)),
+      rssMb: Number((mem.rss / (1024 * 1024)).toFixed(2)),
+      checkedAt: new Date().toISOString(),
+    };
+  }
+
+  /** Flushes in-memory settings cache and transient Redis keys. */
+  async clearCache(tenantId = 'system') {
+    let settingsCleared = 0;
+    for (const k of this.localStore.keys()) {
+      if (k.startsWith(`${tenantId}:`)) {
+        this.localStore.delete(k);
+        settingsCleared++;
+      }
+    }
+    const redisResult = this.redisService
+      ? await this.redisService.clearTransientCache()
+      : { clearedEntries: 0, mode: 'memory' as const };
+    return {
+      clearedSettings: settingsCleared,
+      clearedCacheKeys: redisResult.clearedEntries,
+      cacheMode: redisResult.mode,
+      clearedAt: new Date().toISOString(),
     };
   }
 }

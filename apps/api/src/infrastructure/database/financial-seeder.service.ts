@@ -91,6 +91,21 @@ export class FinancialSeederService {
       ON CONFLICT (id) DO NOTHING;
     `, [tenantId]);
 
-    this.logger.log(`[FinancialSeeder] Successfully seeded payments, pre-authorizations, and insurance claims.`);
+    // 4. Outpatient Income Ledger Records (cln_income_records)
+    await client.query(`
+      INSERT INTO cln_income_records (
+        id, tenant_id, income_name, category, amount, income_date,
+        payer_id, payer_name, payer_email, payment_method, status, notes
+      )
+      VALUES
+        ('inc_001', $1, 'Cardiology Specialist Consultation', 'Consultation', 195.00, CURRENT_DATE - INTERVAL '5 days', 'pat_eleanor_vance', 'Eleanor Vance', 'patient@elovira.dev', 'Credit Card', 'Received', 'Follow-up cardiology & lipid panel fee'),
+        ('inc_002', $1, 'Glycated Hemoglobin (HbA1c) Assay', 'Laboratory', 155.00, CURRENT_DATE - INTERVAL '3 days', 'pat_james_wilson', 'James Wilson', 'james.wilson@elovira.dev', 'Debit Card', 'Pending', 'Outpatient metabolic workup'),
+        ('inc_003', $1, 'Executive Heart Wellness Bundle', 'Service Package', 350.00, CURRENT_DATE - INTERVAL '2 days', 'pat_david_kim', 'David Kim', 'david.kim@elovira.dev', 'UPI', 'Received', 'Preventive cardiovascular wellness enrollment'),
+        ('inc_004', $1, 'Lumbar Spine Multi-planar MRI', 'Radiology', 480.00, CURRENT_DATE - INTERVAL '1 day', 'pat_aisha_khan', 'Aisha Khan', 'aisha.khan@elovira.dev', 'Bank Transfer', 'Received', 'MRI lumbar imaging interpretation settled'),
+        ('inc_005', $1, 'Dermatology Telehealth Session', 'Teleconsultation', 140.00, CURRENT_DATE, 'pat_sophia_martinez', 'Sophia Martinez', 'sophia.m@elovira.dev', 'Credit Card', 'Received', 'Virtual video follow-up co-payment')
+      ON CONFLICT (id) DO NOTHING;
+    `, [tenantId]);
+
+    this.logger.log(`[FinancialSeeder] Successfully seeded payments, pre-authorizations, claims, and income records.`);
   }
 }

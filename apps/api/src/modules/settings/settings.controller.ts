@@ -36,6 +36,22 @@ export class SettingsController {
     );
   }
 
+  @Get('ops/cache-stats')
+  @ApiBearerAuth()
+  @RequirePermissions('settings:read')
+  @ApiOperation({ summary: 'Retrieve live cache and memory telemetry' })
+  async getCacheStats(@CurrentTenant() tenantId: string) {
+    return this.settingsService.getCacheStats(tenantId || 'system');
+  }
+
+  @Post('ops/cache-clear')
+  @ApiBearerAuth()
+  @RequirePermissions('settings:write')
+  @ApiOperation({ summary: 'Clear transient server and settings caches' })
+  async clearCache(@CurrentTenant() tenantId: string) {
+    return this.settingsService.clearCache(tenantId || 'system');
+  }
+
   @Get(':key')
   @ApiBearerAuth()
   @RequirePermissions('settings:read')

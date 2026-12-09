@@ -74,6 +74,16 @@ import { AssessmentsRepository } from './modules/31-specialty-clinical/assessmen
 import { InsightsRepository } from './modules/31-specialty-clinical/insights.repository';
 import { DiabetesRepository } from './modules/31-specialty-clinical/diabetes.repository';
 import { CampsRepository } from './modules/31-specialty-clinical/camps.repository';
+import { HrmAssetsRepository } from './repositories/hrm-assets.repository';
+import { GeographicRepository } from './modules/25-branches/geographic.repository';
+import { GeographicController } from './modules/25-branches/geographic.controller';
+import { IncomeClaimsRepository } from './modules/16-billing/income-claims.repository';
+import { CmsRepository } from './modules/32-cms-support/cms.repository';
+import { SupportRepository } from './modules/32-cms-support/support.repository';
+import { CmsController, SupportController } from './modules/32-cms-support/cms-support.controller';
+import { WorkspaceRepository } from './modules/33-workspace/workspace.repository';
+import { NursingOpsRepository } from './modules/33-workspace/nursing-ops.repository';
+import { WorkspaceController } from './modules/33-workspace/workspace.controller';
 import { PrimitivesModule } from '../../modules/primitives/primitives.module';
 import { ReportsController } from './modules/26-reports/reports.controller';
 import { ReportExportService } from './modules/26-reports/report-export.service';
@@ -162,6 +172,10 @@ const featureControllers = [
   DoctorPortalController,
   PackagesController,
   SpecialtyClinicalController,
+  GeographicController,
+  CmsController,
+  SupportController,
+  WorkspaceController,
 ];
 
 const featureServices = [
@@ -221,6 +235,13 @@ const featureServices = [
     TeleconsultationRepository,
     TeleconsultationSignalingGateway,
     BranchesRepository,
+    GeographicRepository,
+    HrmAssetsRepository,
+    IncomeClaimsRepository,
+    CmsRepository,
+    SupportRepository,
+    WorkspaceRepository,
+    NursingOpsRepository,
     AssessmentsRepository,
     InsightsRepository,
     DiabetesRepository,
@@ -246,6 +267,13 @@ const featureServices = [
     TeleconsultationRepository,
     TeleconsultationSignalingGateway,
     BranchesRepository,
+    GeographicRepository,
+    HrmAssetsRepository,
+    IncomeClaimsRepository,
+    CmsRepository,
+    SupportRepository,
+    WorkspaceRepository,
+    NursingOpsRepository,
     AssessmentsRepository,
     InsightsRepository,
     DiabetesRepository,

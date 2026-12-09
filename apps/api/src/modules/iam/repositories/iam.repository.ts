@@ -22,6 +22,8 @@ export interface PersistedUserRecord {
   id: string;
   email: string;
   passwordHash: string;
+  firstName?: string;
+  lastName?: string;
   fullName: string;
   tenantId: string;
   roles: string[];
@@ -30,6 +32,7 @@ export interface PersistedUserRecord {
   isActive: boolean;
   patientId?: string;
   patientMrn?: string;
+  profile?: Record<string, unknown>;
   availableTenants: TenantMembershipSummary[];
   createdAt: Date;
   updatedAt: Date;
@@ -238,6 +241,8 @@ export class IamRepository {
       id: userId,
       email: String(row.email),
       passwordHash: String(row.password_hash),
+      firstName: row.first_name ? String(row.first_name) : '',
+      lastName: row.last_name ? String(row.last_name) : '',
       fullName: `${row.first_name || ''} ${row.last_name || ''}`.trim() || String(row.email),
       tenantId: activeTenantId,
       roles,
@@ -246,6 +251,7 @@ export class IamRepository {
       isActive: row.status === 'active',
       patientId: patient?.id,
       patientMrn: patient?.mrn,
+      profile: meta,
       availableTenants: Array.from(membershipsMap.values()),
       createdAt: new Date(row.created_at as string),
       updatedAt: new Date(row.updated_at as string),
@@ -315,6 +321,62 @@ export class IamRepository {
         updatedAt: new Date(row.updated_at as string),
       }));
     });
+  }
+
+  /** Updates authenticated user's profile fields and JSONB metadata in PostgreSQL. */
+  async updateSelfProfile(
+    userId: string,
+    payload: { firstName?: string; lastName?: string; fullName?: string; metadata?: Record<string, unknown> },
+  ): Promise<void> {
+    await this.withIamBypass(async (client) => {
+      let firstName = payload.firstName?.trim();
+      let lastName = payload.lastName?.trim();
+      if (!firstName && payload.fullName?.trim()) {
+        const parts = payload.fullName.trim().split(/\s+/);
+        firstName = parts[0] || '';
+        lastName = parts.slice(1).join(' ');
+      }
+      const metaPatch = JSON.stringify(payload.metadata || {});
+      await client.query(
+        `UPDATE users
+         SET first_name = COALESCE(NULLIF($2, ''), first_name),
+             last_name = COALESCE($3, last_name),
+             metadata = COALESCE(metadata, '{}'::jsonb) || $4::jsonb,
+             updated_at = NOW()
+         WHERE id = $1`,
+        [userId, firstName ?? null, lastName ?? null, metaPatch],
+      );
+    });
+  }
+
+  /** Lists active devices/sessions for a user from PostgreSQL with tenant RLS scope. */
+  async listUserSessions(userId: string, tenantId: string): Promise<Array<Record<string, unknown>>> {
+    const devicesRes = await this.dbService!.query<Record<string, unknown>>(
+      `SELECT id, device_name, ip_address, city, country, trusted, last_active_at, created_at
+       FROM user_devices WHERE tenant_id = $1 AND user_id = $2 ORDER BY last_active_at DESC LIMIT 20`,
+      [tenantId, userId],
+      tenantId,
+    );
+    return devicesRes.rows.map((r) => ({
+      id: String(r.id),
+      device: String(r.device_name || 'Web Browser Session'),
+      location: [r.city, r.country].filter(Boolean).join(', ') || 'Verified Location',
+      ipAddress: String(r.ip_address || '127.0.0.1'),
+      lastActive: r.last_active_at ? new Date(String(r.last_active_at)).toISOString() : new Date().toISOString(),
+      isCurrent: Boolean(r.trusted),
+    }));
+  }
+
+  /** Removes a tracked user device/session record. */
+  async revokeUserSession(userId: string, tenantId: string, sessionId: string): Promise<void> {
+    await this.dbService!.query(`DELETE FROM user_devices WHERE tenant_id = $1 AND user_id = $2 AND id = $3`, [tenantId, userId, sessionId], tenantId);
+    await this.dbService!.query(`UPDATE sessions SET is_revoked = true, updated_at = NOW() WHERE tenant_id = $1 AND user_id = $2 AND id = $3`, [tenantId, userId, sessionId], tenantId);
+  }
+
+  /** Revokes all non-current tracked device sessions for a user. */
+  async revokeAllUserSessions(userId: string, tenantId: string): Promise<void> {
+    await this.dbService!.query(`DELETE FROM user_devices WHERE tenant_id = $1 AND user_id = $2 AND trusted = false`, [tenantId, userId], tenantId);
+    await this.dbService!.query(`UPDATE sessions SET is_revoked = true, updated_at = NOW() WHERE tenant_id = $1 AND user_id = $2`, [tenantId, userId], tenantId);
   }
 
   /** Assigns a role to an existing user inside PostgreSQL. */

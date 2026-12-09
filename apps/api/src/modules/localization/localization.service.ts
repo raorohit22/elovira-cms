@@ -170,12 +170,17 @@ export class LocalizationService {
 
   async registerCurrency(tenantId: string, dto: RegisterCurrencyDto): Promise<CurrencyDefinition> {
     const tenantCurrencies = this.currencies.get(tenantId) || [];
+    if (dto.isDefault) {
+      tenantCurrencies.forEach((c) => (c.isDefault = false));
+    }
     const currency: CurrencyDefinition = {
       code: dto.code.toUpperCase(),
       name: dto.name,
       symbol: dto.symbol,
       decimalPlaces: dto.decimalPlaces,
       rateToBase: dto.rateToBase,
+      isDefault: dto.isDefault ?? false,
+      isActive: dto.isActive ?? true,
       tenantId,
     };
     const existingIndex = tenantCurrencies.findIndex((c) => c.code === currency.code);
@@ -185,6 +190,14 @@ export class LocalizationService {
     await this.store.upsertCurrency(tenantId, currency);
     this.logger.log(`[LocalizationService] Registered currency '${currency.code}' for tenant: ${tenantId}`);
     return currency;
+  }
+
+  async deleteCurrency(tenantId: string, code: string): Promise<{ success: boolean }> {
+    const normalized = code.toUpperCase();
+    const list = (this.currencies.get(tenantId) || []).filter((c) => c.code !== normalized);
+    this.currencies.set(tenantId, list);
+    await this.store.deleteCurrency(tenantId, normalized);
+    return { success: true };
   }
 
   async listCurrencies(tenantId: string): Promise<CurrencyDefinition[]> {

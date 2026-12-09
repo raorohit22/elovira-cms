@@ -3,7 +3,7 @@
  * @module modules/notifications/dtos/create-template.dto
  */
 
-import { IsArray, IsIn, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsArray, IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { NotificationChannel } from '../notifications.types';
 
@@ -32,4 +32,9 @@ export class CreateNotificationTemplateDto {
   @IsArray()
   @IsString({ each: true })
   variables: string[];
+
+  @ApiPropertyOptional({ example: true, default: true })
+  @IsBoolean()
+  @IsOptional()
+  isActive?: boolean;
 }

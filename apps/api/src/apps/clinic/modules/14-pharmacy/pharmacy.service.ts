@@ -148,6 +148,20 @@ export class PharmacyService {
     return this.diagRepo ? this.diagRepo.listExpiryAlerts(tenantId) : [];
   }
 
+  async listAllPrescriptions(tenantId: string) {
+    return this.opsRepo ? this.opsRepo.listAllPrescriptions(tenantId) : [];
+  }
+
+  async markPrescriptionDispensed(tenantId: string, prescriptionId: string) {
+    if (!this.opsRepo) throw new NotFoundException('Pharmacy ops repository unavailable');
+    return this.opsRepo.markPrescriptionDispensed(tenantId, prescriptionId);
+  }
+
+  async adjustStock(tenantId: string, dto: { itemId: string; quantity: number; adjustmentType?: 'add' | 'remove' | 'set'; reason?: string }) {
+    if (!this.opsRepo) throw new NotFoundException('Pharmacy ops repository unavailable');
+    return this.opsRepo.adjustStock(tenantId, dto);
+  }
+
   async listRadiologyOrders(tenantId: string) {
     return this.diagRepo ? this.diagRepo.listRadiologyOrders(tenantId) : [];
   }

@@ -276,4 +276,66 @@ export class PharmacyOpsRepository {
     );
     return res.rows[0];
   }
+
+  async listAllPrescriptions(tenantId: string) {
+    const res = await this.dbService.query<Record<string, unknown>>(
+      `SELECT rx.id, rx.prescription_number, rx.status, rx.notes, rx.created_at,
+              p.id AS patient_id, p.first_name || ' ' || p.last_name AS patient_name, p.phone AS patient_phone,
+              pr.id AS practitioner_id, 'Dr. ' || pr.first_name || ' ' || pr.last_name AS doctor_name,
+              COALESCE(json_agg(json_build_object(
+                'id', pi.id, 'medicationId', pi.medication_id, 'name', pi.medication_name,
+                'dosage', pi.dosage, 'doseUnit', pi.dose_unit, 'frequency', pi.frequency,
+                'durationDays', pi.duration_days, 'quantity', pi.quantity
+              )) FILTER (WHERE pi.id IS NOT NULL), '[]'::json) AS items
+       FROM cln_prescriptions rx
+       JOIN cln_patients p ON p.id = rx.patient_id
+       JOIN cln_practitioners pr ON pr.id = rx.practitioner_id
+       LEFT JOIN cln_prescription_items pi ON pi.prescription_id = rx.id
+       WHERE rx.tenant_id = $1
+       GROUP BY rx.id, rx.prescription_number, rx.status, rx.notes, rx.created_at,
+                p.id, p.first_name, p.last_name, p.phone, pr.id, pr.first_name, pr.last_name
+       ORDER BY rx.created_at DESC`,
+      [tenantId],
+      tenantId,
+    );
+    return res.rows;
+  }
+
+  async markPrescriptionDispensed(tenantId: string, prescriptionId: string) {
+    const res = await this.dbService.query<Record<string, unknown>>(
+      `UPDATE cln_prescriptions SET status = 'DISPENSED', updated_at = NOW()
+       WHERE tenant_id = $1 AND id = $2 RETURNING *`,
+      [tenantId, prescriptionId],
+      tenantId,
+    );
+    if (!res.rows[0]) throw new NotFoundException(`Prescription '${prescriptionId}' not found`);
+    return res.rows[0];
+  }
+
+  async adjustStock(
+    tenantId: string,
+    dto: { itemId: string; quantity: number; adjustmentType?: 'add' | 'remove' | 'set'; reason?: string },
+  ) {
+    const itemRes = await this.dbService.query<{ id: string; current_stock: string | number }>(
+      `SELECT id, current_stock FROM cln_pharmacy_items WHERE tenant_id = $1 AND id = $2 LIMIT 1`,
+      [tenantId, dto.itemId],
+      tenantId,
+    );
+    if (!itemRes.rows[0]) throw new NotFoundException(`Medication '${dto.itemId}' not found`);
+    const prev = Number(itemRes.rows[0].current_stock || 0);
+    const qty = Math.max(0, Number(dto.quantity || 0));
+    const next = dto.adjustmentType === 'remove' ? Math.max(0, prev - qty) : dto.adjustmentType === 'set' ? qty : prev + qty;
+    const upd = await this.dbService.query<Record<string, unknown>>(
+      `UPDATE cln_pharmacy_items SET current_stock = $1, updated_at = NOW() WHERE tenant_id = $2 AND id = $3 RETURNING *`,
+      [next, tenantId, dto.itemId],
+      tenantId,
+    );
+    await this.dbService.query(
+      `INSERT INTO cln_pharmacy_movements (id, tenant_id, pharmacy_item_id, movement_type, quantity, previous_stock, new_stock, notes)
+       VALUES ($1, $2, $3, 'ADJUSTMENT', $4, $5, $6, $7)`,
+      [`pmov_${crypto.randomBytes(8).toString('hex')}`, tenantId, dto.itemId, next - prev, prev, next, dto.reason || 'Stock adjustment'],
+      tenantId,
+    );
+    return upd.rows[0];
+  }
 }

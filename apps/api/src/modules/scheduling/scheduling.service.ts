@@ -83,6 +83,28 @@ export class SchedulingService {
    * @returns Array of scheduled task definitions.
    */
   async listTasks(tenantId: string): Promise<ScheduledTaskRecord[]> {
+    if (this.dbService?.getPool?.()) {
+      const res = await this.dbService.query<Record<string, unknown>>(
+        `SELECT * FROM scheduled_tasks WHERE tenant_id = $1 ORDER BY created_at DESC`,
+        [tenantId],
+        tenantId,
+      );
+      return res.rows.map((r) => ({
+        id: String(r.id),
+        name: String(r.name),
+        cronExpression: String(r.cron_expression),
+        targetService: String(r.target_service),
+        action: String(r.action),
+        payload: (r.payload as Record<string, unknown>) || {},
+        timezone: String(r.timezone || 'UTC'),
+        isActive: Boolean(r.is_active),
+        lastRunAt: r.last_run_at ? new Date(String(r.last_run_at)) : undefined,
+        nextRunAt: r.next_run_at ? new Date(String(r.next_run_at)) : undefined,
+        tenantId: String(r.tenant_id),
+        createdAt: new Date(String(r.created_at)),
+        updatedAt: new Date(String(r.updated_at)),
+      }));
+    }
     return this.tasks.get(tenantId) || [];
   }
 
@@ -96,6 +118,33 @@ export class SchedulingService {
    * @throws NotFoundException if task does not exist under tenant.
    */
   async toggleTask(tenantId: string, taskId: string, isActive: boolean): Promise<ScheduledTaskRecord> {
+    if (this.dbService?.getPool?.()) {
+      const res = await this.dbService.query<Record<string, unknown>>(
+        `UPDATE scheduled_tasks SET is_active = $1, updated_at = NOW() WHERE tenant_id = $2 AND id = $3 RETURNING *`,
+        [isActive, tenantId, taskId],
+        tenantId,
+      );
+      if (res.rows[0]) {
+        const r = res.rows[0];
+        return {
+          id: String(r.id),
+          name: String(r.name),
+          cronExpression: String(r.cron_expression),
+          targetService: String(r.target_service),
+          action: String(r.action),
+          payload: (r.payload as Record<string, unknown>) || {},
+          timezone: String(r.timezone || 'UTC'),
+          isActive: Boolean(r.is_active),
+          lastRunAt: r.last_run_at ? new Date(String(r.last_run_at)) : undefined,
+          nextRunAt: r.next_run_at ? new Date(String(r.next_run_at)) : undefined,
+          tenantId: String(r.tenant_id),
+          createdAt: new Date(String(r.created_at)),
+          updatedAt: new Date(String(r.updated_at)),
+        };
+      }
+      throw new NotFoundException(`Scheduled task '${taskId}' not found for tenant '${tenantId}'`);
+    }
+
     const tenantTasks = this.tasks.get(tenantId) || [];
     const task = tenantTasks.find((t) => t.id === taskId);
 
@@ -126,13 +175,6 @@ export class SchedulingService {
     durationMs: number,
     output?: string,
   ): Promise<ScheduleExecutionRecord> {
-    const tenantTasks = this.tasks.get(tenantId) || [];
-    const task = tenantTasks.find((t) => t.id === taskId);
-
-    if (!task) {
-      throw new NotFoundException(`Scheduled task '${taskId}' not found for tenant '${tenantId}'`);
-    }
-
     const execution: ScheduleExecutionRecord = {
       id: `exec_${crypto.randomBytes(8).toString('hex')}`,
       taskId,
@@ -142,25 +184,42 @@ export class SchedulingService {
       executedAt: new Date(),
     };
 
+    if (this.dbService?.getPool?.()) {
+      const taskRes = await this.dbService.query<{ id: string }>(
+        `SELECT id FROM scheduled_tasks WHERE tenant_id = $1 AND id = $2`,
+        [tenantId, taskId],
+        tenantId,
+      );
+      if (taskRes.rows.length === 0) {
+        throw new NotFoundException(`Scheduled task '${taskId}' not found for tenant '${tenantId}'`);
+      }
+      await this.dbService.query(
+        `UPDATE scheduled_tasks SET last_run_at = $1, updated_at = NOW() WHERE tenant_id = $2 AND id = $3`,
+        [execution.executedAt, tenantId, taskId],
+        tenantId,
+      );
+      await this.dbService.query(
+        `INSERT INTO scheduled_task_executions (id, task_id, status, duration_ms, output, tenant_id, executed_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [execution.id, taskId, status, durationMs, output || '', tenantId, execution.executedAt],
+        tenantId,
+      );
+      return execution;
+    }
+
+    const tenantTasks = this.tasks.get(tenantId) || [];
+    const task = tenantTasks.find((t) => t.id === taskId);
+
+    if (!task) {
+      throw new NotFoundException(`Scheduled task '${taskId}' not found for tenant '${tenantId}'`);
+    }
+
     task.lastRunAt = execution.executedAt;
     task.updatedAt = new Date();
 
     const taskExecs = this.executions.get(taskId) || [];
     taskExecs.push(execution);
     this.executions.set(taskId, taskExecs);
-
-    if (this.dbService?.getPool?.()) {
-      try {
-        await this.dbService.query(
-          `INSERT INTO scheduled_task_executions (id, task_id, status, duration_ms, output, tenant_id, executed_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [execution.id, taskId, status, durationMs, output || '', tenantId, execution.executedAt],
-          tenantId
-        );
-      } catch (err) {
-        this.logger.warn(`[SchedulingService] DB execution insert error: ${(err as Error).message}`);
-      }
-    }
 
     this.logger.log(`[SchedulingService] Audited execution for task ${taskId}: status=${status}, duration=${durationMs}ms`);
     return execution;
@@ -174,6 +233,21 @@ export class SchedulingService {
    * @returns Array of past execution records.
    */
   async getExecutionHistory(tenantId: string, taskId: string): Promise<ScheduleExecutionRecord[]> {
+    if (this.dbService?.getPool?.()) {
+      const res = await this.dbService.query<Record<string, unknown>>(
+        `SELECT * FROM scheduled_task_executions WHERE tenant_id = $1 AND task_id = $2 ORDER BY executed_at DESC LIMIT 50`,
+        [tenantId, taskId],
+        tenantId,
+      );
+      return res.rows.map((r) => ({
+        id: String(r.id),
+        taskId: String(r.task_id),
+        status: String(r.status) as ScheduleExecutionStatus,
+        durationMs: Number(r.duration_ms || 0),
+        output: r.output ? String(r.output) : undefined,
+        executedAt: new Date(String(r.executed_at)),
+      }));
+    }
     const tenantTasks = this.tasks.get(tenantId) || [];
     const task = tenantTasks.find((t) => t.id === taskId);
 

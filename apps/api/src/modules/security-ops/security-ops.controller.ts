@@ -44,6 +44,17 @@ export class SecurityOpsController {
     return { ip, isBlocked };
   }
 
+  @Patch('ip-rules/:id')
+  @RequirePermissions('security:write')
+  @ApiOperation({ summary: 'Update an IP rule' })
+  async updateIpRule(
+    @Param('id') id: string,
+    @Body() body: { ipAddress?: string; reason?: string; action?: 'block' | 'allow' },
+  ) {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.securityOpsService.updateIpRule(tenantId, id, body);
+  }
+
   @Delete('ip-rules/:id')
   @RequirePermissions('security:write')
   @ApiOperation({ summary: 'Remove an IP rule' })

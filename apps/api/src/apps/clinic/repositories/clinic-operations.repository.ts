@@ -53,13 +53,26 @@ export interface EmployeeRow {
   first_name: string;
   last_name: string;
   email: string;
+  phone: string | null;
   department_id: string;
   designation: string;
+  role_name: string | null;
+  staff_type: string | null;
+  gender: string | null;
+  dob: string | null;
+  blood_group: string | null;
   status: string;
   employment_type: string;
   joining_date: string;
   base_salary: string | number;
   currency: string;
+  address1: string | null;
+  address2: string | null;
+  country: string | null;
+  state: string | null;
+  city: string | null;
+  pincode: string | null;
+  avatar_url: string | null;
   department_name: string | null;
 }
 
@@ -68,6 +81,8 @@ export interface DepartmentRow {
   tenant_id: string;
   department_name: string;
   parent_department_id: string | null;
+  description: string | null;
+  status: string | null;
   created_at: string;
   employee_count: number;
 }
@@ -243,9 +258,11 @@ export class ClinicOperationsRepository {
 
   async listEmployees(tenantId: string): Promise<EmployeeRow[]> {
     const res = await this.dbService.query<EmployeeRow>(
-      `SELECT e.id, e.tenant_id, e.employee_number, e.first_name, e.last_name, e.email,
-              e.department_id, e.designation, e.status, e.employment_type, e.joining_date,
-              e.base_salary, e.currency, d.department_name
+      `SELECT e.id, e.tenant_id, e.employee_number, e.first_name, e.last_name, e.email, e.phone,
+              e.department_id, e.designation, e.role_name, e.staff_type, e.gender, e.dob, e.blood_group,
+              e.status, e.employment_type, e.joining_date, e.base_salary, e.currency,
+              e.address1, e.address2, e.country, e.state, e.city, e.pincode, e.avatar_url,
+              d.department_name
        FROM hr_employees e
        LEFT JOIN hr_departments d ON e.department_id = d.id
        WHERE e.tenant_id = $1
@@ -258,12 +275,12 @@ export class ClinicOperationsRepository {
 
   async listDepartments(tenantId: string): Promise<DepartmentRow[]> {
     const res = await this.dbService.query<DepartmentRow>(
-      `SELECT d.id, d.tenant_id, d.department_name, d.parent_department_id, d.created_at,
+      `SELECT d.id, d.tenant_id, d.department_name, d.parent_department_id, d.description, d.status, d.created_at,
               COUNT(e.id)::int AS employee_count
        FROM hr_departments d
        LEFT JOIN hr_employees e ON d.id = e.department_id AND e.tenant_id = d.tenant_id
        WHERE d.tenant_id = $1
-       GROUP BY d.id, d.tenant_id, d.department_name, d.parent_department_id, d.created_at
+       GROUP BY d.id, d.tenant_id, d.department_name, d.parent_department_id, d.description, d.status, d.created_at
        ORDER BY d.department_name ASC`,
       [tenantId],
       tenantId,

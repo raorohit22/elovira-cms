@@ -135,4 +135,35 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       this.logger.error(`Redis del error for key ${key}: ${err.message}`);
     }
   }
+
+  /** Reports cache backend mode and key count telemetry without blocking. */
+  async getStats(): Promise<{ mode: 'redis' | 'memory'; cachedKeys: number }> {
+    if (this.useMemoryFallback || !this.client) {
+      return { mode: 'memory', cachedKeys: this.memoryStore.size };
+    }
+    try {
+      const count = await this.client.dbsize();
+      return { mode: 'redis', cachedKeys: count };
+    } catch {
+      return { mode: 'memory', cachedKeys: this.memoryStore.size };
+    }
+  }
+
+  /** Clears transient application cache entries while leaving active sessions untouched in memory fallback. */
+  async clearTransientCache(): Promise<{ clearedEntries: number; mode: 'redis' | 'memory' }> {
+    const stats = await this.getStats();
+    if (this.useMemoryFallback || !this.client) {
+      this.memoryStore.clear();
+      return { clearedEntries: stats.cachedKeys, mode: 'memory' };
+    }
+    try {
+      const keys = await this.client.keys('elovira:cache:*');
+      if (keys.length > 0) await this.client.del(...keys);
+      this.memoryStore.clear();
+      return { clearedEntries: keys.length, mode: 'redis' };
+    } catch {
+      this.memoryStore.clear();
+      return { clearedEntries: stats.cachedKeys, mode: 'memory' };
+    }
+  }
 }

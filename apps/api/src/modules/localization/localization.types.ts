@@ -34,5 +34,7 @@ export interface CurrencyDefinition {
   symbol: string;
   decimalPlaces: number;
   rateToBase: number; // Conversion multiplier relative to tenant base currency
+  isDefault?: boolean;
+  isActive?: boolean;
   tenantId: string;
 }

@@ -1,5 +1,5 @@
-﻿import { IsString, IsNotEmpty, IsNumber, Min } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+﻿import { IsBoolean, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class RegisterCurrencyDto {
   @ApiProperty({ description: 'ISO 4217 Currency Code', example: 'EUR' })
@@ -26,4 +26,14 @@ export class RegisterCurrencyDto {
   @IsNumber()
   @Min(0.0000001)
   rateToBase!: number;
+
+  @ApiPropertyOptional({ description: 'Set as default tenant currency', default: false })
+  @IsBoolean()
+  @IsOptional()
+  isDefault?: boolean;
+
+  @ApiPropertyOptional({ description: 'Whether currency is active', default: true })
+  @IsBoolean()
+  @IsOptional()
+  isActive?: boolean;
 }

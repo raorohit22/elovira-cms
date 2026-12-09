@@ -140,6 +140,57 @@ export class IamController {
     return (await this.iamService.getUserById(user.id)) || user;
   }
 
+  /** Updates the authenticated user's profile and metadata in PostgreSQL. */
+  @Patch('me')
+  @ApiBearerAuth()
+  @RequirePermissions('iam:self:write')
+  @ApiOperation({ summary: 'Update profile metadata of authenticated user' })
+  async updateMe(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body()
+    body: {
+      firstName?: string;
+      lastName?: string;
+      fullName?: string;
+      metadata?: Record<string, unknown>;
+    },
+  ) {
+    return this.iamService.updateMyProfile(user.id, body);
+  }
+
+  /** Lists active device sessions for the authenticated user. */
+  @Get('me/sessions')
+  @ApiBearerAuth()
+  @RequirePermissions('iam:me:read')
+  @ApiOperation({ summary: 'List active device sessions of authenticated user' })
+  async listMySessions(@CurrentUser() user: AuthenticatedUser, @CurrentTenant() tenantId: string) {
+    return this.iamService.listMySessions(user.id, tenantId || user.tenantId || 'system');
+  }
+
+  /** Revokes a tracked device session for the authenticated user. */
+  @Delete('me/sessions/:id')
+  @ApiBearerAuth()
+  @RequirePermissions('iam:self:write')
+  @ApiOperation({ summary: 'Revoke a specific device session' })
+  async revokeMySession(
+    @CurrentUser() user: AuthenticatedUser,
+    @CurrentTenant() tenantId: string,
+    @Param('id') id: string,
+  ) {
+    await this.iamService.revokeMySession(user.id, tenantId || user.tenantId || 'system', id);
+    return { success: true };
+  }
+
+  /** Logs out all non-current tracked device sessions for the authenticated user. */
+  @Post('me/sessions/logout-all')
+  @ApiBearerAuth()
+  @RequirePermissions('iam:self:write')
+  @ApiOperation({ summary: 'Revoke all secondary device sessions' })
+  async revokeAllMySessions(@CurrentUser() user: AuthenticatedUser, @CurrentTenant() tenantId: string) {
+    await this.iamService.revokeAllMySessions(user.id, tenantId || user.tenantId || 'system');
+    return { success: true };
+  }
+
   /**
    * Creates a new role with specific permissions scoped to the caller's tenant.
    */
@@ -280,6 +331,26 @@ export class IamController {
   }
 
   /**
+   * Submits a self-service GDPR account deletion request for the signed-in user.
+   */
+  @Post('me/deletion-request')
+  @ApiBearerAuth()
+  @RequirePermissions('iam:self:write')
+  @ApiOperation({ summary: 'Submit self-service GDPR account erasure request' })
+  async submitMyDeletionRequest(
+    @CurrentUser() user: AuthenticatedUser,
+    @CurrentTenant() tenantId: string,
+    @Body('reason') reason?: string,
+  ) {
+    return this.userManagementService.createDeletionRequest(
+      tenantId || 'system',
+      user.email,
+      reason || 'Self-service account deletion request',
+      user.id,
+    );
+  }
+
+  /**
    * Lists GDPR Subject Access Requests / Account Deletion requests.
    */
   @Get('deletion-requests')
@@ -298,11 +369,13 @@ export class IamController {
   @RequirePermissions('users:write')
   @ApiOperation({ summary: 'Submit an account deletion request' })
   async createDeletionRequest(
+    @CurrentUser() user: AuthenticatedUser,
     @CurrentTenant() tenantId: string,
     @Body('userName') userName: string,
     @Body('reason') reason: string,
+    @Body('userId') userId?: string,
   ) {
-    return this.userManagementService.createDeletionRequest(tenantId || 'system', userName, reason);
+    return this.userManagementService.createDeletionRequest(tenantId || 'system', userName, reason, userId || user.id);
   }
 
   /**

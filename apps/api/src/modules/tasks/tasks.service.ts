@@ -107,6 +107,15 @@ export class TasksService {
    * Retrieves a task by identifier, asserting tenant ownership.
    */
   async getTask(taskId: string, tenantId: string): Promise<TaskRecord> {
+    if (this.dbService?.getPool?.()) {
+      const res = await this.dbService.query<Record<string, unknown>>(
+        `SELECT * FROM tasks WHERE tenant_id = $1 AND id = $2 LIMIT 1`,
+        [tenantId, taskId],
+        tenantId,
+      );
+      if (res.rows[0]) return this.mapDbTask(res.rows[0]);
+      throw new NotFoundException(`Task '${taskId}' not found in tenant '${tenantId}'`);
+    }
     const task = this.tasksStore.get(taskId);
     if (!task || task.tenantId !== tenantId) {
       throw new NotFoundException(`Task '${taskId}' not found in tenant '${tenantId}'`);
@@ -128,7 +137,7 @@ export class TasksService {
     // Dependency check: Cannot mark completed if prerequisites are unfinished
     if (dto.status === 'completed' && task.dependencyTaskIds.length > 0) {
       for (const depId of task.dependencyTaskIds) {
-        const dep = this.tasksStore.get(depId);
+        const dep = this.dbService?.getPool?.() ? await this.getTask(depId, tenantId).catch(() => null) : this.tasksStore.get(depId);
         if (dep && dep.status !== 'completed') {
           throw new BadRequestException(
             `Cannot complete task '${taskId}': Prerequisite task '${dep.title}' (${depId}) is not yet completed.`,
@@ -144,7 +153,15 @@ export class TasksService {
       task.completedAt = now;
     }
 
-    this.tasksStore.set(taskId, task);
+    if (this.dbService?.getPool?.()) {
+      await this.dbService.query(
+        `UPDATE tasks SET status = $1, is_completed = $2, updated_at = $3 WHERE tenant_id = $4 AND id = $5`,
+        [dto.status, dto.status === 'completed', now, tenantId, taskId],
+        tenantId,
+      );
+    } else {
+      this.tasksStore.set(taskId, task);
+    }
     this.logger.log(`[Tasks] Task '${taskId}' transitioned to '${dto.status}' by '${actorId}'`);
     return task;
   }
@@ -160,7 +177,15 @@ export class TasksService {
     const task = await this.getTask(taskId, tenantId);
     task.assigneeId = newAssigneeId;
     task.updatedAt = new Date();
-    this.tasksStore.set(taskId, task);
+    if (this.dbService?.getPool?.()) {
+      await this.dbService.query(
+        `UPDATE tasks SET assignee_id = $1, updated_at = $2 WHERE tenant_id = $3 AND id = $4`,
+        [newAssigneeId, task.updatedAt, tenantId, taskId],
+        tenantId,
+      );
+    } else {
+      this.tasksStore.set(taskId, task);
+    }
 
     this.logger.log(`[Tasks] Task '${taskId}' reassigned to '${newAssigneeId}'`);
     return task;
@@ -173,12 +198,44 @@ export class TasksService {
     tenantId: string,
     filters?: { assigneeId?: string; status?: TaskStatus },
   ): Promise<TaskRecord[]> {
+    if (this.dbService?.getPool?.()) {
+      const params: unknown[] = [tenantId];
+      let sql = `SELECT * FROM tasks WHERE tenant_id = $1`;
+      if (filters?.assigneeId) {
+        sql += ` AND assignee_id = $${params.length + 1}`;
+        params.push(filters.assigneeId);
+      }
+      if (filters?.status) {
+        sql += ` AND status = $${params.length + 1}`;
+        params.push(filters.status);
+      }
+      sql += ` ORDER BY created_at DESC`;
+      const res = await this.dbService.query<Record<string, unknown>>(sql, params, tenantId);
+      return res.rows.map((r) => this.mapDbTask(r));
+    }
     return Array.from(this.tasksStore.values()).filter((t) => {
       if (t.tenantId !== tenantId) return false;
       if (filters?.assigneeId && t.assigneeId !== filters.assigneeId) return false;
       if (filters?.status && t.status !== filters.status) return false;
       return true;
     });
+  }
+
+  private mapDbTask(r: Record<string, unknown>): TaskRecord {
+    return {
+      id: String(r.id),
+      title: String(r.title),
+      description: r.description ? String(r.description) : undefined,
+      assigneeId: r.assignee_id ? String(r.assignee_id) : undefined,
+      creatorId: 'system',
+      status: String(r.status || 'pending') as TaskStatus,
+      priority: (String(r.priority || 'normal') as TaskRecord['priority']),
+      dueDate: r.due_date ? new Date(String(r.due_date)) : undefined,
+      dependencyTaskIds: [],
+      tenantId: String(r.tenant_id),
+      createdAt: new Date(String(r.created_at)),
+      updatedAt: new Date(String(r.updated_at)),
+    };
   }
 
   // ==========================================

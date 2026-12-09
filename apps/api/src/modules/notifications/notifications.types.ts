@@ -21,6 +21,7 @@ export interface NotificationTemplateRecord {
   subjectTemplate?: string;
   bodyTemplate: string;
   variables: string[];
+  isActive?: boolean;
   tenantId: string;
   createdAt: Date;
   updatedAt: Date;

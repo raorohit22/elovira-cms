@@ -24,6 +24,9 @@ import { OperationalSeederService } from './operational-seeder.service';
 import { DiagnosticsPharmacySeederService } from './diagnostics-pharmacy-seeder.service';
 import { FinancialSeederService } from './financial-seeder.service';
 import { SecuritySeederService } from './security-seeder.service';
+import { SettingsSeederService } from './settings-seeder.service';
+import { CmsWorkspaceSeederService } from './cms-workspace-seeder.service';
+import { SpecialtyClinicalSeederService } from './specialty-clinical-seeder.service';
 
 @Injectable()
 export class DatabaseSeederService {
@@ -33,6 +36,9 @@ export class DatabaseSeederService {
   private readonly diagnosticsPharmacySeeder: DiagnosticsPharmacySeederService;
   private readonly financialSeeder: FinancialSeederService;
   private readonly securitySeeder: SecuritySeederService;
+  private readonly settingsSeeder: SettingsSeederService;
+  private readonly cmsWorkspaceSeeder: CmsWorkspaceSeederService;
+  private readonly specialtySeeder: SpecialtyClinicalSeederService;
 
   constructor(
     @Optional() clinicalSeeder?: ClinicalSeederService,
@@ -40,12 +46,18 @@ export class DatabaseSeederService {
     @Optional() diagnosticsPharmacySeeder?: DiagnosticsPharmacySeederService,
     @Optional() financialSeeder?: FinancialSeederService,
     @Optional() securitySeeder?: SecuritySeederService,
+    @Optional() settingsSeeder?: SettingsSeederService,
+    @Optional() cmsWorkspaceSeeder?: CmsWorkspaceSeederService,
+    @Optional() specialtySeeder?: SpecialtyClinicalSeederService,
   ) {
     this.clinicalSeeder = clinicalSeeder || new ClinicalSeederService();
     this.operationalSeeder = operationalSeeder || new OperationalSeederService();
     this.diagnosticsPharmacySeeder = diagnosticsPharmacySeeder || new DiagnosticsPharmacySeederService();
     this.financialSeeder = financialSeeder || new FinancialSeederService();
     this.securitySeeder = securitySeeder || new SecuritySeederService();
+    this.settingsSeeder = settingsSeeder || new SettingsSeederService();
+    this.cmsWorkspaceSeeder = cmsWorkspaceSeeder || new CmsWorkspaceSeederService();
+    this.specialtySeeder = specialtySeeder || new SpecialtyClinicalSeederService();
   }
 
   /**
@@ -131,6 +143,12 @@ export class DatabaseSeederService {
           ('role_doctor', 'clinic:branches:read', 'system'),
           ('role_doctor', 'metadata:read', 'system'),
           ('role_doctor', 'primitives:read', 'system'),
+          ('role_doctor', 'notifications:read', 'system'),
+          ('role_doctor', 'notifications:send', 'system'),
+          ('role_doctor', 'settings:read', 'system'),
+          ('role_doctor', 'settings:write', 'system'),
+          ('role_doctor', 'clinic:finance:read', 'system'),
+          ('role_doctor', 'clinic:staff:read', 'system'),
           ('role_doctor', 'iam:me:read', 'system'),
           ('role_doctor', 'iam:self:*', 'system'),
           ('role_nurse', 'clinic:dashboard:read', 'system'),
@@ -145,6 +163,9 @@ export class DatabaseSeederService {
           ('role_nurse', 'clinic:documents:*', 'system'),
           ('role_nurse', 'clinic:consents:read', 'system'),
           ('role_nurse', 'clinic:branches:read', 'system'),
+          ('role_nurse', 'notifications:read', 'system'),
+          ('role_nurse', 'settings:read', 'system'),
+          ('role_nurse', 'settings:write', 'system'),
           ('role_nurse', 'metadata:read', 'system'),
           ('role_nurse', 'primitives:read', 'system'),
           ('role_nurse', 'iam:me:read', 'system'),
@@ -155,9 +176,13 @@ export class DatabaseSeederService {
           ('role_receptionist', 'clinic:queue:*', 'system'),
           ('role_receptionist', 'clinic:practitioners:read', 'system'),
           ('role_receptionist', 'clinic:invoices:*', 'system'),
+          ('role_receptionist', 'clinic:finance:read', 'system'),
           ('role_receptionist', 'clinic:tariffs:read', 'system'),
           ('role_receptionist', 'clinic:packages:*', 'system'),
           ('role_receptionist', 'clinic:notifications:write', 'system'),
+          ('role_receptionist', 'notifications:read', 'system'),
+          ('role_receptionist', 'settings:read', 'system'),
+          ('role_receptionist', 'settings:write', 'system'),
           ('role_receptionist', 'clinic:consents:*', 'system'),
           ('role_receptionist', 'clinic:branches:read', 'system'),
           ('role_receptionist', 'metadata:read', 'system'),
@@ -169,6 +194,9 @@ export class DatabaseSeederService {
           ('role_pharmacist', 'clinic:prescriptions:read', 'system'),
           ('role_pharmacist', 'clinic:patients:read', 'system'),
           ('role_pharmacist', 'clinic:branches:read', 'system'),
+          ('role_pharmacist', 'notifications:read', 'system'),
+          ('role_pharmacist', 'settings:read', 'system'),
+          ('role_pharmacist', 'settings:write', 'system'),
           ('role_pharmacist', 'iam:me:read', 'system'),
           ('role_pharmacist', 'iam:self:*', 'system'),
           ('role_lab_tech', 'clinic:dashboard:read', 'system'),
@@ -177,6 +205,7 @@ export class DatabaseSeederService {
           ('role_lab_tech', 'clinic:patients:read', 'system'),
           ('role_lab_tech', 'clinic:documents:*', 'system'),
           ('role_lab_tech', 'clinic:branches:read', 'system'),
+          ('role_lab_tech', 'notifications:read', 'system'),
           ('role_lab_tech', 'iam:me:read', 'system'),
           ('role_lab_tech', 'iam:self:*', 'system'),
           ('role_patient', 'clinic:portal:*', 'system'),
@@ -185,6 +214,7 @@ export class DatabaseSeederService {
           ('role_patient', 'clinic:documents:read', 'system'),
           ('role_patient', 'clinic:consents:*', 'system'),
           ('role_patient', 'clinic:packages:read', 'system'),
+          ('role_patient', 'notifications:read', 'system'),
           ('role_patient', 'iam:me:read', 'system'),
           ('role_patient', 'iam:self:*', 'system'),
           ('role_member', 'users:read', 'system'),
@@ -205,21 +235,23 @@ export class DatabaseSeederService {
         await client.query(`
           INSERT INTO users (id, email, password_hash, first_name, last_name, status, failed_login_attempts, tenant_id, active_tenant_id, metadata)
           VALUES
-            ('usr_superadmin_system', 'admin@elovira.dev', $1, 'System', 'SuperAdmin', 'active', 0, 'system', 'system', '{"isSuperAdmin":true}'::jsonb),
-            ('usr_doctor_smith', 'dr.smith@elovira.dev', $1, 'Marcus', 'Smith', 'active', 0, 'system', 'system', '{"specialty":"Cardiology"}'::jsonb),
-            ('usr_doctor_chen', 'dr.chen@elovira.dev', $1, 'Sarah', 'Chen', 'active', 0, 'system', 'system', '{"specialty":"Internal Medicine"}'::jsonb),
-            ('usr_nurse_sarah', 'nurse.sarah@elovira.dev', $1, 'Sarah', 'Jenkins', 'active', 0, 'system', 'system', '{"department":"Outpatient"}'::jsonb),
-            ('usr_receptionist_john', 'receptionist@elovira.dev', $1, 'John', 'Davis', 'active', 0, 'system', 'system', '{"counter":"Front Desk A"}'::jsonb),
-            ('usr_pharmacist_elena', 'pharmacist@elovira.dev', $1, 'Elena', 'Rostova', 'active', 0, 'system', 'system', '{"license":"RPH-8849"}'::jsonb),
-            ('usr_lab_tech', 'labtech@elovira.dev', $1, 'Arjun', 'Mehta', 'active', 0, 'system', 'system', '{"department":"Pathology"}'::jsonb),
-            ('usr_patient_eleanor', 'patient@elovira.dev', $1, 'Eleanor', 'Vance', 'active', 0, 'system', 'system', '{"patientPortal":true}'::jsonb)
-          ON CONFLICT (tenant_id, email) DO UPDATE SET password_hash = EXCLUDED.password_hash, active_tenant_id = 'system';
+            ('usr_superadmin_system', 'admin@elovira.dev', $1, 'System', 'SuperAdmin', 'active', 0, 'system', 'system', '{"isSuperAdmin":true,"phone":"+1 555 200 0001","department":"Administration","address":"100 Healthcare Blvd, Suite 400","city":"New York","state":"New York","country":"USA","postalCode":"10001","bio":"Enterprise clinic super-administrator overseeing multi-tenant governance and compliance."}'::jsonb),
+            ('usr_orgadmin_system', 'orgadmin@elovira.dev', $1, 'Olivia', 'Carter', 'active', 0, 'system', 'system', '{"phone":"+1 555 200 0002","department":"Clinic Operations","address":"100 Healthcare Blvd","city":"New York","state":"New York","country":"USA","postalCode":"10001","bio":"Clinic operations administrator managing staffing, billing, and outpatient capacity."}'::jsonb),
+            ('usr_doctor_smith', 'dr.smith@elovira.dev', $1, 'Marcus', 'Smith', 'active', 0, 'system', 'system', '{"specialty":"Cardiology","phone":"+1 (555) 019-2832","department":"Cardiology","address":"100 Healthcare Blvd, Suite 210","city":"New York","state":"New York","country":"USA","postalCode":"10001","bio":"Senior Consultant Cardiologist specializing in preventive heart care and echocardiography."}'::jsonb),
+            ('usr_doctor_chen', 'dr.chen@elovira.dev', $1, 'Sarah', 'Chen', 'active', 0, 'system', 'system', '{"specialty":"Internal Medicine","phone":"+1 (555) 019-2833","department":"Internal Medicine","address":"100 Healthcare Blvd, Suite 310","city":"New York","state":"New York","country":"USA","postalCode":"10001","bio":"Consultant Internist managing complex adult primary care and metabolic disorders."}'::jsonb),
+            ('usr_nurse_sarah', 'nurse.sarah@elovira.dev', $1, 'Sarah', 'Jenkins', 'active', 0, 'system', 'system', '{"department":"Outpatient Nursing","phone":"+1 555 201 8805","license":"RN-44821","address":"450 Lexington Ave","city":"New York","state":"New York","country":"USA","postalCode":"10017","bio":"Registered Head Clinical Nurse coordinating triage vitals, medications, and shift handovers."}'::jsonb),
+            ('usr_receptionist_john', 'receptionist@elovira.dev', $1, 'John', 'Davis', 'active', 0, 'system', 'system', '{"counter":"Front Desk A","department":"Clinic Administration","phone":"+1 555 201 8806","address":"100 Healthcare Blvd, Lobby A","city":"New York","state":"New York","country":"USA","postalCode":"10001","bio":"Chief Medical Receptionist handling outpatient intake, token queues, and co-payments."}'::jsonb),
+            ('usr_pharmacist_elena', 'pharmacist@elovira.dev', $1, 'Elena', 'Rostova', 'active', 0, 'system', 'system', '{"license":"RPH-8849","department":"Clinical Pharmacy","phone":"+1 555 201 8807","address":"100 Healthcare Blvd, Dispensary Wing","city":"New York","state":"New York","country":"USA","postalCode":"10001","bio":"Lead Clinical Pharmacist overseeing medication dispensing, expiry controls, and supplier POs."}'::jsonb),
+            ('usr_lab_tech', 'labtech@elovira.dev', $1, 'Arjun', 'Mehta', 'active', 0, 'system', 'system', '{"department":"Pathology & Laboratory","phone":"+1 555 201 8808","address":"100 Healthcare Blvd, Diagnostics Lab","city":"New York","state":"New York","country":"USA","postalCode":"10001","bio":"Senior Diagnostic Technologist managing hematology, biochemistry, and RIS/PACS imaging workflows."}'::jsonb),
+            ('usr_patient_eleanor', 'patient@elovira.dev', $1, 'Eleanor', 'Vance', 'active', 0, 'system', 'system', '{"patientPortal":true,"phone":"+1 (555) 234-5678","address":"742 Evergreen Terrace","city":"Springfield","state":"Oregon","country":"USA","postalCode":"97477","bio":"Outpatient portal member tracking cardiovascular wellness and lab diagnostics."}'::jsonb)
+          ON CONFLICT (tenant_id, email) DO UPDATE SET password_hash = EXCLUDED.password_hash, active_tenant_id = 'system', metadata = EXCLUDED.metadata;
         `, [passwordHash]);
 
         await client.query(`
           INSERT INTO user_roles (user_id, role_id, tenant_id)
           VALUES
             ('usr_superadmin_system', 'role_superadmin', 'system'),
+            ('usr_orgadmin_system', 'role_org_admin', 'system'),
             ('usr_doctor_smith', 'role_doctor', 'system'),
             ('usr_doctor_chen', 'role_doctor', 'system'),
             ('usr_nurse_sarah', 'role_nurse', 'system'),
@@ -234,6 +266,7 @@ export class DatabaseSeederService {
           INSERT INTO user_tenant_memberships (id, user_id, tenant_id, role_id, is_default, is_active)
           VALUES
             ('utm_superadmin_system', 'usr_superadmin_system', 'system', 'role_superadmin', true, true),
+            ('utm_orgadmin_system', 'usr_orgadmin_system', 'system', 'role_org_admin', true, true),
             ('utm_doctor_smith', 'usr_doctor_smith', 'system', 'role_doctor', true, true),
             ('utm_doctor_chen', 'usr_doctor_chen', 'system', 'role_doctor', true, true),
             ('utm_nurse_sarah', 'usr_nurse_sarah', 'system', 'role_nurse', true, true),
@@ -255,6 +288,7 @@ export class DatabaseSeederService {
           ('USD', 'United States Dollar', '$', 2, 1.0, 'system'),
           ('EUR', 'Euro', '€', 2, 0.92, 'system'),
           ('GBP', 'British Pound Sterling', '£', 2, 0.79, 'system'),
+          ('INR', 'Indian Rupee', '₹', 2, 86.50, 'system'),
           ('JPY', 'Japanese Yen', '¥', 0, 155.0, 'system')
         ON CONFLICT (tenant_id, code) DO NOTHING;
       `);
@@ -353,6 +387,15 @@ export class DatabaseSeederService {
 
         // 13. Seed Enterprise Security Rules & Deletion Requests
         await this.securitySeeder.seedSecurityData(client, 'system');
+
+        // 14. Seed System Settings, Templates, Sessions, Notifications, Cronjobs & Backups
+        await this.settingsSeeder.seedSettingsAndSystem(client, 'system');
+
+        // 15. Seed CMS, Geographic Hierarchy, Support & Workspace Productivity
+        await this.cmsWorkspaceSeeder.seedCmsAndWorkspace(client, 'system');
+
+        // 16. Seed Multi-Month Historical Analytics, Service Packages & Specialty Clinical Records
+        await this.specialtySeeder.seedSpecialtyClinicalData(client, 'system');
       }
 
       await client.query('COMMIT');

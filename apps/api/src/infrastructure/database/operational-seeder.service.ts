@@ -32,32 +32,58 @@ export class OperationalSeederService {
 
     // 1. HR Departments & Organization Hierarchy
     await client.query(`
-      INSERT INTO hr_departments (id, tenant_id, department_name, parent_department_id)
+      INSERT INTO hr_departments (id, tenant_id, department_name, parent_department_id, description, status)
       VALUES
-        ('dep_cardiology', $1, 'Cardiology', NULL),
-        ('dep_internal_med', $1, 'Internal Medicine', NULL),
-        ('dep_pediatrics', $1, 'Pediatrics', NULL),
-        ('dep_dermatology', $1, 'Dermatology', NULL),
-        ('dep_pathology', $1, 'Pathology & Diagnostic Laboratory', NULL),
-        ('dep_pharmacy', $1, 'Clinical Pharmacy', NULL),
-        ('dep_nursing', $1, 'Inpatient & Outpatient Nursing', NULL),
-        ('dep_administration', $1, 'Clinic Administration', NULL)
-      ON CONFLICT (id) DO NOTHING;
+        ('dep_cardiology', $1, 'Cardiology', NULL, 'Diagnostic & interventional cardiovascular outpatient unit', 'Active'),
+        ('dep_internal_med', $1, 'Internal Medicine', NULL, 'Adult preventive care and chronic condition clinic', 'Active'),
+        ('dep_pediatrics', $1, 'Pediatrics', NULL, 'Infant, child, and adolescent outpatient wellness center', 'Active'),
+        ('dep_dermatology', $1, 'Dermatology', NULL, 'Clinical skin diagnostics and allergy testing department', 'Active'),
+        ('dep_pathology', $1, 'Pathology & Diagnostic Laboratory', NULL, 'Automated hematology, biochemistry, and microbiology lab', 'Active'),
+        ('dep_pharmacy', $1, 'Clinical Pharmacy', NULL, 'In-house medication dispensing and cold-chain supply store', 'Active'),
+        ('dep_nursing', $1, 'Inpatient & Outpatient Nursing', NULL, 'Triage vitals capture and acute outpatient nursing support', 'Active'),
+        ('dep_administration', $1, 'Clinic Administration', NULL, 'Front-desk scheduling, billing, and health records administration', 'Active')
+      ON CONFLICT (id) DO UPDATE SET description = EXCLUDED.description, status = EXCLUDED.status;
     `, [tenantId]);
 
     // 2. HR Employee Master Records
     await client.query(`
-      INSERT INTO hr_employees (id, tenant_id, employee_number, first_name, last_name, email, department_id, designation, status, employment_type, joining_date, base_salary, currency)
+      INSERT INTO hr_employees (id, tenant_id, employee_number, first_name, last_name, email, phone, department_id, designation, role_name, staff_type, gender, blood_group, status, employment_type, joining_date, base_salary, currency, country, city)
       VALUES
-        ('emp_marcus_smith', $1, 'EMP-001', 'Marcus', 'Smith', 'dr.smith@elovira.dev', 'dep_cardiology', 'Senior Consultant Cardiologist', 'ACTIVE', 'FULL_TIME', '2021-03-15', 16500.00, 'USD'),
-        ('emp_sarah_chen', $1, 'EMP-002', 'Sarah', 'Chen', 'dr.chen@elovira.dev', 'dep_internal_med', 'Consultant Internist', 'ACTIVE', 'FULL_TIME', '2022-01-10', 14000.00, 'USD'),
-        ('emp_rajesh_patel', $1, 'EMP-003', 'Rajesh', 'Patel', 'dr.patel@elovira.dev', 'dep_pediatrics', 'Consultant Pediatrician', 'ACTIVE', 'FULL_TIME', '2022-06-01', 13500.00, 'USD'),
-        ('emp_emily_williams', $1, 'EMP-004', 'Emily', 'Williams', 'dr.williams@elovira.dev', 'dep_dermatology', 'Consultant Dermatologist', 'ACTIVE', 'FULL_TIME', '2023-02-15', 14200.00, 'USD'),
-        ('emp_sarah_jenkins', $1, 'EMP-005', 'Sarah', 'Jenkins', 'nurse@elovira.dev', 'dep_nursing', 'Head Clinical Nurse', 'ACTIVE', 'FULL_TIME', '2020-08-20', 7800.00, 'USD'),
-        ('emp_john_davis', $1, 'EMP-006', 'John', 'Davis', 'receptionist@elovira.dev', 'dep_administration', 'Chief Medical Receptionist', 'ACTIVE', 'FULL_TIME', '2021-11-01', 5200.00, 'USD'),
-        ('emp_elena_rostova', $1, 'EMP-007', 'Elena', 'Rostova', 'pharmacy@elovira.dev', 'dep_pharmacy', 'Lead Clinical Pharmacist', 'ACTIVE', 'FULL_TIME', '2022-04-12', 8400.00, 'USD'),
-        ('emp_robert_green', $1, 'EMP-008', 'Robert', 'Green', 'lab@elovira.dev', 'dep_pathology', 'Senior Diagnostic Technologist', 'ACTIVE', 'FULL_TIME', '2022-09-05', 7500.00, 'USD')
-      ON CONFLICT (tenant_id, employee_number) DO NOTHING;
+        ('emp_marcus_smith', $1, 'EMP-001', 'Marcus', 'Smith', 'dr.smith@elovira.dev', '+1 555 201 8801', 'dep_cardiology', 'Senior Consultant Cardiologist', 'Doctor', 'Permanent', 'Male', 'O+', 'ACTIVE', 'FULL_TIME', '2021-03-15', 16500.00, 'USD', 'USA', 'New York City'),
+        ('emp_sarah_chen', $1, 'EMP-002', 'Sarah', 'Chen', 'dr.chen@elovira.dev', '+1 555 201 8802', 'dep_internal_med', 'Consultant Internist', 'Doctor', 'Permanent', 'Female', 'A+', 'ACTIVE', 'FULL_TIME', '2022-01-10', 14000.00, 'USD', 'USA', 'New York City'),
+        ('emp_rajesh_patel', $1, 'EMP-003', 'Rajesh', 'Patel', 'dr.patel@elovira.dev', '+1 555 201 8803', 'dep_pediatrics', 'Consultant Pediatrician', 'Doctor', 'Permanent', 'Male', 'B+', 'ACTIVE', 'FULL_TIME', '2022-06-01', 13500.00, 'USD', 'USA', 'New York City'),
+        ('emp_emily_williams', $1, 'EMP-004', 'Emily', 'Williams', 'dr.williams@elovira.dev', '+1 555 201 8804', 'dep_dermatology', 'Consultant Dermatologist', 'Doctor', 'Permanent', 'Female', 'AB+', 'ACTIVE', 'FULL_TIME', '2023-02-15', 14200.00, 'USD', 'USA', 'New York City'),
+        ('emp_sarah_jenkins', $1, 'EMP-005', 'Sarah', 'Jenkins', 'nurse.sarah@elovira.dev', '+1 555 201 8805', 'dep_nursing', 'Head Clinical Nurse', 'Nurse (RN)', 'Permanent', 'Female', 'O-', 'ACTIVE', 'FULL_TIME', '2020-08-20', 7800.00, 'USD', 'USA', 'New York City'),
+        ('emp_john_davis', $1, 'EMP-006', 'John', 'Davis', 'receptionist@elovira.dev', '+1 555 201 8806', 'dep_administration', 'Chief Medical Receptionist', 'Reception', 'Permanent', 'Male', 'A-', 'ACTIVE', 'FULL_TIME', '2021-11-01', 5200.00, 'USD', 'USA', 'New York City'),
+        ('emp_elena_rostova', $1, 'EMP-007', 'Elena', 'Rostova', 'pharmacist@elovira.dev', '+1 555 201 8807', 'dep_pharmacy', 'Lead Clinical Pharmacist', 'Pharmacy', 'Permanent', 'Female', 'B-', 'ACTIVE', 'FULL_TIME', '2022-04-12', 8400.00, 'USD', 'USA', 'New York City'),
+        ('emp_robert_green', $1, 'EMP-008', 'Arjun', 'Mehta', 'labtech@elovira.dev', '+1 555 201 8808', 'dep_pathology', 'Senior Diagnostic Technologist', 'Technician', 'Permanent', 'Male', 'O+', 'ACTIVE', 'FULL_TIME', '2022-09-05', 7500.00, 'USD', 'USA', 'New York City')
+      ON CONFLICT (tenant_id, employee_number) DO UPDATE SET first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name, email = EXCLUDED.email, phone = EXCLUDED.phone, role_name = EXCLUDED.role_name, blood_group = EXCLUDED.blood_group, country = EXCLUDED.country;
+    `, [tenantId]);
+
+    // 2b. HR Designations & Official Holidays
+    await client.query(`
+      INSERT INTO hr_designations (id, tenant_id, name, department, staff_type, description, status)
+      VALUES
+        ('des_nurse', $1, 'Nurse', 'Nursing', 'Staff', 'Provides direct patient care, triage vitals, and bedside clinical support.', 'Active'),
+        ('des_pharmacist', $1, 'Pharmacist', 'Pharmacy', 'Staff', 'Dispenses prescribed medications and manages cold-chain pharmacy batches.', 'Active'),
+        ('des_receptionist', $1, 'Receptionist', 'Administration', 'Staff', 'Manages front-desk patient intake, scheduling, and OPD queue check-in.', 'Active'),
+        ('des_lab_tech', $1, 'Diagnostic Technologist', 'Laboratory', 'Staff', 'Operates clinical pathology analyzers and verifies specimen assays.', 'Active'),
+        ('des_cardiologist', $1, 'Senior Consultant Cardiologist', 'Cardiology', 'Doctor', 'Leads cardiovascular clinics, ECG interpretations, and preventive heart care.', 'Active'),
+        ('des_internist', $1, 'Consultant Internist', 'Internal Medicine', 'Doctor', 'Manages adult primary care, metabolic disorders, and diabetes clinics.', 'Active')
+      ON CONFLICT (tenant_id, name) DO NOTHING;
+    `, [tenantId]);
+
+    await client.query(`
+      INSERT INTO hr_holidays (id, tenant_id, name, holiday_date, day_of_week, description, status)
+      VALUES
+        ('hol_01', $1, 'New Year''s Day', '2026-01-01', 'Thursday', 'Official public holiday for new calendar year.', 'Active'),
+        ('hol_02', $1, 'Martin Luther King Jr. Day', '2026-01-19', 'Monday', 'Federal civic holiday; reduced outpatient urgent hours.', 'Active'),
+        ('hol_03', $1, 'Memorial Day', '2026-05-25', 'Monday', 'Observed national holiday honoring service personnel.', 'Active'),
+        ('hol_04', $1, 'Independence Day', '2026-07-04', 'Saturday', 'National holiday — emergency walk-in coverage only.', 'Active'),
+        ('hol_05', $1, 'Labor Day', '2026-09-07', 'Monday', 'Observed public holiday honoring workforce safety.', 'Active'),
+        ('hol_06', $1, 'Thanksgiving Day', '2026-11-26', 'Thursday', 'Scheduled annual clinic holiday.', 'Active'),
+        ('hol_07', $1, 'Christmas Day', '2026-12-25', 'Friday', 'Scheduled winter clinic closure.', 'Active')
+      ON CONFLICT (id) DO NOTHING;
     `, [tenantId]);
 
     // 3. HR Shifts
@@ -86,13 +112,13 @@ export class OperationalSeederService {
 
     // 5. HR Leave Types
     await client.query(`
-      INSERT INTO hr_leave_types (id, tenant_id, leave_type_name, max_days_per_year, is_unpaid)
+      INSERT INTO hr_leave_types (id, tenant_id, leave_type_name, max_days_per_year, is_unpaid, description, status)
       VALUES
-        ('lt_annual', $1, 'Annual Privilege Leave', 21, false),
-        ('lt_sick', $1, 'Medical / Sick Leave', 12, false),
-        ('lt_casual', $1, 'Casual Emergency Leave', 10, false),
-        ('lt_unpaid', $1, 'Unpaid Sabbatical', 30, true)
-      ON CONFLICT (id) DO NOTHING;
+        ('lt_annual', $1, 'Annual Privilege Leave', 21, false, 'Annual paid vacation entitlement for permanent clinic personnel', 'Active'),
+        ('lt_sick', $1, 'Medical / Sick Leave', 12, false, 'Paid medical recovery and health leave with clinical note', 'Active'),
+        ('lt_casual', $1, 'Casual Emergency Leave', 10, false, 'Short-notice personal or urgent family absence leave', 'Active'),
+        ('lt_unpaid', $1, 'Unpaid Sabbatical', 30, true, 'Extended academic fellowship or personal unpaid sabbatical', 'Active')
+      ON CONFLICT (id) DO UPDATE SET description = EXCLUDED.description, status = EXCLUDED.status;
     `, [tenantId]);
 
     // 6. HR Leave Allocations (Current Year)
@@ -148,15 +174,15 @@ export class OperationalSeederService {
 
     // 11. Clinical Fixed Assets & Medical Devices
     await client.query(`
-      INSERT INTO ast_assets (id, tenant_id, asset_code, asset_name, category, purchase_date, purchase_cost, current_value, salvage_value, useful_life_months, status)
+      INSERT INTO ast_assets (id, tenant_id, asset_code, asset_name, category, purchase_date, purchase_cost, current_value, salvage_value, useful_life_months, status, assignee_user_id, assignee_name, assignee_email, purchase_from, manufacturer, model, serial_number, supplier, asset_condition, warranty, warranty_end, description, approval_status)
       VALUES
-        ('ast_001', $1, 'AST-001', 'GE Healthcare LOGIQ E10 Ultrasound Scanner', 'MEDICAL_EQUIPMENT', '2023-04-10', 42000.00, 35000.00, 5000.00, 60, 'ACTIVE'),
-        ('ast_002', $1, 'AST-002', 'Philips PageWriter TC70 12-Lead Diagnostic ECG', 'DIAGNOSTIC', '2023-08-15', 12500.00, 10200.00, 1500.00, 48, 'ACTIVE'),
-        ('ast_003', $1, 'AST-003', 'Eppendorf 5810 R Clinical Refrigerated Centrifuge', 'LABORATORY', '2024-01-20', 8900.00, 7800.00, 1000.00, 60, 'ACTIVE'),
-        ('ast_004', $1, 'AST-004', 'Mindray ePM 12M Patient Vital Signs Monitor', 'MONITORING', '2024-03-11', 5400.00, 4900.00, 800.00, 36, 'ACTIVE'),
-        ('ast_005', $1, 'AST-005', 'Zoll AED Plus Automatic External Defibrillator', 'EMERGENCY', '2024-05-02', 3200.00, 2900.00, 500.00, 36, 'ACTIVE'),
-        ('ast_006', $1, 'AST-006', 'Tuttnauer 3870EA Large Capacity Autoclave Sterilizer', 'STERILIZATION', '2023-11-28', 9800.00, 8500.00, 1200.00, 60, 'ACTIVE')
-      ON CONFLICT (id) DO NOTHING;
+        ('ast_001', $1, 'AST-001', 'GE Healthcare LOGIQ E10 Ultrasound Scanner', 'MEDICAL_EQUIPMENT', '2023-04-10', 42000.00, 35000.00, 5000.00, 60, 'ACTIVE', 'emp_marcus_smith', 'Marcus Smith', 'dr.smith@elovira.dev', 'GE Healthcare MedTech', 'GE Healthcare', 'LOGIQ E10', 'GE-LGQ-88241', 'MediCore Diagnostics Inc', 'Excellent', '5 Years', '2028-04-10', 'High-resolution cardiac and vascular ultrasound diagnostics suite.', 'Approved'),
+        ('ast_002', $1, 'AST-002', 'Philips PageWriter TC70 12-Lead Diagnostic ECG', 'DIAGNOSTIC', '2023-08-15', 12500.00, 10200.00, 1500.00, 48, 'ACTIVE', 'emp_sarah_jenkins', 'Sarah Jenkins', 'nurse.sarah@elovira.dev', 'Philips Medical Systems', 'Philips', 'PageWriter TC70', 'PH-ECG-77412', 'Global BioTech Supplies Ltd', 'Good', '3 Years', '2026-08-15', '12-lead digital electrocardiograph with EMR PDF export.', 'Approved'),
+        ('ast_003', $1, 'AST-003', 'Eppendorf 5810 R Clinical Refrigerated Centrifuge', 'LABORATORY', '2024-01-20', 8900.00, 7800.00, 1000.00, 60, 'ACTIVE', 'emp_robert_green', 'Arjun Mehta', 'labtech@elovira.dev', 'Eppendorf North America', 'Eppendorf', '5810 R', 'EP-5810-9910', 'MediCore Diagnostics Inc', 'Excellent', '5 Years', '2029-01-20', 'Temperature-controlled laboratory sample separation unit.', 'Approved'),
+        ('ast_004', $1, 'AST-004', 'Mindray ePM 12M Patient Vital Signs Monitor', 'MONITORING', '2024-03-11', 5400.00, 4900.00, 800.00, 36, 'ACTIVE', 'emp_sarah_jenkins', 'Sarah Jenkins', 'nurse.sarah@elovira.dev', 'Mindray Medical', 'Mindray', 'ePM 12M', 'MR-EPM-33021', 'Global BioTech Supplies Ltd', 'Good', '3 Years', '2027-03-11', 'Multi-parameter bedside SpO2, NIBP, ECG and temperature monitor.', 'Approved'),
+        ('ast_005', $1, 'AST-005', 'Zoll AED Plus Automatic External Defibrillator', 'EMERGENCY', '2024-05-02', 3200.00, 2900.00, 500.00, 36, 'ACTIVE', 'emp_john_davis', 'John Davis', 'receptionist@elovira.dev', 'Zoll Medical Corp', 'Zoll', 'AED Plus', 'ZL-AED-10442', 'Global BioTech Supplies Ltd', 'Excellent', '5 Years', '2029-05-02', 'Front lobby rapid cardiac response defibrillation unit.', 'Pending'),
+        ('ast_006', $1, 'AST-006', 'Tuttnauer 3870EA Large Capacity Autoclave Sterilizer', 'STERILIZATION', '2023-11-28', 9800.00, 8500.00, 1200.00, 60, 'ACTIVE', 'emp_elena_rostova', 'Elena Rostova', 'pharmacist@elovira.dev', 'Tuttnauer USA', 'Tuttnauer', '3870EA', 'TT-3870-6671', 'MediCore Diagnostics Inc', 'Good', '4 Years', '2027-11-28', 'Automated microprocessor surgical and clinical sterilization autoclave.', 'Approved')
+      ON CONFLICT (id) DO UPDATE SET assignee_name = EXCLUDED.assignee_name, manufacturer = EXCLUDED.manufacturer, model = EXCLUDED.model, serial_number = EXCLUDED.serial_number, approval_status = EXCLUDED.approval_status;
     `, [tenantId]);
 
     // 12. HIS Operational Expense Claims

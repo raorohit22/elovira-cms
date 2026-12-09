@@ -620,11 +620,21 @@ export class DoctorPortalRepository {
       };
     });
 
+    const countsRes = await this.dbService.query<{ accepted_today: number; declined_today: number }>(
+      `SELECT
+         COUNT(*) FILTER (WHERE status IN ('SCHEDULED', 'CONFIRMED') AND DATE(updated_at) = CURRENT_DATE)::int AS accepted_today,
+         COUNT(*) FILTER (WHERE status = 'CANCELLED' AND DATE(updated_at) = CURRENT_DATE)::int AS declined_today
+       FROM cln_appointments WHERE tenant_id = $1 AND practitioner_id = $2`,
+      [tenantId, practitionerId],
+      tenantId,
+    );
+    const counts = countsRes.rows[0];
+
     return {
       stats: {
         newRequests: requests.length,
-        acceptedToday: 8,
-        declinedToday: 1,
+        acceptedToday: counts?.accepted_today ?? 0,
+        declinedToday: counts?.declined_today ?? 0,
         avgResponseTime: '12 Min',
       },
       requests,

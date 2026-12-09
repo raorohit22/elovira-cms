@@ -1,7 +1,8 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { RequestContext } from '../../../../common/context/request-context';
 import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
+import { AssetDto, StaffDto } from '../../repositories/hrm-assets.repository';
 import { StaffService } from './staff.service';
 
 @ApiTags('Clinic: 24. Staff & Access')
@@ -14,8 +15,28 @@ export class StaffController {
   @RequirePermissions('clinic:staff:read')
   @ApiOperation({ summary: 'List clinic medical and administrative staff members' })
   async list() {
-    const tenantId = RequestContext.getTenantId() || 'system';
-    return this.staffService.listStaff(tenantId);
+    return this.staffService.listStaff(RequestContext.getTenantId() || 'system');
+  }
+
+  @Post()
+  @RequirePermissions('clinic:staff:write')
+  @ApiOperation({ summary: 'Create clinic staff member' })
+  async create(@Body() body: StaffDto) {
+    return this.staffService.createStaff(RequestContext.getTenantId() || 'system', body);
+  }
+
+  @Patch(':id')
+  @RequirePermissions('clinic:staff:write')
+  @ApiOperation({ summary: 'Update clinic staff member' })
+  async update(@Param('id') id: string, @Body() body: Partial<StaffDto>) {
+    return this.staffService.updateStaff(RequestContext.getTenantId() || 'system', id, body);
+  }
+
+  @Delete(':id')
+  @RequirePermissions('clinic:staff:write')
+  @ApiOperation({ summary: 'Delete clinic staff member' })
+  async remove(@Param('id') id: string) {
+    return this.staffService.deleteStaff(RequestContext.getTenantId() || 'system', id);
   }
 }
 
@@ -29,8 +50,25 @@ export class DepartmentsController {
   @RequirePermissions('clinic:staff:read')
   @ApiOperation({ summary: 'List clinic departments' })
   async list() {
-    const tenantId = RequestContext.getTenantId() || 'system';
-    return this.staffService.listDepartments(tenantId);
+    return this.staffService.listDepartments(RequestContext.getTenantId() || 'system');
+  }
+
+  @Post()
+  @RequirePermissions('clinic:staff:write')
+  async create(@Body() body: { name: string; description?: string; status?: string }) {
+    return this.staffService.createDepartment(RequestContext.getTenantId() || 'system', body);
+  }
+
+  @Patch(':id')
+  @RequirePermissions('clinic:staff:write')
+  async update(@Param('id') id: string, @Body() body: { name?: string; description?: string; status?: string }) {
+    return this.staffService.updateDepartment(RequestContext.getTenantId() || 'system', id, body);
+  }
+
+  @Delete(':id')
+  @RequirePermissions('clinic:staff:write')
+  async remove(@Param('id') id: string) {
+    return this.staffService.deleteDepartment(RequestContext.getTenantId() || 'system', id);
   }
 }
 
@@ -44,8 +82,25 @@ export class AssetsController {
   @RequirePermissions('clinic:staff:read')
   @ApiOperation({ summary: 'List clinical fixed assets and medical devices' })
   async list() {
-    const tenantId = RequestContext.getTenantId() || 'system';
-    return this.staffService.listAssets(tenantId);
+    return this.staffService.listAssets(RequestContext.getTenantId() || 'system');
+  }
+
+  @Post()
+  @RequirePermissions('clinic:staff:write')
+  async create(@Body() body: AssetDto) {
+    return this.staffService.createAsset(RequestContext.getTenantId() || 'system', body);
+  }
+
+  @Patch(':id')
+  @RequirePermissions('clinic:staff:write')
+  async update(@Param('id') id: string, @Body() body: Partial<AssetDto>) {
+    return this.staffService.updateAsset(RequestContext.getTenantId() || 'system', id, body);
+  }
+
+  @Delete(':id')
+  @RequirePermissions('clinic:staff:write')
+  async remove(@Param('id') id: string) {
+    return this.staffService.deleteAsset(RequestContext.getTenantId() || 'system', id);
   }
 }
 
@@ -125,47 +180,127 @@ export class HrmOperationsController {
 
   @Get('designation')
   @RequirePermissions('clinic:staff:read')
-  @ApiOperation({ summary: 'List staff designations' })
-  async designations() {
-    const tenantId = RequestContext.getTenantId() || 'system';
-    return this.staffService.listDesignations(tenantId);
+  designations() {
+    return this.staffService.listDesignations(RequestContext.getTenantId() || 'system');
+  }
+
+  @Post('designation')
+  @RequirePermissions('clinic:staff:write')
+  createDesignation(@Body() body: { name: string; department: string; type?: string; description?: string; status?: string }) {
+    return this.staffService.createDesignation(RequestContext.getTenantId() || 'system', body);
+  }
+
+  @Patch('designation/:id')
+  @RequirePermissions('clinic:staff:write')
+  updateDesignation(@Param('id') id: string, @Body() body: { name?: string; department?: string; type?: string; description?: string; status?: string }) {
+    return this.staffService.updateDesignation(RequestContext.getTenantId() || 'system', id, body);
+  }
+
+  @Delete('designation/:id')
+  @RequirePermissions('clinic:staff:write')
+  deleteDesignation(@Param('id') id: string) {
+    return this.staffService.deleteDesignation(RequestContext.getTenantId() || 'system', id);
   }
 
   @Get('attendance')
   @RequirePermissions('clinic:staff:read')
-  @ApiOperation({ summary: 'List daily staff attendance logs' })
-  async attendance() {
-    const tenantId = RequestContext.getTenantId() || 'system';
-    return this.staffService.listAttendance(tenantId);
+  attendance() {
+    return this.staffService.listAttendance(RequestContext.getTenantId() || 'system');
+  }
+
+  @Put('attendance')
+  @RequirePermissions('clinic:staff:write')
+  upsertAttendance(@Body() body: { employeeId: string; date: string; status: string }) {
+    return this.staffService.upsertAttendance(RequestContext.getTenantId() || 'system', body);
   }
 
   @Get('leaves')
   @RequirePermissions('clinic:staff:read')
-  @ApiOperation({ summary: 'List staff leave applications' })
-  async leaves() {
-    const tenantId = RequestContext.getTenantId() || 'system';
-    return this.staffService.listLeaves(tenantId);
+  leaves() {
+    return this.staffService.listLeaves(RequestContext.getTenantId() || 'system');
+  }
+
+  @Post('leaves')
+  @RequirePermissions('clinic:staff:write')
+  createLeave(@Body() body: { employeeId: string; leaveTypeId: string; fromDate: string; toDate: string; totalDays: number; durationType?: string; reason?: string }) {
+    return this.staffService.createLeave(RequestContext.getTenantId() || 'system', body);
+  }
+
+  @Patch('leaves/:id')
+  @RequirePermissions('clinic:staff:write')
+  updateLeave(@Param('id') id: string, @Body() body: { status: string; approvedBy?: string }) {
+    return this.staffService.updateLeaveStatus(RequestContext.getTenantId() || 'system', id, body.status, body.approvedBy);
+  }
+
+  @Delete('leaves/:id')
+  @RequirePermissions('clinic:staff:write')
+  deleteLeave(@Param('id') id: string) {
+    return this.staffService.deleteLeave(RequestContext.getTenantId() || 'system', id);
+  }
+
+  @Get('leave-types')
+  @RequirePermissions('clinic:staff:read')
+  leaveTypes() {
+    return this.staffService.listLeaveTypes(RequestContext.getTenantId() || 'system');
+  }
+
+  @Post('leave-types')
+  @RequirePermissions('clinic:staff:write')
+  createLeaveType(@Body() body: { name: string; maxDaysPerYear: number; isUnpaid?: boolean; description?: string; status?: string }) {
+    return this.staffService.createLeaveType(RequestContext.getTenantId() || 'system', body);
+  }
+
+  @Patch('leave-types/:id')
+  @RequirePermissions('clinic:staff:write')
+  updateLeaveType(@Param('id') id: string, @Body() body: { name?: string; maxDaysPerYear?: number; status?: string; description?: string }) {
+    return this.staffService.updateLeaveType(RequestContext.getTenantId() || 'system', id, body);
+  }
+
+  @Delete('leave-types/:id')
+  @RequirePermissions('clinic:staff:write')
+  deleteLeaveType(@Param('id') id: string) {
+    return this.staffService.deleteLeaveType(RequestContext.getTenantId() || 'system', id);
   }
 
   @Get('holidays')
   @RequirePermissions('clinic:staff:read')
-  @ApiOperation({ summary: 'List annual official clinic holidays' })
-  async holidays() {
-    return [
-      { id: 'hol_01', name: "New Year's Day", date: '2026-01-01', day: 'Thursday', status: 'Completed' },
-      { id: 'hol_02', name: 'Memorial Day', date: '2026-05-25', day: 'Monday', status: 'Upcoming' },
-      { id: 'hol_03', name: 'Independence Day', date: '2026-07-04', day: 'Saturday', status: 'Upcoming' },
-      { id: 'hol_04', name: 'Labor Day', date: '2026-09-07', day: 'Monday', status: 'Upcoming' },
-      { id: 'hol_05', name: 'Thanksgiving Day', date: '2026-11-26', day: 'Thursday', status: 'Upcoming' },
-      { id: 'hol_06', name: 'Christmas Day', date: '2026-12-25', day: 'Friday', status: 'Upcoming' },
-    ];
+  holidays() {
+    return this.staffService.listHolidays(RequestContext.getTenantId() || 'system');
+  }
+
+  @Post('holidays')
+  @RequirePermissions('clinic:staff:write')
+  createHoliday(@Body() body: { name: string; date: string; day?: string; description?: string; status?: string }) {
+    return this.staffService.createHoliday(RequestContext.getTenantId() || 'system', body);
+  }
+
+  @Patch('holidays/:id')
+  @RequirePermissions('clinic:staff:write')
+  updateHoliday(@Param('id') id: string, @Body() body: { name?: string; date?: string; day?: string; description?: string; status?: string }) {
+    return this.staffService.updateHoliday(RequestContext.getTenantId() || 'system', id, body);
+  }
+
+  @Delete('holidays/:id')
+  @RequirePermissions('clinic:staff:write')
+  deleteHoliday(@Param('id') id: string) {
+    return this.staffService.deleteHoliday(RequestContext.getTenantId() || 'system', id);
   }
 
   @Get('payroll')
   @RequirePermissions('clinic:staff:read')
-  @ApiOperation({ summary: 'List monthly staff payroll salary slips' })
-  async payroll() {
-    const tenantId = RequestContext.getTenantId() || 'system';
-    return this.staffService.listPayroll(tenantId);
+  payroll() {
+    return this.staffService.listPayroll(RequestContext.getTenantId() || 'system');
+  }
+
+  @Post('payroll')
+  @RequirePermissions('clinic:staff:write')
+  createPayroll(@Body() body: { employeeId: string; baseSalary: number; netPay: number; status?: string }) {
+    return this.staffService.createPayrollSlip(RequestContext.getTenantId() || 'system', body);
+  }
+
+  @Delete('payroll/:id')
+  @RequirePermissions('clinic:staff:write')
+  deletePayroll(@Param('id') id: string) {
+    return this.staffService.deletePayrollSlip(RequestContext.getTenantId() || 'system', id);
   }
 }

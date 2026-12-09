@@ -305,7 +305,7 @@ export class UserManagementService {
     const res = await this.dbService.query<any>(
       `SELECT 
          sar.id, sar.user_id, sar.status, sar.notes, sar.created_at,
-         u.first_name, u.last_name, u.email
+         u.first_name, u.last_name, u.email, u.metadata
        FROM subject_access_requests sar
        LEFT JOIN users u ON u.id = sar.user_id
        WHERE sar.request_type = 'erasure_request' AND (sar.tenant_id = $1 OR sar.tenant_id = 'system')
@@ -318,7 +318,7 @@ export class UserManagementService {
       id: r.id,
       userId: r.user_id,
       userName: r.first_name ? `${r.first_name} ${r.last_name}` : (r.email || 'Registered User'),
-      userAvatar: '/src/assets/img/users/user-01.jpg',
+      userAvatar: (r.metadata as Record<string, unknown> | undefined)?.avatar as string || '',
       requisitionDate: new Date(r.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
       deleteRequestDate: new Date(new Date(r.created_at).getTime() + 86400000 * 2).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
       status: r.status === 'pending' || r.status === 'processing' ? 'Available' : 'Unavailable',
@@ -329,12 +329,15 @@ export class UserManagementService {
   /**
    * Creates a new account deletion request.
    */
-  async createDeletionRequest(tenantId: string, userName: string, reason: string): Promise<any> {
+  async createDeletionRequest(tenantId: string, userName: string, reason: string, userId?: string): Promise<{ id: string; success: boolean }> {
     const id = `sar_del_${Date.now()}`;
+    const targetUserId = userId || (
+      await this.dbService.query<{ id: string }>(`SELECT id FROM users WHERE tenant_id = $1 LIMIT 1`, [tenantId], tenantId)
+    ).rows[0]?.id;
     await this.dbService.query(
       `INSERT INTO subject_access_requests (id, user_id, request_type, status, notes, tenant_id)
-       VALUES ($1, 'usr_doctor_smith', 'erasure_request', 'pending', $2, $3)`,
-      [id, reason || `Deletion request for ${userName}`, tenantId],
+       VALUES ($1, $2, 'erasure_request', 'pending', $3, $4)`,
+      [id, targetUserId || null, reason || `Deletion request for ${userName}`, tenantId],
       tenantId,
     );
     return { id, success: true };

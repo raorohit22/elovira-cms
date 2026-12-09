@@ -265,6 +265,38 @@ export class IamService {
     return safe;
   }
 
+  /** Updates authenticated user's profile fields and returns updated profile. */
+  async updateMyProfile(
+    userId: string,
+    payload: { firstName?: string; lastName?: string; fullName?: string; metadata?: Record<string, unknown> },
+  ): Promise<(AuthenticatedUser & Partial<UserEntity>) | null> {
+    if (this.repo.isAvailable()) {
+      await this.repo.updateSelfProfile(userId, payload);
+      return this.getUserById(userId);
+    }
+    const cached = this.usersCache.get(userId);
+    if (!cached) return null;
+    if (payload.fullName) cached.fullName = payload.fullName;
+    cached.profile = { ...(cached.profile || {}), ...(payload.metadata || {}) };
+    const { passwordHash: _, ...safe } = cached;
+    return safe;
+  }
+
+  /** Lists active tracked sessions/devices for the current user. */
+  async listMySessions(userId: string, tenantId = 'system'): Promise<Array<Record<string, unknown>>> {
+    return this.repo.isAvailable() ? this.repo.listUserSessions(userId, tenantId) : [];
+  }
+
+  /** Revokes a tracked device session for the current user. */
+  async revokeMySession(userId: string, tenantId: string, sessionId: string): Promise<void> {
+    if (this.repo.isAvailable()) await this.repo.revokeUserSession(userId, tenantId, sessionId);
+  }
+
+  /** Revokes all secondary device sessions for the current user. */
+  async revokeAllMySessions(userId: string, tenantId: string): Promise<void> {
+    if (this.repo.isAvailable()) await this.repo.revokeAllUserSessions(userId, tenantId);
+  }
+
   /** Revokes an active access token JTI and optional refresh token on logout. */
   async revokeToken(token: string, refreshToken?: string): Promise<boolean> {
     await this.sessionService.revokeRefreshToken(refreshToken);

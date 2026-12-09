@@ -122,6 +122,27 @@ export class PharmacyController {
     return this.pharmacyService.listExpiryAlerts(RequestContext.getTenantId() || 'system');
   }
 
+  @Get('prescriptions')
+  @RequirePermissions('clinic:pharmacy:read')
+  @ApiOperation({ summary: 'List pharmacy prescription queue across all patients' })
+  async listPrescriptions() {
+    return this.pharmacyService.listAllPrescriptions(RequestContext.getTenantId() || 'system');
+  }
+
+  @Post('prescriptions/:id/dispense')
+  @RequirePermissions('clinic:pharmacy:write')
+  @ApiOperation({ summary: 'Mark a patient prescription as dispensed and deduct stock' })
+  async dispenseRx(@Param('id') id: string) {
+    return this.pharmacyService.markPrescriptionDispensed(RequestContext.getTenantId() || 'system', id);
+  }
+
+  @Post('stock/adjust')
+  @RequirePermissions('clinic:pharmacy:write')
+  @ApiOperation({ summary: 'Adjust pharmacy medication stock quantity' })
+  async adjustStock(@Body() body: { itemId: string; quantity: number; adjustmentType?: 'add' | 'remove' | 'set'; reason?: string }) {
+    return this.pharmacyService.adjustStock(RequestContext.getTenantId() || 'system', body);
+  }
+
   @Post('dispense')
   @RequirePermissions('clinic:pharmacy:write')
   @ApiOperation({ summary: 'Dispense medication stock enforcing non-negative inventory balances' })

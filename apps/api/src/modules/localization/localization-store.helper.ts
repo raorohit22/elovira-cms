@@ -41,6 +41,8 @@ interface CurrencyRow {
   symbol: string;
   decimal_places: number;
   rate_to_base: string | number;
+  is_default?: boolean;
+  is_active?: boolean;
   tenant_id: string;
 }
 
@@ -186,13 +188,39 @@ export class LocalizationStoreHelper {
 
   async upsertCurrency(tenantId: string, curr: CurrencyDefinition): Promise<void> {
     if (!this.hasDb()) return;
+    if (curr.isDefault) {
+      await this.dbService!.query(
+        `UPDATE currency_definitions SET is_default = false WHERE tenant_id = $1 AND code <> $2`,
+        [tenantId, curr.code],
+        tenantId,
+      );
+    }
     await this.dbService!.query(
-      `INSERT INTO currency_definitions (id, code, name, symbol, decimal_places, rate_to_base, tenant_id)
-       VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6)
+      `INSERT INTO currency_definitions (id, code, name, symbol, decimal_places, rate_to_base, is_default, is_active, tenant_id)
+       VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8)
        ON CONFLICT (tenant_id, code) DO UPDATE
        SET name = EXCLUDED.name, symbol = EXCLUDED.symbol,
-           decimal_places = EXCLUDED.decimal_places, rate_to_base = EXCLUDED.rate_to_base`,
-      [curr.code, curr.name, curr.symbol, curr.decimalPlaces, curr.rateToBase, tenantId],
+           decimal_places = EXCLUDED.decimal_places, rate_to_base = EXCLUDED.rate_to_base,
+           is_default = EXCLUDED.is_default, is_active = EXCLUDED.is_active`,
+      [
+        curr.code,
+        curr.name,
+        curr.symbol,
+        curr.decimalPlaces,
+        curr.rateToBase,
+        Boolean(curr.isDefault),
+        curr.isActive !== false,
+        tenantId,
+      ],
+      tenantId,
+    );
+  }
+
+  async deleteCurrency(tenantId: string, code: string): Promise<void> {
+    if (!this.hasDb()) return;
+    await this.dbService!.query(
+      `DELETE FROM currency_definitions WHERE tenant_id = $1 AND code = $2`,
+      [tenantId, code.toUpperCase()],
       tenantId,
     );
   }
@@ -200,8 +228,8 @@ export class LocalizationStoreHelper {
   async loadCurrencies(tenantId: string): Promise<CurrencyDefinition[] | null> {
     if (!this.hasDb()) return null;
     const res = await this.dbService!.query<CurrencyRow>(
-      `SELECT code, name, symbol, decimal_places, rate_to_base, tenant_id
-       FROM currency_definitions WHERE tenant_id = $1 ORDER BY code ASC`,
+      `SELECT code, name, symbol, decimal_places, rate_to_base, is_default, is_active, tenant_id
+       FROM currency_definitions WHERE tenant_id = $1 ORDER BY is_default DESC, code ASC`,
       [tenantId],
       tenantId,
     );
@@ -212,6 +240,8 @@ export class LocalizationStoreHelper {
       symbol: r.symbol,
       decimalPlaces: Number(r.decimal_places),
       rateToBase: Number(r.rate_to_base),
+      isDefault: Boolean(r.is_default),
+      isActive: r.is_active !== false,
       tenantId: r.tenant_id,
     }));
   }

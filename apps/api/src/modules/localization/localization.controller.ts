@@ -110,6 +110,14 @@ export class LocalizationController {
     return this.localizationService.listCurrencies(tenantId);
   }
 
+  @Delete('currencies/:code')
+  @RequirePermissions('localization:write')
+  @ApiOperation({ summary: 'Delete a registered currency' })
+  async deleteCurrency(@Param('code') code: string) {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.localizationService.deleteCurrency(tenantId, code);
+  }
+
   @Get('currencies/convert')
   @RequirePermissions('localization:read')
   @ApiOperation({ summary: 'Convert amount between currencies' })

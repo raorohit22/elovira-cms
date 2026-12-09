@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { SettingsService } from '../../../../modules/settings/settings.service';
 import { ClinicOperationsRepository } from '../../repositories/clinic-operations.repository';
 import { ClinicRepository } from '../../repositories/clinic.repository';
+import { AssetDto, HrmAssetsRepository, StaffDto } from '../../repositories/hrm-assets.repository';
 
 export interface ExpenseCategoryEntry {
   id: string;
@@ -9,14 +10,6 @@ export interface ExpenseCategoryEntry {
   code: string;
   status: 'Active' | 'Inactive';
 }
-
-const DEFAULT_EXPENSE_CATEGORIES: ExpenseCategoryEntry[] = [
-  { id: 'cat_consumables', name: 'Medical Consumables', code: 'CONSUMABLES', status: 'Active' },
-  { id: 'cat_laboratory', name: 'Laboratory Reagents', code: 'LABORATORY', status: 'Active' },
-  { id: 'cat_facilities', name: 'Facility & Equipment Maintenance', code: 'FACILITIES', status: 'Active' },
-  { id: 'cat_pharmacy', name: 'Pharmacy Cold-Chain Storage', code: 'PHARMACY', status: 'Active' },
-  { id: 'cat_office', name: 'Administrative & Office Supplies', code: 'OFFICE', status: 'Active' },
-];
 
 const EXPENSE_CAT_SETTING_KEY = 'finance.expense_categories';
 
@@ -26,34 +19,166 @@ export class StaffService {
     @Optional() private readonly repository?: ClinicRepository,
     @Optional() private readonly operationsRepository?: ClinicOperationsRepository,
     @Optional() private readonly settingsService?: SettingsService,
+    @Optional() private readonly hrmAssetsRepo?: HrmAssetsRepository,
   ) {}
 
   async listStaff(tenantId: string) {
     return this.operationsRepository ? this.operationsRepository.listEmployees(tenantId) : [];
   }
 
+  async createStaff(tenantId: string, dto: StaffDto) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.createStaff(tenantId, dto);
+  }
+
+  async updateStaff(tenantId: string, id: string, dto: Partial<StaffDto>) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.updateStaff(tenantId, id, dto);
+  }
+
+  async deleteStaff(tenantId: string, id: string) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.deleteStaff(tenantId, id);
+  }
+
   async listDepartments(tenantId: string) {
     return this.operationsRepository ? this.operationsRepository.listDepartments(tenantId) : [];
   }
 
+  async createDepartment(tenantId: string, dto: { name: string; description?: string; status?: string }) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.createDepartment(tenantId, dto);
+  }
+
+  async updateDepartment(tenantId: string, id: string, dto: { name?: string; description?: string; status?: string }) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.updateDepartment(tenantId, id, dto);
+  }
+
+  async deleteDepartment(tenantId: string, id: string) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.deleteDepartment(tenantId, id);
+  }
+
   async listDesignations(tenantId: string) {
+    if (this.hrmAssetsRepo) return this.hrmAssetsRepo.listDesignations(tenantId);
     return this.operationsRepository ? this.operationsRepository.listDesignations(tenantId) : [];
+  }
+
+  async createDesignation(tenantId: string, dto: { name: string; department: string; type?: string; description?: string; status?: string }) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.createDesignation(tenantId, dto);
+  }
+
+  async updateDesignation(tenantId: string, id: string, dto: { name?: string; department?: string; type?: string; description?: string; status?: string }) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.updateDesignation(tenantId, id, dto);
+  }
+
+  async deleteDesignation(tenantId: string, id: string) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.deleteDesignation(tenantId, id);
   }
 
   async listAttendance(tenantId: string) {
     return this.operationsRepository ? this.operationsRepository.listAttendance(tenantId) : [];
   }
 
+  async upsertAttendance(tenantId: string, dto: { employeeId: string; date: string; status: string }) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.upsertAttendance(tenantId, dto);
+  }
+
   async listLeaves(tenantId: string) {
     return this.operationsRepository ? this.operationsRepository.listLeaves(tenantId) : [];
+  }
+
+  async createLeave(tenantId: string, dto: { employeeId: string; leaveTypeId: string; fromDate: string; toDate: string; totalDays: number; durationType?: string; reason?: string }) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.createLeave(tenantId, dto);
+  }
+
+  async updateLeaveStatus(tenantId: string, id: string, status: string, approvedBy?: string) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.updateLeaveStatus(tenantId, id, status, approvedBy);
+  }
+
+  async deleteLeave(tenantId: string, id: string) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.deleteLeave(tenantId, id);
+  }
+
+  async listLeaveTypes(tenantId: string) {
+    if (!this.hrmAssetsRepo) return [];
+    return this.hrmAssetsRepo.listLeaveTypes(tenantId);
+  }
+
+  async createLeaveType(tenantId: string, dto: { name: string; maxDaysPerYear: number; isUnpaid?: boolean; description?: string; status?: string }) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.createLeaveType(tenantId, dto);
+  }
+
+  async updateLeaveType(tenantId: string, id: string, dto: { name?: string; maxDaysPerYear?: number; status?: string; description?: string }) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.updateLeaveType(tenantId, id, dto);
+  }
+
+  async deleteLeaveType(tenantId: string, id: string) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.deleteLeaveType(tenantId, id);
+  }
+
+  async listHolidays(tenantId: string) {
+    if (!this.hrmAssetsRepo) return [];
+    return this.hrmAssetsRepo.listHolidays(tenantId);
+  }
+
+  async createHoliday(tenantId: string, dto: { name: string; date: string; day?: string; description?: string; status?: string }) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.createHoliday(tenantId, dto);
+  }
+
+  async updateHoliday(tenantId: string, id: string, dto: { name?: string; date?: string; day?: string; description?: string; status?: string }) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.updateHoliday(tenantId, id, dto);
+  }
+
+  async deleteHoliday(tenantId: string, id: string) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.deleteHoliday(tenantId, id);
   }
 
   async listPayroll(tenantId: string) {
     return this.operationsRepository ? this.operationsRepository.listPayroll(tenantId) : [];
   }
 
+  async createPayrollSlip(tenantId: string, dto: { employeeId: string; baseSalary: number; netPay: number; status?: string }) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.createPayrollSlip(tenantId, dto);
+  }
+
+  async deletePayrollSlip(tenantId: string, id: string) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.deletePayrollSlip(tenantId, id);
+  }
+
   async listAssets(tenantId: string) {
     return this.operationsRepository ? this.operationsRepository.listAssets(tenantId) : [];
+  }
+
+  async createAsset(tenantId: string, dto: AssetDto) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.createAsset(tenantId, dto);
+  }
+
+  async updateAsset(tenantId: string, id: string, dto: Partial<AssetDto>) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.updateAsset(tenantId, id, dto);
+  }
+
+  async deleteAsset(tenantId: string, id: string) {
+    if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
+    return this.hrmAssetsRepo.deleteAsset(tenantId, id);
   }
 
   async listExpenses(tenantId: string) {
@@ -88,8 +213,7 @@ export class StaffService {
 
   async listExpenseCategories(tenantId: string): Promise<ExpenseCategoryEntry[]> {
     const stored = (await this.settingsService?.getSetting(EXPENSE_CAT_SETTING_KEY, tenantId)) as ExpenseCategoryEntry[] | null;
-    if (Array.isArray(stored) && stored.length > 0) return stored;
-    return DEFAULT_EXPENSE_CATEGORIES;
+    return Array.isArray(stored) ? stored : [];
   }
 
   async saveExpenseCategory(

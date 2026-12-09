@@ -132,6 +132,46 @@ export class SecurityOpsService {
   }
 
   /**
+   * Updates an existing IP filter rule.
+   */
+  async updateIpRule(
+    tenantId: string,
+    ruleId: string,
+    patch: { ipAddress?: string; reason?: string; action?: 'block' | 'allow' },
+  ): Promise<IpRuleRecord> {
+    if (this.dbService?.getPool?.()) {
+      const res = await this.dbService.query<Record<string, unknown>>(
+        `UPDATE ip_rules
+         SET ip_address = COALESCE(NULLIF($3, ''), ip_address),
+             reason = COALESCE($4, reason),
+             action = COALESCE($5, action)
+         WHERE tenant_id = $1 AND id = $2
+         RETURNING *`,
+        [tenantId, ruleId, patch.ipAddress?.trim() ?? null, patch.reason?.trim() ?? null, patch.action ?? null],
+        tenantId,
+      );
+      if (res.rows[0]) {
+        const r = res.rows[0];
+        return {
+          id: String(r.id),
+          ipAddress: String(r.ip_address),
+          action: String(r.action) as 'block' | 'allow',
+          reason: r.reason ? String(r.reason) : undefined,
+          expiresAt: r.expires_at ? new Date(String(r.expires_at)) : undefined,
+          tenantId: String(r.tenant_id),
+          createdAt: new Date(String(r.created_at)),
+        };
+      }
+      throw new NotFoundException(`IP rule '${ruleId}' not found for tenant '${tenantId}'`);
+    }
+    const existing = this.ipRules.get(tenantId)?.get(ruleId);
+    if (!existing) throw new NotFoundException(`IP rule '${ruleId}' not found for tenant '${tenantId}'`);
+    const updated: IpRuleRecord = { ...existing, ...patch };
+    this.ipRules.get(tenantId)?.set(ruleId, updated);
+    return updated;
+  }
+
+  /**
    * Removes an IP rule.
    */
   async removeIpRule(tenantId: string, ruleId: string): Promise<void> {
