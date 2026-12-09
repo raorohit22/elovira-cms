@@ -11,7 +11,7 @@ export class NotificationsController {
   constructor(private readonly notifService: NotificationsService) {}
 
   @Post('send')
-  @RequirePermissions('clinic:write')
+  @RequirePermissions('clinic:notifications:write')
   @ApiOperation({ summary: 'Send automated appointment reminder or alert' })
   async send(@Body() body: { appointmentId: string; channel: string }) {
     const tenantId = RequestContext.getTenantId() || 'system';

@@ -1,15 +1,13 @@
 /**
  * @fileoverview Backup, Restore & Disaster Recovery Controller (Module 30)
  * @module modules/backup/backup.controller
- * @description
- * RESTful interface for triggering snapshots, verifying integrity, pruning retention,
- * and testing restore rehearsals.
  */
 
-import { Controller, Post, Get, Body, Param } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { RequirePermissions } from '../../common/decorators/require-permissions.decorator';
+import { Body, Controller, Delete, Get, Param, Post, Res } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Response } from 'express';
 import { RequestContext } from '../../common/context/request-context';
+import { RequirePermissions } from '../../common/decorators/require-permissions.decorator';
 import { BackupService } from './backup.service';
 import { CreateBackupDto } from './dtos/create-backup.dto';
 
@@ -21,7 +19,7 @@ export class BackupController {
 
   @Post('snapshots')
   @RequirePermissions('backup:write')
-  @ApiOperation({ summary: 'Create a database backup snapshot' })
+  @ApiOperation({ summary: 'Create a physical pg_dump database backup snapshot' })
   async createSnapshot(@Body() dto: CreateBackupDto) {
     const tenantId = RequestContext.getTenantId() || 'system';
     return this.backupService.createSnapshot(tenantId, dto);
@@ -35,9 +33,29 @@ export class BackupController {
     return this.backupService.listSnapshots(tenantId);
   }
 
+  @Get('snapshots/:id/download')
+  @RequirePermissions('backup:read')
+  @ApiOperation({ summary: 'Download verified SQL backup snapshot archive' })
+  async downloadSnapshot(@Param('id') id: string, @Res() res: Response) {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    const result = await this.backupService.getSnapshotContent(tenantId, id);
+    res.setHeader('Content-Type', 'application/sql');
+    res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.send(result.buffer);
+  }
+
+  @Delete('snapshots/:id')
+  @RequirePermissions('backup:write')
+  @ApiOperation({ summary: 'Delete a backup snapshot artifact' })
+  async deleteSnapshot(@Param('id') id: string) {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.backupService.deleteSnapshot(tenantId, id);
+  }
+
   @Post('snapshots/:id/verify')
   @RequirePermissions('backup:write')
-  @ApiOperation({ summary: 'Verify cryptographic checksum of a snapshot' })
+  @ApiOperation({ summary: 'Verify cryptographic SHA-256 checksum of a snapshot' })
   async verifySnapshot(@Param('id') id: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
     return this.backupService.verifySnapshot(tenantId, id);
@@ -45,10 +63,15 @@ export class BackupController {
 
   @Post('snapshots/:id/simulate-restore')
   @RequirePermissions('backup:write')
-  @ApiOperation({ summary: 'Simulate disaster recovery restore rehearsal' })
-  async simulateRestore(@Param('id') id: string) {
+  @ApiOperation({ summary: 'Simulate disaster recovery restore rehearsal into scratch database' })
+  async simulateRestore(
+    @Param('id') id: string,
+    @Body() body?: { forceLiveDrill?: boolean },
+  ) {
     const tenantId = RequestContext.getTenantId() || 'system';
-    return this.backupService.simulateRestore(tenantId, id);
+    return this.backupService.simulateRestore(tenantId, id, {
+      forceLiveDrill: body?.forceLiveDrill,
+    });
   }
 
   @Post('prune')

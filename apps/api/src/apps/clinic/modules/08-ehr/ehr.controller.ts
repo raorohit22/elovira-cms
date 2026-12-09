@@ -11,7 +11,7 @@ export class EhrController {
   constructor(private readonly ehrService: EhrService) {}
 
   @Get(':id/ehr')
-  @RequirePermissions('ehr:read')
+  @RequirePermissions('clinic:ehr:read')
   @ApiOperation({ summary: 'Get unified longitudinal EHR chart summary for a patient' })
   @ApiResponse({ status: 200, description: 'EHR chart retrieved successfully' })
   async getEhr(@Param('id') patientId: string) {

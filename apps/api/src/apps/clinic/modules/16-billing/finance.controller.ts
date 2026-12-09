@@ -25,7 +25,7 @@ export class FinanceController {
   constructor(private readonly financialRepo: FinancialRepository) {}
 
   @Get('profit-loss')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:finance:read')
   @ApiOperation({ summary: 'Get Profit & Loss financial statement and summary KPI metrics' })
   async getProfitLoss(@Query('year') year?: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -33,7 +33,7 @@ export class FinanceController {
   }
 
   @Get('expense-report')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:finance:read')
   @ApiOperation({ summary: 'Get operational expense analytics report and claims breakdown' })
   async getExpenseReport() {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -41,7 +41,7 @@ export class FinanceController {
   }
 
   @Get('income-report')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:finance:read')
   @ApiOperation({ summary: 'Get clinical revenue analytics and collection report' })
   async getIncomeReport() {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -49,7 +49,7 @@ export class FinanceController {
   }
 
   @Get('transactions')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:finance:read')
   @ApiOperation({ summary: 'List patient and institutional general ledger transactions' })
   async listTransactions() {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -57,7 +57,7 @@ export class FinanceController {
   }
 
   @Get('insurance-claims')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:finance:read')
   @ApiOperation({ summary: 'List TPA insurance claims and overview KPIs' })
   async listInsuranceClaims() {
     const tenantId = RequestContext.getTenantId() || 'system';

@@ -1,9 +1,10 @@
-import { Controller, Get, Post, Body, Param } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import { Body, Controller, Get, Param, Post, Res } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Response } from 'express';
 import { RequestContext } from '../../../../common/context/request-context';
 import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
-import { BillingService } from './billing.service';
 import { CreateInvoiceDto, RecordPaymentDto } from '../../dtos/clinic.dtos';
+import { BillingService } from './billing.service';
 
 @ApiTags('Clinic: 16. Billing, Invoicing & Receipts')
 @ApiBearerAuth()
@@ -12,34 +13,53 @@ export class BillingController {
   constructor(private readonly billingService: BillingService) {}
 
   @Get('invoices')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:invoices:read')
   @ApiOperation({ summary: 'List all clinic invoices' })
-  @ApiResponse({ status: 200, description: 'All invoices retrieved successfully' })
   async listAll() {
     const tenantId = RequestContext.getTenantId() || 'system';
     return this.billingService.listAllInvoices(tenantId);
   }
 
+  @Get('invoices/:id')
+  @RequirePermissions('clinic:invoices:read')
+  @ApiOperation({ summary: 'Get a single itemized invoice by ID' })
+  async getById(@Param('id') invoiceId: string) {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.billingService.getInvoice(tenantId, invoiceId);
+  }
+
+  @Get('invoices/:id/pdf')
+  @RequirePermissions('clinic:invoices:read')
+  @ApiOperation({ summary: 'Download rendered PDF invoice receipt' })
+  async downloadPdf(@Param('id') invoiceId: string, @Res() res: Response) {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    const { invoice, buffer } = await this.billingService.renderInvoicePdf(tenantId, invoiceId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${invoice.invoiceNumber}.pdf"`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.send(buffer);
+  }
+
   @Post('invoices')
-  @RequirePermissions('billing:write')
-  @ApiOperation({ summary: 'Create itemized clinic invoice with taxes and discounts' })
-  @ApiResponse({ status: 201, description: 'Invoice generated successfully' })
+  @RequirePermissions('clinic:invoices:write')
+  @ApiOperation({ summary: 'Create itemized clinic invoice with automatic GL posting & regional GST' })
+  @ApiResponse({ status: 201, description: 'Invoice generated and posted to General Ledger' })
   async create(@Body() dto: CreateInvoiceDto) {
     const tenantId = RequestContext.getTenantId() || 'system';
     return this.billingService.createInvoice(tenantId, dto);
   }
 
   @Post('invoices/:id/payments')
-  @RequirePermissions('billing:write')
-  @ApiOperation({ summary: 'Record payment against clinic invoice and clear balance' })
-  @ApiResponse({ status: 201, description: 'Payment recorded and receipt generated' })
+  @RequirePermissions('clinic:invoices:write')
+  @ApiOperation({ summary: 'Record payment against clinic invoice and post Cash vs AR GL entry' })
+  @ApiResponse({ status: 201, description: 'Payment recorded and settled in General Ledger' })
   async pay(@Param('id') invoiceId: string, @Body() dto: RecordPaymentDto) {
     const tenantId = RequestContext.getTenantId() || 'system';
     return this.billingService.recordPayment(tenantId, invoiceId, dto);
   }
 
   @Get('patients/:id/invoices')
-  @RequirePermissions('billing:read')
+  @RequirePermissions('clinic:invoices:read')
   @ApiOperation({ summary: 'List all historical invoices and billing ledgers for a patient' })
   async listByPatient(@Param('id') patientId: string) {
     const tenantId = RequestContext.getTenantId() || 'system';

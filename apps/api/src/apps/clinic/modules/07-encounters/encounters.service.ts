@@ -1,12 +1,12 @@
 import { ClinicMemoryStore } from '../../shared/clinic-memory.store';
-import { Injectable, NotFoundException, Optional, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, Optional, Logger } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { ClinicRepository } from '../../repositories/clinic.repository';
 import { EncounterRecord } from '../../clinic.types';
 import { NumberingService } from '../../../../modules/numbering/numbering.service';
 import { AuditService } from '../../../../modules/audit/audit.service';
 import { EventBusService } from '../../../../modules/events/event-bus.service';
-import { CreateEncounterDto } from '../../dtos/clinic.dtos';
+import { CreateEncounterDto, UpdateEncounterDto } from '../../dtos/clinic.dtos';
 
 @Injectable()
 export class EncountersService {
@@ -82,6 +82,55 @@ export class EncountersService {
     const enc = (this.memory ? this.memory.encounters : this.memoryEncounters).get(id);
     if (!enc || enc.tenantId !== tenantId) throw new NotFoundException(`Encounter '${id}' not found`);
     return enc;
+  }
+
+  async listEncounters(
+    tenantId: string,
+    filter?: { patientId?: string; practitionerId?: string; status?: string },
+  ): Promise<EncounterRecord[]> {
+    if (this.repository) {
+      return this.repository.listEncounters(tenantId, filter);
+    }
+    return Array.from((this.memory ? this.memory.encounters : this.memoryEncounters).values()).filter((enc) => {
+      if (enc.tenantId !== tenantId) return false;
+      if (filter?.patientId && enc.patientId !== filter.patientId) return false;
+      if (filter?.practitionerId && enc.practitionerId !== filter.practitionerId) return false;
+      if (filter?.status && enc.status !== filter.status) return false;
+      return true;
+    });
+  }
+
+  async updateEncounter(
+    tenantId: string,
+    id: string,
+    dto: UpdateEncounterDto,
+  ): Promise<EncounterRecord> {
+    const existing = await this.getEncounter(tenantId, id);
+    if (existing.status !== 'IN_PROGRESS') {
+      throw new ConflictException(`Encounter '${id}' is locked (${existing.status}) and cannot be edited`);
+    }
+
+    const updated: EncounterRecord = {
+      ...existing,
+      chiefComplaint: dto.chiefComplaint !== undefined ? dto.chiefComplaint.trim() : existing.chiefComplaint,
+      historyOfPresentIllness:
+        dto.historyOfPresentIllness !== undefined
+          ? dto.historyOfPresentIllness.trim()
+          : existing.historyOfPresentIllness,
+      examinationNotes:
+        dto.examinationNotes !== undefined ? dto.examinationNotes.trim() : existing.examinationNotes,
+      assessmentNotes:
+        dto.assessmentNotes !== undefined ? dto.assessmentNotes.trim() : existing.assessmentNotes,
+      clinicalPlan: dto.clinicalPlan !== undefined ? dto.clinicalPlan.trim() : existing.clinicalPlan,
+      updatedAt: new Date(),
+    };
+
+    if (this.repository) {
+      await this.repository.updateEncounter(tenantId, id, updated);
+    } else {
+      (this.memory ? this.memory.encounters : this.memoryEncounters).set(id, updated);
+    }
+    return updated;
   }
 
   async finalizeEncounter(tenantId: string, id: string): Promise<boolean> {

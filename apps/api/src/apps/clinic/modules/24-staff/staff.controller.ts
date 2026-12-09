@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { RequestContext } from '../../../../common/context/request-context';
 import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
@@ -11,7 +11,7 @@ export class StaffController {
   constructor(private readonly staffService: StaffService) {}
 
   @Get()
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:staff:read')
   @ApiOperation({ summary: 'List clinic medical and administrative staff members' })
   async list() {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -26,7 +26,7 @@ export class DepartmentsController {
   constructor(private readonly staffService: StaffService) {}
 
   @Get()
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:staff:read')
   @ApiOperation({ summary: 'List clinic departments' })
   async list() {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -41,7 +41,7 @@ export class AssetsController {
   constructor(private readonly staffService: StaffService) {}
 
   @Get()
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:staff:read')
   @ApiOperation({ summary: 'List clinical fixed assets and medical devices' })
   async list() {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -56,24 +56,64 @@ export class ExpensesController {
   constructor(private readonly staffService: StaffService) {}
 
   @Get()
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:staff:read')
   @ApiOperation({ summary: 'List operational expense claims and procurement requests' })
   async list() {
     const tenantId = RequestContext.getTenantId() || 'system';
     return this.staffService.listExpenses(tenantId);
   }
 
+  @Post()
+  @RequirePermissions('clinic:staff:write')
+  @ApiOperation({ summary: 'Create a clinic expense claim' })
+  async create(
+    @Body() body: { purpose: string; category: string; department?: string; claimantName: string; claimantStaffId?: string; totalAmount: number; status?: string },
+  ) {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.staffService.createExpense(tenantId, body);
+  }
+
+  @Patch(':id')
+  @RequirePermissions('clinic:staff:write')
+  @ApiOperation({ summary: 'Update a clinic expense claim' })
+  async update(
+    @Param('id') id: string,
+    @Body() body: { purpose?: string; category?: string; claimantName?: string; totalAmount?: number; status?: string },
+  ) {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.staffService.updateExpense(tenantId, id, body);
+  }
+
+  @Delete(':id')
+  @RequirePermissions('clinic:staff:write')
+  @ApiOperation({ summary: 'Delete a clinic expense claim' })
+  async remove(@Param('id') id: string) {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.staffService.deleteExpense(tenantId, id);
+  }
+
   @Get('categories')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:staff:read')
   @ApiOperation({ summary: 'List expense categories' })
   async categories() {
-    return [
-      { id: 'cat_consumables', name: 'Medical Consumables', code: 'CONSUMABLES', status: 'Active' },
-      { id: 'cat_laboratory', name: 'Laboratory Reagents', code: 'LABORATORY', status: 'Active' },
-      { id: 'cat_facilities', name: 'Facility & Equipment Maintenance', code: 'FACILITIES', status: 'Active' },
-      { id: 'cat_pharmacy', name: 'Pharmacy Cold-Chain Storage', code: 'PHARMACY', status: 'Active' },
-      { id: 'cat_office', name: 'Administrative & Office Supplies', code: 'OFFICE', status: 'Active' },
-    ];
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.staffService.listExpenseCategories(tenantId);
+  }
+
+  @Post('categories')
+  @RequirePermissions('clinic:staff:write')
+  @ApiOperation({ summary: 'Create or update an expense category' })
+  async saveCategory(@Body() body: { id?: string; name: string; status?: 'Active' | 'Inactive' }) {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.staffService.saveExpenseCategory(tenantId, body);
+  }
+
+  @Delete('categories/:id')
+  @RequirePermissions('clinic:staff:write')
+  @ApiOperation({ summary: 'Delete an expense category' })
+  async removeCategory(@Param('id') id: string) {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.staffService.deleteExpenseCategory(tenantId, id);
   }
 }
 
@@ -84,7 +124,7 @@ export class HrmOperationsController {
   constructor(private readonly staffService: StaffService) {}
 
   @Get('designation')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:staff:read')
   @ApiOperation({ summary: 'List staff designations' })
   async designations() {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -92,7 +132,7 @@ export class HrmOperationsController {
   }
 
   @Get('attendance')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:staff:read')
   @ApiOperation({ summary: 'List daily staff attendance logs' })
   async attendance() {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -100,7 +140,7 @@ export class HrmOperationsController {
   }
 
   @Get('leaves')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:staff:read')
   @ApiOperation({ summary: 'List staff leave applications' })
   async leaves() {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -108,7 +148,7 @@ export class HrmOperationsController {
   }
 
   @Get('holidays')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:staff:read')
   @ApiOperation({ summary: 'List annual official clinic holidays' })
   async holidays() {
     return [
@@ -122,7 +162,7 @@ export class HrmOperationsController {
   }
 
   @Get('payroll')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:staff:read')
   @ApiOperation({ summary: 'List monthly staff payroll salary slips' })
   async payroll() {
     const tenantId = RequestContext.getTenantId() || 'system';

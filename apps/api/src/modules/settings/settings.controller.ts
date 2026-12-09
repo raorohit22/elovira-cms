@@ -1,4 +1,4 @@
-﻿import { Controller, Post, Get, Param, Body } from '@nestjs/common';
+﻿import { Controller, Post, Put, Get, Param, Body } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SettingsService } from './settings.service';
 import { UpdateSettingDto } from './dtos/update-setting.dto';
@@ -19,6 +19,21 @@ export class SettingsController {
     @CurrentTenant() tenantId: string,
   ) {
     return this.settingsService.setSetting(dto, tenantId || 'system');
+  }
+
+  @Put(':key')
+  @ApiBearerAuth()
+  @RequirePermissions('settings:write')
+  @ApiOperation({ summary: 'Update or create a named tenant-scoped configuration setting' })
+  async putSetting(
+    @Param('key') key: string,
+    @Body() body: { value: unknown; isEncrypted?: boolean; description?: string },
+    @CurrentTenant() tenantId: string,
+  ) {
+    return this.settingsService.setSetting(
+      { key, value: body.value, isEncrypted: body.isEncrypted, description: body.description },
+      tenantId || 'system',
+    );
   }
 
   @Get(':key')

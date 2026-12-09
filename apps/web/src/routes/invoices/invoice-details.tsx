@@ -1,31 +1,49 @@
 /**
  * @file invoice-details.tsx
- * @description Finance & Accounts - Invoice Details & Print Preview route orchestrator matching invoices-details.html.
- *
- * Implements:
- * - Back-navigation to /invoices
- * - Formatted receipt document via InvoiceDetailCard
- * - Browser printing (window.print())
- *
+ * @description Live Finance & Accounts Invoice Details, Print Preview, and PDF Download route.
  * @module routes/invoices/invoice-details
  */
 
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { InvoiceDetailCard } from "@/features/invoices/components/InvoiceDetailCard";
+import { downloadProtectedFile } from "@/lib/api-client";
+import { useInvoice, useInvoices, type Invoice } from "@/lib/hooks/use-billing";
 
 export const Route = createFileRoute("/invoices/invoice-details")({
+  validateSearch: (search: Record<string, unknown>): { id?: string } => ({
+    id: typeof search.id === "string" ? search.id : undefined,
+  }),
   component: InvoiceDetailsPage,
 });
 
 export default function InvoiceDetailsPage() {
+  const { id } = Route.useSearch();
+  const { data: selectedInvoice } = useInvoice(id || "");
+  const { data: listData } = useInvoices(1, 1);
+
+  const fallbackList = Array.isArray(listData)
+    ? listData
+    : (listData as { data?: Invoice[] } | undefined)?.data || [];
+  const invoice = selectedInvoice || (!id ? fallbackList[0] : undefined);
+
   const handlePrint = () => {
     window.print();
   };
 
-  const handleDownload = () => {
-    window.print();
+  const handleDownload = async () => {
+    if (!invoice) return;
+    try {
+      await downloadProtectedFile(
+        `/clinic/invoices/${invoice.id}/pdf`,
+        `${invoice.invoiceNumber || invoice.id}.pdf`,
+      );
+      toast.success(`Downloaded ${invoice.invoiceNumber}.pdf`);
+    } catch {
+      toast.error("Unable to download invoice PDF");
+    }
   };
 
   return (
@@ -46,6 +64,7 @@ export default function InvoiceDetailsPage() {
           />
 
           <InvoiceDetailCard
+            invoice={invoice}
             onPrint={handlePrint}
             onDownload={handleDownload}
           />

@@ -89,12 +89,24 @@ export class ClinicRepository extends BasePostgresRepository<PatientRecord> {
     const u: PatientRecord = { ...existing, ...entity, updatedAt: new Date() };
     await this.executeQuery(
       `UPDATE cln_patients SET
-        first_name = $1, last_name = $2, phone = $3, email = $4, address = $5,
-        emergency_contact_name = $6, emergency_contact_phone = $7, updated_at = $8
-       WHERE id = $9 ${tenantId ? 'AND tenant_id = $10' : ''}`,
+        first_name = $1, last_name = $2, date_of_birth = $3, gender = $4, blood_group = $5,
+        phone = $6, email = $7, address = $8, city = $9, postal_code = $10,
+        emergency_contact_name = $11, emergency_contact_phone = $12,
+        emergency_contact_relation = $13, is_active = $14, updated_at = $15
+       WHERE id = $16 ${tenantId ? 'AND tenant_id = $17' : ''}`,
       tenantId
-        ? [u.firstName, u.lastName, u.phone, u.email || null, u.address || null, u.emergencyContactName || null, u.emergencyContactPhone || null, u.updatedAt, id, tenantId]
-        : [u.firstName, u.lastName, u.phone, u.email || null, u.address || null, u.emergencyContactName || null, u.emergencyContactPhone || null, u.updatedAt, id],
+        ? [
+            u.firstName, u.lastName, u.dateOfBirth, u.gender, u.bloodGroup || null,
+            u.phone, u.email || null, u.address || null, u.city || null, u.postalCode || null,
+            u.emergencyContactName || null, u.emergencyContactPhone || null,
+            u.emergencyContactRelation || null, u.isActive, u.updatedAt, id, tenantId,
+          ]
+        : [
+            u.firstName, u.lastName, u.dateOfBirth, u.gender, u.bloodGroup || null,
+            u.phone, u.email || null, u.address || null, u.city || null, u.postalCode || null,
+            u.emergencyContactName || null, u.emergencyContactPhone || null,
+            u.emergencyContactRelation || null, u.isActive, u.updatedAt, id,
+          ],
       tenantId,
     );
     return u;
@@ -102,15 +114,16 @@ export class ClinicRepository extends BasePostgresRepository<PatientRecord> {
 
   async delete(id: string, tenantId?: string): Promise<boolean> {
     const res = await this.executeQuery(
-      `DELETE FROM cln_patients WHERE id = $1 ${tenantId ? 'AND tenant_id = $2' : ''}`,
-      tenantId ? [id, tenantId] : [id],
+      `UPDATE cln_patients SET is_active = false, updated_at = $1
+       WHERE id = $2 ${tenantId ? 'AND tenant_id = $3' : ''}`,
+      tenantId ? [new Date(), id, tenantId] : [new Date(), id],
       tenantId,
     );
     return (res.rowCount ?? 0) > 0;
   }
 
   async findAll(filter?: Record<string, unknown>, tenantId?: string): Promise<PatientRecord[]> {
-    const conditions = ['1=1'];
+    const conditions = ['is_active = true'];
     const params: unknown[] = [];
     let pIdx = 1;
     if (tenantId) {
@@ -138,11 +151,20 @@ export class ClinicRepository extends BasePostgresRepository<PatientRecord> {
     return res.rows.length > 0 ? this.mapPatientRow(res.rows[0]) : null;
   }
 
+  async findPatientIdByUserId(tenantId: string, userId: string): Promise<string | null> {
+    const res = await this.executeQuery<{ id: string }>(
+      `SELECT id FROM cln_patients WHERE tenant_id = $1 AND user_id = $2 LIMIT 1`,
+      [tenantId, userId],
+      tenantId,
+    );
+    return res.rows[0]?.id || null;
+  }
+
   async searchPatients(tenantId: string, query: string): Promise<PatientRecord[]> {
     const clean = `%${query.trim().toLowerCase()}%`;
     const res = await this.executeQuery<any>(
       `SELECT * FROM cln_patients
-       WHERE tenant_id = $1 AND (
+       WHERE tenant_id = $1 AND is_active = true AND (
          LOWER(first_name) LIKE $2 OR
          LOWER(last_name) LIKE $2 OR
          LOWER(mrn) LIKE $2 OR
@@ -226,6 +248,39 @@ export class ClinicRepository extends BasePostgresRepository<PatientRecord> {
     }));
   }
 
+  async updatePractitioner(
+    tenantId: string,
+    id: string,
+    patch: Partial<PractitionerRecord>,
+  ): Promise<PractitionerRecord | null> {
+    const existing = await this.findPractitionerById(tenantId, id);
+    if (!existing) return null;
+    const u: PractitionerRecord = { ...existing, ...patch, updatedAt: new Date() };
+    await this.executeQuery(
+      `UPDATE cln_practitioners SET
+         license_number = $1, first_name = $2, last_name = $3, specialty = $4,
+         phone = $5, email = $6, consultation_fee = $7, default_branch_id = $8,
+         is_active = $9, updated_at = $10
+       WHERE tenant_id = $11 AND id = $12`,
+      [
+        u.licenseNumber, u.firstName, u.lastName, u.specialty,
+        u.phone || null, u.email || null, u.consultationFee, u.defaultBranchId || null,
+        u.isActive, u.updatedAt, tenantId, id,
+      ],
+      tenantId,
+    );
+    return u;
+  }
+
+  async archivePractitioner(tenantId: string, id: string): Promise<boolean> {
+    const res = await this.executeQuery(
+      `UPDATE cln_practitioners SET is_active = false, updated_at = $1 WHERE tenant_id = $2 AND id = $3`,
+      [new Date(), tenantId, id],
+      tenantId,
+    );
+    return (res.rowCount ?? 0) > 0;
+  }
+
   // ==========================================================================
   // Appointments
   // ==========================================================================
@@ -278,25 +333,32 @@ export class ClinicRepository extends BasePostgresRepository<PatientRecord> {
   }
 
   async listAppointments(tenantId: string, filter?: { patientId?: string; practitionerId?: string; date?: string }): Promise<AppointmentRecord[]> {
-    const conditions = ['tenant_id = $1'];
+    const conditions = ['a.tenant_id = $1'];
     const params: unknown[] = [tenantId];
     let pIdx = 2;
 
     if (filter?.patientId) {
-      conditions.push(`patient_id = $${pIdx++}`);
+      conditions.push(`a.patient_id = $${pIdx++}`);
       params.push(filter.patientId);
     }
     if (filter?.practitionerId) {
-      conditions.push(`practitioner_id = $${pIdx++}`);
+      conditions.push(`a.practitioner_id = $${pIdx++}`);
       params.push(filter.practitionerId);
     }
     if (filter?.date) {
-      conditions.push(`DATE(start_time) = $${pIdx++}`);
+      conditions.push(`DATE(a.start_time) = $${pIdx++}`);
       params.push(filter.date);
     }
 
     const res = await this.executeQuery<any>(
-      `SELECT * FROM cln_appointments WHERE ${conditions.join(' AND ')} ORDER BY start_time ASC`,
+      `SELECT a.*,
+              p.first_name AS patient_first_name, p.last_name AS patient_last_name,
+              pr.first_name AS doc_first_name, pr.last_name AS doc_last_name, pr.specialty AS doc_specialty
+       FROM cln_appointments a
+       LEFT JOIN cln_patients p ON a.patient_id = p.id
+       LEFT JOIN cln_practitioners pr ON a.practitioner_id = pr.id
+       WHERE ${conditions.join(' AND ')}
+       ORDER BY a.start_time ASC`,
       params,
       tenantId,
     );
@@ -316,6 +378,9 @@ export class ClinicRepository extends BasePostgresRepository<PatientRecord> {
       reason: r.reason,
       cancellationReason: r.cancellation_reason,
       notes: r.notes,
+      patientName: r.patient_first_name ? `${r.patient_first_name} ${r.patient_last_name}` : undefined,
+      doctorName: r.doc_first_name ? `Dr. ${r.doc_first_name} ${r.doc_last_name}` : undefined,
+      doctorSpecialty: r.doc_specialty || undefined,
       createdAt: new Date(r.created_at),
       updatedAt: new Date(r.updated_at),
     }));
@@ -330,6 +395,24 @@ export class ClinicRepository extends BasePostgresRepository<PatientRecord> {
       tenantId,
     );
     return (res.rowCount ?? 0) > 0;
+  }
+
+  async updateAppointment(tenantId: string, id: string, updated: AppointmentRecord): Promise<AppointmentRecord> {
+    await this.executeQuery(
+      `UPDATE cln_appointments SET
+         practitioner_id = $1, branch_id = $2, appointment_type = $3,
+         start_time = $4, end_time = $5, duration_minutes = $6,
+         status = $7, reason = $8, notes = $9, updated_at = $10
+       WHERE tenant_id = $11 AND id = $12`,
+      [
+        updated.practitionerId, updated.branchId, updated.appointmentType,
+        updated.startTime, updated.endTime, updated.durationMinutes,
+        updated.status, updated.reason || null, updated.notes || null,
+        updated.updatedAt, tenantId, id,
+      ],
+      tenantId,
+    );
+    return updated;
   }
 
   // ==========================================================================
@@ -427,12 +510,17 @@ export class ClinicRepository extends BasePostgresRepository<PatientRecord> {
 
   async updateQueueStatus(tenantId: string, id: string, status: string): Promise<boolean> {
     const now = new Date();
-    const updateTimeCol = status === 'CALLED' ? ', called_time = $3' : status === 'COMPLETED' ? ', completed_time = $3' : '';
+    const extraTimeSql =
+      status === 'CALLED'
+        ? ', called_time = $2'
+        : status === 'COMPLETED'
+          ? ', completed_time = $2'
+          : '';
     const res = await this.executeQuery(
       `UPDATE cln_queue_entries
-       SET status = $1, updated_at = $2 ${updateTimeCol}
-       WHERE tenant_id = $4 AND id = $5`,
-      updateTimeCol ? [status, now, now, tenantId, id] : [status, now, null, tenantId, id],
+       SET status = $1, updated_at = $2${extraTimeSql}
+       WHERE tenant_id = $3 AND id = $4`,
+      [status, now, tenantId, id],
       tenantId,
     );
     return (res.rowCount ?? 0) > 0;
@@ -520,6 +608,78 @@ export class ClinicRepository extends BasePostgresRepository<PatientRecord> {
       createdAt: new Date(r.created_at),
       updatedAt: new Date(r.updated_at),
     }));
+  }
+
+  async listEncounters(
+    tenantId: string,
+    filter?: { patientId?: string; practitionerId?: string; status?: string },
+  ): Promise<EncounterRecord[]> {
+    const conditions = ['tenant_id = $1'];
+    const params: unknown[] = [tenantId];
+    let pIdx = 2;
+    if (filter?.patientId) {
+      conditions.push(`patient_id = $${pIdx++}`);
+      params.push(filter.patientId);
+    }
+    if (filter?.practitionerId) {
+      conditions.push(`practitioner_id = $${pIdx++}`);
+      params.push(filter.practitionerId);
+    }
+    if (filter?.status) {
+      conditions.push(`status = $${pIdx++}`);
+      params.push(filter.status);
+    }
+    const res = await this.executeQuery<any>(
+      `SELECT * FROM cln_encounters WHERE ${conditions.join(' AND ')} ORDER BY start_time DESC LIMIT 100`,
+      params,
+      tenantId,
+    );
+    return res.rows.map((r) => ({
+      id: r.id,
+      tenantId: r.tenant_id,
+      encounterNumber: r.encounter_number,
+      patientId: r.patient_id,
+      practitionerId: r.practitioner_id,
+      appointmentId: r.appointment_id,
+      branchId: r.branch_id,
+      encounterType: r.encounter_type,
+      startTime: new Date(r.start_time),
+      endTime: r.end_time ? new Date(r.end_time) : undefined,
+      chiefComplaint: r.chief_complaint,
+      historyOfPresentIllness: r.history_of_present_illness,
+      examinationNotes: r.examination_notes,
+      assessmentNotes: r.assessment_notes,
+      clinicalPlan: r.clinical_plan,
+      status: r.status,
+      finalizedAt: r.finalized_at ? new Date(r.finalized_at) : undefined,
+      createdAt: new Date(r.created_at),
+      updatedAt: new Date(r.updated_at),
+    }));
+  }
+
+  async updateEncounter(tenantId: string, id: string, patch: EncounterRecord): Promise<boolean> {
+    const res = await this.executeQuery(
+      `UPDATE cln_encounters SET
+         chief_complaint = $1,
+         history_of_present_illness = $2,
+         examination_notes = $3,
+         assessment_notes = $4,
+         clinical_plan = $5,
+         updated_at = $6
+       WHERE tenant_id = $7 AND id = $8 AND status = 'IN_PROGRESS'`,
+      [
+        patch.chiefComplaint,
+        patch.historyOfPresentIllness || null,
+        patch.examinationNotes || null,
+        patch.assessmentNotes || null,
+        patch.clinicalPlan || null,
+        patch.updatedAt,
+        tenantId,
+        id,
+      ],
+      tenantId,
+    );
+    return (res.rowCount ?? 0) > 0;
   }
 
   async finalizeEncounter(tenantId: string, id: string): Promise<boolean> {
@@ -905,17 +1065,71 @@ export class ClinicRepository extends BasePostgresRepository<PatientRecord> {
   // Billing & Invoices
   // ==========================================================================
 
-  async createInvoice(record: InvoiceRecord): Promise<InvoiceRecord> {
+  async findInvoiceById(tenantId: string, invoiceId: string): Promise<InvoiceRecord | null> {
+    const res = await this.executeQuery<any>(
+      `SELECT i.*, p.first_name, p.last_name, p.mrn
+       FROM cln_invoices i
+       LEFT JOIN cln_patients p ON i.patient_id = p.id
+       WHERE i.tenant_id = $1 AND i.id = $2 LIMIT 1`,
+      [tenantId, invoiceId],
+      tenantId,
+    );
+    if (res.rows.length === 0) return null;
+    const r = res.rows[0];
+    const itemsRes = await this.executeQuery<any>(
+      `SELECT * FROM cln_invoice_items WHERE tenant_id = $1 AND invoice_id = $2 ORDER BY created_at ASC`,
+      [tenantId, invoiceId],
+      tenantId,
+    );
+    return {
+      id: r.id,
+      tenantId: r.tenant_id,
+      invoiceNumber: r.invoice_number,
+      patientId: r.patient_id,
+      patientName: r.first_name ? `${r.first_name} ${r.last_name}` : 'Unknown Patient',
+      patientMrn: r.mrn || '',
+      encounterId: r.encounter_id,
+      subtotal: parseFloat(r.subtotal),
+      discountAmount: parseFloat(r.discount_amount),
+      taxAmount: parseFloat(r.tax_amount),
+      totalAmount: parseFloat(r.total_amount),
+      paidAmount: parseFloat(r.paid_amount),
+      balanceAmount: parseFloat(r.balance_amount),
+      status: r.status,
+      dueDate: r.due_date,
+      items: itemsRes.rows.map((it: any) => ({
+        id: it.id,
+        tenantId: it.tenant_id,
+        invoiceId: it.invoice_id,
+        itemType: it.item_type,
+        itemCode: it.item_code,
+        description: it.description,
+        quantity: Number(it.quantity),
+        unitPrice: parseFloat(it.unit_price),
+        amount: parseFloat(it.amount),
+        totalAmount: parseFloat(it.amount),
+        createdAt: new Date(it.created_at),
+      })),
+      createdAt: new Date(r.created_at),
+      updatedAt: new Date(r.updated_at),
+    };
+  }
+
+  async createInvoice(record: InvoiceRecord & { countryCode?: string; hsnSacCode?: string; taxBreakdown?: unknown }): Promise<InvoiceRecord> {
     await this.executeQuery(
       `INSERT INTO cln_invoices (
         id, tenant_id, invoice_number, patient_id, encounter_id, subtotal, discount_amount,
-        tax_amount, total_amount, paid_amount, balance_amount, status, due_date, created_at, updated_at
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+        tax_amount, total_amount, paid_amount, balance_amount, status, due_date,
+        country_code, hsn_sac_code, tax_breakdown, created_at, updated_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
       [
         record.id, record.tenantId, record.invoiceNumber, record.patientId,
         record.encounterId || null, record.subtotal, record.discountAmount,
         record.taxAmount, record.totalAmount, record.paidAmount, record.balanceAmount,
-        record.status, record.dueDate || null, record.createdAt, record.updatedAt,
+        record.status, record.dueDate || null,
+        record.countryCode || null, record.hsnSacCode || null,
+        JSON.stringify(record.taxBreakdown || []),
+        record.createdAt, record.updatedAt,
       ],
       record.tenantId,
     );
@@ -1134,6 +1348,59 @@ export class ClinicRepository extends BasePostgresRepository<PatientRecord> {
       mimeType: r.mime_type,
       uploadedBy: r.uploaded_by,
       createdAt: new Date(r.created_at),
+    }));
+  }
+
+  async findDocumentById(tenantId: string, docId: string): Promise<DocumentRecord | null> {
+    const res = await this.executeQuery<any>(
+      `SELECT * FROM cln_documents WHERE tenant_id = $1 AND id = $2 LIMIT 1`,
+      [tenantId, docId],
+      tenantId,
+    );
+    if (res.rows.length === 0) return null;
+    const r = res.rows[0];
+    return {
+      id: r.id,
+      tenantId: r.tenant_id,
+      patientId: r.patient_id,
+      encounterId: r.encounter_id,
+      documentName: r.document_name,
+      documentCategory: r.document_category,
+      filePath: r.file_path,
+      fileSizeBytes: Number(r.file_size_bytes),
+      mimeType: r.mime_type,
+      uploadedBy: r.uploaded_by,
+      createdAt: new Date(r.created_at),
+    };
+  }
+
+  async listRecentDocuments(tenantId: string, limit = 50): Promise<
+    Array<DocumentRecord & { patientName: string; patientMrn?: string }>
+  > {
+    const res = await this.executeQuery<any>(
+      `SELECT d.*, p.first_name, p.last_name, p.mrn
+       FROM cln_documents d
+       JOIN cln_patients p ON d.patient_id = p.id
+       WHERE d.tenant_id = $1
+       ORDER BY d.created_at DESC
+       LIMIT $2`,
+      [tenantId, limit],
+      tenantId,
+    );
+    return res.rows.map((r: any) => ({
+      id: r.id,
+      tenantId: r.tenant_id,
+      patientId: r.patient_id,
+      encounterId: r.encounter_id,
+      documentName: r.document_name,
+      documentCategory: r.document_category,
+      filePath: r.file_path,
+      fileSizeBytes: Number(r.file_size_bytes),
+      mimeType: r.mime_type,
+      uploadedBy: r.uploaded_by,
+      createdAt: new Date(r.created_at),
+      patientName: `${r.first_name || ''} ${r.last_name || ''}`.trim() || 'Unknown Patient',
+      patientMrn: r.mrn || undefined,
     }));
   }
 

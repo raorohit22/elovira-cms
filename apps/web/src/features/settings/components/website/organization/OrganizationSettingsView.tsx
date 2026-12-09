@@ -1,260 +1,225 @@
 /**
  * @file OrganizationSettingsView.tsx
- * @description Clinic organization identity, logos, and address configuration matching organization-settings.html.
+ * @description White-label organization identity, custom theme palette, logos, and live CSS variables wired to `/branding`.
  *
  * @module features/settings/components/website/organization/OrganizationSettingsView
  */
 
-import React, { useState } from "react";
-import { Camera } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Palette, RotateCcw, Save } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { INITIAL_ORGANIZATION_CONFIG } from "../../../data/mock-settings-data";
-import type { OrganizationConfig } from "../../../types/settings";
+import { apiClient } from "@/lib/api-client";
+import { useEnterpriseContext } from "@/store/enterprise-context";
+
+interface BrandingResponse {
+  tenantId: string;
+  theme: {
+    primaryColor: string;
+    secondaryColor: string;
+    accentColor: string;
+    backgroundColor: string;
+    textColor: string;
+    borderRadius: string;
+    fontFamily: string;
+  };
+  assets: {
+    appTitle: string;
+    logoUrl?: string;
+    logoDarkUrl?: string;
+    faviconUrl?: string;
+    supportUrl?: string;
+    copyrightNotice?: string;
+  };
+  customCss?: string;
+}
 
 export const OrganizationSettingsView: React.FC = () => {
-  const [config, setConfig] = useState<OrganizationConfig>(INITIAL_ORGANIZATION_CONFIG);
+  const queryClient = useQueryClient();
+  const { refreshBranding } = useEnterpriseContext();
 
-  /** Updates single field immutably */
-  const updateField = <K extends keyof OrganizationConfig>(field: K, value: OrganizationConfig[K]) => {
-    setConfig((prev) => ({ ...prev, [field]: value }));
-  };
+  const { data } = useQuery<BrandingResponse>({
+    queryKey: ["tenant-branding"],
+    queryFn: () => apiClient.get<BrandingResponse>("/branding"),
+  });
 
-  /** Cancel changes */
-  const handleCancel = () => {
-    setConfig(INITIAL_ORGANIZATION_CONFIG);
-  };
+  const [appTitle, setAppTitle] = useState("Elovira Clinic Management");
+  const [copyrightNotice, setCopyrightNotice] = useState("© 2026 Elovira Healthcare. All rights reserved.");
+  const [supportUrl, setSupportUrl] = useState("https://support.elovira.dev");
+  const [logoUrl, setLogoUrl] = useState("");
+  const [logoDarkUrl, setLogoDarkUrl] = useState("");
+  const [primaryColor, setPrimaryColor] = useState("#2563eb");
+  const [secondaryColor, setSecondaryColor] = useState("#475569");
+  const [accentColor, setAccentColor] = useState("#f59e0b");
+  const [customCss, setCustomCss] = useState("");
+  const [feedback, setFeedback] = useState<string | null>(null);
 
-  /** Save changes */
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-  };
+  useEffect(() => {
+    if (!data) return;
+    setAppTitle(data.assets?.appTitle || "Elovira Clinic Management");
+    setCopyrightNotice(data.assets?.copyrightNotice || "");
+    setSupportUrl(data.assets?.supportUrl || "");
+    setLogoUrl(data.assets?.logoUrl || "");
+    setLogoDarkUrl(data.assets?.logoDarkUrl || "");
+    setPrimaryColor(data.theme?.primaryColor || "#2563eb");
+    setSecondaryColor(data.theme?.secondaryColor || "#475569");
+    setAccentColor(data.theme?.accentColor || "#f59e0b");
+    setCustomCss(data.customCss || "");
+  }, [data]);
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      await apiClient.put("/branding/theme", {
+        primaryColor,
+        secondaryColor,
+        accentColor,
+        customCss,
+      });
+      return apiClient.put("/branding/assets", {
+        appTitle: appTitle.trim() || "Elovira CMS",
+        copyrightNotice: copyrightNotice.trim() || undefined,
+        supportUrl: supportUrl.trim() || undefined,
+        logoUrl: logoUrl.trim() || undefined,
+        logoDarkUrl: logoDarkUrl.trim() || undefined,
+      });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["tenant-branding"] });
+      await refreshBranding();
+      setFeedback("White-label branding & theme tokens persisted to PostgreSQL.");
+    },
+    onError: (err) => {
+      setFeedback(err instanceof Error ? err.message : "Failed to save branding configuration.");
+    },
+  });
+
+  const resetMutation = useMutation({
+    mutationFn: () => apiClient.post("/branding/reset", {}),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["tenant-branding"] });
+      await refreshBranding();
+      setFeedback("Branding reset to platform defaults.");
+    },
+  });
 
   return (
-    <form onSubmit={handleSave} className="space-y-6">
-      {/* Basic Organization Details */}
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        setFeedback(null);
+        saveMutation.mutate();
+      }}
+      className="space-y-6"
+    >
+      <div className="space-y-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <h6 className="text-xs font-semibold text-slate-800 dark:text-slate-200 uppercase tracking-wide flex items-center gap-1.5">
+          <Palette className="h-4 w-4 text-primary" />
+          Organization White-Label Identity
+        </h6>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold">Application Brand Title</Label>
+            <Input
+              value={appTitle}
+              onChange={(e) => setAppTitle(e.target.value)}
+              placeholder="Elovira Clinic Management"
+              className="h-9 text-xs rounded-xs"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold">Footer Copyright Notice</Label>
+            <Input
+              value={copyrightNotice}
+              onChange={(e) => setCopyrightNotice(e.target.value)}
+              className="h-9 text-xs rounded-xs"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold">Light Logo URL (optional)</Label>
+            <Input
+              value={logoUrl}
+              onChange={(e) => setLogoUrl(e.target.value)}
+              placeholder="https://cdn.clinic.org/logo.svg"
+              className="h-9 text-xs rounded-xs"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold">Dark Logo URL (optional)</Label>
+            <Input
+              value={logoDarkUrl}
+              onChange={(e) => setLogoDarkUrl(e.target.value)}
+              placeholder="https://cdn.clinic.org/logo-dark.svg"
+              className="h-9 text-xs rounded-xs"
+            />
+          </div>
+          <div className="space-y-1.5 md:col-span-2">
+            <Label className="text-xs font-semibold">Support Helpdesk URL (optional)</Label>
+            <Input
+              value={supportUrl}
+              onChange={(e) => setSupportUrl(e.target.value)}
+              placeholder="https://support.elovira.dev"
+              className="h-9 text-xs rounded-xs"
+            />
+          </div>
+        </div>
+      </div>
+
       <div className="space-y-3 pb-4 border-b border-slate-200 dark:border-slate-800">
         <h6 className="text-xs font-semibold text-slate-800 dark:text-slate-200 uppercase tracking-wide">
-          Organization Details
+          Theme Color Tokens
         </h6>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Company Name <span className="text-rose-500">*</span>
-            </Label>
-            <Input
-              type="text"
-              value={config.companyName}
-              onChange={(e) => updateField("companyName", e.target.value)}
-              className="h-9 text-xs rounded-xs"
-            />
+            <Label className="text-xs font-semibold">Primary Color</Label>
+            <div className="flex items-center gap-2">
+              <input type="color" value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} className="h-9 w-12 rounded-xs border p-0.5 cursor-pointer" />
+              <Input value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} className="h-9 text-xs rounded-xs font-mono" />
+            </div>
           </div>
-
           <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Email Address <span className="text-rose-500">*</span>
-            </Label>
-            <Input
-              type="email"
-              value={config.email}
-              onChange={(e) => updateField("email", e.target.value)}
-              className="h-9 text-xs rounded-xs"
-            />
+            <Label className="text-xs font-semibold">Secondary Color</Label>
+            <div className="flex items-center gap-2">
+              <input type="color" value={secondaryColor} onChange={(e) => setSecondaryColor(e.target.value)} className="h-9 w-12 rounded-xs border p-0.5 cursor-pointer" />
+              <Input value={secondaryColor} onChange={(e) => setSecondaryColor(e.target.value)} className="h-9 text-xs rounded-xs font-mono" />
+            </div>
           </div>
-
           <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Phone Number <span className="text-rose-500">*</span>
-            </Label>
-            <Input
-              type="text"
-              value={config.phone}
-              onChange={(e) => updateField("phone", e.target.value)}
-              className="h-9 text-xs rounded-xs"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Fax
-            </Label>
-            <Input
-              type="text"
-              value={config.fax}
-              onChange={(e) => updateField("fax", e.target.value)}
-              className="h-9 text-xs rounded-xs"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Company Brand Images */}
-      <div className="space-y-4 pb-4 border-b border-slate-200 dark:border-slate-800">
-        <h6 className="text-xs font-semibold text-slate-800 dark:text-slate-200 uppercase tracking-wide">
-          Company Images
-        </h6>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {/* Main Logo */}
-          <div className="flex items-center gap-3 p-3 rounded-xs border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40">
-            <div className="relative w-14 h-14 rounded-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center p-1 overflow-hidden shrink-0 group">
-              <img src="/assets/img/logo.svg" alt="Logo" className="max-h-full max-w-full object-contain" />
-              <label className="absolute inset-0 bg-slate-900/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer text-white">
-                <Camera className="w-4 h-4" />
-                <input type="file" accept="image/*" className="hidden" />
-              </label>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-slate-800 dark:text-slate-200">Main Logo</p>
-              <span className="text-[11px] text-slate-500">Rec. size: 250 x 100 px</span>
-            </div>
-          </div>
-
-          {/* Dark Mode Logo */}
-          <div className="flex items-center gap-3 p-3 rounded-xs border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40">
-            <div className="relative w-14 h-14 rounded-xs bg-slate-900 border border-slate-700 flex items-center justify-center p-1 overflow-hidden shrink-0 group">
-              <img src="/assets/img/logo-white.svg" alt="Dark Logo" className="max-h-full max-w-full object-contain" />
-              <label className="absolute inset-0 bg-slate-900/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer text-white">
-                <Camera className="w-4 h-4" />
-                <input type="file" accept="image/*" className="hidden" />
-              </label>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-slate-800 dark:text-slate-200">Dark Logo</p>
-              <span className="text-[11px] text-slate-500">Rec. size: 250 x 100 px</span>
-            </div>
-          </div>
-
-          {/* Favicon */}
-          <div className="flex items-center gap-3 p-3 rounded-xs border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40">
-            <div className="relative w-14 h-14 rounded-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center p-1 overflow-hidden shrink-0 group">
-              <img src="/assets/img/logo-small.svg" alt="Favicon" className="max-h-8 max-w-8 object-contain" />
-              <label className="absolute inset-0 bg-slate-900/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer text-white">
-                <Camera className="w-4 h-4" />
-                <input type="file" accept="image/*" className="hidden" />
-              </label>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-slate-800 dark:text-slate-200">Favicon</p>
-              <span className="text-[11px] text-slate-500">Rec. size: 32 x 32 px</span>
+            <Label className="text-xs font-semibold">Accent Color</Label>
+            <div className="flex items-center gap-2">
+              <input type="color" value={accentColor} onChange={(e) => setAccentColor(e.target.value)} className="h-9 w-12 rounded-xs border p-0.5 cursor-pointer" />
+              <Input value={accentColor} onChange={(e) => setAccentColor(e.target.value)} className="h-9 text-xs rounded-xs font-mono" />
             </div>
           </div>
         </div>
-      </div>
-
-      {/* Contact & Physical Address */}
-      <div className="space-y-4 pb-4 border-b border-slate-200 dark:border-slate-800">
-        <h6 className="text-xs font-semibold text-slate-800 dark:text-slate-200 uppercase tracking-wide">
-          Contact & Address Information
-        </h6>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Address Line 1
-            </Label>
-            <Input
-              type="text"
-              value={config.addressLine1}
-              onChange={(e) => updateField("addressLine1", e.target.value)}
-              className="h-9 text-xs rounded-xs"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Address Line 2
-            </Label>
-            <Input
-              type="text"
-              value={config.addressLine2}
-              onChange={(e) => updateField("addressLine2", e.target.value)}
-              className="h-9 text-xs rounded-xs"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Country
-            </Label>
-            <Select value={config.country} onValueChange={(val) => updateField("country", val)}>
-              <SelectTrigger className="h-9 text-xs rounded-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="rounded-xs">
-                <SelectItem value="USA">USA</SelectItem>
-                <SelectItem value="Canada">Canada</SelectItem>
-                <SelectItem value="UK">United Kingdom</SelectItem>
-                <SelectItem value="Germany">Germany</SelectItem>
-                <SelectItem value="Australia">Australia</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              State
-            </Label>
-            <Input
-              type="text"
-              value={config.state}
-              onChange={(e) => updateField("state", e.target.value)}
-              className="h-9 text-xs rounded-xs"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              City
-            </Label>
-            <Input
-              type="text"
-              value={config.city}
-              onChange={(e) => updateField("city", e.target.value)}
-              className="h-9 text-xs rounded-xs"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Postal Code
-            </Label>
-            <Input
-              type="text"
-              value={config.postalCode}
-              onChange={(e) => updateField("postalCode", e.target.value)}
-              className="h-9 text-xs rounded-xs"
-            />
-          </div>
+        <div className="space-y-1.5">
+          <Label className="text-xs font-semibold">Custom CSS Overrides (Optional)</Label>
+          <textarea
+            value={customCss}
+            onChange={(e) => setCustomCss(e.target.value)}
+            rows={3}
+            placeholder=":root { --border-radius: 0.25rem; }"
+            className="w-full rounded-xs border border-slate-200 dark:border-slate-700 bg-background p-2 text-xs font-mono"
+          />
         </div>
       </div>
 
-      {/* Action Buttons */}
-      <div className="flex items-center justify-end gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={handleCancel}
-          className="text-xs h-8 px-4 rounded-sm border-slate-200 dark:border-slate-800"
-        >
-          Cancel
+      {feedback && (
+        <div className="rounded-xs border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-primary">
+          {feedback}
+        </div>
+      )}
+
+      <div className="flex items-center justify-end gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={() => resetMutation.mutate()} disabled={resetMutation.isPending}>
+          <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
+          Reset Defaults
         </Button>
-        <Button
-          type="submit"
-          size="sm"
-          className="text-xs h-8 px-4 rounded-sm bg-primary hover:bg-primary-hover text-white font-medium"
-        >
-          Save Changes
+        <Button type="submit" size="sm" disabled={saveMutation.isPending} className="bg-primary text-white">
+          <Save className="h-3.5 w-3.5 mr-1.5" />
+          {saveMutation.isPending ? "Saving..." : "Save Branding"}
         </Button>
       </div>
     </form>

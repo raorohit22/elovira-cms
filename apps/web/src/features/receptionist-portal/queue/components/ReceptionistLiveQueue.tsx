@@ -1,14 +1,12 @@
 /**
  * @file ReceptionistLiveQueue.tsx
- * @description Receptionist Live Queue management matching receptionist-queue-live.html.
- *
+ * @description Live waiting room queue dispatch backed strictly by /clinic/queue and /clinic/queue/stats.
  * @module features/receptionist-portal/queue/components/ReceptionistLiveQueue
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
-import { useQueue, useQueueStats, useCallNextPatient } from "@/lib/hooks/use-queue";
 import {
   Clock,
   UserCheck,
@@ -17,281 +15,164 @@ import {
   Search,
   Plus,
   List,
+  Loader2,
+  AlertCircle,
+  RefreshCw,
 } from "lucide-react";
+import { toast } from "sonner";
+
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import user01 from "@/assets/img/users/user-01.jpg";
-import user02 from "@/assets/img/users/user-02.jpg";
-import user03 from "@/assets/img/users/user-03.jpg";
-import user04 from "@/assets/img/users/user-04.jpg";
-import doctor01 from "@/assets/img/doctors/doctor-01.jpg";
-import doctor02 from "@/assets/img/doctors/doctor-02.jpg";
-import doctor03 from "@/assets/img/doctors/doctor-03.jpg";
+import {
+  useCallNextPatient,
+  useCancelToken,
+  useMarkServed,
+  useQueue,
+  useQueueStats,
+  useSkipToken,
+  type QueueToken,
+} from "@/lib/hooks/use-queue";
 
-interface TokenEntry {
-  id: string;
-  token: string;
-  time: string;
-  patientName: string;
-  patientPhone: string;
-  avatar: string;
-  doctorName: string;
-  doctorSpecialty: string;
-  doctorAvatar: string;
-  priority: "Normal" | "Urgent";
-  status: "Waiting" | "In Consultation" | "Completed";
-}
-
-const mockTokens: TokenEntry[] = [
-  {
-    id: "1",
-    token: "T-014",
-    time: "09:30 AM",
-    patientName: "Alberto Ripley",
-    patientPhone: "+1 56556 54565",
-    avatar: user01,
-    doctorName: "Dr. Mick Thompson",
-    doctorSpecialty: "Cardiologist",
-    doctorAvatar: doctor01,
-    priority: "Normal",
-    status: "In Consultation",
-  },
-  {
-    id: "2",
-    token: "T-015",
-    time: "10:15 AM",
-    patientName: "Susan Babin",
-    patientPhone: "+1 65658 95654",
-    avatar: user02,
-    doctorName: "Dr. Sarah Johnson",
-    doctorSpecialty: "Orthopedic",
-    doctorAvatar: doctor02,
-    priority: "Urgent",
-    status: "Waiting",
-  },
-  {
-    id: "3",
-    token: "T-016",
-    time: "10:45 AM",
-    patientName: "Carol Lam",
-    patientPhone: "+1 41245 54132",
-    avatar: user03,
-    doctorName: "Dr. Emily Carter",
-    doctorSpecialty: "General Medicine",
-    doctorAvatar: doctor03,
-    priority: "Normal",
-    status: "Waiting",
-  },
-  {
-    id: "4",
-    token: "T-017",
-    time: "11:15 AM",
-    patientName: "Ezra Belcher",
-    patientPhone: "+1 32165 49870",
-    avatar: user04,
-    doctorName: "Dr. Mick Thompson",
-    doctorSpecialty: "Cardiologist",
-    doctorAvatar: doctor01,
-    priority: "Normal",
-    status: "Waiting",
-  },
-];
-
-function adaptApiQueueToken(q: any): TokenEntry {
-  const isUrgent = q.priority === "URGENT" || q.priority === "urgent" || q.priority === "EMERGENCY";
-  let status: "Waiting" | "In Consultation" | "Completed" = "Waiting";
-  if (q.status === "IN_CONSULTATION" || q.status === "serving") status = "In Consultation";
-  else if (q.status === "COMPLETED" || q.status === "served") status = "Completed";
-
-  let formattedTime = "09:30 AM";
-  try {
-    if (q.checkInTime) {
-      formattedTime = format(new Date(q.checkInTime), "hh:mm a");
-    }
-  } catch {}
-
-  return {
-    id: q.id,
-    token: q.tokenNumber || q.token || "T-101",
-    time: formattedTime,
-    patientName: q.patientName || "Eleanor Vance",
-    patientPhone: q.patientPhone || "+1 (555) 234-5678",
-    avatar: user01,
-    doctorName: q.doctorName || "Dr. Marcus Smith",
-    doctorSpecialty: q.doctorSpecialty || "Cardiologist",
-    doctorAvatar: doctor01,
-    priority: isUrgent ? "Urgent" : "Normal",
-    status,
-  };
-}
+const STATUS_BADGE: Record<QueueToken["status"], string> = {
+  waiting: "bg-amber-500/10 text-amber-600 border border-amber-500/20",
+  serving: "bg-blue-500/10 text-blue-600 border border-blue-500/20",
+  served: "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20",
+  skipped: "bg-slate-500/10 text-slate-600 border border-slate-500/20",
+  cancelled: "bg-rose-500/10 text-rose-600 border border-rose-500/20",
+};
 
 export const ReceptionistLiveQueue: React.FC = () => {
-  const { data: apiTokens } = useQueue();
+  const { data: tokens = [], isLoading, isError, refetch } = useQueue();
   const { data: queueStats } = useQueueStats();
-  const callNextMutation = useCallNextPatient();
-
-  const [tokens, setTokens] = useState<TokenEntry[]>(mockTokens);
-
-  useEffect(() => {
-    if (apiTokens && apiTokens.length > 0) {
-      setTokens(apiTokens.map(adaptApiQueueToken));
-    }
-  }, [apiTokens]);
+  const callMutation = useCallNextPatient();
+  const serveMutation = useMarkServed();
+  const skipMutation = useSkipToken();
+  const cancelMutation = useCancelToken();
 
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
+  const [statusFilter, setStatusFilter] = useState<"all" | "waiting" | "serving">("all");
 
-  const filtered = tokens.filter((t) => {
-    const matchesSearch =
-      t.patientName.toLowerCase().includes(search.toLowerCase()) ||
-      t.token.toLowerCase().includes(search.toLowerCase()) ||
-      t.doctorName.toLowerCase().includes(search.toLowerCase());
-    const matchesStatus =
-      statusFilter === "All" || t.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
+  const filtered = useMemo(
+    () =>
+      tokens.filter((t) => {
+        const q = search.toLowerCase();
+        const matchesSearch =
+          t.patientName.toLowerCase().includes(q) ||
+          t.tokenNumber.toLowerCase().includes(q) ||
+          (t.doctorName || "").toLowerCase().includes(q);
+        const matchesStatus = statusFilter === "all" || t.status === statusFilter;
+        return matchesSearch && matchesStatus;
+      }),
+    [tokens, search, statusFilter],
+  );
+
+  const waitingCount = queueStats?.totalWaiting ?? tokens.filter((t) => t.status === "waiting").length;
+  const servingCount = queueStats?.totalServing ?? tokens.filter((t) => t.status === "serving").length;
+  const avgWaitMinutes = queueStats?.averageWaitMinutes ?? 0;
+
+  const handleAction = async (
+    label: string,
+    fn: () => Promise<unknown>,
+  ) => {
+    try {
+      await fn();
+      toast.success(label);
+    } catch {
+      toast.error("Queue status transition failed");
+    }
+  };
 
   const handleCallNext = () => {
-    const nextWaiting = tokens.find((t) => t.status === "Waiting");
+    const nextWaiting = tokens.find((t) => t.status === "waiting");
     if (!nextWaiting) {
       toast.info("No waiting patients in queue.");
       return;
     }
-    callNextMutation.mutate(nextWaiting.id);
-    setTokens((prev) =>
-      prev.map((t) => {
-        if (t.id === nextWaiting.id) return { ...t, status: "In Consultation" };
-        if (t.status === "In Consultation") return { ...t, status: "Completed" };
-        return t;
-      })
+    void handleAction(
+      `Calling ${nextWaiting.tokenNumber}: ${nextWaiting.patientName}`,
+      () => callMutation.mutateAsync(nextWaiting.id),
     );
-    toast.success(`Calling ${nextWaiting.token}: ${nextWaiting.patientName} to counter`);
   };
 
   return (
     <div className="space-y-5">
-      {/* Top Banner */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
         <div>
           <h1 className="text-lg font-bold text-foreground">Live Queue</h1>
-          <p className="text-xs text-muted-foreground">
-            Monitor real-time patient queue calling and counter dispatch
-          </p>
+          <p className="text-xs text-muted-foreground">Real-time patient queue dispatch and counter telemetry</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs rounded-xs px-2.5 py-1 text-center flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">Waiting:</span>
-            <span className="px-2 py-0.5 rounded-xs bg-amber-500 text-white text-xs font-semibold">
-              {queueStats?.totalWaiting ?? tokens.filter((t) => t.status === "Waiting").length}
-            </span>
-            <span className="text-xs text-muted-foreground ml-1">Serving:</span>
-            <span className="px-2 py-0.5 rounded-xs bg-primary text-white text-xs font-semibold">
-              {queueStats?.totalServing ?? tokens.filter((t) => t.status === "In Consultation").length}
-            </span>
-          </div>
-          <Button
-            onClick={handleCallNext}
-            size="sm"
-            className="h-8 text-xs font-semibold rounded-xs bg-emerald-600 text-white hover:bg-emerald-700"
-          >
+          <Button onClick={handleCallNext} size="sm" disabled={callMutation.isPending} className="h-8 text-xs font-semibold rounded-xs bg-emerald-600 text-white hover:bg-emerald-700">
             Call Next Patient
           </Button>
-          <Button
-            asChild
-            variant="outline"
-            size="sm"
-            className="h-8 text-xs font-medium rounded-xs border-slate-200 dark:border-slate-800 text-foreground"
-          >
+          <Button asChild variant="outline" size="sm" className="h-8 text-xs font-medium rounded-xs">
             <Link to="/receptionist-queue-waiting-list">
-              <List className="h-3.5 w-3.5 mr-1" />
-              Waiting List
+              <List className="h-3.5 w-3.5 mr-1" /> Waiting List
             </Link>
           </Button>
-          <Button
-            asChild
-            size="sm"
-            className="h-8 text-xs font-semibold rounded-xs bg-primary text-white hover:bg-primary/95"
-          >
+          <Button asChild size="sm" className="h-8 text-xs font-semibold rounded-xs bg-primary text-white">
             <Link to="/receptionist-queue-generate-token">
-              <Plus className="h-3.5 w-3.5 mr-1" />
-              Generate Token
+              <Plus className="h-3.5 w-3.5 mr-1" /> Generate Token
             </Link>
           </Button>
         </div>
       </div>
 
-      {/* KPI Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <Card className="border-slate-200 dark:border-slate-800 shadow-xs rounded-xs">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
               <p className="text-xs text-muted-foreground mb-1">Waiting</p>
-              <h2 className="text-xl font-bold text-foreground">08</h2>
+              <h2 className="text-xl font-bold text-foreground">{String(waitingCount).padStart(2, "0")}</h2>
             </div>
-            <div className="h-10 w-10 rounded-full bg-amber-500 text-white flex items-center justify-center">
-              <Clock className="h-5 w-5" />
-            </div>
+            <div className="h-10 w-10 rounded-full bg-amber-500 text-white flex items-center justify-center"><Clock className="h-5 w-5" /></div>
           </CardContent>
         </Card>
         <Card className="border-slate-200 dark:border-slate-800 shadow-xs rounded-xs">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
               <p className="text-xs text-muted-foreground mb-1">In Consultation</p>
-              <h2 className="text-xl font-bold text-foreground">03</h2>
+              <h2 className="text-xl font-bold text-foreground">{String(servingCount).padStart(2, "0")}</h2>
             </div>
-            <div className="h-10 w-10 rounded-full bg-blue-600 text-white flex items-center justify-center">
-              <UserCheck className="h-5 w-5" />
-            </div>
+            <div className="h-10 w-10 rounded-full bg-blue-600 text-white flex items-center justify-center"><UserCheck className="h-5 w-5" /></div>
           </CardContent>
         </Card>
         <Card className="border-slate-200 dark:border-slate-800 shadow-xs rounded-xs">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground mb-1">Served Today</p>
-              <h2 className="text-xl font-bold text-foreground">42</h2>
+              <p className="text-xs text-muted-foreground mb-1">Active Tokens</p>
+              <h2 className="text-xl font-bold text-foreground">{String(tokens.length).padStart(2, "0")}</h2>
             </div>
-            <div className="h-10 w-10 rounded-full bg-emerald-600 text-white flex items-center justify-center">
-              <CheckCircle2 className="h-5 w-5" />
-            </div>
+            <div className="h-10 w-10 rounded-full bg-emerald-600 text-white flex items-center justify-center"><CheckCircle2 className="h-5 w-5" /></div>
           </CardContent>
         </Card>
         <Card className="border-slate-200 dark:border-slate-800 shadow-xs rounded-xs">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
               <p className="text-xs text-muted-foreground mb-1">Avg. Wait Time</p>
-              <h2 className="text-xl font-bold text-foreground">12 min</h2>
+              <h2 className="text-xl font-bold text-foreground">{avgWaitMinutes} min</h2>
             </div>
-            <div className="h-10 w-10 rounded-full bg-rose-600 text-white flex items-center justify-center">
-              <Hourglass className="h-5 w-5" />
-            </div>
+            <div className="h-10 w-10 rounded-full bg-rose-600 text-white flex items-center justify-center"><Hourglass className="h-5 w-5" /></div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Filter and Search */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative w-full max-w-xs">
           <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search token, patient, doctor..."
-            className="pl-8 h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
-          />
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search token, patient, doctor..." className="pl-8 h-8 text-xs rounded-xs" />
         </div>
         <div className="flex items-center gap-2">
-          {["All", "Waiting", "In Consultation", "Completed"].map((st) => (
+          {(["all", "waiting", "serving"] as const).map((st) => (
             <button
               key={st}
+              type="button"
               onClick={() => setStatusFilter(st)}
               className={cn(
-                "px-2.5 py-1 text-xs rounded-xs font-medium transition-colors border",
-                statusFilter === st
-                  ? "bg-primary text-white border-primary"
-                  : "bg-white dark:bg-slate-900 text-muted-foreground border-slate-200 dark:border-slate-800 hover:text-foreground"
+                "px-2.5 py-1 text-xs rounded-xs font-medium border capitalize",
+                statusFilter === st ? "bg-primary text-white border-primary" : "bg-white dark:bg-slate-900 text-muted-foreground",
               )}
             >
               {st}
@@ -300,97 +181,77 @@ export const ReceptionistLiveQueue: React.FC = () => {
         </div>
       </div>
 
-      {/* Queue Table */}
       <Card className="border-slate-200 dark:border-slate-800 shadow-xs rounded-xs overflow-hidden">
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
-                <tr>
-                  <th className="px-4 py-3 font-semibold">Token / Time</th>
-                  <th className="px-4 py-3 font-semibold">Patient</th>
-                  <th className="px-4 py-3 font-semibold">Doctor</th>
-                  <th className="px-4 py-3 font-semibold">Priority</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {filtered.map((item) => (
-                  <tr
-                    key={item.id}
-                    className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50 transition-colors"
-                  >
-                    <td className="px-4 py-3">
-                      <span className="font-bold text-foreground mr-1.5">
-                        {item.token}
-                      </span>
-                      <span className="text-muted-foreground">{item.time}</span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2.5">
-                        <img
-                          src={item.avatar}
-                          alt={item.patientName}
-                          className="h-8 w-8 rounded-full object-cover flex-shrink-0"
-                        />
-                        <div>
-                          <span className="font-semibold text-foreground block">
-                            {item.patientName}
-                          </span>
-                          <span className="text-[11px] text-muted-foreground">
-                            {item.patientPhone}
-                          </span>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <img
-                          src={item.doctorAvatar}
-                          alt={item.doctorName}
-                          className="h-7 w-7 rounded-full object-cover flex-shrink-0"
-                        />
-                        <div>
-                          <span className="font-medium text-foreground block">
-                            {item.doctorName}
-                          </span>
-                          <span className="text-[11px] text-muted-foreground">
-                            {item.doctorSpecialty}
-                          </span>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={cn(
-                          "px-2 py-0.5 rounded-xs text-[10px] font-semibold",
-                          item.priority === "Urgent"
-                            ? "bg-rose-500/10 text-rose-600 border border-rose-500/20"
-                            : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
-                        )}
-                      >
-                        {item.priority}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={cn(
-                          "px-2 py-0.5 rounded-xs text-[10px] font-semibold",
-                          item.status === "Completed"
-                            ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
-                            : item.status === "In Consultation"
-                            ? "bg-blue-500/10 text-blue-600 border border-blue-500/20"
-                            : "bg-amber-500/10 text-amber-600 border border-amber-500/20"
-                        )}
-                      >
-                        {item.status}
-                      </span>
-                    </td>
+          {isLoading ? (
+            <div className="py-10 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+              <Loader2 className="w-4 h-4 animate-spin text-primary" /> Loading live queue...
+            </div>
+          ) : isError ? (
+            <div className="p-6 flex items-center justify-between text-xs text-rose-700 bg-rose-50/50">
+              <span className="inline-flex items-center gap-2"><AlertCircle className="w-4 h-4" /> Failed to load live queue.</span>
+              <Button size="sm" variant="outline" onClick={() => refetch()}><RefreshCw className="w-3.5 h-3.5 mr-1" /> Retry</Button>
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="py-10 text-center text-xs text-muted-foreground">No active patients in the queue.</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead className="bg-slate-50 dark:bg-slate-900 border-b text-slate-500">
+                  <tr>
+                    <th className="px-4 py-3 font-semibold">Token / Check-In</th>
+                    <th className="px-4 py-3 font-semibold">Patient</th>
+                    <th className="px-4 py-3 font-semibold">Doctor</th>
+                    <th className="px-4 py-3 font-semibold">Priority</th>
+                    <th className="px-4 py-3 font-semibold">Status</th>
+                    <th className="px-4 py-3 font-semibold text-right">Dispatch Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {filtered.map((item) => (
+                    <tr key={item.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50">
+                      <td className="px-4 py-3">
+                        <span className="font-bold mr-1.5">{item.tokenNumber}</span>
+                        <span className="text-muted-foreground">{format(new Date(item.checkInTime), "hh:mm a")}</span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="font-semibold">{item.patientName}</div>
+                        <div className="text-[11px] text-muted-foreground">{item.patientPhone || "—"}</div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="font-medium">{item.doctorName || "Assigned Practitioner"}</div>
+                        <div className="text-[11px] text-muted-foreground">{item.doctorSpecialty || item.roomNumber || "Outpatient"}</div>
+                      </td>
+                      <td className="px-4 py-3 capitalize">{item.priority}</td>
+                      <td className="px-4 py-3">
+                        <span className={cn("px-2 py-0.5 rounded-xs text-[10px] font-semibold uppercase", STATUS_BADGE[item.status])}>
+                          {item.rawStatus.replace(/_/g, " ")}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right space-x-1">
+                        {item.status === "waiting" && (
+                          <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => handleAction(`Called ${item.tokenNumber}`, () => callMutation.mutateAsync(item.id))}>
+                            Call
+                          </Button>
+                        )}
+                        {item.status === "serving" && (
+                          <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => handleAction(`Serving ${item.tokenNumber}`, () => serveMutation.mutateAsync(item.id))}>
+                            Serve
+                          </Button>
+                        )}
+                        <Button size="sm" variant="ghost" className="h-7 text-[11px]" onClick={() => handleAction(`Skipped ${item.tokenNumber}`, () => skipMutation.mutateAsync(item.id))}>
+                          Skip
+                        </Button>
+                        <Button size="sm" variant="ghost" className="h-7 text-[11px] text-rose-600" onClick={() => handleAction(`Cancelled ${item.tokenNumber}`, () => cancelMutation.mutateAsync(item.id))}>
+                          Cancel
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

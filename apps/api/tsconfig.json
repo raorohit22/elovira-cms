@@ -21,7 +21,8 @@
       "@common/*": ["src/common/*"],
       "@modules/*": ["src/modules/*"],
       "@apps/*": ["src/apps/*"],
-      "@config/*": ["src/config/*"]
+      "@config/*": ["src/config/*"],
+      "@elovira/contracts": ["../../packages/contracts/dist/index.d.ts"]
     }
   },
   "exclude": ["node_modules", "dist", "test", "**/*spec.ts"]

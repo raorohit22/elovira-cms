@@ -1,233 +1,138 @@
 /**
  * @file index.tsx
- * @description Administration - Patients Report route orchestrator matching patient-report.html.
- *
- * Implements:
- * - Clean PageHeader with breadcrumb navigation: "Administration / Reports / Patients Report"
- * - Export dropdown action trigger (Download as PDF, Download as Excel) with downward positioning
- * - 4 Summary KPI Cards with authentic corner vector backgrounds
- * - Interactive filter card for Date, Patient, Location, Practitioner, Designation, and Status
- * - Enterprise TanStack DataTable view with sorting, global search, and pagination
- * - Standardized design tokens: rounded-xs cards, rounded-sm buttons, shadow-xs
- *
+ * @description Administration - Patients Report route wired to live `/clinic/reports/patients` and binary exports.
  * @module routes/patient-report/index
  */
 
+import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useMemo, useEffect } from "react";
-import { format } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api-client";
-import { Download, ChevronDown, FileSpreadsheet, FileText } from "lucide-react";
+import { format } from "date-fns";
+import { ChevronDown, Download, FileSpreadsheet, FileText } from "lucide-react";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { PatientReportStatsCards } from "@/features/administration/reports/components/PatientReportStatsCards";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PatientReportFilterCard } from "@/features/administration/reports/components/PatientReportFilterCard";
+import { PatientReportStatsCards } from "@/features/administration/reports/components/PatientReportStatsCards";
 import { PatientReportTableView } from "@/features/administration/reports/components/PatientReportTableView";
-import {
-  INITIAL_PATIENT_REPORT_ITEMS,
-  INITIAL_PATIENT_KPIS,
-} from "@/features/administration/reports/data/mock-patient-report";
-import type {
-  PatientReportItem,
-  PatientReportFilter,
-  PatientReportKPICardData,
-} from "@/features/administration/reports/types/patient-report";
+import type { PatientReportFilter, PatientReportItem, PatientReportKPICardData } from "@/features/administration/reports/types/patient-report";
+import { apiClient, downloadProtectedFile } from "@/lib/api-client";
 
 export const Route = createFileRoute("/patient-report/")({
   component: PatientReportPage,
 });
 
-function adaptApiPatientReport(row: any): PatientReportItem {
-  const birthYear = row.date_of_birth ? new Date(row.date_of_birth).getFullYear() : 1985;
-  const age = new Date().getFullYear() - birthYear;
-  const gender = row.gender === "FEMALE" ? "Female" : "Male";
+interface ApiPatientReportRow {
+  id: string;
+  first_name: string;
+  last_name: string;
+  date_of_birth?: string;
+  gender?: string;
+  phone?: string;
+  email?: string;
+  city?: string;
+  is_active: boolean;
+  total_appointments?: number;
+  last_visit?: string;
+}
 
-  let lastVisitStr = "12 Feb 2026";
-  if (row.last_visit) {
-    lastVisitStr = format(new Date(row.last_visit), "dd MMM yyyy");
-  }
+function adaptApiPatientReport(row: ApiPatientReportRow): PatientReportItem {
+  const birthYear = row.date_of_birth ? new Date(row.date_of_birth).getFullYear() : 1990;
+  const age = Math.max(0, new Date().getFullYear() - birthYear);
+  const gender = row.gender === "FEMALE" ? "Female" : row.gender === "MALE" ? "Male" : "Other";
 
   return {
     id: row.id,
-    patientName: `${row.first_name} ${row.last_name}`,
+    patientName: `${row.first_name} ${row.last_name}`.trim(),
     ageGender: `${age} Yrs, ${gender}`,
-    phone: row.phone || "+1 (555) 019-2831",
-    email: row.email || "patient@example.com",
-    practitionerName: "Dr. Marcus Smith",
-    designation: "Cardiologist",
-    location: "Elovira Central Medical Center",
-    lastVisit: lastVisitStr,
+    phone: row.phone || "-",
+    email: row.email || "-",
+    practitionerName: "Assigned Clinic",
+    designation: "Outpatient",
+    location: row.city || "Main Clinic",
+    lastVisit: row.last_visit ? format(new Date(row.last_visit), "dd MMM yyyy") : "New",
     status: row.is_active ? "Available" : "Unavailable",
   };
 }
 
 function PatientReportPage() {
-  const { data: apiData } = useQuery<{ items: any[]; kpis: any }>({
+  const { data: apiData } = useQuery<{ items: ApiPatientReportRow[]; kpis: Record<string, number> }>({
     queryKey: ["clinic-patient-report"],
-    queryFn: () => apiClient.get<{ items: any[]; kpis: any }>("/clinic/reports/patients"),
+    queryFn: () => apiClient.get("/clinic/reports/patients"),
   });
 
-  const [items, setItems] = useState<PatientReportItem[]>(INITIAL_PATIENT_REPORT_ITEMS);
-
-  useEffect(() => {
-    if (apiData?.items && apiData.items.length > 0) {
-      setItems(apiData.items.map(adaptApiPatientReport));
-    }
-  }, [apiData]);
-
   const [filters, setFilters] = useState<PatientReportFilter>({});
+  const items = useMemo(() => (apiData?.items || []).map(adaptApiPatientReport), [apiData]);
 
-  // Active filtered patient report items
-  const filteredItems = useMemo(() => {
-    return items.filter((item) => {
-      if (filters.patient && item.patientName !== filters.patient) {
-        return false;
-      }
-      if (filters.location && item.location !== filters.location) {
-        return false;
-      }
-      if (
-        filters.practitioner &&
-        item.practitionerName !== filters.practitioner
-      ) {
-        return false;
-      }
-      if (filters.designation && item.designation !== filters.designation) {
-        return false;
-      }
-      if (filters.status && item.status !== filters.status) {
-        return false;
-      }
-      return true;
-    });
-  }, [items, filters]);
+  const filteredItems = useMemo(
+    () =>
+      items.filter((item) => {
+        if (filters.patient && item.patientName !== filters.patient) return false;
+        if (filters.location && item.location !== filters.location) return false;
+        if (filters.practitioner && item.practitionerName !== filters.practitioner) return false;
+        if (filters.designation && item.designation !== filters.designation) return false;
+        if (filters.status && item.status !== filters.status) return false;
+        return true;
+      }),
+    [items, filters],
+  );
 
-  // Reactive KPI metrics
   const kpis: PatientReportKPICardData[] = useMemo(() => {
-    const hasFilter =
-      filters.patient ||
-      filters.location ||
-      filters.practitioner ||
-      filters.designation ||
-      filters.status;
-
-    if (!hasFilter) {
-      return INITIAL_PATIENT_KPIS;
-    }
-
     const total = filteredItems.length;
-    const available = filteredItems.filter(
-      (item) => item.status === "Available"
-    ).length;
-    const unavailable = filteredItems.filter(
-      (item) => item.status === "Unavailable"
-    ).length;
+    const active = filteredItems.filter((i) => i.status === "Available").length;
+    const archived = filteredItems.filter((i) => i.status !== "Available").length;
 
     return [
-      {
-        title: "Total Patients",
-        count: total.toLocaleString(),
-        trendPercentage: "5.62%",
-        isPositive: true,
-        colorScheme: "primary",
-        bgImage: INITIAL_PATIENT_KPIS[0].bgImage,
-      },
-      {
-        title: "New Patients",
-        count: available.toLocaleString(),
-        trendPercentage: "11.4%",
-        isPositive: true,
-        colorScheme: "success",
-        bgImage: INITIAL_PATIENT_KPIS[1].bgImage,
-      },
-      {
-        title: "Appointment Booked",
-        count: total.toLocaleString(),
-        trendPercentage: "8.52%",
-        isPositive: true,
-        colorScheme: "warning",
-        bgImage: INITIAL_PATIENT_KPIS[2].bgImage,
-      },
-      {
-        title: "Returning Patients",
-        count: unavailable.toLocaleString(),
-        trendPercentage: "7.45%",
-        isPositive: false,
-        colorScheme: "danger",
-        bgImage: INITIAL_PATIENT_KPIS[3].bgImage,
-      },
+      { title: "Total Patients", count: total.toLocaleString(), trendPercentage: "Live", isPositive: true, colorScheme: "primary", bgImage: "" },
+      { title: "Active Records", count: active.toLocaleString(), trendPercentage: `${total ? Math.round((active / total) * 100) : 0}%`, isPositive: true, colorScheme: "success", bgImage: "" },
+      { title: "Registered MRNs", count: total.toLocaleString(), trendPercentage: "Directory", isPositive: true, colorScheme: "warning", bgImage: "" },
+      { title: "Archived", count: archived.toLocaleString(), trendPercentage: "Inactive", isPositive: false, colorScheme: "danger", bgImage: "" },
     ];
-  }, [filteredItems, filters]);
+  }, [filteredItems]);
 
-  const handleExport = (format: "PDF" | "Excel") => {
-    alert(`Exporting Patients Report as ${format}...`);
+  const handleExport = async (fmt: "pdf" | "xlsx" | "csv") => {
+    try {
+      await downloadProtectedFile(`/clinic/reports/export?type=patients&format=${fmt}`, `patient-report.${fmt}`);
+      toast.success(`Downloaded Patient Report (${fmt.toUpperCase()})`);
+    } catch {
+      toast.error("Failed to export Patient Report");
+    }
   };
 
   return (
     <div className="space-y-4">
-      {/* Page Header with Breadcrumbs & Export Dropdown */}
       <PageHeader
         title="Patients Report"
-        breadcrumb={[
-          { title: "Administration" },
-          { title: "Reports" },
-          { title: "Patients Report" },
-        ]}
+        breadcrumb={[{ title: "Administration" }, { title: "Reports" }, { title: "Patients Report" }]}
       >
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button
-              variant="outline"
-              size="sm"
-              className="text-xs h-8 px-3 rounded-sm shadow-xs border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 gap-1.5 bg-white dark:bg-slate-900 font-medium hover:bg-slate-50 dark:hover:bg-slate-800"
-            >
+            <Button variant="outline" size="sm" className="text-xs h-8 px-3 rounded-sm shadow-xs gap-1.5">
               <Download className="w-3.5 h-3.5" />
               Export
               <ChevronDown className="w-3 h-3 text-slate-400" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="end"
-            side="bottom"
-            sideOffset={4}
-            className="text-xs rounded-xs min-w-[150px] shadow-xs"
-          >
-            <DropdownMenuItem
-              onClick={() => handleExport("PDF")}
-              className="gap-2 text-xs py-1.5 cursor-pointer"
-            >
-              <FileText className="w-3.5 h-3.5 text-rose-500" />
-              Download as PDF
+          <DropdownMenuContent align="end" side="bottom" sideOffset={4} className="text-xs rounded-xs min-w-[150px] shadow-xs">
+            <DropdownMenuItem onClick={() => handleExport("pdf")} className="gap-2 text-xs py-1.5 cursor-pointer">
+              <FileText className="w-3.5 h-3.5 text-rose-500" /> Download as PDF
             </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => handleExport("Excel")}
-              className="gap-2 text-xs py-1.5 cursor-pointer"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-500" />
-              Download as Excel
+            <DropdownMenuItem onClick={() => handleExport("xlsx")} className="gap-2 text-xs py-1.5 cursor-pointer">
+              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-500" /> Download as Excel
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handleExport("csv")} className="gap-2 text-xs py-1.5 cursor-pointer">
+              <Download className="w-3.5 h-3.5 text-slate-500" /> Download as CSV
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </PageHeader>
 
-      {/* 4 Summary Metric Cards with Corner SVGs */}
       <PatientReportStatsCards cards={kpis} />
-
-      {/* 6-Filter Control Card */}
-      <PatientReportFilterCard
-        onApplyFilter={setFilters}
-        onReset={() => setFilters({})}
-      />
-
-      {/* Patients Report Data Table */}
+      <PatientReportFilterCard onApplyFilter={setFilters} onReset={() => setFilters({})} />
       <PatientReportTableView data={filteredItems} />
     </div>
   );
 }
+
+export default PatientReportPage;

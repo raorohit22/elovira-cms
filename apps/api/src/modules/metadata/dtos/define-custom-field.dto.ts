@@ -80,4 +80,13 @@ export class DefineCustomFieldDto {
   })
   @IsOptional()
   defaultValue?: unknown;
+
+  @ApiPropertyOptional({
+    description: 'Field lifecycle status',
+    enum: ['Active', 'Inactive'],
+    example: 'Active',
+  })
+  @IsOptional()
+  @IsIn(['Active', 'Inactive'])
+  status?: string;
 }

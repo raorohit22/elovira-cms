@@ -28,6 +28,7 @@ import {
 import {
   CreateComplianceProfileDto,
   CreateTaxRuleDto,
+  UpdateTaxRuleDto,
   CreateWithholdingRuleDto,
   CalculateTaxDto,
   CalculateWithholdingDto,
@@ -240,6 +241,14 @@ export class RegionalService {
 
     let isInterState = false;
 
+    // Apply tenant-configured HSN/SAC tax rules before falling back to statutory rates
+    if (req.hsnSacCode && req.hsnSacCode.trim().length > 0) {
+      const configured = await this.calculateConfiguredHsnTax(tenantId, country, subtotal, req, isReverseCharge);
+      if (configured) {
+        return configured;
+      }
+    }
+
     if (country === 'IN') {
       const from = (req.fromState || '').trim().toUpperCase();
       const to = (req.toState || '').trim().toUpperCase();
@@ -333,6 +342,52 @@ export class RegionalService {
       taxLines,
       totalTax,
       grandTotal,
+      isInterState,
+      isReverseCharge,
+    };
+  }
+
+  /** Matches custom DB tax rules by HSN/SAC code and Place-of-Supply state before statutory fallbacks. */
+  private async calculateConfiguredHsnTax(
+    tenantId: string,
+    country: string,
+    subtotal: number,
+    req: TaxCalculationRequest,
+    isReverseCharge: boolean,
+  ): Promise<TaxCalculationResult | null> {
+    const hsnTarget = (req.hsnSacCode || '').trim().toUpperCase();
+    const rules = (await this.listTaxRules(tenantId, country)).filter(
+      (r) => r.hsnSacCode && r.hsnSacCode.trim().toUpperCase() === hsnTarget,
+    );
+    if (rules.length === 0) return null;
+
+    const from = (req.fromState || '').trim().toUpperCase();
+    const to = (req.toState || '').trim().toUpperCase();
+    const isInterState = country === 'IN' && from.length > 0 && to.length > 0 && from !== to;
+    const supplyMatched = rules.filter((r) => Boolean(r.isInterState) === isInterState);
+    const selectedRules = supplyMatched.length > 0 ? supplyMatched : rules;
+
+    const taxLines: TaxLineResult[] = selectedRules.map((rule) => {
+      const normalizedRate = rule.rate > 1 ? rule.rate / 100 : rule.rate;
+      const taxAmount = Math.round(subtotal * normalizedRate * 100) / 100;
+      return {
+        taxType: rule.taxType,
+        ruleName: `${rule.ruleName} (${(normalizedRate * 100).toFixed(2).replace(/\.00$/, '')}%)`,
+        rate: normalizedRate,
+        taxableAmount: subtotal,
+        taxAmount,
+        glAccountId: rule.glTaxAccountId || 'acc_cgst_output',
+        isReverseCharge: isReverseCharge || Boolean(rule.isReverseCharge),
+      };
+    });
+
+    const totalTax = Math.round(taxLines.reduce((sum, l) => sum + l.taxAmount, 0) * 100) / 100;
+    return {
+      countryCode: country,
+      subtotal,
+      taxLines,
+      totalTax,
+      grandTotal: Math.round((subtotal + totalTax) * 100) / 100,
       isInterState,
       isReverseCharge,
     };
@@ -620,5 +675,68 @@ export class RegionalService {
       return null;
     }
     return this.einvoices.get(`${tenantId}_${invoiceId}`) || null;
+  }
+
+  async updateTaxRule(tenantId: string, id: string, dto: UpdateTaxRuleDto): Promise<TaxRuleRecord> {
+    if (this.dbService) {
+      const existingRes = await this.dbService.query<Record<string, unknown>>(
+        `SELECT * FROM reg_tax_rules WHERE id = $1 AND tenant_id = $2`,
+        [id, tenantId],
+        tenantId,
+      );
+      if (existingRes.rows.length === 0) {
+        throw new NotFoundException(`Tax rule '${id}' not found`);
+      }
+      const cur = existingRes.rows[0];
+      const next = {
+        ruleName: dto.ruleName ?? String(cur.rule_name),
+        countryCode: (dto.countryCode ?? String(cur.country_code)).toUpperCase(),
+        taxType: dto.taxType ?? String(cur.tax_type),
+        rate: dto.rate !== undefined ? Number(dto.rate) : Number(cur.rate),
+        isInterState: dto.isInterState !== undefined ? dto.isInterState : Boolean(cur.is_inter_state),
+        isReverseCharge: dto.isReverseCharge !== undefined ? dto.isReverseCharge : Boolean(cur.is_reverse_charge),
+        hsnSacCode: dto.hsnSacCode !== undefined ? dto.hsnSacCode : (cur.hsn_sac_code ? String(cur.hsn_sac_code) : null),
+      };
+      await this.dbService.query(
+        `UPDATE reg_tax_rules
+         SET rule_name = $1, country_code = $2, tax_type = $3, rate = $4,
+             is_inter_state = $5, is_reverse_charge = $6, hsn_sac_code = $7
+         WHERE id = $8 AND tenant_id = $9`,
+        [next.ruleName, next.countryCode, next.taxType, next.rate, next.isInterState, next.isReverseCharge, next.hsnSacCode, id, tenantId],
+        tenantId,
+      );
+      return {
+        id,
+        tenantId,
+        ruleName: next.ruleName,
+        countryCode: next.countryCode as TaxRuleRecord['countryCode'],
+        taxType: next.taxType as TaxRuleRecord['taxType'],
+        rate: next.rate,
+        isInterState: next.isInterState,
+        isReverseCharge: next.isReverseCharge,
+        hsnSacCode: next.hsnSacCode,
+        glTaxAccountId: cur.gl_tax_account_id ? String(cur.gl_tax_account_id) : null,
+        createdAt: new Date(String(cur.created_at)),
+      };
+    }
+
+    const mem = this.taxRules.get(id);
+    if (!mem || mem.tenantId !== tenantId) throw new NotFoundException(`Tax rule '${id}' not found`);
+    Object.assign(mem, dto);
+    return mem;
+  }
+
+  async deleteTaxRule(tenantId: string, id: string): Promise<{ deleted: true; id: string }> {
+    if (this.dbService) {
+      const res = await this.dbService.query(
+        `DELETE FROM reg_tax_rules WHERE id = $1 AND tenant_id = $2`,
+        [id, tenantId],
+        tenantId,
+      );
+      if ((res.rowCount ?? 0) === 0) throw new NotFoundException(`Tax rule '${id}' not found`);
+      return { deleted: true, id };
+    }
+    if (!this.taxRules.delete(id)) throw new NotFoundException(`Tax rule '${id}' not found`);
+    return { deleted: true, id };
   }
 }

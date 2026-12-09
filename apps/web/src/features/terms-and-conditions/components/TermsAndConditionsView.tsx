@@ -36,7 +36,7 @@ const TERMS_SECTIONS: TermsSection[] = [
     id: "acceptance",
     title: "Acceptance of Terms",
     paragraphs: [
-      "By accessing or using the PreClinic platform, you acknowledge that you have read, understood, and agree to be bound by these Terms and Conditions, including our Privacy Policy. If you do not agree with any part of these terms, you must not access or use the platform.",
+      "By accessing or using the Elovira CMS platform, you acknowledge that you have read, understood, and agree to be bound by these Terms and Conditions, including our Privacy Policy. If you do not agree with any part of these terms, you must not access or use the platform.",
     ],
   },
   {
@@ -55,7 +55,7 @@ const TERMS_SECTIONS: TermsSection[] = [
     id: "platform-usage",
     title: "Platform Usage",
     paragraphs: [
-      "The PreClinic platform allows you to manage patient data, schedule appointments, review medical records, and perform other clinical and administrative functions. You are responsible for ensuring the accuracy, completeness, and lawful handling of all information entered into the system, including compliance with applicable healthcare regulations and privacy standards such as HIPAA.",
+      "The Elovira CMS platform allows you to manage patient data, schedule appointments, review medical records, and perform other clinical and administrative functions. You are responsible for ensuring the accuracy, completeness, and lawful handling of all information entered into the system, including compliance with applicable healthcare regulations and privacy standards such as HIPAA.",
     ],
   },
   {
@@ -73,14 +73,14 @@ const TERMS_SECTIONS: TermsSection[] = [
     id: "intellectual-property",
     title: "Intellectual Property",
     paragraphs: [
-      "All content, software, designs, and materials associated with the PreClinic platform — including but not limited to user interfaces, workflows, branding, documentation, and proprietary tools — are the exclusive property of PreClinic or its licensors.",
+      "All content, software, designs, and materials associated with the Elovira CMS platform — including but not limited to user interfaces, workflows, branding, documentation, and proprietary tools — are the exclusive property of Elovira CMS or its licensors.",
     ],
   },
   {
     id: "termination",
     title: "Termination",
     description:
-      "We reserve the right to suspend, restrict, or permanently terminate your access to the PreClinic platform at any time, with or without prior notice, if:",
+      "We reserve the right to suspend, restrict, or permanently terminate your access to the Elovira CMS platform at any time, with or without prior notice, if:",
     items: [
       "You violate any part of these Terms and Conditions.",
       "You misuse the platform or engage in unauthorized or unlawful activity.",
@@ -93,14 +93,14 @@ const TERMS_SECTIONS: TermsSection[] = [
     id: "disclaimer",
     title: "Disclaimer of Warranties",
     paragraphs: [
-      'The PreClinic platform is provided on an "as is" and "as available" basis. We make no guarantees that the platform will operate without interruptions, delays, errors, or security vulnerabilities.',
+      'The Elovira CMS platform is provided on an "as is" and "as available" basis. We make no guarantees that the platform will operate without interruptions, delays, errors, or security vulnerabilities.',
     ],
   },
   {
     id: "limitation",
     title: "Limitation of Liability",
     paragraphs: [
-      "In no event shall PreClinic, its affiliates, developers, or service providers be liable for any direct, indirect, incidental, special, punitive, or consequential damages arising out of or related to your use of the platform.",
+      "In no event shall Elovira CMS, its affiliates, developers, or service providers be liable for any direct, indirect, incidental, special, punitive, or consequential damages arising out of or related to your use of the platform.",
     ],
   },
   {
@@ -145,7 +145,7 @@ export const TermsAndConditionsView: React.FC = () => {
                 <FileClock className="w-5 h-5" />
               </span>
               <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                Preclinic Terms & Conditions
+                Elovira Terms & Conditions
               </h3>
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
@@ -181,7 +181,7 @@ export const TermsAndConditionsView: React.FC = () => {
         <div className="p-6 sm:p-8 space-y-8">
           {/* Introductory Abstract */}
           <div className="p-4 rounded-xs bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-            These terms and conditions govern your use of the PreClinic platform, which provides digital tools for managing healthcare operations, including patient intake, scheduling, medical recordkeeping, and communication. By accessing or using this platform, you agree to abide by these terms and all applicable laws and regulations, including those related to patient privacy and data protection. If you do not agree with any part of these terms, you should not use the platform.
+            These terms and conditions govern your use of the Elovira CMS platform, which provides digital tools for managing healthcare operations, including patient intake, scheduling, medical recordkeeping, and communication. By accessing or using this platform, you agree to abide by these terms and all applicable laws and regulations, including those related to patient privacy and data protection. If you do not agree with any part of these terms, you should not use the platform.
           </div>
 
           {/* Quick Anchor Bar */}
@@ -256,14 +256,14 @@ export const TermsAndConditionsView: React.FC = () => {
 
         {/* Footer Notice */}
         <div className="border-t border-slate-200 dark:border-slate-800 p-4 bg-slate-50/50 dark:bg-slate-900/50 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-          <p>© 2026 Preclinic Healthcare Systems. All rights reserved.</p>
+          <p>© 2026 Elovira Healthcare Systems. All rights reserved.</p>
           <p>
             Legal questions? Contact{" "}
             <a
-              href="mailto:legal@preclinic.com"
+              href="mailto:legal@elovira.dev"
               className="text-primary hover:underline font-medium"
             >
-              legal@preclinic.com
+              legal@elovira.dev
             </a>
           </p>
         </div>

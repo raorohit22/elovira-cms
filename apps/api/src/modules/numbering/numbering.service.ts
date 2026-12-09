@@ -75,13 +75,47 @@ export class NumberingService {
    * Generates the next sequential number atomically, handling temporal resets.
    */
   async generateNextNumber(tenantId: string, seriesKey: string): Promise<string> {
-    const key = `${tenantId}:${seriesKey.toUpperCase()}`;
+    const normalizedKey = seriesKey.toUpperCase();
+    const key = `${tenantId}:${normalizedKey}`;
     let record = this.seriesStore.get(key);
+
+    if (!record && this.dbService?.getPool?.()) {
+      try {
+        const existing = await this.dbService.query<Record<string, unknown>>(
+          `SELECT id, series_key, prefix, pattern, current_number, padding, step, reset_policy, updated_at
+           FROM naming_series WHERE tenant_id = $1 AND series_key = $2 LIMIT 1`,
+          [tenantId, normalizedKey],
+          tenantId,
+        );
+        if (existing.rows.length > 0) {
+          const row = existing.rows[0];
+          const now = new Date();
+          record = {
+            id: String(row.id),
+            seriesKey: String(row.series_key),
+            prefix: String(row.prefix),
+            pattern: String(row.pattern),
+            currentNumber: Number(row.current_number),
+            padding: Number(row.padding),
+            step: Number(row.step),
+            resetPolicy: (row.reset_policy as NamingSeriesRecord['resetPolicy']) || 'never',
+            lastResetYear: now.getUTCFullYear(),
+            lastResetMonth: now.getUTCMonth() + 1,
+            tenantId,
+            createdAt: now,
+            updatedAt: now,
+          };
+          this.seriesStore.set(key, record);
+        }
+      } catch (err) {
+        this.logger.warn(`[NumberingService] DB lookup failed: ${(err as Error).message}`);
+      }
+    }
 
     if (!record) {
       record = await this.configureSeries(tenantId, {
         seriesKey,
-        prefix: seriesKey.toUpperCase(),
+        prefix: normalizedKey,
         pattern: '{PREFIX}-{YYYY}-{#####}',
         padding: 5,
         step: 1,

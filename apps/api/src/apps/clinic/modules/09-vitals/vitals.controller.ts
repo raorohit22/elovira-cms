@@ -12,7 +12,7 @@ export class VitalsController {
   constructor(private readonly vitalsService: VitalsService) {}
 
   @Post(':id/vitals')
-  @RequirePermissions('vitals:write')
+  @RequirePermissions('clinic:vitals:write')
   @ApiOperation({ summary: 'Record patient vital signs and automatically compute BMI' })
   @ApiResponse({ status: 201, description: 'Vitals recorded successfully' })
   async record(
@@ -25,7 +25,7 @@ export class VitalsController {
   }
 
   @Get(':id/vitals')
-  @RequirePermissions('vitals:read')
+  @RequirePermissions('clinic:vitals:read')
   @ApiOperation({ summary: 'Get historical timeline of vital signs for a patient' })
   async getHistory(@Param('id') patientId: string) {
     const tenantId = RequestContext.getTenantId() || 'system';

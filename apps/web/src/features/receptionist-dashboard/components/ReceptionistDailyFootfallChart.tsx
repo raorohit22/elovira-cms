@@ -1,113 +1,56 @@
 /**
  * @file ReceptionistDailyFootfallChart.tsx
- * @description Daily footfall line & area chart matching receptionist-dashboard.html lines 486-500 and #receptionist-footfall.
- *
+ * @description 7-day appointments vs walk-ins bar chart fed by /clinic/dashboard/receptionist.
  * @module features/receptionist-dashboard/components/ReceptionistDailyFootfallChart
  */
 
 import React from "react";
 import ReactECharts from "echarts-for-react";
+import { Loader2 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { useLayoutStore } from "@/store/layout";
+import { useReceptionistTelemetry } from "@/lib/hooks/use-dashboard-stats";
 
 export const ReceptionistDailyFootfallChart: React.FC = () => {
   const { themeMode } = useLayoutStore();
   const isDark = themeMode === "dark";
-
-  const categories = ["8AM", "9AM", "10AM", "11AM", "12PM", "1PM", "2PM", "3PM"];
-  const checkedIn = [4, 9, 14, 20, 16, 12, 8, 5];
-  const completed = [2, 6, 11, 17, 15, 13, 9, 6];
+  const { data: telemetry, isLoading } = useReceptionistTelemetry();
+  const rows = telemetry?.dailyFootfall ?? [];
 
   const option = {
-    tooltip: {
-      trigger: "axis",
-      backgroundColor: isDark ? "#1e293b" : "#ffffff",
-      borderColor: isDark ? "#334155" : "#e2e8f0",
-      textStyle: { color: isDark ? "#f8fafc" : "#0f172a", fontSize: 12 },
-    },
-    grid: { left: "3%", right: "3%", bottom: "3%", top: "10%", containLabel: true },
+    tooltip: { trigger: "axis" },
+    legend: { bottom: 0, textStyle: { color: isDark ? "#94a3b8" : "#64748b", fontSize: 12 } },
+    grid: { top: 20, right: 16, bottom: 40, left: 16, containLabel: true },
     xAxis: {
       type: "category",
-      data: categories,
-      boundaryGap: false,
-      axisLine: { lineStyle: { color: isDark ? "#334155" : "#e2e8f0" } },
+      data: rows.map((r) => r.day),
       axisLabel: { color: isDark ? "#94a3b8" : "#64748b", fontSize: 11 },
     },
     yAxis: {
       type: "value",
-      splitLine: { lineStyle: { color: isDark ? "#1e293b" : "#f1f5f9", type: "dashed" } },
+      minInterval: 1,
       axisLabel: { color: isDark ? "#94a3b8" : "#64748b", fontSize: 11 },
+      splitLine: { lineStyle: { color: isDark ? "#334155" : "#e2e8f0", type: "dashed" } },
     },
     series: [
-      {
-        name: "Checked In",
-        type: "line",
-        smooth: true,
-        data: checkedIn,
-        lineStyle: { width: 2.5, color: "#3550DC" },
-        areaStyle: {
-          color: {
-            type: "linear",
-            x: 0,
-            y: 0,
-            x2: 0,
-            y2: 1,
-            colorStops: [
-              { offset: 0, color: "rgba(53, 80, 220, 0.35)" },
-              { offset: 1, color: "rgba(53, 80, 220, 0.02)" },
-            ],
-          },
-        },
-        itemStyle: { color: "#3550DC" },
-      },
-      {
-        name: "Completed",
-        type: "line",
-        smooth: true,
-        data: completed,
-        lineStyle: { width: 2.5, color: "#0E9384" },
-        areaStyle: {
-          color: {
-            type: "linear",
-            x: 0,
-            y: 0,
-            x2: 0,
-            y2: 1,
-            colorStops: [
-              { offset: 0, color: "rgba(14, 147, 132, 0.35)" },
-              { offset: 1, color: "rgba(14, 147, 132, 0.02)" },
-            ],
-          },
-        },
-        itemStyle: { color: "#0E9384" },
-      },
+      { name: "Appointments", type: "bar", data: rows.map((r) => r.appointments), itemStyle: { color: "#2E37A4" } },
+      { name: "Walk-ins", type: "bar", data: rows.map((r) => r.walkIns), itemStyle: { color: "#00D1D1" } },
     ],
   };
 
   return (
     <Card className="border-slate-200 dark:border-slate-800 shadow-xs rounded-xs h-full">
-      <CardHeader className="flex flex-row items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-        <CardTitle className="text-sm font-semibold text-foreground">
-          Daily Footfall
-        </CardTitle>
-        <div className="flex items-center gap-3 text-xs">
-          <span className="flex items-center gap-1 font-medium text-slate-600 dark:text-slate-300">
-            <span className="h-2 w-2 rounded-full bg-blue-600 inline-block" />
-            Checked In
-          </span>
-          <span className="flex items-center gap-1 font-medium text-slate-600 dark:text-slate-300">
-            <span className="h-2 w-2 rounded-full bg-teal-600 inline-block" />
-            Completed
-          </span>
-        </div>
+      <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-800">
+        <CardTitle className="text-sm font-semibold">7-Day Patient Footfall</CardTitle>
       </CardHeader>
-      <CardContent className="pt-4">
-        <ReactECharts
-          option={option}
-          style={{ height: "300px", width: "100%" }}
-          notMerge={true}
-          lazyUpdate={true}
-        />
+      <CardContent className="p-4 h-[260px]">
+        {isLoading ? (
+          <div className="h-full flex items-center justify-center gap-2 text-xs text-muted-foreground">
+            <Loader2 className="w-4 h-4 animate-spin text-primary" /> Loading footfall metrics...
+          </div>
+        ) : (
+          <ReactECharts option={option} style={{ height: "100%", width: "100%" }} opts={{ renderer: "svg" }} />
+        )}
       </CardContent>
     </Card>
   );

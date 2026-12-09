@@ -1,20 +1,19 @@
 /**
- * @fileoverview Centralized API Client
+ * @fileoverview Centralized API Client with Cookie-Backed Refresh Retry
  * @module lib/api-client
  * @description
  * Type-safe HTTP client for communicating with the Elovira backend API.
- * Handles JWT token attachment, 401 redirects, envelope unwrapping,
- * and error normalization.
+ * Reads short-lived JWT access tokens strictly from in-memory auth state,
+ * sends HttpOnly refresh cookies via `credentials: 'include'`, coalesces
+ * 401 token refreshes transparently, and unwraps API response envelopes.
  */
 
-/** Structured API error returned by the backend */
 export interface ApiError {
   statusCode: number;
   message: string | string[];
   error?: string;
 }
 
-/** Standard backend response envelope */
 export interface ApiEnvelope<T> {
   success: boolean;
   statusCode: number;
@@ -23,38 +22,87 @@ export interface ApiEnvelope<T> {
   timestamp?: string;
 }
 
-/** Base URL sourced from Vite env, falls back to localhost:3000 */
+export interface AuthTokenHandlers {
+  getAccessToken: () => string | null;
+  onSessionRefreshed: (session: { token: string; user: unknown; availableTenants?: unknown[] }) => void;
+  onSessionExpired: () => void;
+}
+
 const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
-/**
- * Retrieves the stored JWT access token from localStorage.
- * Kept as a function so it reads the latest value on every request.
- */
-function getAccessToken(): string | null {
+let authHandlers: AuthTokenHandlers = {
+  getAccessToken: () => null,
+  onSessionRefreshed: () => {},
+  onSessionExpired: () => {},
+};
+
+let refreshPromise: Promise<string | null> | null = null;
+
+/** Registers in-memory token callbacks owned by the Zustand auth store. */
+export function configureAuthHandlers(handlers: AuthTokenHandlers): void {
+  authHandlers = handlers;
+}
+
+async function performTokenRefresh(): Promise<string | null> {
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      try {
+        const res = await fetch(`${BASE_URL}/iam/refresh`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+        });
+        if (!res.ok) return null;
+        const json = await res.json();
+        const data = json && typeof json === 'object' && 'data' in json && 'success' in json ? json.data : json;
+        if (data?.token) {
+          authHandlers.onSessionRefreshed({
+            token: data.token,
+            user: data.user,
+            availableTenants: data.availableTenants,
+          });
+          return data.token as string;
+        }
+        return null;
+      } catch {
+        return null;
+      } finally {
+        refreshPromise = null;
+      }
+    })();
+  }
+  return refreshPromise;
+}
+
+/** Exposes cookie-backed silent refresh for session restoration on page reload. */
+export async function refreshAccessToken(): Promise<string | null> {
+  return performTokenRefresh();
+}
+
+function buildUrl(endpoint: string): string {
+  return `${BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+}
+
+async function parseErrorResponse(response: Response): Promise<ApiError> {
   try {
-    const raw = localStorage.getItem('elovira-auth');
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return parsed?.state?.accessToken ?? null;
+    const errJson = await response.json();
+    return {
+      statusCode: errJson.statusCode || response.status,
+      message: errJson.message || errJson.error || response.statusText || 'Request failed',
+      error: errJson.error,
+    };
   } catch {
-    return null;
+    return {
+      statusCode: response.status,
+      message: response.statusText || 'Request failed',
+    };
   }
 }
 
-/**
- * Core request dispatcher — all HTTP methods funnel through here.
- * Attaches Authorization header when a token exists, handles
- * 401 responses by clearing auth state and redirecting to login,
- * and automatically unwraps standard backend response envelopes.
- */
-async function request<T>(
-  endpoint: string,
-  options: RequestInit = {},
-): Promise<T> {
-  const token = getAccessToken();
-
+async function executeFetch(endpoint: string, options: RequestInit, token: string | null): Promise<Response> {
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...((options.headers as Record<string, string>) ?? {}),
   };
 
@@ -62,65 +110,54 @@ async function request<T>(
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const url = `${BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
-
-  const response = await fetch(url, {
+  return fetch(buildUrl(endpoint), {
     ...options,
+    credentials: 'include',
     headers,
   });
+}
 
-  // Handle 401 — token expired or invalid
+async function request<T>(
+  endpoint: string,
+  options: RequestInit = {},
+  hasRetried = false,
+): Promise<T> {
+  const response = await executeFetch(endpoint, options, authHandlers.getAccessToken());
+  const isAuthEndpoint =
+    endpoint.startsWith('/iam/login')
+    || endpoint.startsWith('/iam/register')
+    || endpoint.startsWith('/iam/refresh');
+
   if (response.status === 401) {
-    localStorage.removeItem('elovira-auth');
-    // Only redirect if not already on the login page
-    if (!window.location.pathname.includes('/login')) {
+    if (!isAuthEndpoint && !hasRetried) {
+      const freshToken = await performTokenRefresh();
+      if (freshToken) {
+        return request<T>(endpoint, options, true);
+      }
+    }
+
+    authHandlers.onSessionExpired();
+    if (!isAuthEndpoint && !window.location.pathname.includes('/login')) {
       window.location.href = '/login';
     }
     throw { statusCode: 401, message: 'Unauthorized — session expired' } satisfies ApiError;
   }
 
-  // Handle non-2xx responses
   if (!response.ok) {
-    let errorBody: ApiError;
-    try {
-      const errJson = await response.json();
-      errorBody = {
-        statusCode: errJson.statusCode || response.status,
-        message: errJson.message || errJson.error || response.statusText || 'Request failed',
-        error: errJson.error,
-      };
-    } catch {
-      errorBody = {
-        statusCode: response.status,
-        message: response.statusText || 'Request failed',
-      };
-    }
-    throw errorBody;
+    throw await parseErrorResponse(response);
   }
 
-  // 204 No Content — return undefined
   if (response.status === 204) {
     return undefined as T;
   }
 
   const json = await response.json();
-
-  // Automatically unwrap standard backend response envelope { success, data, ... }
   if (json && typeof json === 'object' && 'data' in json && 'success' in json) {
     return json.data as T;
   }
-
   return json as T;
 }
 
-/**
- * Public API client with typed HTTP methods.
- * Every method returns a Promise resolving to the deserialized (and unwrapped) JSON body.
- *
- * @example
- * const user = await apiClient.get<User>('/iam/me');
- * await apiClient.post<void>('/iam/logout', {});
- */
 export const apiClient = {
   get: <T>(endpoint: string) =>
     request<T>(endpoint, { method: 'GET' }),
@@ -128,21 +165,56 @@ export const apiClient = {
   post: <T>(endpoint: string, body?: unknown) =>
     request<T>(endpoint, {
       method: 'POST',
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body instanceof FormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
     }),
 
   put: <T>(endpoint: string, body?: unknown) =>
     request<T>(endpoint, {
       method: 'PUT',
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body instanceof FormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
     }),
 
   patch: <T>(endpoint: string, body?: unknown) =>
     request<T>(endpoint, {
       method: 'PATCH',
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body instanceof FormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
     }),
 
   delete: <T>(endpoint: string) =>
     request<T>(endpoint, { method: 'DELETE' }),
+
+  getRaw: async (endpoint: string): Promise<Response> => {
+    let response = await executeFetch(endpoint, { method: 'GET' }, authHandlers.getAccessToken());
+    if (response.status === 401) {
+      const freshToken = await performTokenRefresh();
+      if (freshToken) {
+        response = await executeFetch(endpoint, { method: 'GET' }, freshToken);
+      }
+    }
+    if (!response.ok) {
+      throw await parseErrorResponse(response);
+    }
+    return response;
+  },
 };
+
+/** Downloads an authenticated binary endpoint via Fetch + Blob object URL without exposing tokens in query strings. */
+export async function downloadProtectedFile(endpoint: string, fallbackFilename: string): Promise<void> {
+  const response = await apiClient.getRaw(endpoint);
+  const blob = await response.blob();
+  const disposition = response.headers.get('content-disposition') || '';
+  const match = disposition.match(/filename="?([^"]+)"?/i);
+  const filename = match?.[1] || fallbackFilename;
+
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    const anchor = document.createElement('a');
+    anchor.href = objectUrl;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}

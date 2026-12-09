@@ -43,12 +43,12 @@ export const RegisterBasicView: React.FC = () => {
           <Link to="/" className="inline-block">
             <img
               src={logo}
-              alt="Preclinic Logo"
+              alt="Elovira Logo"
               className="h-9 dark:hidden mx-auto"
             />
             <img
               src={logoWhite}
-              alt="Preclinic Logo"
+              alt="Elovira Logo"
               className="h-9 hidden dark:block mx-auto"
             />
           </Link>
@@ -61,7 +61,7 @@ export const RegisterBasicView: React.FC = () => {
         <div className="text-center text-xs text-slate-500 dark:text-slate-400 mt-6">
           Copyright &copy; 2026 -{" "}
           <Link to="/" className="text-primary hover:underline font-medium">
-            Preclinic
+            Elovira CMS
           </Link>
           .
         </div>

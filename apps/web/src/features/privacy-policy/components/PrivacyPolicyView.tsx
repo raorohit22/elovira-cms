@@ -108,7 +108,7 @@ const POLICY_SECTIONS: SectionContent[] = [
     id: "changes-policy",
     title: "Changes to This Policy",
     paragraphs: [
-      "We may update this policy from time to time. The latest version will always be available on the platform. Continued use of the Preclinic platform signifies your acceptance of any updates.",
+      "We may update this policy from time to time. The latest version will always be available on the platform. Continued use of the Elovira CMS platform signifies your acceptance of any updates.",
     ],
   },
 ];
@@ -146,7 +146,7 @@ export const PrivacyPolicyView: React.FC = () => {
                 <ShieldCheck className="w-5 h-5" />
               </span>
               <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                Preclinic Privacy Policy
+                Elovira Privacy Policy
               </h3>
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
@@ -182,7 +182,7 @@ export const PrivacyPolicyView: React.FC = () => {
         <div className="p-6 sm:p-8 space-y-8">
           {/* Introductory Abstract */}
           <div className="p-4 rounded-xs bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-            At Preclinic, we value your privacy and are committed to protecting your personal data. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you access and use our Preclinic Platform, including features and content related to mental wellness, sleep patterns, dream journaling, and early-stage healthcare services.
+            At Elovira, we value your privacy and are committed to protecting your personal data. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you access and use our Elovira CMS Platform, including clinical documentation, telehealth, diagnostics, and administrative care workflows.
           </div>
 
           {/* Quick Anchor Bar */}
@@ -262,14 +262,14 @@ export const PrivacyPolicyView: React.FC = () => {
 
         {/* Footer Notice */}
         <div className="border-t border-slate-200 dark:border-slate-800 p-4 bg-slate-50/50 dark:bg-slate-900/50 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-          <p>© 2026 Preclinic Healthcare Systems. All rights reserved.</p>
+          <p>© 2026 Elovira Healthcare Systems. All rights reserved.</p>
           <p>
             Questions? Contact{" "}
             <a
-              href="mailto:privacy@preclinic.com"
+              href="mailto:privacy@elovira.dev"
               className="text-primary hover:underline font-medium"
             >
-              privacy@preclinic.com
+              privacy@elovira.dev
             </a>
           </p>
         </div>

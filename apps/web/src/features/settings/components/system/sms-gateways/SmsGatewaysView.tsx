@@ -1,127 +1,157 @@
 /**
  * @file SmsGatewaysView.tsx
- * @description SMS gateway providers card grid view matching sms-gateways-settings.html.
- * Shows provider cards with connection status, configure modals, and enable/disable toggles.
- *
+ * @description Live SMS & WhatsApp gateway management backed by `/notifications/omnichannel/gateways` and delivery logs.
  * @module features/settings/components/system/sms-gateways/SmsGatewaysView
  */
 
 import React, { useState } from "react";
-import { MessageSquare, Settings, Trash2 } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { MessageSquare, Send, Settings } from "lucide-react";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
-import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
+import { Input } from "@/components/ui/input";
+import { apiClient } from "@/lib/api-client";
 import { SmsGatewayConfigModal } from "./SmsGatewayConfigModal";
-import { INITIAL_SMS_GATEWAYS } from "../../../data/mock-settings-data";
-import type { SmsGatewayItem } from "../../../types/settings";
+
+interface GatewayStatus {
+  key: string;
+  configured: boolean;
+  enabled: boolean;
+  summary: { fromNumber?: string; hasSecret?: boolean };
+}
+
+interface DeliveryLogItem {
+  id: string;
+  channel: string;
+  provider: string;
+  recipient: string;
+  status: string;
+  errorMessage?: string | null;
+  createdAt: string;
+}
+
+const CHANNEL_CARDS = [
+  { key: "sms", name: "Twilio Programmable SMS", description: "Patient appointment reminders and two-factor clinical alerts via Twilio SMS or Webhook." },
+  { key: "whatsapp", name: "Twilio WhatsApp Business", description: "Verified WhatsApp Business API delivery (`whatsapp:+...`) for visit tokens & lab ready alerts." },
+];
 
 export const SmsGatewaysView: React.FC = () => {
-  const [gateways, setGateways] = useState<SmsGatewayItem[]>(INITIAL_SMS_GATEWAYS);
+  const qc = useQueryClient();
+  const { data: gateways = [] } = useQuery<GatewayStatus[]>({
+    queryKey: ["omnichannel", "gateways"],
+    queryFn: () => apiClient.get("/notifications/omnichannel/gateways"),
+  });
+  const { data: logs = [] } = useQuery<DeliveryLogItem[]>({
+    queryKey: ["omnichannel", "logs"],
+    queryFn: () => apiClient.get("/notifications/omnichannel/logs?limit=15"),
+  });
 
-  // Modal state for gateway configuration
-  const [configGateway, setConfigGateway] = useState<SmsGatewayItem | null>(null);
+  const [configTarget, setConfigTarget] = useState<{ key: string; name: string } | null>(null);
+  const [testPhone, setTestPhone] = useState("");
+  const [testChannel, setTestChannel] = useState<"SMS" | "WHATSAPP">("SMS");
+  const [sending, setSending] = useState(false);
 
-  // Delete confirmation state
-  const [deletingGateway, setDeletingGateway] = useState<SmsGatewayItem | null>(null);
-
-  /** Toggle gateway enabled/disabled status */
-  const handleToggle = (id: string, checked: boolean) => {
-    setGateways((prev) =>
-      prev.map((g) => (g.id === id ? { ...g, isEnabled: checked } : g))
-    );
-  };
-
-  /** Confirm gateway deletion */
-  const handleConfirmDelete = () => {
-    if (deletingGateway) {
-      setGateways((prev) => prev.filter((g) => g.id !== deletingGateway.id));
-      setDeletingGateway(null);
+  const handleTestSend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!testPhone.trim()) return;
+    setSending(true);
+    try {
+      await apiClient.post("/notifications/omnichannel/test-sms", { channel: testChannel, to: testPhone.trim() });
+      toast.success(`Verification ${testChannel} dispatched`);
+      qc.invalidateQueries({ queryKey: ["omnichannel", "logs"] });
+    } catch (err) {
+      toast.error((err as Error).message || `${testChannel} gateway is not configured or unreachable`);
+      qc.invalidateQueries({ queryKey: ["omnichannel", "logs"] });
+    } finally {
+      setSending(false);
     }
   };
 
   return (
-    <div className="space-y-4">
-      {/* Gateway provider cards grid */}
+    <div className="space-y-5">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {gateways.map((gateway) => {
-          const isConnected = gateway.connectionStatus === "Connected";
+        {CHANNEL_CARDS.map((card) => {
+          const live = gateways.find((g) => g.key === card.key);
+          const connected = Boolean(live?.configured);
           return (
-            <Card key={gateway.id} className="rounded-xs shadow-none border">
+            <Card key={card.key} className="rounded-xs shadow-none border">
               <CardContent className="p-4">
-                {/* Header with icon and connection badge */}
                 <div className="flex items-center justify-between mb-3">
-                  <div className="flex-shrink-0 w-10 h-10 rounded-xs bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xs bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
                     <MessageSquare className="w-5 h-5 text-primary" />
                   </div>
-                  <Badge
-                    variant="outline"
-                    className={
-                      isConnected
-                        ? "border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 text-xs px-2 py-0.5 rounded-xs"
-                        : "border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800 text-xs px-2 py-0.5 rounded-xs"
-                    }
-                  >
-                    {gateway.connectionStatus}
+                  <Badge variant="outline" className={connected ? "border-emerald-300 text-emerald-700 bg-emerald-50 text-xs" : "text-slate-500 text-xs"}>
+                    {connected ? "Configured" : "Not Configured"}
                   </Badge>
                 </div>
-                {/* Gateway title and description */}
-                <p className="font-medium text-sm text-slate-800 dark:text-slate-200 mb-1">
-                  {gateway.name}
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  {gateway.description}
-                </p>
+                <p className="font-medium text-sm text-slate-800 dark:text-slate-200 mb-1">{card.name}</p>
+                <p className="text-xs text-slate-500">{card.description}</p>
               </CardContent>
               <CardFooter className="px-4 py-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                {/* Action buttons */}
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 rounded-xs border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
-                    onClick={() => setDeletingGateway(gateway)}
-                    aria-label={`Delete ${gateway.name}`}
-                  >
-                    <Trash2 className="w-3.5 h-3.5 text-slate-500" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 rounded-xs border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
-                    onClick={() => setConfigGateway(gateway)}
-                    aria-label={`Configure ${gateway.name}`}
-                  >
-                    <Settings className="w-3.5 h-3.5 text-slate-500" />
-                  </Button>
-                </div>
-                {/* Enable/disable toggle */}
-                <Switch
-                  checked={gateway.isEnabled}
-                  onCheckedChange={(checked) => handleToggle(gateway.id, checked)}
-                  aria-label={`Toggle ${gateway.name}`}
-                />
+                <span className="text-[11px] font-mono text-slate-400">
+                  {live?.summary?.fromNumber ? `From: ${live.summary.fromNumber}` : "Encrypted Settings Store"}
+                </span>
+                <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5" onClick={() => setConfigTarget(card)}>
+                  <Settings className="w-3.5 h-3.5" /> Configure
+                </Button>
               </CardFooter>
             </Card>
           );
         })}
       </div>
 
-      {/* Gateway configuration modal */}
-      <SmsGatewayConfigModal
-        isOpen={Boolean(configGateway)}
-        onClose={() => setConfigGateway(null)}
-        gatewayName={configGateway?.name ?? ""}
-      />
+      <form onSubmit={handleTestSend} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xs p-4 flex flex-wrap items-center gap-3">
+        <Input value={testPhone} onChange={(e) => setTestPhone(e.target.value)} placeholder="+15551234567" className="w-60 h-8 text-xs" />
+        <select value={testChannel} onChange={(e) => setTestChannel(e.target.value as "SMS" | "WHATSAPP")} className="h-8 rounded-xs border border-slate-200 dark:border-slate-700 bg-transparent px-2 text-xs">
+          <option value="SMS">SMS</option>
+          <option value="WHATSAPP">WhatsApp</option>
+        </select>
+        <Button type="submit" size="sm" disabled={sending} className="h-8 text-xs bg-primary text-white gap-1.5">
+          <Send className="w-3.5 h-3.5" /> {sending ? "Sending..." : "Send Test Message"}
+        </Button>
+      </form>
 
-      {/* Delete confirmation modal */}
-      <DeleteConfirmModal
-        isOpen={Boolean(deletingGateway)}
-        onClose={() => setDeletingGateway(null)}
-        onConfirm={handleConfirmDelete}
-        title="Delete Confirmation"
-        description="Are you sure want to delete this SMS gateway?"
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xs overflow-x-auto">
+        <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 text-xs font-semibold">
+          Recent Messaging Delivery Logs (PostgreSQL)
+        </div>
+        <table className="w-full text-left text-xs">
+          <thead className="bg-slate-50 dark:bg-slate-800/50 text-slate-500">
+            <tr>
+              <th className="px-4 py-2">Channel</th>
+              <th className="px-4 py-2">Provider</th>
+              <th className="px-4 py-2">Recipient</th>
+              <th className="px-4 py-2">Status</th>
+              <th className="px-4 py-2">Details</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            {logs.filter((l) => l.channel === "SMS" || l.channel === "WHATSAPP").map((l) => (
+              <tr key={l.id}>
+                <td className="px-4 py-2 font-mono">{l.channel}</td>
+                <td className="px-4 py-2">{l.provider}</td>
+                <td className="px-4 py-2 font-mono">{l.recipient}</td>
+                <td className="px-4 py-2">
+                  <Badge variant="outline" className={l.status === "DELIVERED" ? "text-emerald-600" : "text-rose-600"}>{l.status}</Badge>
+                </td>
+                <td className="px-4 py-2 text-slate-500">{l.errorMessage || "Sent"}</td>
+              </tr>
+            ))}
+            {logs.filter((l) => l.channel === "SMS" || l.channel === "WHATSAPP").length === 0 && (
+              <tr><td colSpan={5} className="px-4 py-6 text-center text-slate-400">No SMS/WhatsApp dispatches recorded yet.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <SmsGatewayConfigModal
+        isOpen={Boolean(configTarget)}
+        onClose={() => setConfigTarget(null)}
+        gatewayName={configTarget?.name ?? ""}
+        channelKey={configTarget?.key ?? "sms"}
+        onSaved={() => qc.invalidateQueries({ queryKey: ["omnichannel", "gateways"] })}
       />
     </div>
   );

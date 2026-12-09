@@ -480,6 +480,31 @@ export class CreateInvoiceDto {
   @IsNumber()
   @Min(0)
   taxAmount?: number;
+
+  @ApiPropertyOptional({ example: 'IN' })
+  @IsOptional()
+  @IsString()
+  countryCode?: string;
+
+  @ApiPropertyOptional({ example: 'KA' })
+  @IsOptional()
+  @IsString()
+  fromState?: string;
+
+  @ApiPropertyOptional({ example: 'KA' })
+  @IsOptional()
+  @IsString()
+  toState?: string;
+
+  @ApiPropertyOptional({ example: '999311' })
+  @IsOptional()
+  @IsString()
+  hsnSacCode?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  dueDate?: string;
 }
 
 export class RecordPaymentDto {
@@ -596,3 +621,5 @@ export class RecordPatientConsentDto {
   @IsString()
   validUntil?: string;
 }
+
+export * from './clinic-crud.dtos';

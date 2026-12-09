@@ -1,4 +1,4 @@
-﻿import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
+﻿import { IsBoolean, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class UpdateSettingDto {
@@ -9,10 +9,15 @@ export class UpdateSettingDto {
 
   @ApiProperty({ example: true })
   @IsNotEmpty()
-  value: any;
+  value: unknown;
 
   @ApiProperty({ example: 'Flag to enable or disable automated email dispatch', required: false })
   @IsString()
   @IsOptional()
   description?: string;
+
+  @ApiProperty({ example: false, required: false })
+  @IsBoolean()
+  @IsOptional()
+  isEncrypted?: boolean;
 }

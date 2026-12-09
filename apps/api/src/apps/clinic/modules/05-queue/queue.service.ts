@@ -55,18 +55,43 @@ export class QueueService {
     return record;
   }
 
-  async callNextPatient(tenantId: string, queueId: string): Promise<boolean> {
+  private async transitionQueueStatus(
+    tenantId: string,
+    queueId: string,
+    status: 'CALLED' | 'IN_CONSULTATION' | 'COMPLETED' | 'SKIPPED' | 'CANCELLED',
+  ): Promise<boolean> {
     if (this.repository) {
-      return this.repository.updateQueueStatus(tenantId, queueId, 'CALLED');
+      const ok = await this.repository.updateQueueStatus(tenantId, queueId, status);
+      if (!ok) {
+        throw new NotFoundException(`Queue entry '${queueId}' not found`);
+      }
+      return true;
     }
     const q = (this.memory ? this.memory.queue : this.memoryQueue).get(queueId);
     if (!q || q.tenantId !== tenantId) {
       throw new NotFoundException(`Queue entry '${queueId}' not found`);
     }
-    q.status = 'CALLED';
-    q.calledTime = new Date();
+    q.status = status;
+    if (status === 'CALLED') q.calledTime = new Date();
+    if (status === 'COMPLETED') q.completedTime = new Date();
     q.updatedAt = new Date();
     return true;
+  }
+
+  async callNextPatient(tenantId: string, queueId: string): Promise<boolean> {
+    return this.transitionQueueStatus(tenantId, queueId, 'CALLED');
+  }
+
+  async servePatient(tenantId: string, queueId: string): Promise<boolean> {
+    return this.transitionQueueStatus(tenantId, queueId, 'IN_CONSULTATION');
+  }
+
+  async skipPatient(tenantId: string, queueId: string): Promise<boolean> {
+    return this.transitionQueueStatus(tenantId, queueId, 'SKIPPED');
+  }
+
+  async cancelQueueEntry(tenantId: string, queueId: string): Promise<boolean> {
+    return this.transitionQueueStatus(tenantId, queueId, 'CANCELLED');
   }
 
   async listQueue(tenantId: string, practitionerId?: string): Promise<QueueEntryRecord[]> {

@@ -16,8 +16,8 @@ import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 import { RequestContext } from '../context/request-context';
 
 export const CurrentTenant = createParamDecorator(
-  (data: unknown, ctx: ExecutionContext): string => {
+  (_data: unknown, ctx: ExecutionContext): string => {
     const request = ctx.switchToHttp().getRequest();
-    return request.headers['x-tenant-id'] || RequestContext.getTenantId() || 'system';
+    return RequestContext.getTenantId() || request.user?.tenantId || 'system';
   },
 );

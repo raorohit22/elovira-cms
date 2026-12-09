@@ -36,6 +36,7 @@ import { StorageDriver } from './storage-drivers/storage-driver.interface';
 import { LocalStorageAdapter } from './storage-drivers/local-storage.adapter';
 import { S3StorageAdapter } from './storage-drivers/s3-storage.adapter';
 import { validateFileContent } from './utils/content-validator';
+import { EncryptionService } from '../security-ops/services/encryption.service';
 
 /**
  * Metadata record for stored media objects.
@@ -67,6 +68,7 @@ export class FileStorageService {
     'image/png',
     'image/webp',
     'application/pdf',
+    'application/dicom',
     'application/json',
     'text/csv',
     'text/plain',
@@ -76,6 +78,7 @@ export class FileStorageService {
   constructor(
     @Optional() private readonly configService?: ConfigService,
     @Optional() private readonly dbService?: DatabaseService,
+    @Optional() private readonly encryptionService?: EncryptionService,
   ) {
     const isProduction = process.env.NODE_ENV === 'production';
     const storageDriverType =
@@ -173,15 +176,22 @@ export class FileStorageService {
     const actor = RequestContext.getUser();
     const fileId = `file_${uuidv4().replace(/-/g, '').slice(0, 16)}`;
 
-    // Compute cryptographic SHA-256 hash for tamper detection & deduplication
+    // Compute cryptographic SHA-256 hash of plaintext prior to envelope encryption
     const sha256Checksum = crypto.createHash('sha256').update(content).digest('hex');
     const storagePathKey = this.generateStorageKey(tenantId, fileId, originalName);
     const storedFilename = path.basename(storagePathKey);
 
+    const payloadToPersist = this.encryptionService
+      ? await this.encryptionService.encryptBuffer(tenantId, content, {
+          resourceType: 'file_record',
+          resourceId: fileId,
+        })
+      : content;
+
     // Physically persist payload using active storage driver
     let physicalPath = storagePathKey;
     try {
-      physicalPath = await this.driver.putObject(storagePathKey, content, normalizedMime);
+      physicalPath = await this.driver.putObject(storagePathKey, payloadToPersist, normalizedMime);
     } catch (err: any) {
       if (this.driver.providerName === 's3' && (this.driver as S3StorageAdapter).authoritative) {
         throw err;
@@ -344,9 +354,17 @@ export class FileStorageService {
       lookupKey = parts.join('/');
     }
 
-    const buffer = await this.driver.getObject(lookupKey);
+    const rawBuffer = await this.driver.getObject(lookupKey);
+    const buffer =
+      this.encryptionService && this.encryptionService.isEncryptedBuffer(rawBuffer)
+        ? await this.encryptionService.decryptBuffer(metadata.tenantId, rawBuffer, {
+            resourceType: 'file_record',
+            resourceId: fileId,
+            reason: 'Authorized file download',
+          })
+        : rawBuffer;
 
-    // Verify SHA-256 integrity on download
+    // Verify SHA-256 integrity on decrypted plaintext
     const downloadedChecksum = crypto.createHash('sha256').update(buffer).digest('hex');
     if (metadata.sha256Checksum && downloadedChecksum !== metadata.sha256Checksum) {
       this.logger.error(

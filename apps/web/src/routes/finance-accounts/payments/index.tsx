@@ -1,152 +1,128 @@
 /**
- * Clinic Payments Ledger Route Orchestrator
- *
- * Route endpoint (`/finance-accounts/payments/`):
- * - Displays 4-card metric overview for received transactions.
- * - Mounts the `PaymentTableView` data grid.
- * - Coordinates modal lifecycle for adding, editing, and deleting payment records.
- * - Reconciles transactions against invoices.
- *
+ * @file index.tsx
+ * @description Clinic Payments Ledger Route Orchestrator wired to `/clinic/finance/transactions` and `/clinic/invoices/:id/payments`.
  * @module routes/finance-accounts/payments/index
  */
 
+import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-
+import { toast } from "sonner";
+import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
-import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
-
+import { PaymentModal } from "@/features/payments/components/PaymentModal";
 import { PaymentStatsCards } from "@/features/payments/components/PaymentStatsCards";
 import { PaymentTableView } from "@/features/payments/components/PaymentTableView";
-import { PaymentModal } from "@/features/payments/components/PaymentModal";
-import { INITIAL_PAYMENTS } from "@/features/payments/services/paymentData";
 import type { Payment, PaymentFormData } from "@/features/payments/types/payment";
+import { apiClient, downloadProtectedFile } from "@/lib/api-client";
+import { useInvoices, useRecordPayment } from "@/lib/hooks/use-billing";
 
 export const Route = createFileRoute("/finance-accounts/payments/")({
   component: PaymentsPage,
 });
 
-const DEFAULT_FORM_DATA: PaymentFormData & { otherInfo?: string } = {
+const DEFAULT_FORM: PaymentFormData & { otherInfo?: string } = {
   invoiceId: "",
   patient: "",
   doctor: "",
-  paidDate: "",
+  paidDate: new Date().toISOString().slice(0, 10),
   amount: "",
-  paymentMethod: "",
-  status: "",
+  paymentMethod: "CASH",
+  status: "paid",
   otherInfo: "",
 };
 
-/**
- * PaymentsPage Component
- *
- * Enterprise orchestrator route for Payments feature adhering to clean separation of concerns.
- */
 function PaymentsPage() {
-  const [data, setData] = useState<Payment[]>(INITIAL_PAYMENTS);
+  const { data: apiTx = [], refetch } = useQuery<
+    Array<{
+      id: string;
+      transactionId: string;
+      patient: { name: string; email?: string };
+      description: string;
+      paidDate: string;
+      paymentMethod: string;
+      amount: number;
+      status: string;
+    }>
+  >({
+    queryKey: ["clinic", "finance", "transactions"],
+    queryFn: () => apiClient.get("/clinic/finance/transactions"),
+  });
+  const { data: invoicesData } = useInvoices(1, 100);
+  const recordPayment = useRecordPayment();
 
-  // Modals state
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
+  const invoicesList = Array.isArray(invoicesData)
+    ? invoicesData
+    : (invoicesData as { data?: Array<{ id: string; invoiceNumber: string }> })?.data || [];
 
-  // Form State
-  const [formData, setFormData] = useState<PaymentFormData & { otherInfo?: string }>(
-    DEFAULT_FORM_DATA
+  const payments: Payment[] = useMemo(
+    () =>
+      apiTx.map((t) => ({
+        id: t.id,
+        paymentId: t.transactionId,
+        patient: {
+          name: t.patient?.name || "Patient",
+          avatar: "",
+          email: t.patient?.email || "",
+        },
+        doctor: t.description || "Clinical Settlement",
+        amount: `$${Number(t.amount || 0).toFixed(2)}`,
+        createdDate: t.paidDate,
+        paymentMethod: t.paymentMethod,
+        status: "Paid",
+      })),
+    [apiTx],
   );
 
-  const resetForm = () => {
-    setFormData(DEFAULT_FORM_DATA);
-  };
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [formData, setFormData] = useState<PaymentFormData & { otherInfo?: string }>(DEFAULT_FORM);
 
-  const handleView = (payment: Payment) => {
-    console.log("View payment:", payment.paymentId);
-  };
-
-  const handleEdit = (payment: Payment) => {
-    setSelectedPayment(payment);
-    setFormData({
-      invoiceId: payment.paymentId,
-      patient: payment.patient.name.toLowerCase().split(" ")[0] || "alberto",
-      doctor: "dr_smith",
-      paidDate: new Date().toISOString().split("T")[0],
-      amount: payment.amount.replace("$", ""),
-      paymentMethod: "paypal",
-      status: payment.status.toLowerCase(),
-      otherInfo: "",
-    });
-    setIsEditModalOpen(true);
-  };
-
-  const handleDeletePrompt = (payment: Payment) => {
-    setSelectedPayment(payment);
-    setIsDeleteModalOpen(true);
-  };
-
-  const handleDownload = (payment: Payment) => {
-    console.log("Download invoice receipt for:", payment.paymentId);
-  };
-
-  const handleAddPayment = (e: React.FormEvent) => {
+  const handleAddPayment = async (e: React.FormEvent) => {
     e.preventDefault();
-    const newId = (data.length + 1).toString();
-    const paymentId = `INV${(1000 + data.length).toString()}`;
+    const targetInvoiceId = formData.invoiceId || invoicesList[0]?.id;
+    if (!targetInvoiceId) {
+      toast.error("Please select a valid Invoice ID to settle");
+      return;
+    }
 
-    const newPayment: Payment = {
-      id: newId,
-      paymentId,
-      patient: {
-        name: formData.patient.charAt(0).toUpperCase() + formData.patient.slice(1),
-        avatar: "/src/assets/img/profiles/avatar-02.jpg",
-        email: `${formData.patient.toLowerCase().replace(/\s+/g, ".")}@example.com`,
-      },
-      doctor: formData.doctor === "dr_smith" ? "Dr. Mick Thompson" : "Dr. Sarah Johnson",
-      amount: `$${formData.amount}`,
-      createdDate: formData.paidDate || new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
-      status: (formData.status === "paid" ? "Paid" : formData.status === "partially" ? "Partially Paid" : "Unpaid") as Payment["status"],
+    const methodMap: Record<string, "CASH" | "CREDIT_CARD" | "DEBIT_CARD" | "UPI" | "INSURANCE" | "OTHER"> = {
+      cash: "CASH",
+      debit: "DEBIT_CARD",
+      credit: "CREDIT_CARD",
+      upi: "UPI",
+      insurance: "INSURANCE",
     };
 
-    setData([newPayment, ...data]);
-    setIsAddModalOpen(false);
-    resetForm();
-  };
-
-  const handleEditPayment = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedPayment) return;
-
-    setData(
-      data.map((item) =>
-        item.id === selectedPayment.id
-          ? {
-              ...item,
-              amount: `$${formData.amount}`,
-              status: (formData.status === "paid"
-                ? "Paid"
-                : formData.status === "partially"
-                ? "Partially Paid"
-                : "Unpaid") as Payment["status"],
-            }
-          : item
-      )
-    );
-    setIsEditModalOpen(false);
-    resetForm();
-  };
-
-  const handleConfirmDelete = () => {
-    if (selectedPayment) {
-      setData(data.filter((item) => item.id !== selectedPayment.id));
-      setIsDeleteModalOpen(false);
-      setSelectedPayment(null);
+    try {
+      await recordPayment.mutateAsync({
+        invoiceId: targetInvoiceId,
+        amount: Number(formData.amount) || 0,
+        paymentMethod: methodMap[formData.paymentMethod.toLowerCase()] || "CASH",
+        notes: formData.otherInfo || undefined,
+      });
+      toast.success("Payment recorded and posted to General Ledger");
+      setIsAddModalOpen(false);
+      setFormData(DEFAULT_FORM);
+      refetch();
+    } catch {
+      toast.error("Failed to record payment");
     }
   };
 
+  const handleDownload = async () => {
+    const firstInv = invoicesList[0];
+    if (!firstInv) {
+      toast.error("No linked invoice PDF found");
+      return;
+    }
+    await downloadProtectedFile(`/clinic/invoices/${firstInv.id}/pdf`, `${firstInv.invoiceNumber}.pdf`);
+  };
+
   return (
-    <div className="w-full">
+    <div className="w-full space-y-4">
       <PageHeader
         title="Payments"
         breadcrumb={[{ title: "Finance & Accounts", path: "#" }, { title: "Payments" }]}
@@ -155,65 +131,44 @@ function PaymentsPage() {
             size="sm"
             className="p-2! bg-primary hover:bg-primary-hover text-white rounded-sm"
             onClick={() => {
-              resetForm();
+              setFormData({ ...DEFAULT_FORM, invoiceId: invoicesList[0]?.id || "" });
               setIsAddModalOpen(true);
             }}
           >
             <Plus className="w-4 h-4 mr-1" />
-            New Payment
+            Record Payment
           </Button>
         }
       />
 
-      {/* Overview Stat Cards */}
       <PaymentStatsCards />
 
-      {/* Main Payment Data Table */}
       <PaymentTableView
-        payments={data}
-        onView={handleView}
-        onEdit={handleEdit}
-        onDelete={handleDeletePrompt}
+        payments={payments}
+        onView={() => toast.info("Payment settlement reconciled in General Ledger")}
+        onEdit={() => toast.info("Settled GL payment entries are immutable; issue adjustment via Invoice")}
+        onDelete={() => setIsDeleteModalOpen(true)}
         onDownload={handleDownload}
       />
 
-      {/* Add Payment Modal */}
       <PaymentModal
         isOpen={isAddModalOpen}
-        onClose={() => {
-          setIsAddModalOpen(false);
-          resetForm();
-        }}
+        onClose={() => setIsAddModalOpen(false)}
         isEdit={false}
         formData={formData}
         setFormData={setFormData}
         onSubmit={handleAddPayment}
       />
 
-      {/* Edit Payment Modal */}
-      <PaymentModal
-        isOpen={isEditModalOpen}
-        onClose={() => {
-          setIsEditModalOpen(false);
-          resetForm();
-        }}
-        isEdit={true}
-        formData={formData}
-        setFormData={setFormData}
-        onSubmit={handleEditPayment}
-      />
-
-      {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
-        onConfirm={handleConfirmDelete}
-        title="Delete Payment Record"
-        description={
-          selectedPayment
-            ? `Are you sure you want to permanently delete payment record "${selectedPayment.paymentId}"? This action cannot be undone.`
-            : "Are you sure you want to delete this payment record?"
-        }
+        onConfirm={() => {
+          toast.info("Ledger-posted payment entries cannot be deleted; issue a reversal voucher");
+          setIsDeleteModalOpen(false);
+        }}
+        title="Immutable Financial Entry"
+        description="Double-entry GL payment receipts are immutable for audit compliance."
       />
     </div>
   );

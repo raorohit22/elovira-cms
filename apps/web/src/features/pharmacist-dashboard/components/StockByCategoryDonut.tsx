@@ -1,73 +1,47 @@
 /**
  * @file StockByCategoryDonut.tsx
- * @description Pharmacist Dashboard stock breakdown donut chart matching pharmacist-dashboard.html lines 491-502 and pharmacy-stock-category.
- *
+ * @description Dosage form stock breakdown donut backed by /clinic/dashboard/pharmacist telemetry.
  * @module features/pharmacist-dashboard/components/StockByCategoryDonut
  */
 
 import React from "react";
 import ReactECharts from "echarts-for-react";
-import { useLayoutStore } from "@/store/layout";
+import { Loader2 } from "lucide-react";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { usePharmacistTelemetry } from "@/lib/hooks/use-dashboard-stats";
 
 export const StockByCategoryDonut: React.FC = () => {
-  const { themeMode } = useLayoutStore();
-  const isDark = themeMode === "dark";
+  const { data: telemetry, isLoading } = usePharmacistTelemetry();
+  const categories = telemetry?.stockByCategory ?? [];
 
   const option = {
-    tooltip: { trigger: "item", formatter: "{b}: {c}% ({d}%)" },
-    legend: {
-      bottom: "0%",
-      left: "center",
-      textStyle: { color: isDark ? "#94a3b8" : "#64748b", fontSize: 11 },
-    },
+    tooltip: { trigger: "item", formatter: "{b}: {c} units ({d}%)" },
+    legend: { bottom: 0, textStyle: { fontSize: 11 } },
     series: [
       {
-        name: "Stock by Category",
         type: "pie",
-        radius: ["55%", "80%"],
-        center: ["50%", "45%"],
-        avoidLabelOverlap: false,
-        label: {
-          show: true,
-          position: "center",
-          formatter: "{total|1,248}\n{label|Total Stock}",
-          rich: {
-            total: {
-              fontSize: 20,
-              fontWeight: "bold",
-              color: isDark ? "#f8fafc" : "#0f172a",
-              lineHeight: 26,
-            },
-            label: {
-              fontSize: 11,
-              color: isDark ? "#94a3b8" : "#64748b",
-            },
-          },
-        },
-        data: [
-          { value: 38, name: "Tablets", itemStyle: { color: "#3550DC" } },
-          { value: 24, name: "Capsules", itemStyle: { color: "#0E9384" } },
-          { value: 16, name: "Syrups", itemStyle: { color: "#E2B93B" } },
-          { value: 14, name: "Injectables", itemStyle: { color: "#DD2590" } },
-          { value: 8, name: "Others", itemStyle: { color: "#9CA3AF" } },
-        ],
+        radius: ["45%", "75%"],
+        data: categories.map((c) => ({ name: c.category, value: c.totalStock })),
       },
     ],
   };
 
   return (
-    <div className="border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900 shadow-xs flex flex-col h-full">
-      <div className="p-4 border-b border-slate-200 dark:border-slate-800">
-        <h5 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-0">
-          Stock by Category
-        </h5>
-      </div>
-
-      <div className="p-4 flex-1">
-        <div className="h-[280px] w-full">
-          <ReactECharts option={option} style={{ height: "100%", width: "100%" }} />
-        </div>
-      </div>
-    </div>
+    <Card className="border-slate-200 dark:border-slate-800 shadow-xs rounded-xs h-full">
+      <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-800">
+        <CardTitle className="text-sm font-semibold">Inventory by Dosage Form</CardTitle>
+      </CardHeader>
+      <CardContent className="p-4 h-[260px]">
+        {isLoading ? (
+          <div className="h-full flex items-center justify-center gap-2 text-xs text-muted-foreground">
+            <Loader2 className="w-4 h-4 animate-spin text-primary" /> Loading stock composition...
+          </div>
+        ) : categories.length === 0 ? (
+          <div className="h-full flex items-center justify-center text-xs text-muted-foreground">No stock batches recorded.</div>
+        ) : (
+          <ReactECharts option={option} style={{ height: "100%", width: "100%" }} opts={{ renderer: "svg" }} />
+        )}
+      </CardContent>
+    </Card>
   );
 };

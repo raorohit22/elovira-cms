@@ -3,99 +3,124 @@
  * @module modules/regional/regional.controller
  */
 
-import { Controller, Post, Get, Body, Param, Query, Headers, BadRequestException } from '@nestjs/common';
+import { Controller, Post, Get, Patch, Delete, Body, Param, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { RequirePermissions } from '../../common/decorators/require-permissions.decorator';
+import { CurrentTenant } from '../../common/decorators/current-tenant.decorator';
 import { RegionalService } from './regional.service';
 import {
   CreateComplianceProfileDto,
   CreateTaxRuleDto,
+  UpdateTaxRuleDto,
   CreateWithholdingRuleDto,
   CalculateTaxDto,
   CalculateWithholdingDto,
   GenerateEInvoiceDto,
 } from './regional.dto';
 
+@ApiTags('Regional Compliance & Tax')
+@ApiBearerAuth()
 @Controller('regional')
 export class RegionalController {
   constructor(private readonly regionalService: RegionalService) {}
 
   @Post('profiles')
+  @RequirePermissions('regional:tax:write')
   async createProfile(
-    @Headers('x-tenant-id') tenantId: string,
+    @CurrentTenant() tenantId: string,
     @Body() dto: CreateComplianceProfileDto,
   ) {
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.regionalService.createComplianceProfile(tenantId, dto);
   }
 
   @Get('profiles/:countryCode')
+  @RequirePermissions('regional:tax:read')
   async getProfile(
-    @Headers('x-tenant-id') tenantId: string,
+    @CurrentTenant() tenantId: string,
     @Param('countryCode') countryCode: string,
   ) {
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.regionalService.getComplianceProfile(tenantId, countryCode);
   }
 
   @Post('tax-rules')
+  @RequirePermissions('regional:tax:write')
   async createTaxRule(
-    @Headers('x-tenant-id') tenantId: string,
+    @CurrentTenant() tenantId: string,
     @Body() dto: CreateTaxRuleDto,
   ) {
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.regionalService.createTaxRule(tenantId, dto);
   }
 
   @Get('tax-rules')
+  @RequirePermissions('regional:tax:read')
   async listTaxRules(
-    @Headers('x-tenant-id') tenantId: string,
+    @CurrentTenant() tenantId: string,
     @Query('countryCode') countryCode?: string,
   ) {
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.regionalService.listTaxRules(tenantId, countryCode);
   }
 
+  @Patch('tax-rules/:id')
+  @RequirePermissions('regional:tax:write')
+  async updateTaxRule(
+    @CurrentTenant() tenantId: string,
+    @Param('id') id: string,
+    @Body() dto: UpdateTaxRuleDto,
+  ) {
+    return this.regionalService.updateTaxRule(tenantId, id, dto);
+  }
+
+  @Delete('tax-rules/:id')
+  @RequirePermissions('regional:tax:write')
+  async deleteTaxRule(
+    @CurrentTenant() tenantId: string,
+    @Param('id') id: string,
+  ) {
+    return this.regionalService.deleteTaxRule(tenantId, id);
+  }
+
   @Post('calculate-tax')
+  @RequirePermissions('regional:tax:read')
   async calculateTax(
-    @Headers('x-tenant-id') tenantId: string,
+    @CurrentTenant() tenantId: string,
     @Body() dto: CalculateTaxDto,
   ) {
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.regionalService.calculateTax(tenantId, dto);
   }
 
   @Post('withholding-rules')
+  @RequirePermissions('regional:tax:write')
   async createWithholdingRule(
-    @Headers('x-tenant-id') tenantId: string,
+    @CurrentTenant() tenantId: string,
     @Body() dto: CreateWithholdingRuleDto,
   ) {
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.regionalService.createWithholdingRule(tenantId, dto);
   }
 
   @Post('calculate-withholding')
+  @RequirePermissions('regional:tax:read')
   async calculateWithholding(
-    @Headers('x-tenant-id') tenantId: string,
+    @CurrentTenant() tenantId: string,
     @Body() dto: CalculateWithholdingDto,
   ) {
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.regionalService.calculateWithholding(tenantId, dto);
   }
 
   @Post('e-invoices')
+  @RequirePermissions('regional:tax:write')
   async generateEInvoice(
-    @Headers('x-tenant-id') tenantId: string,
+    @CurrentTenant() tenantId: string,
     @Body() dto: GenerateEInvoiceDto,
   ) {
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.regionalService.generateEInvoice(tenantId, dto);
   }
 
   @Get('e-invoices/:invoiceId')
+  @RequirePermissions('regional:tax:read')
   async getEInvoice(
-    @Headers('x-tenant-id') tenantId: string,
+    @CurrentTenant() tenantId: string,
     @Param('invoiceId') invoiceId: string,
   ) {
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.regionalService.getEInvoice(tenantId, invoiceId);
   }
 }

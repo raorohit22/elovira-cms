@@ -1,11 +1,10 @@
 /**
  * @file PatientNewAppointmentModal.tsx
- * @description New appointment booking dialog synced with backend cln_appointments.
- *
+ * @description Self-service appointment booking dialog bound to authenticated patient MRN & live practitioners.
  * @module features/patient-dashboard/components/PatientNewAppointmentModal
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -25,7 +24,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, type ApiError } from "@/lib/api-client";
+import { useAuthStore } from "@/store/auth";
+import { useDoctors } from "@/lib/hooks/use-doctors";
 
 interface Props {
   open: boolean;
@@ -38,19 +39,34 @@ export const PatientNewAppointmentModal: React.FC<Props> = ({
   onOpenChange,
   onSuccess,
 }) => {
-  const [doctor, setDoctor] = useState("prac_dr_smith");
+  const user = useAuthStore((s) => s.user);
+  const { data: doctors = [] } = useDoctors(1, 50);
+
+  const [doctor, setDoctor] = useState("");
   const [appointmentType, setAppointmentType] = useState("CONSULTATION");
   const [date, setDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [time, setTime] = useState("10:00");
   const [reason, setReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (!doctor && doctors.length > 0) {
+      setDoctor(doctors[0].id);
+    }
+  }, [doctors, doctor]);
+
+  const patientMrn = user?.patientMrn || "Not assigned";
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!doctor) {
+      toast.error("Please select an available doctor");
+      return;
+    }
     setIsSubmitting(true);
     try {
       const startTime = `${date}T${time}:00.000Z`;
-      const res = await apiClient.post<{ appointmentNumber: string; message: string }>(
+      const res = await apiClient.post<{ appointmentNumber: string; message?: string }>(
         "/clinic/patient-portal/appointments",
         {
           practitionerId: doctor,
@@ -60,11 +76,13 @@ export const PatientNewAppointmentModal: React.FC<Props> = ({
           reason: reason || "Routine Consultation",
         },
       );
-      toast.success(res.message || `Appointment ${res.appointmentNumber} booked successfully!`);
+      toast.success(res.message || `Appointment ${res.appointmentNumber} booked successfully`);
       onOpenChange(false);
       onSuccess?.();
-    } catch {
-      toast.error("Failed to book appointment");
+    } catch (err) {
+      const apiErr = err as ApiError;
+      const msg = Array.isArray(apiErr?.message) ? apiErr.message.join(", ") : apiErr?.message;
+      toast.error(msg || "Failed to book appointment");
     } finally {
       setIsSubmitting(false);
     }
@@ -82,11 +100,9 @@ export const PatientNewAppointmentModal: React.FC<Props> = ({
         <form onSubmit={handleSubmit} className="space-y-4 py-2">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs text-slate-700 dark:text-slate-300">
-                Patient MRN
-              </Label>
+              <Label className="text-xs text-slate-700 dark:text-slate-300">Patient MRN</Label>
               <Input
-                value="MRN-2026-0001"
+                value={patientMrn}
                 readOnly
                 className="h-8 text-xs bg-slate-50 dark:bg-slate-800 rounded-xs mt-1"
               />
@@ -101,7 +117,8 @@ export const PatientNewAppointmentModal: React.FC<Props> = ({
                 </SelectTrigger>
                 <SelectContent className="rounded-xs">
                   <SelectItem value="CONSULTATION" className="text-xs">In-Person Consultation</SelectItem>
-                  <SelectItem value="FOLLOW_UP" className="text-xs">Online Teleconsultation</SelectItem>
+                  <SelectItem value="TELEHEALTH" className="text-xs">Online Teleconsultation</SelectItem>
+                  <SelectItem value="FOLLOW_UP" className="text-xs">Follow-Up Review</SelectItem>
                   <SelectItem value="EMERGENCY" className="text-xs">Priority Check-up</SelectItem>
                 </SelectContent>
               </Select>
@@ -114,13 +131,14 @@ export const PatientNewAppointmentModal: React.FC<Props> = ({
             </Label>
             <Select value={doctor} onValueChange={setDoctor}>
               <SelectTrigger className="h-8 text-xs rounded-xs mt-1">
-                <SelectValue />
+                <SelectValue placeholder="Choose practitioner" />
               </SelectTrigger>
               <SelectContent className="rounded-xs">
-                <SelectItem value="prac_dr_smith" className="text-xs">Dr. Marcus Smith (Cardiology)</SelectItem>
-                <SelectItem value="prac_dr_chen" className="text-xs">Dr. Sarah Chen (Internal Medicine)</SelectItem>
-                <SelectItem value="prac_dr_patel" className="text-xs">Dr. Rajesh Patel (Pediatrics)</SelectItem>
-                <SelectItem value="prac_dr_williams" className="text-xs">Dr. Emily Williams (Dermatology)</SelectItem>
+                {doctors.map((d) => (
+                  <SelectItem key={d.id} value={d.id} className="text-xs">
+                    Dr. {d.firstName} {d.lastName} ({d.specialty})
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -130,32 +148,18 @@ export const PatientNewAppointmentModal: React.FC<Props> = ({
               <Label className="text-xs text-slate-700 dark:text-slate-300">
                 Date <span className="text-danger">*</span>
               </Label>
-              <Input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                required
-                className="h-8 text-xs rounded-xs mt-1"
-              />
+              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} required className="h-8 text-xs rounded-xs mt-1" />
             </div>
             <div>
               <Label className="text-xs text-slate-700 dark:text-slate-300">
                 Time <span className="text-danger">*</span>
               </Label>
-              <Input
-                type="time"
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
-                required
-                className="h-8 text-xs rounded-xs mt-1"
-              />
+              <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} required className="h-8 text-xs rounded-xs mt-1" />
             </div>
           </div>
 
           <div>
-            <Label className="text-xs text-slate-700 dark:text-slate-300">
-              Appointment Reason
-            </Label>
+            <Label className="text-xs text-slate-700 dark:text-slate-300">Appointment Reason</Label>
             <Textarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}
@@ -166,21 +170,10 @@ export const PatientNewAppointmentModal: React.FC<Props> = ({
           </div>
 
           <DialogFooter className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onOpenChange(false)}
-              className="h-8 text-xs rounded-xs"
-            >
+            <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)} className="h-8 text-xs rounded-xs">
               Cancel
             </Button>
-            <Button
-              type="submit"
-              size="sm"
-              disabled={isSubmitting}
-              className="h-8 text-xs rounded-xs bg-primary text-white"
-            >
+            <Button type="submit" size="sm" disabled={isSubmitting || !doctor} className="h-8 text-xs rounded-xs bg-primary text-white">
               {isSubmitting ? "Booking..." : "Create Appointment"}
             </Button>
           </DialogFooter>

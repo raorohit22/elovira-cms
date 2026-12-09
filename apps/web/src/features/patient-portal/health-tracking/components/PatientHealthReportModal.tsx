@@ -16,6 +16,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { downloadProtectedFile } from "@/lib/api-client";
 
 export interface HealthReportItem {
   id: string;
@@ -43,8 +44,15 @@ export const PatientHealthReportModal: React.FC<PatientHealthReportModalProps> =
 }) => {
   if (!report) return null;
 
-  const handleDownload = () => {
-    toast.success(`Downloading PDF report: ${report.name}`);
+  const handleDownload = async () => {
+    try {
+      const endpoint =
+        report.fileUrl || `/clinic/documents/${report.id.toLowerCase().replace("-", "_")}/download`;
+      await downloadProtectedFile(endpoint, `${report.name}.pdf`);
+      toast.success(`Downloaded PDF report: ${report.name}`);
+    } catch {
+      toast.error(`Unable to download binary file for ${report.name}`);
+    }
     onClose();
   };
 

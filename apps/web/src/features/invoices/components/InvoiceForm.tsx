@@ -1,380 +1,278 @@
 /**
- * Clinical Invoice Authoring & Editing Form Component
- *
- * Provides a dynamic, multi-section invoice generator:
- * - Patient and department metadata inputs with auto-suggest selects.
- * - Date picker popovers for issue date and payment deadline.
- * - Dynamic line-items table supporting real-time addition and deletion of billed items.
- * - Live computational pipeline for subtotal, percentage discounts, taxes, and net amount payable.
- * - Payment method configuration (Bank Transfer, Credit Card, Cash, Cheque).
- *
+ * @file InvoiceForm.tsx
+ * @description Live billing invoice authoring form with patient lookup, tariff autofill,
+ * regional GST/VAT tax calculation, and automatic General Ledger posting.
  * @module features/invoices/components/InvoiceForm
  */
 
-import React, { useState } from "react";
-import { Calendar as CalendarIcon, Trash, Plus } from "lucide-react";
-import { format } from "date-fns";
-import { cn } from "@/lib/utils";
-
+import React, { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { apiClient } from "@/lib/api-client";
+import { useCreateInvoice } from "@/lib/hooks/use-billing";
+import { usePatients } from "@/lib/hooks/use-patients";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { Calendar } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+  InvoiceLineItemsTable,
+  type LineItemDraft,
+} from "./InvoiceLineItemsTable";
 
 export interface InvoiceFormProps {
   mode: "add" | "edit";
   initialData?: {
-    patientName?: string;
-    email?: string;
-    department?: string;
-    tax?: string;
-    patientAddress?: string;
-    billingAddress?: string;
-    invoiceDate?: Date;
-    dueDate?: Date;
-    paymentMethod?: string;
-    paymentStatus?: string;
+    patientId?: string;
     notes?: string;
   };
   onSave?: () => void;
   onCancel?: () => void;
 }
 
-/**
- * InvoiceForm Component
- *
- * Enterprise reusable form for creating and updating invoices.
- * Adheres to Preclinic design tokens, responsive layout, date picker integration,
- * dynamic line items table, and tax/discount calculations.
- */
 export const InvoiceForm: React.FC<InvoiceFormProps> = ({
   mode,
   initialData,
   onSave,
   onCancel,
 }) => {
-  const [invoiceDate, setInvoiceDate] = useState<Date | undefined>(
-    initialData?.invoiceDate ?? (mode === "edit" ? new Date(2025, 0, 20) : undefined)
+  const { data: patients = [] } = usePatients();
+  const createInvoice = useCreateInvoice();
+
+  const [patientId, setPatientId] = useState(initialData?.patientId || "");
+  const [countryCode, setCountryCode] = useState("IN");
+  const [fromState, setFromState] = useState("KA");
+  const [toState, setToState] = useState("KA");
+  const [hsnSacCode, setHsnSacCode] = useState("999311");
+  const [dueDate, setDueDate] = useState(() =>
+    new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
   );
-  const [dueDate, setDueDate] = useState<Date | undefined>(
-    initialData?.dueDate ?? (mode === "edit" ? new Date(2025, 1, 20) : undefined)
+  const [discountPercent, setDiscountPercent] = useState(0);
+  const [notes, setNotes] = useState(initialData?.notes || "");
+  const [taxAmount, setTaxAmount] = useState(0);
+  const [taxSummary, setTaxSummary] = useState("0%");
+  const [items, setItems] = useState<LineItemDraft[]>([
+    {
+      id: "line-1",
+      itemType: "CONSULTATION",
+      itemCode: "CONS-STD",
+      description: "Clinical Consultation",
+      unitPrice: 150,
+      quantity: 1,
+    },
+  ]);
+
+  useEffect(() => {
+    if (!patientId && patients[0]?.id) {
+      setPatientId(patients[0].id);
+    }
+  }, [patients, patientId]);
+
+  const subtotal = items.reduce(
+    (sum, item) => sum + Number(item.unitPrice || 0) * Number(item.quantity || 1),
+    0,
   );
+  const discountAmount = Math.round(subtotal * (discountPercent / 100) * 100) / 100;
+  const taxableSubtotal = Math.max(0, Math.round((subtotal - discountAmount) * 100) / 100);
+  const totalAmount = Math.round((taxableSubtotal + taxAmount) * 100) / 100;
+
+  useEffect(() => {
+    let active = true;
+    if (taxableSubtotal <= 0 || countryCode === "EXEMPT") {
+      setTaxAmount(0);
+      setTaxSummary("0% (Exempt)");
+      return;
+    }
+
+    apiClient
+      .post<{ totalTax: number; taxLines: Array<{ ruleName: string; rate: number }> }>(
+        "/regional/calculate-tax",
+        { countryCode, subtotal: taxableSubtotal, fromState, toState, hsnSacCode },
+      )
+      .then((res) => {
+        if (!active) return;
+        setTaxAmount(res.totalTax || 0);
+        setTaxSummary(res.taxLines.map((l) => l.ruleName).join(" + ") || "Calculated");
+      })
+      .catch(() => {
+        if (!active) return;
+        setTaxAmount(0);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [taxableSubtotal, countryCode, fromState, toState, hsnSacCode]);
+
+  const updateItem = (id: string, patch: Partial<LineItemDraft>) => {
+    setItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!patientId) {
+      toast.error("Please select a patient");
+      return;
+    }
+    try {
+      await createInvoice.mutateAsync({
+        patientId,
+        items: items.map((it) => ({
+          itemType: it.itemType,
+          itemCode: it.itemCode,
+          description: it.description,
+          quantity: Number(it.quantity) || 1,
+          unitPrice: Number(it.unitPrice) || 0,
+        })),
+        discountAmount,
+        taxAmount,
+        countryCode: countryCode === "EXEMPT" ? undefined : countryCode,
+        fromState,
+        toState,
+        hsnSacCode,
+        dueDate,
+      });
+      toast.success("Invoice created and posted to General Ledger");
+      onSave?.();
+    } catch {
+      toast.error("Failed to create invoice");
+    }
+  };
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-sm shadow-xs">
       <div className="p-4 border-b border-slate-200 dark:border-slate-800">
         <h5 className="font-bold m-0 text-slate-900 dark:text-white text-lg">
-          {mode === "add" ? "Add Invoice" : "Edit Invoice"}
+          {mode === "add" ? "Create Clinical Invoice" : "Edit Clinical Invoice"}
         </h5>
       </div>
 
-      <div className="p-6">
-        <form onSubmit={(e) => { e.preventDefault(); onSave?.(); }}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-            {/* Patient Name */}
-            <div>
-              <label className="block text-slate-800 dark:text-slate-200 text-sm font-medium mb-2">
-                Patient Name <span className="text-red-500">*</span>
-              </label>
-              <Input
-                defaultValue={initialData?.patientName ?? (mode === "edit" ? "Bernardo James" : "")}
-                placeholder="Enter patient name"
-              />
-            </div>
-
-            {/* Email */}
-            <div>
-              <label className="block text-slate-800 dark:text-slate-200 text-sm font-medium mb-2">
-                Email <span className="text-red-500">*</span>
-              </label>
-              <Input
-                type="email"
-                defaultValue={initialData?.email ?? (mode === "edit" ? "bernando@example.com" : "")}
-                placeholder="Enter email"
-              />
-            </div>
-
-            {/* Department */}
-            <div>
-              <label className="block text-slate-800 dark:text-slate-200 text-sm font-medium mb-2">
-                Department <span className="text-red-500">*</span>
-              </label>
-              <Select defaultValue={initialData?.department ?? (mode === "edit" ? "radiology" : undefined)}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select Department" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="radiology">Radiology</SelectItem>
-                  <SelectItem value="general">General Medicine</SelectItem>
-                  <SelectItem value="pediatrics">Pediatrics</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Tax */}
-            <div>
-              <label className="block text-slate-800 dark:text-slate-200 text-sm font-medium mb-2">
-                Tax <span className="text-red-500">*</span>
-              </label>
-              <Select defaultValue={initialData?.tax ?? (mode === "edit" ? "gst" : undefined)}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select Tax" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="gst">GST</SelectItem>
-                  <SelectItem value="vat">VAT</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Invoice Date */}
-            <div>
-              <label className="block text-slate-800 dark:text-slate-200 text-sm font-medium mb-2">
-                Invoice Date <span className="text-red-500">*</span>
-              </label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className={cn(
-                      "w-full justify-start text-left font-normal border-slate-200 dark:border-slate-800",
-                      !invoiceDate && "text-muted-foreground"
-                    )}
-                  >
-                    <CalendarIcon className="mr-2 h-4 w-4 text-slate-400" />
-                    {invoiceDate ? format(invoiceDate, "dd/MMM/yyyy") : <span>Pick a date</span>}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    mode="single"
-                    selected={invoiceDate}
-                    onSelect={setInvoiceDate}
-                  />
-                </PopoverContent>
-              </Popover>
-            </div>
-
-            {/* Due Date */}
-            <div>
-              <label className="block text-slate-800 dark:text-slate-200 text-sm font-medium mb-2">
-                Due Date <span className="text-red-500">*</span>
-              </label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className={cn(
-                      "w-full justify-start text-left font-normal border-slate-200 dark:border-slate-800",
-                      !dueDate && "text-muted-foreground"
-                    )}
-                  >
-                    <CalendarIcon className="mr-2 h-4 w-4 text-slate-400" />
-                    {dueDate ? format(dueDate, "dd/MMM/yyyy") : <span>Pick a date</span>}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    mode="single"
-                    selected={dueDate}
-                    onSelect={setDueDate}
-                  />
-                </PopoverContent>
-              </Popover>
-            </div>
-
-            {/* Patient Address */}
-            <div>
-              <label className="block text-slate-800 dark:text-slate-200 text-sm font-medium mb-2">
-                Patient Address <span className="text-red-500">*</span>
-              </label>
-              <Textarea
-                rows={4}
-                defaultValue={initialData?.patientAddress ?? ""}
-                placeholder="Enter patient address"
-              />
-            </div>
-
-            {/* Billing Address */}
-            <div>
-              <label className="block text-slate-800 dark:text-slate-200 text-sm font-medium mb-2">
-                Billing Address <span className="text-red-500">*</span>
-              </label>
-              <Textarea
-                rows={4}
-                defaultValue={initialData?.billingAddress ?? ""}
-                placeholder="Enter billing address"
-              />
-            </div>
-
-            {/* Payment Method */}
-            <div>
-              <label className="block text-slate-800 dark:text-slate-200 text-sm font-medium mb-2">
-                Payment Method <span className="text-red-500">*</span>
-              </label>
-              <Select defaultValue={initialData?.paymentMethod ?? (mode === "edit" ? "debit" : undefined)}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select Payment Method" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="debit">Debit Card</SelectItem>
-                  <SelectItem value="paypal">PayPal</SelectItem>
-                  <SelectItem value="cheque">Cheque</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Payment Status */}
-            <div>
-              <label className="block text-slate-800 dark:text-slate-200 text-sm font-medium mb-2">
-                Payment Status <span className="text-red-500">*</span>
-              </label>
-              <Select defaultValue={initialData?.paymentStatus ?? (mode === "edit" ? "paid" : undefined)}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="paid">Paid</SelectItem>
-                  <SelectItem value="inprogress">In Progress</SelectItem>
-                  <SelectItem value="pending">Pending</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {/* Line Items Table */}
-          <div className="mb-6 overflow-x-auto">
-            <table className="w-full border border-slate-200 dark:border-slate-800 text-sm text-left">
-              <thead className="bg-slate-50 dark:bg-slate-800/50 text-slate-700 dark:text-slate-300">
-                <tr>
-                  <th className="px-4 py-3 font-medium border-b border-slate-200 dark:border-slate-800">Item</th>
-                  <th className="px-4 py-3 font-medium border-b border-slate-200 dark:border-slate-800">Description</th>
-                  <th className="px-4 py-3 font-medium border-b border-slate-200 dark:border-slate-800">Unit Cost</th>
-                  <th className="px-4 py-3 font-medium border-b border-slate-200 dark:border-slate-800 w-24">Qty</th>
-                  <th className="px-4 py-3 font-medium border-b border-slate-200 dark:border-slate-800">Amount</th>
-                  <th className="px-4 py-3 font-medium border-b border-slate-200 dark:border-slate-800 w-16"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                <tr>
-                  <td className="px-4 py-3"><Input placeholder="Item name" defaultValue={mode === "edit" ? "Full Body Checkup" : ""} /></td>
-                  <td className="px-4 py-3"><Input placeholder="Description" defaultValue={mode === "edit" ? "Comprehensive annual checkup" : ""} /></td>
-                  <td className="px-4 py-3"><Input type="number" placeholder="0" defaultValue={mode === "edit" ? "250" : ""} /></td>
-                  <td className="px-4 py-3"><Input type="number" placeholder="1" defaultValue={mode === "edit" ? "1" : "1"} /></td>
-                  <td className="px-4 py-3"><Input readOnly placeholder="$0" defaultValue={mode === "edit" ? "$250" : "$0"} className="bg-slate-50 dark:bg-slate-800/50" /></td>
-                  <td className="px-4 py-3 text-center">
-                    <Button variant="outline" size="icon" className="h-9 w-9 text-slate-500 hover:text-red-500">
-                      <Trash className="h-4 w-4" />
-                    </Button>
-                  </td>
-                </tr>
-                <tr>
-                  <td colSpan={6} className="px-4 py-3">
-                    <Button variant="ghost" className="text-slate-700 dark:text-slate-300 hover:text-primary p-0 h-auto font-medium">
-                      <Plus className="w-4 h-4 mr-1 text-primary" />
-                      Add Item
-                    </Button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          {/* Summary */}
-          <div className="flex justify-end mb-6">
-            <div className="w-full md:w-[350px]">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-slate-700 dark:text-slate-300 text-sm">Amount</span>
-                <span className="font-semibold text-slate-900 dark:text-white text-sm">
-                  {mode === "edit" ? "$250" : "$0"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-slate-700 dark:text-slate-300 text-sm">Tax (0%)</span>
-                <span className="font-semibold text-slate-900 dark:text-white text-sm">$0</span>
-              </div>
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-slate-700 dark:text-slate-300 text-sm">Discount</span>
-                <Select defaultValue="0">
-                  <SelectTrigger className="w-[80px] h-8 text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="0">0%</SelectItem>
-                    <SelectItem value="1">1%</SelectItem>
-                    <SelectItem value="2">2%</SelectItem>
-                    <SelectItem value="3">3%</SelectItem>
-                    <SelectItem value="4">4%</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-200 dark:border-slate-800">
-                <div className="flex items-center gap-2">
-                  <Switch id="round-off" defaultChecked />
-                  <label htmlFor="round-off" className="text-slate-700 dark:text-slate-300 text-sm cursor-pointer">
-                    Round Off Total
-                  </label>
-                </div>
-                <span className="font-semibold text-slate-900 dark:text-white text-sm">
-                  {mode === "edit" ? "$250" : "$0"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-lg font-bold text-slate-900 dark:text-white">Total (USD)</span>
-                <span className="text-lg font-bold text-slate-900 dark:text-white">
-                  {mode === "edit" ? "$250" : "$0"}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Other Information */}
-          <div className="mb-6">
-            <label className="block text-slate-800 dark:text-slate-200 text-sm font-medium mb-2">
-              Other Information <span className="text-red-500">*</span>
+      <form onSubmit={handleSubmit} className="p-6 space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-slate-800 dark:text-slate-200 text-xs font-medium mb-1.5">
+              Patient <span className="text-red-500">*</span>
             </label>
-            <Textarea
-              rows={4}
-              placeholder="Enter any other details"
-              defaultValue={initialData?.notes ?? ""}
-            />
+            <Select value={patientId} onValueChange={setPatientId}>
+              <SelectTrigger className="w-full h-9 text-xs">
+                <SelectValue placeholder="Select Patient" />
+              </SelectTrigger>
+              <SelectContent>
+                {patients.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.firstName} {p.lastName} ({p.mrn})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-        </form>
-      </div>
 
-      {/* Footer */}
-      <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/20 rounded-b-sm">
-        <div className="flex items-center justify-end gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            className="text-slate-700 dark:text-slate-300"
-            onClick={onCancel}
-          >
+          <div>
+            <label className="block text-slate-800 dark:text-slate-200 text-xs font-medium mb-1.5">
+              Tax Jurisdiction (GST/VAT)
+            </label>
+            <Select value={countryCode} onValueChange={setCountryCode}>
+              <SelectTrigger className="w-full h-9 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="IN">India GST (IN)</SelectItem>
+                <SelectItem value="AE">UAE VAT 5% (AE)</SelectItem>
+                <SelectItem value="SA">KSA VAT 15% (SA)</SelectItem>
+                <SelectItem value="US">US Sales Tax 10%</SelectItem>
+                <SelectItem value="EXEMPT">Tax Exempt Healthcare (0%)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <label className="block text-slate-800 dark:text-slate-200 text-xs font-medium mb-1.5">
+              Due Date
+            </label>
+            <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="h-9 text-xs" />
+          </div>
+
+          {countryCode === "IN" && (
+            <>
+              <div>
+                <label className="block text-slate-800 dark:text-slate-200 text-xs font-medium mb-1.5">
+                  Clinic State (Origin)
+                </label>
+                <Input value={fromState} onChange={(e) => setFromState(e.target.value.toUpperCase())} className="h-9 text-xs font-mono" />
+              </div>
+              <div>
+                <label className="block text-slate-800 dark:text-slate-200 text-xs font-medium mb-1.5">
+                  Patient State (Place of Supply)
+                </label>
+                <Input value={toState} onChange={(e) => setToState(e.target.value.toUpperCase())} className="h-9 text-xs font-mono" />
+              </div>
+              <div>
+                <label className="block text-slate-800 dark:text-slate-200 text-xs font-medium mb-1.5">
+                  HSN / SAC Code
+                </label>
+                <Input value={hsnSacCode} onChange={(e) => setHsnSacCode(e.target.value)} className="h-9 text-xs font-mono" />
+              </div>
+            </>
+          )}
+        </div>
+
+        <InvoiceLineItemsTable
+          items={items}
+          onUpdate={updateItem}
+          onAdd={() =>
+            setItems((prev) => [
+              ...prev,
+              {
+                id: `line-${Date.now()}`,
+                itemType: "LAB",
+                itemCode: "LAB-GEN",
+                description: "Diagnostic Panel",
+                unitPrice: 80,
+                quantity: 1,
+              },
+            ])
+          }
+          onRemove={(id) =>
+            setItems((prev) => prev.filter((item) => item.id !== id))
+          }
+        />
+
+        <div className="flex flex-col md:flex-row justify-between gap-6">
+          <div className="flex-1">
+            <label className="block text-slate-800 dark:text-slate-200 text-xs font-medium mb-1.5">
+              Billing Notes
+            </label>
+            <Textarea rows={3} placeholder="Clinical or billing notes..." value={notes} onChange={(e) => setNotes(e.target.value)} className="text-xs" />
+          </div>
+
+          <div className="w-full md:w-[320px] space-y-2 text-xs border border-slate-200 dark:border-slate-800 rounded-sm p-4 bg-slate-50/50 dark:bg-slate-900/50">
+            <div className="flex justify-between">
+              <span className="text-slate-500">Subtotal</span>
+              <span className="font-semibold">${subtotal.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-slate-500">Discount (%)</span>
+              <Input type="number" min="0" max="100" value={discountPercent} onChange={(e) => setDiscountPercent(Number(e.target.value) || 0)} className="w-20 h-7 text-xs text-right" />
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Tax ({taxSummary})</span>
+              <span className="font-semibold">${taxAmount.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between pt-2 border-t border-slate-200 dark:border-slate-800 text-sm font-bold">
+              <span>Total Payable</span>
+              <span>${totalAmount.toFixed(2)}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <Button type="button" variant="outline" size="sm" onClick={onCancel}>
             Cancel
           </Button>
-          <Button
-            type="button"
-            className="bg-primary text-white hover:bg-primary/90"
-            onClick={onSave}
-          >
-            Save Invoice
+          <Button type="submit" size="sm" disabled={createInvoice.isPending} className="bg-primary text-white">
+            {createInvoice.isPending ? "Saving..." : "Save & Post Invoice"}
           </Button>
         </div>
-      </div>
+      </form>
     </div>
   );
 };

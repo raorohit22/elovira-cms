@@ -1,17 +1,9 @@
 /**
- * @fileoverview Infrastructure Health & Observability Controller (Read Replicas, PgBouncer & Kubernetes Probes)
+ * @fileoverview Infrastructure Health & Observability Controller (Liveness, Readiness & Prometheus Metrics)
  * @module infrastructure/health/health.controller
- * @description
- * Implements CNCF / Kubernetes-standard health check probes:
- * 1. `/health/liveness`: Proves process responsiveness, event loop viability, and uptime.
- * 2. `/health/readiness`: Proves downstream database (Primary & Read Replica), PgBouncer, and cache connectivity.
- *    - Fails fast with HTTP 503 Service Unavailable if primary database or pool is degraded.
- *    - Reports real-time connection pool metrics, pool saturation percentage, and heap telemetry.
- *
- * @enterprise-standard CNCF / Kubernetes Production Health Check Standard
  */
 
-import { Controller, Get, Res, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Header, HttpStatus, Res } from '@nestjs/common';
 import { Response } from 'express';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { Public } from '../../common/decorators/public.decorator';
@@ -26,10 +18,6 @@ export class HealthController {
     private readonly redisService: RedisService,
   ) {}
 
-  /**
-   * Evaluates process liveness for container orchestration engines (Kubernetes kubelet).
-   * Marked with `@Public()` to permit unauthenticated probes.
-   */
   @Public()
   @Get('liveness')
   @ApiOperation({ summary: 'Liveness check for container orchestrators' })
@@ -49,13 +37,6 @@ export class HealthController {
     };
   }
 
-  /**
-   * Evaluates service readiness by verifying downstream database and cache components.
-   * Probes Primary database, Read Replica pool, and Redis cluster.
-   *
-   * Enforces fail-fast: Returns HTTP 503 Service Unavailable when primary database is degraded
-   * so Kubernetes Service & Load Balancers remove this pod from traffic routing immediately.
-   */
   @Public()
   @Get('readiness')
   @ApiOperation({ summary: 'Readiness check for service discovery and load balancers' })
@@ -64,7 +45,6 @@ export class HealthController {
   async getReadiness(@Res({ passthrough: true }) res: Response) {
     const dbPing = await this.dbService.ping();
     const redisCheck = await this.redisService.get('__health_probe__');
-
     const isHealthy = dbPing.status === 'healthy';
 
     if (!isHealthy) {
@@ -87,5 +67,40 @@ export class HealthController {
       telemetry: dbPing.telemetry,
       timestamp: new Date().toISOString(),
     };
+  }
+
+  @Public()
+  @Get('metrics')
+  @Header('Content-Type', 'text/plain; version=0.0.4; charset=utf-8')
+  @ApiOperation({ summary: 'Prometheus text exposition telemetry metrics' })
+  async getMetrics(): Promise<string> {
+    const mem = process.memoryUsage();
+    const dbPing = await this.dbService.ping();
+    const { primary } = dbPing.telemetry;
+    const dbUp = dbPing.status === 'healthy' ? 1 : 0;
+
+    return [
+      '# HELP elovira_process_uptime_seconds Node process uptime in seconds',
+      '# TYPE elovira_process_uptime_seconds gauge',
+      `elovira_process_uptime_seconds ${process.uptime().toFixed(2)}`,
+      '# HELP elovira_memory_rss_bytes Resident set size memory in bytes',
+      '# TYPE elovira_memory_rss_bytes gauge',
+      `elovira_memory_rss_bytes ${mem.rss}`,
+      '# HELP elovira_memory_heap_used_bytes V8 heap used in bytes',
+      '# TYPE elovira_memory_heap_used_bytes gauge',
+      `elovira_memory_heap_used_bytes ${mem.heapUsed}`,
+      '# HELP elovira_db_up PostgreSQL primary connectivity (1 = up, 0 = down)',
+      '# TYPE elovira_db_up gauge',
+      `elovira_db_up ${dbUp}`,
+      '# HELP elovira_db_pool_total_connections Total PostgreSQL primary pool connections',
+      '# TYPE elovira_db_pool_total_connections gauge',
+      `elovira_db_pool_total_connections ${primary.totalCount}`,
+      '# HELP elovira_db_pool_idle_connections Idle PostgreSQL primary pool connections',
+      '# TYPE elovira_db_pool_idle_connections gauge',
+      `elovira_db_pool_idle_connections ${primary.idleCount}`,
+      '# HELP elovira_db_pool_waiting_clients Waiting clients in PostgreSQL pool',
+      '# TYPE elovira_db_pool_waiting_clients gauge',
+      `elovira_db_pool_waiting_clients ${primary.waitingCount}`,
+    ].join('\n');
   }
 }

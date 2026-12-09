@@ -12,7 +12,7 @@ export class PatientRegistrationController {
   constructor(private readonly registrationService: PatientRegistrationService) {}
 
   @Post()
-  @RequirePermissions('patients:write')
+  @RequirePermissions('clinic:patients:write')
   @ApiOperation({ summary: 'Register a new patient with MRN generation & duplicate detection' })
   @ApiResponse({ status: 201, description: 'Patient registered successfully' })
   @ApiResponse({ status: 409, description: 'Duplicate patient detected with same phone & name' })

@@ -55,14 +55,17 @@ export class SecurityOpsService {
 
     if (this.dbService?.getPool?.()) {
       try {
-        await this.dbService.query(
-          `INSERT INTO ip_rules (id, tenant_id, ip_address, action, reason, expires_at, created_at)
-           VALUES ($1, $2, $3, $4, $5, $6, NOW())
-           ON CONFLICT (tenant_id, ip_address) DO UPDATE
-           SET action = EXCLUDED.action, reason = EXCLUDED.reason, expires_at = EXCLUDED.expires_at`,
-          [rule.id, tenantId, rule.ipAddress, rule.action, rule.reason || null, rule.expiresAt || null],
-          tenantId,
-        );
+        await this.dbService.transaction(async (client) => {
+          await client.query(
+            `DELETE FROM ip_rules WHERE tenant_id = $1 AND ip_address = $2`,
+            [tenantId, rule.ipAddress],
+          );
+          await client.query(
+            `INSERT INTO ip_rules (id, tenant_id, ip_address, action, reason, expires_at, created_at)
+             VALUES ($1, $2, $3, $4, $5, $6, NOW())`,
+            [rule.id, tenantId, rule.ipAddress, rule.action, rule.reason || 'Security rule', rule.expiresAt || null],
+          );
+        }, tenantId);
       } catch (err) {
         this.logger.warn(`[SecurityOpsService] DB addIpRule failed: ${(err as Error).message}`);
       }

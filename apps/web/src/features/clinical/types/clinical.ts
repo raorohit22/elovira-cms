@@ -107,6 +107,7 @@ export interface UploadReportFormData {
   category: ReportCategory;
   result: ReportResult;
   fileName?: string;
+  file?: File;
   remarks?: string;
 }
 

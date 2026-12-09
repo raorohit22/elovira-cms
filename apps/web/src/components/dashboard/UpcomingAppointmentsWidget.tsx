@@ -32,9 +32,8 @@ export const UpcomingAppointmentsWidget: React.FC = () => {
 
   const formattedAppointments = appointments.map((app, index) => {
     const isOnline =
-      (app.type && app.type.toLowerCase().includes("tele")) ||
-      (app.notes && app.notes.toLowerCase().includes("video")) ||
-      index % 2 === 1;
+      (app.type && app.type.toUpperCase().includes("TELE")) ||
+      (app.notes && app.notes.toLowerCase().includes("video"));
     const mode = isOnline ? "Online" : "In Person";
 
     let dateDisplay = "Scheduled";

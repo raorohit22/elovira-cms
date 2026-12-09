@@ -39,7 +39,7 @@ export class ClinicalSeederService {
       VALUES
         ('branch_main', $1, 'BR-MAIN', 'Elovira Central Medical Center', '100 Healthcare Blvd, Suite 400', '+1 (555) 019-2831', 'clinic.main@elovira.dev', true),
         ('branch_downtown', $1, 'BR-DTWN', 'Elovira Downtown Clinic', '450 Lexington Ave, Fl 12', '+1 (555) 019-4920', 'clinic.downtown@elovira.dev', true)
-      ON CONFLICT (tenant_id, code) DO NOTHING;
+      ON CONFLICT DO NOTHING;
     `, [tenantId]);
 
     // 2. Licensed Medical Practitioners
@@ -73,18 +73,18 @@ export class ClinicalSeederService {
 
     // 4. Clinical Patients (Master Patient Index)
     await client.query(`
-      INSERT INTO cln_patients (id, tenant_id, mrn, first_name, last_name, date_of_birth, gender, blood_group, phone, email, address, city, postal_code, is_active)
+      INSERT INTO cln_patients (id, tenant_id, mrn, first_name, last_name, date_of_birth, gender, blood_group, phone, email, address, city, postal_code, user_id, is_active)
       VALUES
-        ('pat_eleanor_vance', $1, 'MRN-2026-0001', 'Eleanor', 'Vance', '1985-04-12', 'FEMALE', 'A+', '+1 (555) 234-5678', 'eleanor.vance@example.com', '742 Evergreen Terrace', 'Springfield', '97477', true),
-        ('pat_james_wilson', $1, 'MRN-2026-0002', 'James', 'Wilson', '1972-11-23', 'MALE', 'O+', '+1 (555) 345-6789', 'james.wilson@example.com', '124 Conch Street', 'Bikini Bottom', '96970', true),
-        ('pat_sophia_martinez', $1, 'MRN-2026-0003', 'Sophia', 'Martinez', '1994-08-19', 'FEMALE', 'B+', '+1 (555) 456-7890', 'sophia.martinez@example.com', '350 Fifth Ave, Apt 4B', 'New York', '10118', true),
-        ('pat_david_kim', $1, 'MRN-2026-0004', 'David', 'Kim', '1968-02-05', 'MALE', 'AB+', '+1 (555) 567-8901', 'david.kim@example.com', '88 Queen Street West', 'Toronto', 'M5H2M5', true),
-        ('pat_aisha_khan', $1, 'MRN-2026-0005', 'Aisha', 'Khan', '2001-07-30', 'FEMALE', 'O-', '+1 (555) 678-9012', 'aisha.khan@example.com', '15 Baker Street', 'London', 'NW16XE', true),
-        ('pat_robert_taylor', $1, 'MRN-2026-0006', 'Robert', 'Taylor', '1955-09-14', 'MALE', 'A-', '+1 (555) 789-0123', 'robert.taylor@example.com', '500 Market St', 'San Francisco', '94105', true),
-        ('pat_alberto_ripley', $1, 'MRN-2026-0007', 'Alberto', 'Ripley', '1990-03-15', 'MALE', 'B+', '+1 56556 54565', 'alberto.ripley@example.com', '12 Ocean Drive', 'Miami', '33139', true),
-        ('pat_susan_babin', $1, 'MRN-2026-0008', 'Susan', 'Babin', '1995-06-22', 'FEMALE', 'A-', '+1 65658 95654', 'susan.babin@example.com', '45 Highland Ave', 'Boston', '02138', true),
-        ('pat_carol_lam', $1, 'MRN-2026-0009', 'Carol', 'Lam', '1982-10-08', 'FEMALE', 'O+', '+1 55654 56647', 'carol.lam@example.com', '789 Sunset Blvd', 'Los Angeles', '90028', true)
-      ON CONFLICT (tenant_id, mrn) DO NOTHING;
+        ('pat_eleanor_vance', $1, 'MRN-2026-0001', 'Eleanor', 'Vance', '1985-04-12', 'FEMALE', 'A+', '+1 (555) 234-5678', 'eleanor.vance@example.com', '742 Evergreen Terrace', 'Springfield', '97477', 'usr_patient_eleanor', true),
+        ('pat_james_wilson', $1, 'MRN-2026-0002', 'James', 'Wilson', '1972-11-23', 'MALE', 'O+', '+1 (555) 345-6789', 'james.wilson@example.com', '124 Conch Street', 'Bikini Bottom', '96970', NULL, true),
+        ('pat_sophia_martinez', $1, 'MRN-2026-0003', 'Sophia', 'Martinez', '1994-08-19', 'FEMALE', 'B+', '+1 (555) 456-7890', 'sophia.martinez@example.com', '350 Fifth Ave, Apt 4B', 'New York', '10118', NULL, true),
+        ('pat_david_kim', $1, 'MRN-2026-0004', 'David', 'Kim', '1968-02-05', 'MALE', 'AB+', '+1 (555) 567-8901', 'david.kim@example.com', '88 Queen Street West', 'Toronto', 'M5H2M5', NULL, true),
+        ('pat_aisha_khan', $1, 'MRN-2026-0005', 'Aisha', 'Khan', '2001-07-30', 'FEMALE', 'O-', '+1 (555) 678-9012', 'aisha.khan@example.com', '15 Baker Street', 'London', 'NW16XE', NULL, true),
+        ('pat_robert_taylor', $1, 'MRN-2026-0006', 'Robert', 'Taylor', '1955-09-14', 'MALE', 'A-', '+1 (555) 789-0123', 'robert.taylor@example.com', '500 Market St', 'San Francisco', '94105', NULL, true),
+        ('pat_alberto_ripley', $1, 'MRN-2026-0007', 'Alberto', 'Ripley', '1990-03-15', 'MALE', 'B+', '+1 56556 54565', 'alberto.ripley@example.com', '12 Ocean Drive', 'Miami', '33139', NULL, true),
+        ('pat_susan_babin', $1, 'MRN-2026-0008', 'Susan', 'Babin', '1995-06-22', 'FEMALE', 'A-', '+1 65658 95654', 'susan.babin@example.com', '45 Highland Ave', 'Boston', '02138', NULL, true),
+        ('pat_carol_lam', $1, 'MRN-2026-0009', 'Carol', 'Lam', '1982-10-08', 'FEMALE', 'O+', '+1 55654 56647', 'carol.lam@example.com', '789 Sunset Blvd', 'Los Angeles', '90028', NULL, true)
+      ON CONFLICT (tenant_id, mrn) DO UPDATE SET user_id = COALESCE(cln_patients.user_id, EXCLUDED.user_id);
     `, [tenantId]);
 
     // 5. Patient Appointments
@@ -100,9 +100,9 @@ export class ClinicalSeederService {
         ('apt_007', $1, 'APT-2026-0007', 'pat_susan_babin', 'prac_dr_smith', 'branch_main', 'TELEHEALTH', NOW() - INTERVAL '15 minutes', NOW() + INTERVAL '15 minutes', 30, 'IN_CONSULTATION', 'Hypertension maintenance and dosage titrations'),
         ('apt_008', $1, 'APT-2026-0008', 'pat_carol_lam', 'prac_dr_smith', 'branch_main', 'CONSULTATION', NOW() - INTERVAL '3 days', NOW() - INTERVAL '3 days' + INTERVAL '20 minutes', 20, 'CANCELLED', 'Patient travel schedule conflict; rescheduled'),
         ('apt_009', $1, 'APT-2026-0009', 'pat_robert_taylor', 'prac_dr_smith', 'branch_main', 'CONSULTATION', NOW() + INTERVAL '6 hours', NOW() + INTERVAL '6 hours 30 minutes', 30, 'SCHEDULED', 'Pre-operative cardiac risk clearance assessment'),
-        ('apt_010', $1, 'APT-2026-0010', 'pat_alberto_ripley', 'prac_dr_smith', 'branch_main', 'CONSULTATION', NOW() + INTERVAL '2 days', NOW() + INTERVAL '2 days 30 minutes', 30, 'PENDING', 'Severe chest discomfort after exercising, shortness of breath'),
-        ('apt_011', $1, 'APT-2026-0011', 'pat_susan_babin', 'prac_dr_smith', 'branch_main', 'TELEHEALTH', NOW() + INTERVAL '3 days', NOW() + INTERVAL '3 days 30 minutes', 30, 'PENDING', 'Follow-up consultation for prescribed hypertension medication'),
-        ('apt_012', $1, 'APT-2026-0012', 'pat_carol_lam', 'prac_dr_smith', 'branch_main', 'CONSULTATION', NOW() + INTERVAL '4 days', NOW() + INTERVAL '4 days 20 minutes', 20, 'PENDING', 'Elevated cholesterol lab review and dietary guidance')
+        ('apt_010', $1, 'APT-2026-0010', 'pat_alberto_ripley', 'prac_dr_smith', 'branch_main', 'CONSULTATION', NOW() + INTERVAL '2 days', NOW() + INTERVAL '2 days 30 minutes', 30, 'SCHEDULED', 'Severe chest discomfort after exercising, shortness of breath'),
+        ('apt_011', $1, 'APT-2026-0011', 'pat_susan_babin', 'prac_dr_smith', 'branch_main', 'TELEHEALTH', NOW() + INTERVAL '3 days', NOW() + INTERVAL '3 days 30 minutes', 30, 'SCHEDULED', 'Follow-up consultation for prescribed hypertension medication'),
+        ('apt_012', $1, 'APT-2026-0012', 'pat_carol_lam', 'prac_dr_smith', 'branch_main', 'CONSULTATION', NOW() + INTERVAL '4 days', NOW() + INTERVAL '4 days 20 minutes', 20, 'SCHEDULED', 'Elevated cholesterol lab review and dietary guidance')
       ON CONFLICT (tenant_id, appointment_number) DO NOTHING;
     `, [tenantId]);
 
@@ -311,22 +311,8 @@ export class ClinicalSeederService {
       ON CONFLICT (id) DO NOTHING;
     `, [tenantId]);
 
-    // 21. Patient Reviews & Doctor Ratings
+    // 21. Patient Reviews & Doctor Ratings (table + index managed by migration 087)
     await client.query(`
-      CREATE TABLE IF NOT EXISTS cln_doctor_reviews (
-        id VARCHAR(64) PRIMARY KEY,
-        tenant_id VARCHAR(64) NOT NULL,
-        practitioner_id VARCHAR(64) NOT NULL REFERENCES cln_practitioners(id) ON DELETE CASCADE,
-        patient_id VARCHAR(64) NOT NULL REFERENCES cln_patients(id) ON DELETE CASCADE,
-        rating NUMERIC(2,1) NOT NULL CHECK (rating >= 1.0 AND rating <= 5.0),
-        comment TEXT NOT NULL,
-        reply TEXT,
-        replied_at TIMESTAMPTZ,
-        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-      );
-      CREATE INDEX IF NOT EXISTS idx_cln_doctor_reviews_prac ON cln_doctor_reviews(tenant_id, practitioner_id);
-
       INSERT INTO cln_doctor_reviews (id, tenant_id, practitioner_id, patient_id, rating, comment, reply, replied_at, created_at)
       VALUES
         ('rev_001', $1, 'prac_dr_smith', 'pat_alberto_ripley', 5.0, 'Dr. Marcus Smith was incredibly thorough and attentive. He took the time to explain my ECG results in plain English, and the recommended treatment worked within days.', 'Thank you Alberto! Glad to hear you are feeling better. Remember your follow-up in June.', NOW() - INTERVAL '15 days', NOW() - INTERVAL '20 days'),

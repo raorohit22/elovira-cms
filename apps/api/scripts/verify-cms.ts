@@ -82,7 +82,10 @@ async function main() {
 
   // 1. Issue Clinical Admin JWT Token
   console.log(bold('Step 1: Generating Clinical Administrator Bearer Token...'));
-  const secret = process.env.JWT_SECRET || 'production_enterprise_super_secret_jwt_key_32chars_min!';
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new Error('JWT_SECRET environment variable (>= 32 chars) must be set to run verify-cms.');
+  }
   const crypto = require('crypto');
   const tokenPayload = {
     sub: 'usr_clinic_superadmin',

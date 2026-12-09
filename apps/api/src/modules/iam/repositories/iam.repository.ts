@@ -1,0 +1,340 @@
+/**
+ * @fileoverview IAM PostgreSQL Persistence Repository
+ * @module modules/iam/repositories/iam.repository
+ * @description
+ * Authoritative PostgreSQL queries for IAM users, roles, permissions, multi-tenant
+ * memberships (`user_tenant_memberships`), and self-service patient profile links.
+ */
+
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import { PoolClient } from 'pg';
+import { v4 as uuidv4 } from 'uuid';
+import { DatabaseService } from '../../../infrastructure/database/database.service';
+
+export interface TenantMembershipSummary {
+  tenantId: string;
+  tenantName: string;
+  roles: string[];
+  isDefault: boolean;
+}
+
+export interface PersistedUserRecord {
+  id: string;
+  email: string;
+  passwordHash: string;
+  fullName: string;
+  tenantId: string;
+  roles: string[];
+  permissions: string[];
+  isSuperAdmin: boolean;
+  isActive: boolean;
+  patientId?: string;
+  patientMrn?: string;
+  availableTenants: TenantMembershipSummary[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface PersistedRoleRecord {
+  id: string;
+  name: string;
+  description?: string;
+  tenantId: string;
+  permissions: string[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+@Injectable()
+export class IamRepository {
+  private readonly logger = new Logger(IamRepository.name);
+
+  constructor(@Optional() private readonly dbService?: DatabaseService) {}
+
+  /** Indicates whether a live PostgreSQL pool is initialized. */
+  isAvailable(): boolean {
+    return Boolean(this.dbService?.getPool?.());
+  }
+
+  /** Runs cross-tenant IAM identity/membership queries inside an explicit local RLS bypass transaction. */
+  private async withIamBypass<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
+    return this.dbService!.transaction(async (client) => {
+      await client.query("SET LOCAL app.bypass_rls = 'on';");
+      return work(client);
+    });
+  }
+
+  /** Checks whether any user exists with the given case-insensitive email. */
+  async findUserIdByEmail(email: string): Promise<string | null> {
+    return this.withIamBypass(async (client) => {
+      const res = await client.query<{ id: string }>(
+        `SELECT id FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1`,
+        [email],
+      );
+      return res.rows[0]?.id || null;
+    });
+  }
+
+  /** Returns total number of user rows in PostgreSQL (used only on empty initial bootstrap). */
+  async countAllUsers(): Promise<number> {
+    return this.withIamBypass(async (client) => {
+      const res = await client.query<{ total: string }>(`SELECT COUNT(*)::int AS total FROM users`);
+      return Number(res.rows[0]?.total || 0);
+    });
+  }
+
+  /** Persists a newly registered user along with tenant, role, and membership rows. */
+  async createUserWithMembership(user: PersistedUserRecord): Promise<void> {
+    const nameParts = (user.fullName || 'User').trim().split(/\s+/);
+    const firstName = nameParts[0] || 'User';
+    const lastName = nameParts.slice(1).join(' ') || '';
+
+    await this.dbService!.transaction(async (client) => {
+      await client.query("SET LOCAL app.bypass_rls = 'on';");
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, true)`, [user.tenantId]);
+
+      await client.query(
+        `INSERT INTO tenants (id, name, slug, plan, is_active, created_at, updated_at)
+         VALUES ($1, $2, $3, 'standard', true, NOW(), NOW())
+         ON CONFLICT (id) DO NOTHING`,
+        [user.tenantId, user.tenantId, user.tenantId.toLowerCase()],
+      );
+
+      await client.query(
+        `INSERT INTO users (id, email, password_hash, first_name, last_name, status, failed_login_attempts, tenant_id, active_tenant_id, metadata, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, 'active', 0, $6, $6, $7, $8, $9)`,
+        [
+          user.id,
+          user.email,
+          user.passwordHash,
+          firstName,
+          lastName,
+          user.tenantId,
+          JSON.stringify({ isSuperAdmin: user.isSuperAdmin }),
+          user.createdAt,
+          user.updatedAt,
+        ],
+      );
+
+      for (const roleId of user.roles) {
+        await client.query(
+          `INSERT INTO roles (id, name, description, is_system, tenant_id)
+           VALUES ($1, $1, 'System role', true, 'system')
+           ON CONFLICT (id) DO NOTHING`,
+          [roleId],
+        );
+
+        await client.query(
+          `INSERT INTO user_roles (user_id, role_id, tenant_id)
+           VALUES ($1, $2, $3)
+           ON CONFLICT (user_id, role_id) DO NOTHING`,
+          [user.id, roleId, user.tenantId],
+        );
+
+        const membershipId = `utm_${uuidv4().replace(/-/g, '').slice(0, 16)}`;
+        await client.query(
+          `INSERT INTO user_tenant_memberships (id, user_id, tenant_id, role_id, is_default, is_active)
+           VALUES ($1, $2, $3, $4, true, true)
+           ON CONFLICT (user_id, tenant_id, role_id) DO NOTHING`,
+          [membershipId, user.id, user.tenantId, roleId],
+        );
+      }
+    }, user.tenantId);
+  }
+
+  /** Loads an authoritative user record by email or ID for their active (or specified) tenant. */
+  async loadUserByLookup(
+    lookup: { email?: string; userId?: string },
+    targetTenantId?: string,
+  ): Promise<PersistedUserRecord | null> {
+    const whereClause = lookup.email ? `LOWER(u.email) = LOWER($1)` : `u.id = $1`;
+    const param = lookup.email || lookup.userId || '';
+
+    return this.withIamBypass(async (client) => {
+      const res = await client.query<Record<string, unknown>>(
+        `SELECT u.id, u.email, u.password_hash, u.first_name, u.last_name, u.status,
+                COALESCE(u.active_tenant_id, u.tenant_id) AS effective_tenant_id,
+                u.tenant_id, u.metadata, u.created_at, u.updated_at
+         FROM users u
+         WHERE ${whereClause}
+         LIMIT 1`,
+        [param],
+      );
+
+      if (res.rows.length === 0) return null;
+      const row = res.rows[0];
+      const activeTenant = targetTenantId || String(row.effective_tenant_id || row.tenant_id);
+      return this.hydrateUser(client, row, activeTenant);
+    });
+  }
+
+  /** Hydrates roles, permissions, memberships, and linked patient ID for a DB user row. */
+  private async hydrateUser(
+    client: PoolClient,
+    row: Record<string, unknown>,
+    activeTenantId: string,
+  ): Promise<PersistedUserRecord> {
+    const userId = String(row.id);
+    const meta = (row.metadata as Record<string, unknown>) || {};
+
+    const membershipsRes = await client.query<Record<string, unknown>>(
+      `SELECT m.tenant_id, COALESCE(t.name, m.tenant_id) AS tenant_name, m.role_id, m.is_default
+       FROM user_tenant_memberships m
+       LEFT JOIN tenants t ON t.id = m.tenant_id
+       WHERE m.user_id = $1 AND m.is_active = true`,
+      [userId],
+    );
+
+    const membershipsMap = new Map<string, TenantMembershipSummary>();
+    for (const m of membershipsRes.rows) {
+      const tid = String(m.tenant_id);
+      const existing = membershipsMap.get(tid) || {
+        tenantId: tid,
+        tenantName: String(m.tenant_name),
+        roles: [],
+        isDefault: Boolean(m.is_default),
+      };
+      existing.roles.push(String(m.role_id));
+      membershipsMap.set(tid, existing);
+    }
+
+    if (membershipsMap.size === 0) {
+      const roleRes = await client.query<{ role_id: string; tenant_id: string }>(
+        `SELECT role_id, tenant_id FROM user_roles WHERE user_id = $1`,
+        [userId],
+      );
+      const roles = roleRes.rows.map((r) => r.role_id);
+      const fallbackTid = String(row.tenant_id);
+      membershipsMap.set(fallbackTid, {
+        tenantId: fallbackTid,
+        tenantName: fallbackTid,
+        roles,
+        isDefault: true,
+      });
+    }
+
+    const activeMembership = membershipsMap.get(activeTenantId);
+    const roles = activeMembership?.roles || [];
+    const isSuperAdmin = Boolean(meta.isSuperAdmin) || roles.includes('role_superadmin');
+
+    let permissions: string[] = isSuperAdmin ? ['*'] : [];
+    if (!isSuperAdmin && roles.length > 0) {
+      const permRes = await client.query<{ permission: string }>(
+        `SELECT DISTINCT permission FROM role_permissions WHERE role_id = ANY($1)`,
+        [roles],
+      );
+      permissions = permRes.rows.map((r) => r.permission);
+    }
+
+    // Tenant-scoped patient lookup (never relies on IAM bypass)
+    const patRes = await this.dbService!.query<{ id: string; mrn: string }>(
+      `SELECT id, mrn FROM cln_patients WHERE tenant_id = $1 AND user_id = $2 LIMIT 1`,
+      [activeTenantId, userId],
+      activeTenantId,
+    ).catch(() => ({ rows: [] as Array<{ id: string; mrn: string }> }));
+
+    const patient = patRes.rows[0];
+    return {
+      id: userId,
+      email: String(row.email),
+      passwordHash: String(row.password_hash),
+      fullName: `${row.first_name || ''} ${row.last_name || ''}`.trim() || String(row.email),
+      tenantId: activeTenantId,
+      roles,
+      permissions,
+      isSuperAdmin,
+      isActive: row.status === 'active',
+      patientId: patient?.id,
+      patientMrn: patient?.mrn,
+      availableTenants: Array.from(membershipsMap.values()),
+      createdAt: new Date(row.created_at as string),
+      updatedAt: new Date(row.updated_at as string),
+    };
+  }
+
+  /** Persists active_tenant_id when a multi-tenant member switches workspace. */
+  async switchActiveTenant(userId: string, targetTenantId: string): Promise<boolean> {
+    return this.withIamBypass(async (client) => {
+      const checkRes = await client.query<{ tenant_id: string }>(
+        `SELECT tenant_id FROM user_tenant_memberships
+         WHERE user_id = $1 AND tenant_id = $2 AND is_active = true
+         LIMIT 1`,
+        [userId, targetTenantId],
+      );
+      if (checkRes.rows.length === 0) return false;
+
+      await client.query(
+        `UPDATE users SET active_tenant_id = $2, updated_at = NOW() WHERE id = $1`,
+        [userId, targetTenantId],
+      );
+      return true;
+    });
+  }
+
+  /** Persists a new tenant-scoped role and its permission grants. */
+  async createRole(role: PersistedRoleRecord): Promise<void> {
+    await this.dbService!.transaction(async (client) => {
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, true)`, [role.tenantId]);
+      await client.query(
+        `INSERT INTO roles (id, name, description, is_system, tenant_id, created_at, updated_at)
+         VALUES ($1, $2, $3, false, $4, $5, $6)
+         ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, updated_at = EXCLUDED.updated_at`,
+        [role.id, role.name, role.description || '', role.tenantId, role.createdAt, role.updatedAt],
+      );
+      for (const perm of role.permissions) {
+        await client.query(
+          `INSERT INTO role_permissions (role_id, permission, tenant_id)
+           VALUES ($1, $2, $3)
+           ON CONFLICT (role_id, permission) DO NOTHING`,
+          [role.id, perm, role.tenantId],
+        );
+      }
+    }, role.tenantId);
+  }
+
+  /** Lists tenant-visible and system roles from PostgreSQL. */
+  async listRoles(tenantId: string): Promise<PersistedRoleRecord[]> {
+    return this.withIamBypass(async (client) => {
+      const res = await client.query<Record<string, unknown>>(
+        `SELECT r.id, r.name, r.description, r.tenant_id, r.created_at, r.updated_at,
+                COALESCE(array_agg(rp.permission) FILTER (WHERE rp.permission IS NOT NULL), '{}') AS permissions
+         FROM roles r
+         LEFT JOIN role_permissions rp ON r.id = rp.role_id
+         WHERE r.tenant_id = $1 OR r.tenant_id = 'system'
+         GROUP BY r.id`,
+        [tenantId],
+      );
+
+      return res.rows.map((row) => ({
+        id: String(row.id),
+        name: String(row.name),
+        description: row.description ? String(row.description) : undefined,
+        tenantId: String(row.tenant_id),
+        permissions: (row.permissions as string[]) || [],
+        createdAt: new Date(row.created_at as string),
+        updatedAt: new Date(row.updated_at as string),
+      }));
+    });
+  }
+
+  /** Assigns a role to an existing user inside PostgreSQL. */
+  async assignRole(userId: string, roleId: string, tenantId: string): Promise<void> {
+    await this.dbService!.transaction(async (client) => {
+      await client.query("SET LOCAL app.bypass_rls = 'on';");
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, true)`, [tenantId]);
+      await client.query(
+        `INSERT INTO user_roles (user_id, role_id, tenant_id)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (user_id, role_id) DO NOTHING`,
+        [userId, roleId, tenantId],
+      );
+      const membershipId = `utm_${uuidv4().replace(/-/g, '').slice(0, 16)}`;
+      await client.query(
+        `INSERT INTO user_tenant_memberships (id, user_id, tenant_id, role_id, is_default, is_active)
+         VALUES ($1, $2, $3, $4, true, true)
+         ON CONFLICT (user_id, tenant_id, role_id) DO NOTHING`,
+        [membershipId, userId, tenantId, roleId],
+      );
+    }, tenantId);
+  }
+}

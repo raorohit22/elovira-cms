@@ -12,7 +12,7 @@ export class FollowUpController {
   constructor(private readonly followUpService: FollowUpService) {}
 
   @Post('encounters/:id/follow-up')
-  @RequirePermissions('clinic:write')
+  @RequirePermissions('clinic:followup:write')
   @ApiOperation({ summary: 'Schedule a recommended follow-up recall date' })
   @ApiResponse({ status: 201, description: 'Follow-up scheduled successfully' })
   async create(@Param('id') encounterId: string, @Body() dto: CreateFollowUpDto) {

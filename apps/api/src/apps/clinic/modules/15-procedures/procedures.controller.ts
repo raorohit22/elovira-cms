@@ -11,7 +11,7 @@ export class ProceduresController {
   constructor(private readonly proceduresService: ProceduresService) {}
 
   @Get('patients/:id/procedures')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:procedures:read')
   @ApiOperation({ summary: 'List in-clinic procedures performed on patient' })
   async list(@Param('id') patientId: string) {
     const tenantId = RequestContext.getTenantId() || 'system';

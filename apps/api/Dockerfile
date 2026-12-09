@@ -47,8 +47,8 @@ WORKDIR /usr/src/app
 ENV NODE_ENV=production
 ENV PORT=3000
 
-# Install dumb-init for proper signal handling and curl for healthcheck
-RUN apk add --no-cache dumb-init curl
+# Install dumb-init for proper signal handling, curl for healthcheck, and pg_dump/psql client tools
+RUN apk add --no-cache dumb-init curl postgresql17-client
 
 # Pre-create writable storage directories with node user ownership
 RUN mkdir -p /usr/src/app/storage /usr/src/app/uploads && chown -R node:node /usr/src/app

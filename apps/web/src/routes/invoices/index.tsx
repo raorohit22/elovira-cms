@@ -2,8 +2,7 @@
  * @file index.tsx
  * @description Finance & Accounts - Invoices directory route orchestrator.
  *
- * Fetches invoice data from the API via React Query hooks.
- * Falls back to mock INITIAL_INVOICES when the backend is unavailable.
+ * Fetches invoice data from PostgreSQL via React Query hooks and streams official PDFs.
  *
  * @module routes/invoices/index
  */
@@ -11,12 +10,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { Plus, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
+import { downloadProtectedFile } from "@/lib/api-client";
 
 import { InvoiceStatsCards } from "@/features/invoices/components/InvoiceStatsCards";
 import { InvoiceTableView } from "@/features/invoices/components/InvoiceTableView";
-import { INITIAL_INVOICES } from "@/features/invoices/services/invoiceData";
 import type { Invoice } from "@/features/invoices/types/invoice";
 import { useInvoices } from "@/lib/hooks/use-billing";
 
@@ -68,23 +68,31 @@ function InvoicesPage() {
         adaptApiInvoice(inv as unknown as Record<string, unknown>),
       );
     }
-    return INITIAL_INVOICES;
+    return [];
   }, [apiData]);
 
-  const handleView = () => {
-    navigate({ to: "/invoices/invoice-details" });
+  const handleView = (invoice: Invoice) => {
+    navigate({ to: "/invoices/invoice-details", search: { id: invoice.id } as never });
   };
 
-  const handleEdit = () => {
-    navigate({ to: "/invoices/edit-invoice" });
+  const handleEdit = (invoice: Invoice) => {
+    navigate({ to: "/invoices/edit-invoice", search: { id: invoice.id } as never });
   };
 
   const handleDelete = (_invoice: Invoice) => {
     // API delete handled via mutation in production
   };
 
-  const handleDownload = (_invoice: Invoice) => {
-    window.print();
+  const handleDownload = async (invoice: Invoice) => {
+    try {
+      await downloadProtectedFile(
+        `/clinic/invoices/${invoice.id}/pdf`,
+        `${invoice.invoiceId}.pdf`,
+      );
+      toast.success(`Downloaded ${invoice.invoiceId}.pdf`);
+    } catch {
+      toast.error("Unable to generate PDF for this invoice");
+    }
   };
 
   return (
@@ -118,8 +126,8 @@ function InvoicesPage() {
 
       {/* API Error Notice */}
       {isError && !isLoading && (
-        <div className="rounded-sm border border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800 px-4 py-2 text-xs text-amber-700 dark:text-amber-400">
-          Unable to connect to the server. Showing sample data.
+        <div className="rounded-sm border border-rose-200 bg-rose-50 dark:bg-rose-950/20 dark:border-rose-800 px-4 py-2 text-xs text-rose-700 dark:text-rose-400">
+          Unable to load clinic invoices from server.
         </div>
       )}
 

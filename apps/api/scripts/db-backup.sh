@@ -6,7 +6,9 @@ DB_HOST="${DB_HOST:-localhost}"
 DB_PORT="${DB_PORT:-5432}"
 DB_USER="${DB_USER:-postgres}"
 DB_NAME="${DB_NAME:-enterprise_core}"
-export PGPASSWORD="${DB_PASSWORD:-postgres}"
+if [ -z "${PGPASSWORD:-}" ] && [ -n "${DB_PASSWORD:-}" ]; then
+  export PGPASSWORD="$DB_PASSWORD"
+fi
 
 BACKUP_DIR="./storage/backups/system"
 mkdir -p "$BACKUP_DIR"

@@ -26,7 +26,7 @@ export class DoctorPortalController {
   constructor(private readonly doctorService: DoctorPortalService) {}
 
   @Get('dashboard')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:doctor-portal:read')
   @ApiOperation({ summary: 'Get unified doctor dashboard KPIs, upcoming patient, and volume trends' })
   async getDashboard(@Query('doctorId') doctorId?: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -34,7 +34,7 @@ export class DoctorPortalController {
   }
 
   @Get('appointments')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:doctor-portal:read')
   @ApiOperation({ summary: 'Get doctor appointment roster with filtering' })
   async getAppointments(
     @Query('doctorId') doctorId?: string,
@@ -46,7 +46,7 @@ export class DoctorPortalController {
   }
 
   @Post('appointments/:id/status')
-  @RequirePermissions('clinic:write')
+  @RequirePermissions('clinic:doctor-portal:write')
   @ApiOperation({ summary: 'Update clinical appointment status (Checked In, Checked Out, Cancelled)' })
   async updateStatus(
     @Param('id') appointmentId: string,
@@ -57,7 +57,7 @@ export class DoctorPortalController {
   }
 
   @Get('prescriptions')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:doctor-portal:read')
   @ApiOperation({ summary: 'Get electronic prescriptions authored by doctor' })
   async getPrescriptions(
     @Query('doctorId') doctorId?: string,
@@ -68,7 +68,7 @@ export class DoctorPortalController {
   }
 
   @Get('schedule')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:doctor-portal:read')
   @ApiOperation({ summary: 'Get doctor weekly consultation availability schedule' })
   async getSchedule(@Query('doctorId') doctorId?: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -76,7 +76,7 @@ export class DoctorPortalController {
   }
 
   @Put('schedule')
-  @RequirePermissions('clinic:write')
+  @RequirePermissions('clinic:doctor-portal:write')
   @ApiOperation({ summary: 'Save doctor weekly consultation availability schedule' })
   async saveSchedule(
     @Query('doctorId') doctorId: string | undefined,
@@ -87,7 +87,7 @@ export class DoctorPortalController {
   }
 
   @Get('requests')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:doctor-portal:read')
   @ApiOperation({ summary: 'Get pending appointment requests awaiting triage' })
   async getRequests(@Query('doctorId') doctorId?: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -95,7 +95,7 @@ export class DoctorPortalController {
   }
 
   @Post('requests/:id/triage')
-  @RequirePermissions('clinic:write')
+  @RequirePermissions('clinic:doctor-portal:write')
   @ApiOperation({ summary: 'Accept or decline an appointment request' })
   async triageRequest(
     @Param('id') appointmentId: string,
@@ -106,7 +106,7 @@ export class DoctorPortalController {
   }
 
   @Get('reviews')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:doctor-portal:read')
   @ApiOperation({ summary: 'Get verified patient reviews and aggregate ratings' })
   async getReviews(@Query('doctorId') doctorId?: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -114,7 +114,7 @@ export class DoctorPortalController {
   }
 
   @Post('reviews/:id/reply')
-  @RequirePermissions('clinic:write')
+  @RequirePermissions('clinic:doctor-portal:write')
   @ApiOperation({ summary: 'Record practitioner reply to a patient review' })
   async replyToReview(
     @Param('id') reviewId: string,
@@ -125,7 +125,7 @@ export class DoctorPortalController {
   }
 
   @Get('leaves')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:doctor-portal:read')
   @ApiOperation({ summary: 'Get doctor leave balances and history' })
   async getLeaves(@Query('doctorId') doctorId?: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -133,7 +133,7 @@ export class DoctorPortalController {
   }
 
   @Post('leaves')
-  @RequirePermissions('clinic:write')
+  @RequirePermissions('clinic:doctor-portal:write')
   @ApiOperation({ summary: 'Apply for practitioner leave' })
   async applyLeave(
     @Body() body: { leaveType: string; from: string; to: string; days?: number; reason: string },

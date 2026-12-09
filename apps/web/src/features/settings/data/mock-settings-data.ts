@@ -175,10 +175,10 @@ export const INITIAL_DATABASE_BACKUPS: BackupItem[] = [
 /** Initial storage configuration */
 export const INITIAL_STORAGE_CONFIG: StorageConfig = {
   localStorageEnabled: true,
-  awsEnabled: true,
-  awsAccessKey: "AKIAIOSFODNN7EXAMPLE",
-  awsSecretKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
-  awsBucket: "preclinic-patient-records",
+  awsEnabled: false,
+  awsAccessKey: "<your-aws-access-key-id>",
+  awsSecretKey: "",
+  awsBucket: "elovira-patient-records",
   awsRegion: "us-east-1",
 };
 

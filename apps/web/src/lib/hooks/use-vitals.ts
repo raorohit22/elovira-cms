@@ -1,82 +1,80 @@
 /**
  * @fileoverview Vitals recording hooks
  * @module lib/hooks/use-vitals
- * @description React Query hooks for recording and retrieving patient vitals.
+ * @description React Query hooks aligned with `/clinic/patients/:id/vitals`.
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 
-/** Single vitals reading */
+/** Normalized clinical vital signs observation. */
 export interface VitalsReading {
   id: string;
   patientId: string;
   encounterId?: string;
-  recordedBy: string;
   recordedAt: string;
-  bloodPressureSystolic?: number;
-  bloodPressureDiastolic?: number;
-  heartRate?: number;
-  temperature?: number;
+  bpSystolic?: number;
+  bpDiastolic?: number;
+  pulseRate?: number;
+  temperatureCelsius?: number;
   respiratoryRate?: number;
-  oxygenSaturation?: number;
-  weight?: number;
-  height?: number;
+  spo2Percent?: number;
+  heightCm?: number;
+  weightKg?: number;
   bmi?: number;
-  painLevel?: number;
   notes?: string;
 }
 
-/** Payload for recording vitals */
+/** Payload accepted by POST `/clinic/patients/:id/vitals`. */
 export interface RecordVitalsPayload {
   patientId: string;
   encounterId?: string;
-  bloodPressureSystolic?: number;
-  bloodPressureDiastolic?: number;
-  heartRate?: number;
-  temperature?: number;
+  bpSystolic?: number;
+  bpDiastolic?: number;
+  pulseRate?: number;
+  temperatureCelsius?: number;
   respiratoryRate?: number;
-  oxygenSaturation?: number;
-  weight?: number;
-  height?: number;
-  painLevel?: number;
+  spo2Percent?: number;
+  heightCm?: number;
+  weightKg?: number;
   notes?: string;
 }
 
-const VITALS_KEY = ['vitals'] as const;
+const VITALS_KEY = ['clinic', 'vitals'] as const;
 
-/** Fetch vitals history for a patient */
-export function usePatientVitals(patientId: string, limit = 20) {
+/** Fetch chronological vitals observations for a patient. */
+export function usePatientVitals(patientId: string) {
   return useQuery<VitalsReading[]>({
-    queryKey: [...VITALS_KEY, patientId, { limit }],
+    queryKey: [...VITALS_KEY, patientId],
     queryFn: () =>
-      apiClient.get<VitalsReading[]>(
-        `/vitals?patientId=${patientId}&limit=${limit}`,
-      ),
+      apiClient.get<VitalsReading[]>(`/clinic/patients/${patientId}/vitals`),
     enabled: !!patientId,
   });
 }
 
-/** Fetch latest vitals reading for a patient */
+/** Derive latest vitals observation from `/clinic/patients/:id/vitals`. */
 export function useLatestVitals(patientId: string) {
-  return useQuery<VitalsReading>({
+  return useQuery<VitalsReading | null>({
     queryKey: [...VITALS_KEY, patientId, 'latest'],
-    queryFn: () =>
-      apiClient.get<VitalsReading>(`/vitals/latest?patientId=${patientId}`),
+    queryFn: async () => {
+      const list = await apiClient.get<VitalsReading[]>(`/clinic/patients/${patientId}/vitals`);
+      return list[0] ?? null;
+    },
     enabled: !!patientId,
   });
 }
 
-/** Record new vitals */
+/** Record new patient vital signs (`POST /clinic/patients/:id/vitals`). */
 export function useRecordVitals() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (payload: RecordVitalsPayload) =>
-      apiClient.post<VitalsReading>('/vitals', payload),
+    mutationFn: ({ patientId, encounterId, ...body }: RecordVitalsPayload) => {
+      const qs = encounterId ? `?encounterId=${encodeURIComponent(encounterId)}` : '';
+      return apiClient.post<VitalsReading>(`/clinic/patients/${patientId}/vitals${qs}`, body);
+    },
     onSuccess: (_data, variables) => {
-      qc.invalidateQueries({
-        queryKey: [...VITALS_KEY, variables.patientId],
-      });
+      qc.invalidateQueries({ queryKey: [...VITALS_KEY, variables.patientId] });
+      qc.invalidateQueries({ queryKey: ['patients', variables.patientId, 'ehr'] });
     },
   });
 }

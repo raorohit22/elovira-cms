@@ -72,12 +72,12 @@ export const AuthCoverLayout: React.FC<AuthLayoutProps> = ({ children }) => {
             <Link to="/" className="inline-block">
               <img
                 src={logo}
-                alt="Preclinic Logo"
+                alt="Elovira Logo"
                 className="h-9 dark:hidden mx-auto"
               />
               <img
                 src={logoWhite}
-                alt="Preclinic Logo"
+                alt="Elovira Logo"
                 className="h-9 hidden dark:block mx-auto"
               />
             </Link>
@@ -91,7 +91,7 @@ export const AuthCoverLayout: React.FC<AuthLayoutProps> = ({ children }) => {
         <div className="text-center text-xs text-slate-500 dark:text-slate-400 py-2">
           Copyright &copy; 2026 -{" "}
           <Link to="/" className="text-primary hover:underline font-medium">
-            Preclinic
+            Elovira CMS
           </Link>
           .
         </div>
@@ -111,7 +111,7 @@ interface AuthIllustrationLayoutProps extends AuthLayoutProps {
 export const AuthIllustrationLayout: React.FC<AuthIllustrationLayoutProps> = ({
   children,
   illustrationSrc,
-  illustrationAlt = "Preclinic Illustration",
+  illustrationAlt = "Elovira Healthcare Illustration",
 }) => {
   return (
     <div className="min-h-screen w-full flex bg-white dark:bg-slate-900 overflow-hidden">
@@ -134,12 +134,12 @@ export const AuthIllustrationLayout: React.FC<AuthIllustrationLayoutProps> = ({
             <Link to="/" className="inline-block">
               <img
                 src={logo}
-                alt="Preclinic Logo"
+                alt="Elovira Logo"
                 className="h-9 dark:hidden mx-auto"
               />
               <img
                 src={logoWhite}
-                alt="Preclinic Logo"
+                alt="Elovira Logo"
                 className="h-9 hidden dark:block mx-auto"
               />
             </Link>
@@ -153,7 +153,7 @@ export const AuthIllustrationLayout: React.FC<AuthIllustrationLayoutProps> = ({
         <div className="text-center text-xs text-slate-500 dark:text-slate-400 py-2">
           Copyright &copy; 2026 -{" "}
           <Link to="/" className="text-primary hover:underline font-medium">
-            Preclinic
+            Elovira CMS
           </Link>
           .
         </div>
@@ -189,12 +189,12 @@ export const AuthBasicLayout: React.FC<AuthLayoutProps> = ({ children }) => {
           <Link to="/" className="inline-block">
             <img
               src={logo}
-              alt="Preclinic Logo"
+              alt="Elovira Logo"
               className="h-9 dark:hidden mx-auto"
             />
             <img
               src={logoWhite}
-              alt="Preclinic Logo"
+              alt="Elovira Logo"
               className="h-9 hidden dark:block mx-auto"
             />
           </Link>
@@ -207,7 +207,7 @@ export const AuthBasicLayout: React.FC<AuthLayoutProps> = ({ children }) => {
         <div className="text-center text-xs text-slate-500 dark:text-slate-400 mt-6">
           Copyright &copy; 2026 -{" "}
           <Link to="/" className="text-primary hover:underline font-medium">
-            Preclinic
+            Elovira CMS
           </Link>
           .
         </div>

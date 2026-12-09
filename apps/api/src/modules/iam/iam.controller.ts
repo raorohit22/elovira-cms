@@ -17,11 +17,14 @@ import {
   Param,
   Query,
   Headers,
+  Req,
+  Res,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import { Request, Response } from 'express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { IamService } from './iam.service';
+import { AuthSessionResult, IamService } from './iam.service';
 import { ApiKeyService } from './services/api-key.service';
 import { UserManagementService } from './services/user-management.service';
 import { RegisterDto } from './dtos/register.dto';
@@ -35,6 +38,22 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { CurrentTenant } from '../../common/decorators/current-tenant.decorator';
 import { AuthenticatedUser } from '../../common/types/auth.types';
 
+const REFRESH_COOKIE_NAME = 'elovira_refresh_token';
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Extracts a named cookie value from the HTTP `Cookie` header without extra dependencies. */
+function extractCookie(req: Request, cookieName: string): string | undefined {
+  const header = req.headers?.cookie;
+  if (!header) return undefined;
+  for (const part of header.split(';')) {
+    const [rawKey, ...rest] = part.trim().split('=');
+    if (rawKey === cookieName) {
+      return decodeURIComponent(rest.join('='));
+    }
+  }
+  return undefined;
+}
+
 @ApiTags('IAM & Authorization')
 @Controller('iam')
 export class IamController {
@@ -44,25 +63,70 @@ export class IamController {
     private readonly userManagementService: UserManagementService,
   ) {}
 
+  private attachRefreshCookie(res: Response, session: AuthSessionResult) {
+    res.cookie(REFRESH_COOKIE_NAME, session.refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      path: '/',
+      maxAge: SEVEN_DAYS_MS,
+    });
+
+    const { refreshToken: _, ...publicResponse } = session;
+    return publicResponse;
+  }
+
   /**
    * Registers a new tenant user account.
    */
   @Public()
   @Post('register')
   @ApiOperation({ summary: 'Register a new user account' })
-  async register(@Body() dto: RegisterDto) {
-    return this.iamService.register(dto);
+  async register(@Body() dto: RegisterDto, @Res({ passthrough: true }) res: Response) {
+    const session = await this.iamService.register(dto);
+    return this.attachRefreshCookie(res, session);
   }
 
   /**
-   * Authenticates user credentials and issues a signed session token.
+   * Authenticates user credentials and issues a signed session token + HttpOnly refresh cookie.
    */
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Authenticate user and receive token' })
-  async login(@Body() dto: LoginDto) {
-    return this.iamService.login(dto);
+  async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
+    const session = await this.iamService.login(dto);
+    return this.attachRefreshCookie(res, session);
+  }
+
+  /**
+   * Rotates the HttpOnly refresh cookie and issues a fresh 15m access JWT.
+   */
+  @Public()
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Refresh access token using rotated HttpOnly refresh cookie' })
+  async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const refreshToken = extractCookie(req, REFRESH_COOKIE_NAME) || '';
+    const session = await this.iamService.refreshSession(refreshToken);
+    return this.attachRefreshCookie(res, session);
+  }
+
+  /**
+   * Switches the active tenant workspace for an authenticated multi-tenant user.
+   */
+  @Post('switch-tenant')
+  @ApiBearerAuth()
+  @RequirePermissions('iam:self:write')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Switch active tenant membership and re-issue access token' })
+  async switchTenant(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body('tenantId') tenantId: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const session = await this.iamService.switchTenant(user.id, tenantId);
+    return this.attachRefreshCookie(res, session);
   }
 
   /**
@@ -73,7 +137,7 @@ export class IamController {
   @RequirePermissions('iam:me:read')
   @ApiOperation({ summary: 'Get profile and permissions of authenticated user' })
   async getMe(@CurrentUser() user: AuthenticatedUser) {
-    return user;
+    return (await this.iamService.getUserById(user.id)) || user;
   }
 
   /**
@@ -161,7 +225,7 @@ export class IamController {
   }
 
   /**
-   * Lists system catalog permissions.
+   * Lists system catalog permissions (canonical 3-part domain:resource:action).
    */
   @Get('permissions')
   @ApiBearerAuth()
@@ -169,12 +233,28 @@ export class IamController {
   @ApiOperation({ summary: 'List system catalog permissions' })
   async listPermissions() {
     return [
-      'clinic:doctors:create', 'clinic:doctors:edit', 'clinic:doctors:delete', 'clinic:doctors:view',
-      'clinic:patients:create', 'clinic:patients:edit', 'clinic:patients:delete', 'clinic:patients:view',
-      'clinic:appointments:create', 'clinic:appointments:edit', 'clinic:appointments:delete', 'clinic:appointments:view',
-      'hrm:staffs:create', 'hrm:staffs:edit', 'hrm:staffs:delete', 'hrm:staffs:view',
-      'finance:expenses:create', 'finance:expenses:edit', 'finance:expenses:delete', 'finance:expenses:view',
-      'admin:reports:create', 'admin:reports:edit', 'admin:reports:delete', 'admin:reports:view',
+      'clinic:dashboard:read',
+      'clinic:patients:read', 'clinic:patients:write',
+      'clinic:appointments:read', 'clinic:appointments:write',
+      'clinic:queue:read', 'clinic:queue:write',
+      'clinic:practitioners:read', 'clinic:practitioners:write',
+      'clinic:encounters:read', 'clinic:encounters:write',
+      'clinic:ehr:read',
+      'clinic:vitals:read', 'clinic:vitals:write',
+      'clinic:diagnoses:read', 'clinic:diagnoses:write',
+      'clinic:prescriptions:read', 'clinic:prescriptions:write',
+      'clinic:lab:read', 'clinic:lab:write', 'clinic:lab:verify',
+      'clinic:pharmacy:read', 'clinic:pharmacy:write',
+      'clinic:radiology:read', 'clinic:radiology:write',
+      'clinic:invoices:read', 'clinic:invoices:write',
+      'clinic:finance:read', 'clinic:finance:write',
+      'clinic:portal:read', 'clinic:portal:write',
+      'clinic:telehealth:read', 'clinic:telehealth:write',
+      'clinic:documents:read', 'clinic:documents:write',
+      'clinic:forms:read', 'clinic:forms:write',
+      'clinic:reports:read',
+      'regional:tax:read', 'regional:tax:write',
+      'iam:me:read', 'iam:self:read', 'iam:self:write',
     ];
   }
 
@@ -245,6 +325,7 @@ export class IamController {
    */
   @Post('change-password')
   @ApiBearerAuth()
+  @RequirePermissions('iam:self:write')
   @ApiOperation({ summary: 'Change user password' })
   async changePassword(
     @CurrentUser() user: AuthenticatedUser,
@@ -312,13 +393,19 @@ export class IamController {
    */
   @Post('logout')
   @ApiBearerAuth()
+  @RequirePermissions('iam:self:write')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Revoke active session token and logout' })
-  async logout(@Headers('authorization') authHeader?: string) {
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.substring(7).trim();
-      await this.iamService.revokeToken(token);
-    }
+  @ApiOperation({ summary: 'Revoke active session token and clear refresh cookie' })
+  async logout(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Headers('authorization') authHeader?: string,
+  ) {
+    const refreshToken = extractCookie(req, REFRESH_COOKIE_NAME);
+    const accessToken =
+      authHeader && authHeader.startsWith('Bearer ') ? authHeader.substring(7).trim() : '';
+    await this.iamService.revokeToken(accessToken, refreshToken);
+    res.clearCookie(REFRESH_COOKIE_NAME, { path: '/' });
     return { success: true, message: 'Session token successfully revoked' };
   }
 }

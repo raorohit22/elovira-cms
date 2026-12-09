@@ -1,11 +1,21 @@
-import { Controller, Post, Get, Param, Body, Res } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Res,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
-import { FileStorageService } from './file-storage.service';
-import { UploadFileMetadataDto } from './dtos/upload-file.dto';
-import { RequirePermissions } from '../../common/decorators/require-permissions.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { RequirePermissions } from '../../common/decorators/require-permissions.decorator';
 import { AuthenticatedUser } from '../../common/types/auth.types';
+import { FileStorageService } from './file-storage.service';
 
 @ApiTags('Files & Media Storage')
 @Controller('files')
@@ -15,15 +25,31 @@ export class FilesController {
   @Post('upload')
   @ApiBearerAuth()
   @RequirePermissions('files:upload')
-  @ApiOperation({ summary: 'Register and upload a new asset metadata' })
-  async uploadFile(@Body() dto: UploadFileMetadataDto) {
-    // Simulated buffer for metadata-driven registration
-    const buffer = Buffer.from('mock binary file payload for testing');
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 50 * 1024 * 1024 },
+    }),
+  )
+  @ApiOperation({ summary: 'Upload and encrypt a binary asset via multipart/form-data' })
+  async uploadFile(
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Body() body: { isPrivate?: string | boolean; originalName?: string; mimeType?: string },
+  ) {
+    if (!file || !file.buffer || file.buffer.length === 0) {
+      throw new BadRequestException('Multipart binary payload field "file" is required');
+    }
+
+    const isPrivate =
+      body?.isPrivate === undefined
+        ? true
+        : body.isPrivate === true || body.isPrivate === 'true';
+
     return this.storageService.storeFile(
-      dto.originalName,
-      dto.mimeType,
-      buffer,
-      dto.isPrivate,
+      body?.originalName || file.originalname,
+      body?.mimeType || file.mimetype,
+      file.buffer,
+      isPrivate,
     );
   }
 
@@ -41,7 +67,7 @@ export class FilesController {
   @Get(':id/content')
   @ApiBearerAuth()
   @RequirePermissions('files:read')
-  @ApiOperation({ summary: 'Download raw physical binary content for an asset' })
+  @ApiOperation({ summary: 'Download raw decrypted binary content for an asset' })
   async downloadContent(
     @Param('id') fileId: string,
     @CurrentUser() user: AuthenticatedUser,
@@ -50,6 +76,7 @@ export class FilesController {
     const { metadata, buffer } = await this.storageService.downloadFileContent(fileId, user);
     res.setHeader('Content-Type', metadata.mimeType);
     res.setHeader('Content-Disposition', `attachment; filename="${metadata.originalName}"`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     res.send(buffer);
   }
 }

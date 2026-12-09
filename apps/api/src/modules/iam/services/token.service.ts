@@ -17,7 +17,17 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
-import { v4 as uuidv4 } from 'uuid';
+
+/** Converts duration expressions like '15m', '24h', '7d', or raw seconds into integer seconds. */
+export function parseDurationToSeconds(raw: string | undefined, fallbackSeconds: number): number {
+  if (!raw) return fallbackSeconds;
+  const match = /^(\d+)\s*([smhd])?$/i.exec(raw.trim());
+  if (!match) return fallbackSeconds;
+  const value = parseInt(match[1], 10);
+  const unit = (match[2] || 's').toLowerCase();
+  const multipliers: Record<string, number> = { s: 1, m: 60, h: 3600, d: 86400 };
+  return value * (multipliers[unit] || 1);
+}
 
 /**
  * Payload claims encoded within the cryptographic access token.
@@ -72,6 +82,8 @@ export interface TokenPayload {
 @Injectable()
 export class TokenService {
   private readonly secret: string;
+  private readonly defaultTtlSeconds: number;
+  private readonly refreshTtlSeconds: number;
 
   constructor(private readonly configService: ConfigService) {
     // SECURITY (SEC-2): No hardcoded fallback. If JWT_SECRET is absent the
@@ -85,6 +97,34 @@ export class TokenService {
       );
     }
     this.secret = configured;
+    this.defaultTtlSeconds = parseDurationToSeconds(
+      this.configService.get<string>('app.jwt.expiresIn'),
+      900, // 15-minute short-lived access token default
+    );
+    this.refreshTtlSeconds = parseDurationToSeconds(
+      this.configService.get<string>('app.jwt.refreshExpiresIn'),
+      604800, // 7-day refresh token default
+    );
+  }
+
+  /** Returns default access token TTL in milliseconds. */
+  getDefaultTtlMs(): number {
+    return this.defaultTtlSeconds * 1000;
+  }
+
+  /** Returns refresh token TTL in seconds. */
+  getRefreshTtlSeconds(): number {
+    return this.refreshTtlSeconds;
+  }
+
+  /** Generates a high-entropy opaque refresh token. */
+  generateOpaqueRefreshToken(): string {
+    return crypto.randomBytes(48).toString('base64url');
+  }
+
+  /** Hashes a refresh token via SHA-256 before storing in Redis. */
+  hashToken(rawToken: string): string {
+    return crypto.createHash('sha256').update(rawToken).digest('hex');
   }
 
   /**
@@ -94,13 +134,14 @@ export class TokenService {
    * @returns URL-safe signed JWT string (header.payload.signature).
    */
   generateToken(payload: TokenPayload): string {
+    const now = Math.floor(Date.now() / 1000);
     const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
     const body = Buffer.from(
       JSON.stringify({
         ...payload,
         jti: payload.jti || `jti_${crypto.randomBytes(16).toString('hex')}`,
-        iat: Math.floor(Date.now() / 1000),
-        exp: payload.exp || Math.floor(Date.now() / 1000) + 86400, // 24-hour default TTL
+        iat: now,
+        exp: payload.exp || now + this.defaultTtlSeconds,
       }),
     ).toString('base64url');
 

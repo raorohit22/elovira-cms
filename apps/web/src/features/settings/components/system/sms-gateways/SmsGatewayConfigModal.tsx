@@ -1,103 +1,98 @@
 /**
  * @file SmsGatewayConfigModal.tsx
- * @description Modal for configuring SMS gateway provider credentials.
- * Matches the add_nexmo modal in sms-gateways-settings.html.
- *
+ * @description Modal for saving encrypted SMS / WhatsApp gateway credentials to PostgreSQL.
  * @module features/settings/components/system/sms-gateways/SmsGatewayConfigModal
  */
 
-import React, { useState, useEffect } from "react";
-import { Modal } from "@/components/ui/modal";
+import React, { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Modal } from "@/components/ui/modal";
+import { apiClient } from "@/lib/api-client";
 
 interface SmsGatewayConfigModalProps {
   isOpen: boolean;
   onClose: () => void;
   gatewayName: string;
+  channelKey: string;
+  onSaved?: () => void;
 }
 
 export const SmsGatewayConfigModal: React.FC<SmsGatewayConfigModalProps> = ({
   isOpen,
   onClose,
   gatewayName,
+  channelKey,
+  onSaved,
 }) => {
-  const [apiKey, setApiKey] = useState("");
-  const [apiSecretKey, setApiSecretKey] = useState("");
-  const [senderId, setSenderId] = useState("");
+  const [accountSid, setAccountSid] = useState("");
+  const [authToken, setAuthToken] = useState("");
+  const [fromNumber, setFromNumber] = useState("");
+  const [webhookUrl, setWebhookUrl] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  // Reset form when modal opens
   useEffect(() => {
     if (isOpen) {
-      setApiKey("");
-      setApiSecretKey("");
-      setSenderId("");
+      setAccountSid("");
+      setAuthToken("");
+      setFromNumber("");
+      setWebhookUrl("");
     }
   }, [isOpen]);
 
-  /** Handle form submission */
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onClose();
+    if (!webhookUrl.trim() && (!accountSid.trim() || !authToken.trim() || !fromNumber.trim())) {
+      toast.error("Provide Twilio Account SID, Auth Token & Sender Number (or a Webhook URL)");
+      return;
+    }
+    setSaving(true);
+    try {
+      await apiClient.put(`/notifications/omnichannel/gateways/${channelKey}`, {
+        accountSid: accountSid.trim() || undefined,
+        authToken: authToken.trim() || undefined,
+        fromNumber: fromNumber.trim() || undefined,
+        webhookUrl: webhookUrl.trim() || undefined,
+        isEnabled: true,
+      });
+      toast.success(`${gatewayName} credentials encrypted and saved`);
+      onSaved?.();
+      onClose();
+    } catch {
+      toast.error("Failed to save SMS gateway credentials");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={gatewayName} className="max-w-md">
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-1.5">
-          <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-            API Key <span className="text-rose-500">*</span>
-          </Label>
-          <Input
-            type="text"
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            className="h-9 text-xs rounded-xs"
-            autoFocus
-          />
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <div className="space-y-1">
+          <Label className="text-xs font-semibold">Twilio Account SID / API Key</Label>
+          <Input value={accountSid} onChange={(e) => setAccountSid(e.target.value)} className="h-9 text-xs font-mono" placeholder="ACxxxxxxxxxxxxxxxx" />
         </div>
-
-        <div className="space-y-1.5">
-          <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-            API Secret Key <span className="text-rose-500">*</span>
-          </Label>
-          <Input
-            type="text"
-            value={apiSecretKey}
-            onChange={(e) => setApiSecretKey(e.target.value)}
-            className="h-9 text-xs rounded-xs"
-          />
+        <div className="space-y-1">
+          <Label className="text-xs font-semibold">Auth Token / Secret</Label>
+          <Input type="password" value={authToken} onChange={(e) => setAuthToken(e.target.value)} className="h-9 text-xs font-mono" />
         </div>
-
-        <div className="space-y-1.5">
-          <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-            Sender ID <span className="text-rose-500">*</span>
-          </Label>
-          <Input
-            type="text"
-            value={senderId}
-            onChange={(e) => setSenderId(e.target.value)}
-            className="h-9 text-xs rounded-xs"
-          />
+        <div className="space-y-1">
+          <Label className="text-xs font-semibold">Sender Number / WhatsApp From</Label>
+          <Input value={fromNumber} onChange={(e) => setFromNumber(e.target.value)} className="h-9 text-xs font-mono" placeholder="+15550001234" />
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs font-semibold">Or Custom Webhook Endpoint (Optional)</Label>
+          <Input value={webhookUrl} onChange={(e) => setWebhookUrl(e.target.value)} className="h-9 text-xs font-mono" placeholder="https://gateway.example.com/sms" />
         </div>
 
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onClose}
-            className="text-xs h-8 px-4 rounded-sm border-slate-200 dark:border-slate-800"
-          >
+          <Button type="button" variant="outline" size="sm" onClick={onClose} className="text-xs h-8 px-4">
             Cancel
           </Button>
-          <Button
-            type="submit"
-            size="sm"
-            className="text-xs h-8 px-4 rounded-sm bg-primary hover:bg-primary-hover text-white font-medium"
-          >
-            Submit
+          <Button type="submit" size="sm" disabled={saving} className="text-xs h-8 px-4 bg-primary text-white">
+            {saving ? "Encrypting..." : "Save Credentials"}
           </Button>
         </div>
       </form>

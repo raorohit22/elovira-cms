@@ -23,6 +23,9 @@ import { SearchModule } from '../../modules/search/search.module';
 import { LocalizationModule } from '../../modules/localization/localization.module';
 import { ReferenceDataModule } from '../../modules/reference-data/reference-data.module';
 import { ClinicRepository } from './repositories/clinic.repository';
+import { ClinicDashboardRepository } from './repositories/clinic-dashboard.repository';
+import { RoleTelemetryRepository } from './repositories/role-telemetry.repository';
+import { MedicalHistoryRepository } from './repositories/medical-history.repository';
 import { ClinicOperationsRepository } from './repositories/clinic-operations.repository';
 import { DiagnosticsPharmacyRepository } from './repositories/diagnostics-pharmacy.repository';
 import { FinancialRepository } from './repositories/financial.repository';
@@ -64,10 +67,28 @@ import {
   HrmOperationsController,
 } from './modules/24-staff/staff.controller';
 import { BranchesController } from './modules/25-branches/branches.controller';
+import { BranchesRepository } from './modules/25-branches/branches.repository';
+import { SpecialtyClinicalController } from './modules/31-specialty-clinical/specialty-clinical.controller';
+import { SpecialtyClinicalService } from './modules/31-specialty-clinical/specialty-clinical.service';
+import { AssessmentsRepository } from './modules/31-specialty-clinical/assessments.repository';
+import { InsightsRepository } from './modules/31-specialty-clinical/insights.repository';
+import { DiabetesRepository } from './modules/31-specialty-clinical/diabetes.repository';
+import { CampsRepository } from './modules/31-specialty-clinical/camps.repository';
+import { PrimitivesModule } from '../../modules/primitives/primitives.module';
 import { ReportsController } from './modules/26-reports/reports.controller';
+import { ReportExportService } from './modules/26-reports/report-export.service';
 import { ConsentController } from './modules/27-consent/consent.controller';
 import { TerminologyController } from './modules/28-terminology/terminology.controller';
 import { DoctorPortalController } from './modules/29-doctor-portal/doctor-portal.controller';
+import { PackagesController } from './modules/30-packages/packages.controller';
+import { PackagesRepository } from './modules/30-packages/packages.repository';
+import { PackagesService } from './modules/30-packages/packages.service';
+import { PublicQueueController } from './modules/05-queue/public-queue.controller';
+import { PublicQueueRepository } from './modules/05-queue/public-queue.repository';
+import { PharmacyOpsRepository } from './modules/14-pharmacy/pharmacy-ops.repository';
+import { RadiologyPacsRepository } from './modules/14-pharmacy/radiology-pacs.repository';
+import { TeleconsultationRepository } from './modules/18-teleconsultation/teleconsultation.repository';
+import { TeleconsultationSignalingGateway } from './modules/18-teleconsultation/teleconsultation-signaling.gateway';
 
 // Modular Feature Services
 import { DashboardService } from './modules/01-dashboard/dashboard.service';
@@ -106,6 +127,7 @@ const featureControllers = [
   PatientDirectoryController,
   AppointmentsController,
   QueueController,
+  PublicQueueController,
   PractitionersController,
   EncountersController,
   EhrController,
@@ -138,6 +160,8 @@ const featureControllers = [
   ConsentController,
   TerminologyController,
   DoctorPortalController,
+  PackagesController,
+  SpecialtyClinicalController,
 ];
 
 const featureServices = [
@@ -167,16 +191,67 @@ const featureServices = [
   StaffService,
   BranchesService,
   ReportsService,
+  ReportExportService,
   ConsentService,
   TerminologyService,
   DoctorPortalService,
+  PackagesService,
+  SpecialtyClinicalService,
 ];
 
 @Global()
 @Module({
-  imports: [NotificationsModule, GovernanceModule, FilesModule, NumberingModule, AuditModule, CoreDocumentsModule, BrandingModule, JobsModule, RegionalModule, AccountingModule, InventoryModule, EventsModule, SearchModule, LocalizationModule, ReferenceDataModule],
+  imports: [NotificationsModule, GovernanceModule, FilesModule, NumberingModule, AuditModule, CoreDocumentsModule, BrandingModule, JobsModule, RegionalModule, AccountingModule, InventoryModule, EventsModule, SearchModule, LocalizationModule, ReferenceDataModule, PrimitivesModule],
   controllers: [...featureControllers],
-  providers: [ClinicMemoryStore, ClinicRepository, ClinicOperationsRepository, DiagnosticsPharmacyRepository, FinancialRepository, PatientPortalRepository, DoctorPortalRepository, ClinicService, ...featureServices],
-  exports: [ClinicMemoryStore, ClinicRepository, ClinicOperationsRepository, DiagnosticsPharmacyRepository, FinancialRepository, PatientPortalRepository, DoctorPortalRepository, ClinicService, ...featureServices],
+  providers: [
+    ClinicMemoryStore,
+    ClinicRepository,
+    ClinicDashboardRepository,
+    RoleTelemetryRepository,
+    MedicalHistoryRepository,
+    ClinicOperationsRepository,
+    DiagnosticsPharmacyRepository,
+    FinancialRepository,
+    PatientPortalRepository,
+    DoctorPortalRepository,
+    PackagesRepository,
+    PublicQueueRepository,
+    PharmacyOpsRepository,
+    RadiologyPacsRepository,
+    TeleconsultationRepository,
+    TeleconsultationSignalingGateway,
+    BranchesRepository,
+    AssessmentsRepository,
+    InsightsRepository,
+    DiabetesRepository,
+    CampsRepository,
+    ClinicService,
+    ...featureServices,
+  ],
+  exports: [
+    ClinicMemoryStore,
+    ClinicRepository,
+    ClinicDashboardRepository,
+    RoleTelemetryRepository,
+    MedicalHistoryRepository,
+    ClinicOperationsRepository,
+    DiagnosticsPharmacyRepository,
+    FinancialRepository,
+    PatientPortalRepository,
+    DoctorPortalRepository,
+    PackagesRepository,
+    PublicQueueRepository,
+    PharmacyOpsRepository,
+    RadiologyPacsRepository,
+    TeleconsultationRepository,
+    TeleconsultationSignalingGateway,
+    BranchesRepository,
+    AssessmentsRepository,
+    InsightsRepository,
+    DiabetesRepository,
+    CampsRepository,
+    ClinicService,
+    ...featureServices,
+  ],
 })
 export class ClinicModule {}

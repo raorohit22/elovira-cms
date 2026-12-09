@@ -12,10 +12,31 @@ import { RequestContext } from '../../common/context/request-context';
 import { RbacGuard } from '../../common/guards/rbac.guard';
 import { RequirePermissions } from '../../common/decorators/require-permissions.decorator';
 
-@Controller('api/v1/accounting')
+@Controller(['accounting', 'api/v1/accounting'])
 @UseGuards(RbacGuard)
 export class AccountingController {
   constructor(private readonly accountingService: AccountingService) {}
+
+  @Get('fiscal-years')
+  @RequirePermissions('accounting:read')
+  async listFiscalYears() {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.accountingService.listFiscalYears(tenantId);
+  }
+
+  @Post('scaffold')
+  @RequirePermissions('accounting:write')
+  async bootstrapClinicalCoa() {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.accountingService.ensureClinicalScaffold(tenantId);
+  }
+
+  @Get('journal-entries')
+  @RequirePermissions('accounting:read')
+  async listJournalEntries() {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.accountingService.listJournalEntries(tenantId);
+  }
 
   @Post('fiscal-years')
   @RequirePermissions('accounting:write')

@@ -54,15 +54,16 @@ export const appConfig = registerAs('app', () => ({
    */
   jwt: {
     secret: process.env.JWT_SECRET || '',
-    expiresIn: process.env.JWT_EXPIRES_IN || '24h',
+    expiresIn: process.env.JWT_EXPIRES_IN || '15m',
+    refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
   },
 
   /**
    * PostgreSQL relational database connection pooling & read replica routing.
    */
   database: {
-    url: process.env.DATABASE_URL || 'postgresql://app_user:app_user_secure_pass_2026@localhost:5432/enterprise_core',
-    migrationUrl: process.env.MIGRATION_DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/enterprise_core',
+    url: process.env.DATABASE_URL || 'postgresql://localhost:5432/enterprise_core',
+    migrationUrl: process.env.MIGRATION_DATABASE_URL || 'postgresql://localhost:5432/enterprise_core',
     replicaUrl: process.env.DATABASE_REPLICA_URL || undefined,
     pgbouncer: {
       enabled: process.env.PGBOUNCER_ENABLED === 'true',

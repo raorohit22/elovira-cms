@@ -1,140 +1,140 @@
 /**
  * @file index.tsx
- * @description Finance & Accounts - Expenses directory route orchestrator matching expenses.html.
- *
- * Implements:
- * - Enterprise PageHeader with breadcrumb navigation and "+ New Expense" action button
- * - TanStack DataTable view with multi-select checkboxes, search, sorting, and row action menus
- * - AddExpenseModal dialog (replaces #add_new_expense)
- * - EditExpenseModal dialog (replaces #edit_new_expense)
- * - DeleteConfirmModal dialog (replaces #delete_modal)
- *
+ * @description Clinic Operational Expenses directory wired to PostgreSQL `/clinic/expenses`.
  * @module routes/expenses/index
  */
 
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { useQuery } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api-client";
 import { Plus } from "lucide-react";
-
+import { toast } from "sonner";
+import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
-import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
-
-import { ExpensesTableView } from "@/features/finance/expenses/components/ExpensesTableView";
-import { AddExpenseModal } from "@/features/finance/expenses/components/AddExpenseModal";
+import { AddExpenseModal, type StaffOption } from "@/features/finance/expenses/components/AddExpenseModal";
 import { EditExpenseModal } from "@/features/finance/expenses/components/EditExpenseModal";
-import {
-  INITIAL_EXPENSES,
-  MOCK_PURCHASERS,
-} from "@/features/finance/expenses/data/mock-expenses";
-import type {
-  ExpenseItem,
-  ExpenseFormData,
-} from "@/features/finance/expenses/types/expense";
+import { ExpensesTableView } from "@/features/finance/expenses/components/ExpensesTableView";
+import type { ExpenseCategory, ExpenseFormData, ExpenseItem } from "@/features/finance/expenses/types/expense";
+import { apiClient } from "@/lib/api-client";
 
 export const Route = createFileRoute("/expenses/")({
   component: ExpensesPage,
 });
 
-function adaptApiExpense(e: any): ExpenseItem {
+interface ApiExpenseRow {
+  id: string;
+  claimant_staff_id: string;
+  claimant_name: string;
+  category: string;
+  total_amount: string | number;
+  purpose: string;
+  status: string;
+  created_at: string;
+}
+
+function adaptApiExpense(e: ApiExpenseRow): ExpenseItem {
+  const statusMap: Record<string, ExpenseItem["status"]> = {
+    APPROVED: "Approved",
+    DISBURSED: "Approved",
+    REJECTED: "Rejected",
+  };
   return {
     id: e.id,
-    expenseName: e.purpose || "Medical supplies replenishment",
-    category: e.category || "Medical Consumables",
+    expenseName: e.purpose || "Clinic Expense",
+    category: e.category || "CONSUMABLES",
     purchasedBy: {
       id: e.claimant_staff_id,
       name: e.claimant_name,
       avatar: "",
     },
-    date: e.created_at ? format(new Date(e.created_at), "dd MMM yyyy") : "10 Feb 2026",
+    date: e.created_at ? format(new Date(e.created_at), "dd MMM yyyy") : "",
     amount: Number(e.total_amount || 0),
     paymentMethod: "Bank Transfer",
-    status: e.status === "APPROVED" || e.status === "DISBURSED" ? "Approved" : "Pending",
+    status: statusMap[e.status] || "Pending",
   };
 }
 
 function ExpensesPage() {
-  const { data: apiExpenses } = useQuery<any[]>({
+  const qc = useQueryClient();
+  const { data: apiExpenses = [] } = useQuery<ApiExpenseRow[]>({
     queryKey: ["clinic-expenses"],
-    queryFn: () => apiClient.get<any[]>("/clinic/expenses"),
+    queryFn: () => apiClient.get<ApiExpenseRow[]>("/clinic/expenses"),
+  });
+  const { data: apiCategories = [] } = useQuery<ExpenseCategory[]>({
+    queryKey: ["clinic-expense-categories"],
+    queryFn: () => apiClient.get<ExpenseCategory[]>("/clinic/expenses/categories"),
+  });
+  const { data: apiStaff = [] } = useQuery<Array<{ id: string; first_name: string; last_name: string; designation?: string }>>({
+    queryKey: ["clinic-staff"],
+    queryFn: () => apiClient.get("/clinic/staff"),
   });
 
-  const [expenses, setExpenses] = useState<ExpenseItem[]>(INITIAL_EXPENSES);
+  const expenses: ExpenseItem[] = apiExpenses.map(adaptApiExpense);
+  const staffOptions: StaffOption[] = apiStaff.map((s) => ({
+    id: s.id,
+    name: `${s.first_name || ""} ${s.last_name || ""}`.trim() || s.id,
+    role: s.designation,
+  }));
 
-  useEffect(() => {
-    if (apiExpenses && apiExpenses.length > 0) {
-      setExpenses(apiExpenses.map(adaptApiExpense));
-    }
-  }, [apiExpenses]);
-
-  // Modal visibility states
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [selectedExpense, setSelectedExpense] = useState<ExpenseItem | null>(null);
 
-  const [selectedExpense, setSelectedExpense] = useState<ExpenseItem | null>(
-    null
-  );
+  const createMutation = useMutation({
+    mutationFn: (data: ExpenseFormData) => {
+      const staff = staffOptions.find((s) => s.id === data.purchasedById);
+      const statusMap: Record<string, string> = { Approved: "APPROVED", Rejected: "REJECTED" };
+      return apiClient.post("/clinic/expenses", {
+        purpose: data.expenseName,
+        category: data.category,
+        claimantName: staff?.name || "Clinic Administrator",
+        claimantStaffId: staff?.id || "staff_system",
+        totalAmount: data.amount,
+        status: statusMap[data.status] || "SUBMITTED",
+      });
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["clinic-expenses"] });
+      toast.success("Expense recorded");
+    },
+    onError: () => toast.error("Failed to record expense"),
+  });
 
-  // Handle Add Expense
-  const handleAddExpense = (data: ExpenseFormData) => {
-    const matchedStaff =
-      MOCK_PURCHASERS.find((p) => p.id === data.purchasedById) ||
-      MOCK_PURCHASERS[0];
+  const updateMutation = useMutation({
+    mutationFn: (updated: ExpenseItem) => {
+      const statusMap: Record<string, string> = { Approved: "APPROVED", Rejected: "REJECTED" };
+      return apiClient.patch(`/clinic/expenses/${updated.id}`, {
+        purpose: updated.expenseName,
+        category: updated.category,
+        claimantName: updated.purchasedBy.name,
+        totalAmount: updated.amount,
+        status: statusMap[updated.status] || "SUBMITTED",
+      });
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["clinic-expenses"] });
+      toast.success("Expense updated");
+    },
+  });
 
-    const newExpense: ExpenseItem = {
-      id: `exp-${Date.now()}`,
-      expenseName: data.expenseName,
-      category: data.category,
-      amount: data.amount,
-      date: data.date,
-      purchasedBy: matchedStaff,
-      paymentMethod: data.paymentMethod,
-      status: data.status,
-    };
-
-    setExpenses((prev) => [newExpense, ...prev]);
-  };
-
-  // Handle Edit Expense
-  const handleSaveExpense = (updated: ExpenseItem) => {
-    setExpenses((prev) =>
-      prev.map((item) => (item.id === updated.id ? updated : item))
-    );
-  };
-
-  // Handle Delete Expense
-  const handleDeleteExpense = () => {
-    if (!selectedExpense) return;
-    setExpenses((prev) =>
-      prev.filter((item) => item.id !== selectedExpense.id)
-    );
-    setIsDeleteOpen(false);
-    setSelectedExpense(null);
-  };
-
-  const handleTriggerEdit = (expense: ExpenseItem) => {
-    setSelectedExpense(expense);
-    setIsEditOpen(true);
-  };
-
-  const handleTriggerDelete = (expense: ExpenseItem) => {
-    setSelectedExpense(expense);
-    setIsDeleteOpen(true);
-  };
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => apiClient.delete(`/clinic/expenses/${id}`),
+    onSuccess: () => {
+      setIsDeleteOpen(false);
+      setSelectedExpense(null);
+      qc.invalidateQueries({ queryKey: ["clinic-expenses"] });
+      toast.success("Expense deleted");
+    },
+  });
 
   return (
     <div className="w-full space-y-4">
-      {/* Page Header */}
       <PageHeader
         title=""
-        breadcrumb={[
-          { title: "Finance & Accounts", path: "#" },
-          { title: "Expenses" },
-        ]}
+        breadcrumb={[{ title: "Finance & Accounts", path: "#" }, { title: "Expenses" }]}
         actions={
           <Button
             size="sm"
@@ -147,45 +147,51 @@ function ExpensesPage() {
         }
       />
 
-      {/* TanStack Data Table */}
       <ExpensesTableView
         expenses={expenses}
-        onEdit={handleTriggerEdit}
-        onDelete={handleTriggerDelete}
+        onEdit={(exp) => {
+          setSelectedExpense(exp);
+          setIsEditOpen(true);
+        }}
+        onDelete={(exp) => {
+          setSelectedExpense(exp);
+          setIsDeleteOpen(true);
+        }}
       />
 
-      {/* Add Expense Modal */}
       <AddExpenseModal
         isOpen={isAddOpen}
+        categories={apiCategories}
+        staffOptions={staffOptions}
         onClose={() => setIsAddOpen(false)}
-        onAdd={handleAddExpense}
+        onAdd={(data) => createMutation.mutate(data)}
       />
 
-      {/* Edit Expense Modal */}
       <EditExpenseModal
         isOpen={isEditOpen}
         expense={selectedExpense}
+        categories={apiCategories}
+        staffOptions={staffOptions}
         onClose={() => {
           setIsEditOpen(false);
           setSelectedExpense(null);
         }}
-        onSave={handleSaveExpense}
+        onSave={(updated) => updateMutation.mutate(updated)}
       />
 
-      {/* Delete Expense Confirmation Modal */}
       <DeleteConfirmModal
         isOpen={isDeleteOpen}
         title="Delete Expense"
         description={
           selectedExpense
-            ? `Are you sure you want to delete the expense "${selectedExpense.expenseName}"?`
+            ? `Are you sure you want to delete "${selectedExpense.expenseName}"?`
             : "Are you sure you want to delete this expense item?"
         }
         onClose={() => {
           setIsDeleteOpen(false);
           setSelectedExpense(null);
         }}
-        onConfirm={handleDeleteExpense}
+        onConfirm={() => selectedExpense && deleteMutation.mutate(selectedExpense.id)}
       />
     </div>
   );

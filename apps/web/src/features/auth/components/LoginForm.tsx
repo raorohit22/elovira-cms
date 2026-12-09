@@ -26,6 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuthStore } from "@/store/auth";
+import { resolveDefaultLandingRoute } from "@/config/route-permissions";
 import facebookIcon from "@/assets/img/icons/facebook-logo.svg";
 import googleIcon from "@/assets/img/icons/google-logo.svg";
 import appleIcon from "@/assets/img/icons/apple-logo.svg";
@@ -42,7 +43,7 @@ export interface LoginFormProps {
 export const LoginForm: React.FC<LoginFormProps> = ({
   forgotPasswordPath,
   registerPath,
-  redirectTo = "/",
+  redirectTo,
 }) => {
   const navigate = useNavigate();
   const { login, error: authError, clearError } = useAuthStore();
@@ -62,8 +63,8 @@ export const LoginForm: React.FC<LoginFormProps> = ({
     clearError();
     setIsLoading(true);
     try {
-      await login({ email, password });
-      navigate({ to: redirectTo });
+      const signedInUser = await login({ email, password });
+      navigate({ to: redirectTo || resolveDefaultLandingRoute(signedInUser) });
     } catch {
       // Error is captured in authError via the store
     } finally {

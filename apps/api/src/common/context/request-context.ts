@@ -97,13 +97,13 @@ export class RequestContext {
 
   /**
    * Associates an authenticated user with the active request store.
-   * Automatically updates tenantId if not already set.
+   * Unconditionally pins store.tenantId to the cryptographically verified user claim.
    */
   static setUser(user: AuthenticatedUser): void {
     const store = this.getStore();
     if (store) {
       store.user = user;
-      if (!store.tenantId && user.tenantId) {
+      if (user.tenantId) {
         store.tenantId = user.tenantId;
       }
     }

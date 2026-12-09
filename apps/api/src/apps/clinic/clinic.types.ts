@@ -178,6 +178,9 @@ export interface AppointmentRecord {
   reason?: string;
   cancellationReason?: string;
   notes?: string;
+  patientName?: string;
+  doctorName?: string;
+  doctorSpecialty?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -465,6 +468,8 @@ export interface InvoiceRecord {
   tenantId: string;
   invoiceNumber: string;
   patientId: string;
+  patientName?: string;
+  patientMrn?: string;
   encounterId?: string;
   subtotal: number;
   discountAmount: number;

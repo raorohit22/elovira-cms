@@ -195,7 +195,16 @@ export class UserManagementService {
     const activePerms = new Set(permsRes.rows.map((p) => p.permission));
     const isSuper = activePerms.has('*');
 
-    const check = (prefix: string, act: string) => isSuper || activePerms.has(`${prefix}:${act}`) || activePerms.has(`${prefix}:*`) || activePerms.has('*');
+    const check = (prefix: string, act: string) => {
+      if (isSuper || activePerms.has('*') || activePerms.has(`${prefix}:*`) || activePerms.has(`${prefix}:${act}`)) {
+        return true;
+      }
+      const domain = prefix.split(':')[0];
+      if (activePerms.has(`${domain}:*`)) return true;
+      if (act === 'view' && activePerms.has(`${prefix}:read`)) return true;
+      if ((act === 'create' || act === 'edit' || act === 'delete') && activePerms.has(`${prefix}:write`)) return true;
+      return false;
+    };
 
     return [
       {
@@ -264,13 +273,19 @@ export class UserManagementService {
         if (mod.create) permissionsToSave.push(`${section.id}:${mod.id}:create`);
         if (mod.edit) permissionsToSave.push(`${section.id}:${mod.id}:edit`);
         if (mod.delete) permissionsToSave.push(`${section.id}:${mod.id}:delete`);
-        if (mod.view) permissionsToSave.push(`${section.id}:${mod.id}:view`);
+        if (mod.view) {
+          permissionsToSave.push(`${section.id}:${mod.id}:view`, `${section.id}:${mod.id}:read`);
+        }
+        if (mod.create || mod.edit || mod.delete) {
+          permissionsToSave.push(`${section.id}:${mod.id}:write`);
+        }
       }
     }
 
+    const uniquePermissions = Array.from(new Set(permissionsToSave));
     await this.dbService.query(`DELETE FROM role_permissions WHERE role_id = $1`, [roleId], tenantId);
 
-    for (const perm of permissionsToSave) {
+    for (const perm of uniquePermissions) {
       await this.dbService.query(
         `INSERT INTO role_permissions (role_id, permission, tenant_id)
          VALUES ($1, $2, $3)

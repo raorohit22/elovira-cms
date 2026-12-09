@@ -1,114 +1,92 @@
 /**
  * Clinic Doctors Directory Route Orchestrator
- *
- * Route endpoint (`/clinic/doctors/`):
- * - Fetches doctor data from the API via React Query hooks.
- * - Falls back to mock INITIAL_DOCTORS when the backend is unavailable.
- * - Displays doctors in Grid or TanStack Data Table list view.
- * - Standardized enterprise `PageHeader` with breadcrumbs ("Clinic / Doctors").
- *
  * @module routes/clinic/doctors/index
  */
 
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
-import { Plus, LayoutGrid, List as ListIcon, Loader2 } from "lucide-react";
+import { Plus, LayoutGrid, List as ListIcon, Loader2, AlertCircle, RefreshCw, Stethoscope } from "lucide-react";
+import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
+import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { DoctorCard } from "@/features/doctors/components/DoctorCard";
 import { DoctorTableView } from "@/features/doctors/components/DoctorTableView";
-import { INITIAL_DOCTORS } from "@/features/doctors/services/doctorData";
 import type { Doctor } from "@/features/doctors/types/doctor";
-import { useDoctors } from "@/lib/hooks/use-doctors";
+import { useDoctors, useDeleteDoctor, type Doctor as ApiDoctor } from "@/lib/hooks/use-doctors";
+import defaultDocAvatar from "@/assets/img/doctors/doctor-01.jpg";
 
 interface DoctorsSearchParams {
   view?: "grid" | "list";
 }
 
-export const Route = createFileRoute("/clinic/doctors/")(  {
+export const Route = createFileRoute("/clinic/doctors/")({
   validateSearch: (search: Record<string, unknown>): DoctorsSearchParams => ({
     view: search.view === "list" ? "list" : "grid",
   }),
   component: DoctorsPage,
 });
 
-/**
- * Adapts the API doctor shape to the presentational Doctor type.
- */
-function adaptApiDoctor(apiDoc: Record<string, unknown>): Doctor {
+function adaptApiDoctor(apiDoc: ApiDoctor): Doctor {
   return {
-    id: String(apiDoc.id ?? ''),
-    name: String(apiDoc.fullName ?? ''),
-    specialization: (String(apiDoc.specialization ?? 'General Practitioner')) as Doctor['specialization'],
-    department: String(apiDoc.departmentName ?? ''),
-    qualification: String(apiDoc.qualification ?? ''),
-    avatar: String(apiDoc.avatar ?? '/src/assets/img/doctors/doctor-01.jpg'),
-    status: apiDoc.status === 'active' ? 'Available'
-      : apiDoc.status === 'on-leave' ? 'On Leave'
-      : 'Unavailable',
-    availableDate: '',
+    id: apiDoc.id,
+    name: `Dr. ${apiDoc.firstName} ${apiDoc.lastName}`.trim(),
+    specialization: (apiDoc.specialty || apiDoc.specialization || "General Practitioner") as Doctor["specialization"],
+    department: apiDoc.specialty || "",
+    qualification: "MBBS, MD",
+    avatar: defaultDocAvatar,
+    status: apiDoc.isActive ? "Available" : "Unavailable",
+    availableDate: "Mon - Fri",
     consultationFee: Number(apiDoc.consultationFee ?? 0),
-    consultationDuration: '30 min',
-    clinic: '',
-    phone: String(apiDoc.phone ?? '—'),
-    email: String(apiDoc.email ?? ''),
-    location: '',
-    dob: '',
-    bloodGroup: '',
-    experience: apiDoc.experience ? `${apiDoc.experience} years` : '',
-    gender: '',
-    licenseNumber: String(apiDoc.licenseNumber ?? ''),
-    bio: '',
+    consultationDuration: "20 min",
+    clinic: "Elovira Medical Center",
+    phone: apiDoc.phone || "—",
+    email: apiDoc.email || "",
+    location: "",
+    dob: "",
+    bloodGroup: "",
+    experience: "",
+    gender: "",
+    licenseNumber: apiDoc.licenseNumber || "",
+    bio: "",
   };
 }
 
-/**
- * DoctorsPage Component — uses live API data with graceful fallback to mock data.
- */
 function DoctorsPage() {
   const navigate = useNavigate();
   const { view: initialView } = Route.useSearch();
   const [viewMode, setViewMode] = useState<"grid" | "list">(initialView || "grid");
+  const [doctorToDelete, setDoctorToDelete] = useState<Doctor | null>(null);
 
-  // Fetch from API
-  const { data: apiData, isLoading, isError } = useDoctors(1, 100);
+  const { data: apiData = [], isLoading, isError, refetch } = useDoctors(1, 100);
+  const deleteMutation = useDeleteDoctor();
 
-  // Adapt API data or fall back to mock
-  const doctorsList = useMemo<Doctor[]>(() => {
-    if (Array.isArray(apiData) && apiData.length > 0) {
-      return apiData.map((d) =>
-        adaptApiDoctor(d as unknown as Record<string, unknown>),
-      );
-    }
-    return INITIAL_DOCTORS;
-  }, [apiData]);
+  const doctorsList = useMemo<Doctor[]>(() => apiData.map(adaptApiDoctor), [apiData]);
 
   const handleEditDoctor = (doctor: Doctor) => {
-    navigate({
-      to: "/clinic/doctors/edit-doctor",
-      search: { id: doctor.id },
-    });
+    navigate({ to: "/clinic/doctors/edit-doctor", search: { id: doctor.id } });
   };
 
-  const handleDeleteDoctor = (doctor: Doctor) => {
-    if (window.confirm(`Are you sure you want to remove ${doctor.name}?`)) {
-      // API delete would be handled via mutation hook in production
+  const handleConfirmDelete = async () => {
+    if (!doctorToDelete) return;
+    try {
+      await deleteMutation.mutateAsync(doctorToDelete.id);
+      toast.success(`${doctorToDelete.name} archived`);
+    } catch {
+      toast.error("Failed to archive practitioner");
+    } finally {
+      setDoctorToDelete(null);
     }
   };
 
   return (
     <div className="w-full space-y-4">
-      {/* Standardized PageHeader with Breadcrumbs & Action Toolbar */}
       <PageHeader
         title=""
-        breadcrumb={[
-          { title: "Clinic", path: "#" },
-          { title: "Doctors" },
-        ]}
+        breadcrumb={[{ title: "Clinic", path: "/" }, { title: "Doctors" }]}
         actions={
           <div className="flex items-center gap-2">
-            {/* View Toggles (List vs Grid) */}
             <div className="flex items-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-sm shadow-xs p-0.5 gap-0.5">
               <Button
                 type="button"
@@ -116,11 +94,7 @@ function DoctorsPage() {
                 size="icon-sm"
                 onClick={() => setViewMode("list")}
                 title="List View"
-                className={`w-7 h-7 rounded-sm p-0 transition-colors cursor-pointer ${
-                  viewMode === "list"
-                    ? "bg-slate-100 dark:bg-slate-800 text-primary"
-                    : "text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
-                }`}
+                className={`w-7 h-7 rounded-sm p-0 ${viewMode === "list" ? "bg-slate-100 dark:bg-slate-800 text-primary" : "text-slate-400"}`}
               >
                 <ListIcon className="w-4 h-4" />
               </Button>
@@ -130,22 +104,13 @@ function DoctorsPage() {
                 size="icon-sm"
                 onClick={() => setViewMode("grid")}
                 title="Grid View"
-                className={`w-7 h-7 rounded-sm p-0 transition-colors cursor-pointer ${
-                  viewMode === "grid"
-                    ? "bg-slate-100 dark:bg-slate-800 text-primary"
-                    : "text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
-                }`}
+                className={`w-7 h-7 rounded-sm p-0 ${viewMode === "grid" ? "bg-slate-100 dark:bg-slate-800 text-primary" : "text-slate-400"}`}
               >
                 <LayoutGrid className="w-4 h-4" />
               </Button>
             </div>
-
-            {/* Add Doctor Button */}
             <Link to="/clinic/doctors/add-doctor">
-              <Button
-                size="sm"
-                className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs"
-              >
+              <Button size="sm" className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs">
                 <Plus className="w-4 h-4 mr-1.5" />
                 Add Doctor
               </Button>
@@ -154,40 +119,51 @@ function DoctorsPage() {
         }
       />
 
-      {/* Loading Indicator */}
       {isLoading && (
-        <div className="flex items-center justify-center py-8">
+        <div className="flex items-center justify-center py-12">
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
           <span className="ml-2 text-sm text-muted-foreground">Loading doctors...</span>
         </div>
       )}
 
-      {/* API Error Notice */}
       {isError && !isLoading && (
-        <div className="rounded-sm border border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800 px-4 py-2 text-xs text-amber-700 dark:text-amber-400">
-          Unable to connect to the server. Showing sample data.
+        <div className="rounded-sm border border-rose-200 bg-rose-50 dark:bg-rose-950/20 px-4 py-3 text-xs text-rose-700 flex items-center justify-between">
+          <span className="inline-flex items-center gap-2">
+            <AlertCircle className="w-4 h-4" /> Unable to load practitioners from server.
+          </span>
+          <Button size="sm" variant="outline" onClick={() => refetch()} className="h-7 text-xs">
+            <RefreshCw className="w-3.5 h-3.5 mr-1" /> Retry
+          </Button>
         </div>
       )}
 
-      {/* Content View: Grid or List */}
-      {!isLoading && viewMode === "grid" ? (
+      {!isLoading && !isError && doctorsList.length === 0 && (
+        <div className="border border-slate-200 dark:border-slate-800 rounded-sm bg-white dark:bg-slate-900 p-10 text-center space-y-3">
+          <Stethoscope className="w-8 h-8 mx-auto text-slate-400" />
+          <p className="text-sm font-semibold">No active practitioners found</p>
+          <Button asChild size="sm"><Link to="/clinic/doctors/add-doctor">Add First Practitioner</Link></Button>
+        </div>
+      )}
+
+      {!isLoading && !isError && doctorsList.length > 0 && viewMode === "grid" && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {doctorsList.map((doctor) => (
-            <DoctorCard
-              key={doctor.id}
-              doctor={doctor}
-              onEdit={handleEditDoctor}
-              onDelete={handleDeleteDoctor}
-            />
+            <DoctorCard key={doctor.id} doctor={doctor} onEdit={handleEditDoctor} onDelete={setDoctorToDelete} />
           ))}
         </div>
-      ) : !isLoading ? (
-        <DoctorTableView
-          doctors={doctorsList}
-          onEdit={handleEditDoctor}
-          onDelete={handleDeleteDoctor}
-        />
-      ) : null}
+      )}
+
+      {!isLoading && !isError && doctorsList.length > 0 && viewMode === "list" && (
+        <DoctorTableView doctors={doctorsList} onEdit={handleEditDoctor} onDelete={setDoctorToDelete} />
+      )}
+
+      <DeleteConfirmModal
+        isOpen={Boolean(doctorToDelete)}
+        onClose={() => setDoctorToDelete(null)}
+        onConfirm={handleConfirmDelete}
+        title="Archive Practitioner"
+        description={doctorToDelete ? `Archive ${doctorToDelete.name}? Existing historical records remain intact.` : ""}
+      />
     </div>
   );
 }

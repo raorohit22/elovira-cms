@@ -1,64 +1,68 @@
 /**
  * @fileoverview Patient management hooks
  * @module lib/hooks/use-patients
- * @description React Query hooks for patient CRUD operations.
- * Endpoints target the clinic app at /clinic/patients.
+ * @description React Query hooks for patient CRUD aligned with `/clinic/patients`.
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 
-/** Patient entity shape */
 export interface Patient {
   id: string;
-  mrn?: string;
+  mrn: string;
   firstName: string;
   lastName: string;
-  email?: string;
-  phone?: string;
-  dateOfBirth?: string;
-  gender?: 'MALE' | 'FEMALE' | 'OTHER' | 'UNKNOWN';
+  dateOfBirth: string;
+  gender: 'MALE' | 'FEMALE' | 'OTHER' | 'UNKNOWN';
   bloodGroup?: string;
+  phone: string;
+  email?: string;
   address?: string;
-  emergencyContact?: string;
-  insuranceId?: string;
-  status: 'active' | 'inactive' | 'discharged';
+  city?: string;
+  postalCode?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  emergencyContactRelation?: string;
+  isActive: boolean;
   tenantId: string;
   createdAt: string;
   updatedAt: string;
 }
 
-/** Payload for creating a new patient */
 export interface CreatePatientPayload {
   firstName: string;
   lastName: string;
   dateOfBirth: string;
-  gender: string;
+  gender: 'MALE' | 'FEMALE' | 'OTHER' | 'UNKNOWN';
+  phone: string;
   email?: string;
-  phone?: string;
   bloodGroup?: string;
   address?: string;
-  emergencyContact?: string;
-  insuranceId?: string;
+  city?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  emergencyContactRelation?: string;
 }
 
-/** Payload for updating a patient */
-export type UpdatePatientPayload = Partial<CreatePatientPayload>;
+export type UpdatePatientPayload = Partial<CreatePatientPayload> & { isActive?: boolean };
 
 const PATIENTS_KEY = ['patients'] as const;
 
-/** Fetch list of patients (search supported via query param 'q') */
-export function usePatients(page = 1, limit = 20, search?: string) {
-  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+export function usePatients(page = 1, limit = 50, search?: string) {
+  const params = new URLSearchParams();
   if (search) params.append('q', search);
+  const qs = params.toString();
 
   return useQuery<Patient[]>({
     queryKey: [...PATIENTS_KEY, { page, limit, search }],
-    queryFn: () => apiClient.get<Patient[]>(`/clinic/patients?${params}`),
+    queryFn: async () => {
+      const all = await apiClient.get<Patient[]>(`/clinic/patients${qs ? `?${qs}` : ''}`);
+      const start = (page - 1) * limit;
+      return all.slice(start, start + limit);
+    },
   });
 }
 
-/** Fetch a single patient by ID or MRN */
 export function usePatient(idOrMrn: string) {
   return useQuery<Patient>({
     queryKey: [...PATIENTS_KEY, idOrMrn],
@@ -67,19 +71,15 @@ export function usePatient(idOrMrn: string) {
   });
 }
 
-/** Register a new patient */
 export function useCreatePatient() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (payload: CreatePatientPayload) =>
       apiClient.post<Patient>('/clinic/patients', payload),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: PATIENTS_KEY });
-    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: PATIENTS_KEY }),
   });
 }
 
-/** Update an existing patient */
 export function useUpdatePatient(id: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -92,7 +92,15 @@ export function useUpdatePatient(id: string) {
   });
 }
 
-/** Fetch patient prescriptions */
+export function useDeletePatient() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiClient.delete<{ success: boolean; archived: boolean }>(`/clinic/patients/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: PATIENTS_KEY }),
+  });
+}
+
 export function usePatientPrescriptions(patientId: string) {
   return useQuery({
     queryKey: [...PATIENTS_KEY, patientId, 'prescriptions'],
@@ -101,7 +109,6 @@ export function usePatientPrescriptions(patientId: string) {
   });
 }
 
-/** Fetch patient lab orders */
 export function usePatientLabOrders(patientId: string) {
   return useQuery({
     queryKey: [...PATIENTS_KEY, patientId, 'lab-orders'],
@@ -110,7 +117,6 @@ export function usePatientLabOrders(patientId: string) {
   });
 }
 
-/** Fetch patient invoices */
 export function usePatientInvoices(patientId: string) {
   return useQuery({
     queryKey: [...PATIENTS_KEY, patientId, 'invoices'],
@@ -119,19 +125,6 @@ export function usePatientInvoices(patientId: string) {
   });
 }
 
-/** Delete a patient */
-export function useDeletePatient() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) =>
-      apiClient.delete<void>(`/clinic/patients/${id}`),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: PATIENTS_KEY });
-    },
-  });
-}
-
-/** Fetch patient EHR (Electronic Health Record) */
 export function usePatientEhr(patientId: string) {
   return useQuery({
     queryKey: [...PATIENTS_KEY, patientId, 'ehr'],
@@ -140,7 +133,6 @@ export function usePatientEhr(patientId: string) {
   });
 }
 
-/** Fetch patient medical history */
 export function usePatientHistory(patientId: string) {
   return useQuery({
     queryKey: [...PATIENTS_KEY, patientId, 'history'],
@@ -149,7 +141,6 @@ export function usePatientHistory(patientId: string) {
   });
 }
 
-/** Fetch patient documents */
 export function usePatientDocuments(patientId: string) {
   return useQuery({
     queryKey: [...PATIENTS_KEY, patientId, 'documents'],

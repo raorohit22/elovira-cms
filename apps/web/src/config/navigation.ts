@@ -98,42 +98,43 @@ export const SIDEBAR_NAVIGATION: NavGroup[] = [
       {
         title: 'Appointments', icon: CalendarCheck,
         children: [
-          { title: 'Appointments', path: '/appointments' },
-          { title: 'New Appointment', path: '/new-appointment' },
-          { title: 'Calendar', path: '/appointment-calendar' },
-          { title: 'Kanban View', path: '/appointment-kanban' },
-          { title: 'Appointment Requests', path: '/appointment-requests' },
+          { title: 'Appointments', path: '/receptionist-appointments' },
+          { title: 'New Appointment', path: '/receptionist-new-appointment' },
+          { title: 'Calendar', path: '/receptionist-appointment-calendar' },
+          { title: 'Kanban View', path: '/applications/kanban' },
+          { title: 'Appointment Requests', path: '/receptionist-appointment-requests' },
         ]
       },
       {
         title: 'Queue Management', icon: ListOrdered,
         children: [
-          { title: 'Live Queue', path: '/queue-live' },
-          { 
-            title: 'Token Management', 
+          { title: 'Live Queue', path: '/receptionist-queue-live' },
+          {
+            title: 'Token Management',
             children: [
-              { title: 'Generate Token', path: '/queue-generate-token' },
-              { title: 'Token Display Board', path: '/queue-token-display' },
+              { title: 'Generate Token', path: '/receptionist-queue-generate-token' },
+              { title: 'Token Display Board', path: '/receptionist-queue-live' },
             ]
           },
-          { title: 'Waiting List', path: '/queue-waiting-list' },
-          { title: 'Queue Analytics', path: '/queue-analytics' },
-          { 
-            title: 'Queue Settings', 
+          { title: 'Waiting List', path: '/receptionist-queue-waiting-list' },
+          { title: 'Queue Analytics', path: '/receptionist-dashboard' },
+          {
+            title: 'Queue Settings',
             children: [
               { title: 'Token Prefix', path: '/queue-token-prefix-settings' },
-              { title: 'Max Que Limit', path: '/queue-max-que-limit-settings' },
-              { title: 'Auto Assign Rules', path: '/queue-auto-assign-rules-settings' },
+              { title: 'Max Que Limit', path: '/receptionist-queue-preferences' },
+              { title: 'Auto Assign Rules', path: '/receptionist-queue-preferences' },
             ]
           }
         ]
       },
       { title: 'Locations', icon: MapPin, path: '/clinic/locations' },
       { title: 'Services', icon: UserCog, path: '/clinic/services' },
+      { title: 'Service Packages', icon: Package, path: '/clinic/packages' },
       { title: 'Specializations', icon: ShieldCheck, path: '/clinic/specializations' },
       { title: 'Assets', icon: Database, path: '/clinic/assets' },
-      { title: 'Activities', icon: Activity, path: '/activities' },
-      { title: 'Messages', icon: MessageSquare, path: '/messages' },
+      { title: 'Activities', icon: Activity, path: '/appointment-report' },
+      { title: 'Messages', icon: MessageSquare, path: '/receptionist-messages' },
     ]
   },
   {
@@ -147,7 +148,11 @@ export const SIDEBAR_NAVIGATION: NavGroup[] = [
           { title: 'Upload Reports', path: '/clinical/upload-reports' },
           { title: 'Imaging (Radiology)', path: '/clinical/imaging-radiology' },
         ]
-      }
+      },
+      { title: 'Clinical Assessments', icon: ShieldCheck, path: '/clinical/assessments' },
+      { title: 'Clinical Insights (CDS)', icon: Sparkles, path: '/clinical/insights' },
+      { title: 'Diabetes Care', icon: HeartPulse, path: '/clinical/diabetes-care' },
+      { title: 'Medical Camps', icon: MapPin, path: '/clinical/medical-camps' },
     ]
   },
   {
@@ -453,6 +458,26 @@ export const DOCTOR_SIDEBAR_NAVIGATION: NavGroup[] = [
         title: 'Reviews',
         path: '/doctors-reviews',
         icon: Star,
+      },
+      {
+        title: 'Clinical Assessments',
+        path: '/clinical/assessments',
+        icon: ShieldCheck,
+      },
+      {
+        title: 'Clinical Insights',
+        path: '/clinical/insights',
+        icon: Sparkles,
+      },
+      {
+        title: 'Diabetes Care',
+        path: '/clinical/diabetes-care',
+        icon: HeartPulse,
+      },
+      {
+        title: 'Medical Camps',
+        path: '/clinical/medical-camps',
+        icon: MapPin,
       },
       {
         title: 'Settings',

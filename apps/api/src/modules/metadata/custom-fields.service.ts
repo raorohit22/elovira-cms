@@ -1,16 +1,6 @@
 ﻿/**
  * @fileoverview Metadata and Custom Fields Service
  * @module modules/metadata/custom-fields.service
- * @description
- * Enterprise engine for runtime entity schema extensibility modeled after Frappe DocType Custom Fields.
- * Allows organizations to attach typed, validated custom attributes to standard core platform
- * entities without requiring database migrations or code redeployment.
- *
- * Capabilities:
- * - Runtime field definition (text, number, boolean, date, select, json).
- * - Multi-tenant scoping ensuring tenant A cannot see or pollute tenant B's schemas.
- * - Strict type assertion, regex pattern verification, and mandatory field enforcement.
- * - Seamless integration with PostgreSQL JSONB columns.
  */
 
 import {
@@ -18,85 +8,65 @@ import {
   Logger,
   NotFoundException,
   BadRequestException,
-  ConflictException,
   Optional,
 } from '@nestjs/common';
-import { DatabaseService } from '../../infrastructure/database/database.service';
 import * as crypto from 'crypto';
-import {
-  CustomFieldDefinition,
-  CustomFieldValidationResult,
-} from './custom-fields.types';
+import { DatabaseService } from '../../infrastructure/database/database.service';
+import { CustomFieldDefinition, CustomFieldValidationResult } from './custom-fields.types';
 import { DefineCustomFieldDto } from './dtos/define-custom-field.dto';
+import { CustomFieldsStoreHelper } from './custom-fields-store.helper';
 
 @Injectable()
 export class CustomFieldsService {
   private readonly logger = new Logger(CustomFieldsService.name);
+  private readonly store: CustomFieldsStoreHelper;
+  private readonly fieldsStore: Map<string, CustomFieldDefinition & { status?: string }> = new Map();
 
-  constructor(@Optional() private readonly dbService?: DatabaseService) {}
+  constructor(@Optional() private readonly dbService?: DatabaseService) {
+    this.store = new CustomFieldsStoreHelper(dbService);
+  }
 
-  /**
-   * High-speed storage for registered custom field definitions indexed by field ID.
-   * Maps to \`custom_field_definitions\` database table in PostgreSQL.
-   */
-  private readonly fieldsStore: Map<string, CustomFieldDefinition> = new Map();
-
-  /**
-   * Registers or updates a dynamic custom field definition for an entity.
-   *
-   * @param dto - Schema properties, validation rules, and UI label for the field.
-   * @param tenantId - Multi-tenant partition identifier.
-   * @returns The persisted CustomFieldDefinition.
-   * @throws BadRequestException if the field name is invalid or options are missing for select type.
-   */
   async defineField(
-    dto: DefineCustomFieldDto,
+    dto: DefineCustomFieldDto & { status?: string },
     tenantId: string,
-  ): Promise<CustomFieldDefinition> {
-    // Validate field name conforms to safe property identifier rules
-    const keyRegex = /^[a-zA-Z][a-zA-Z0-9_]*$/;
-    if (!keyRegex.test(dto.fieldName)) {
+  ): Promise<CustomFieldDefinition & { status?: string }> {
+    if (!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(dto.fieldName)) {
       throw new BadRequestException(
         `Field name '${dto.fieldName}' is invalid. It must start with a letter and contain only alphanumeric characters or underscores.`,
       );
     }
-
-    // Select type fields must have at least one valid option configured
     if (dto.fieldType === 'select' && (!dto.options || dto.options.length === 0)) {
       throw new BadRequestException(
         `Custom field of type 'select' must specify at least one valid option in 'options' array.`,
       );
     }
 
-    // Check for duplicate fieldName on same entityType within this tenant
-    const existing = Array.from(this.fieldsStore.values()).find(
-      (f) =>
-        f.tenantId === tenantId &&
-        f.entityType.toLowerCase() === dto.entityType.toLowerCase() &&
-        f.fieldName.toLowerCase() === dto.fieldName.toLowerCase(),
+    const existingList = await this.getFieldsForEntity(dto.entityType, tenantId);
+    const existing = existingList.find(
+      (f) => f.fieldName.toLowerCase() === dto.fieldName.toLowerCase(),
     );
-
     const timestamp = new Date().toISOString();
 
     if (existing) {
-      // Update existing definition
-      existing.label = dto.label;
-      existing.fieldType = dto.fieldType;
-      existing.isRequired = dto.isRequired;
-      existing.options = dto.options;
-      existing.validationRegex = dto.validationRegex;
-      existing.defaultValue = dto.defaultValue;
-      existing.updatedAt = timestamp;
-      this.fieldsStore.set(existing.id, existing);
-
-      this.logger.log(
-        `[Metadata] Updated custom field '${existing.fieldName}' on entity '${existing.entityType}' (Tenant: ${tenantId})`,
-      );
-      return existing;
+      const updated: CustomFieldDefinition & { status?: string } = {
+        ...existing,
+        label: dto.label,
+        fieldType: dto.fieldType,
+        isRequired: dto.isRequired,
+        options: dto.options,
+        validationRegex: dto.validationRegex,
+        defaultValue: dto.defaultValue,
+        status: dto.status || (existing as { status?: string }).status || 'Active',
+        updatedAt: timestamp,
+      };
+      this.fieldsStore.set(updated.id, updated);
+      await this.store.upsertField(updated);
+      this.logger.log(`[Metadata] Updated custom field '${updated.fieldName}' on '${updated.entityType}' (${tenantId})`);
+      return updated;
     }
 
     const fieldId = `cf_${crypto.randomBytes(8).toString('hex')}`;
-    const newField: CustomFieldDefinition = {
+    const newField: CustomFieldDefinition & { status?: string } = {
       id: fieldId,
       entityType: dto.entityType,
       fieldName: dto.fieldName,
@@ -106,92 +76,92 @@ export class CustomFieldsService {
       options: dto.options,
       validationRegex: dto.validationRegex,
       defaultValue: dto.defaultValue,
+      status: dto.status || 'Active',
       tenantId,
       createdAt: timestamp,
       updatedAt: timestamp,
     };
 
     this.fieldsStore.set(fieldId, newField);
-
-    if (this.dbService?.getPool?.()) {
-      try {
-        await this.dbService.query(
-          `INSERT INTO custom_field_definitions (id, entity_type, field_name, label, field_type, is_required, default_value, validation_regex, options, tenant_id, created_at, updated_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW(), NOW())
-           ON CONFLICT (id) DO UPDATE
-           SET label = EXCLUDED.label, field_type = EXCLUDED.field_type, is_required = EXCLUDED.is_required,
-               default_value = EXCLUDED.default_value, validation_regex = EXCLUDED.validation_regex, options = EXCLUDED.options, updated_at = NOW()`,
-          [newField.id, newField.entityType, newField.fieldName, newField.label, newField.fieldType, newField.isRequired, JSON.stringify(newField.defaultValue || null), newField.validationRegex || null, JSON.stringify(newField.options || []), tenantId]
-        );
-      } catch (err) {
-        this.logger.warn(`[CustomFieldsService] DB insert error: ${(err as Error).message}`);
-      }
-    }
-
-    this.logger.log(
-      `[Metadata] Registered custom field '${newField.fieldName}' (${newField.fieldType}) on entity '${newField.entityType}' (ID: ${fieldId}, Tenant: ${tenantId})`,
-    );
-
+    await this.store.upsertField(newField);
+    this.logger.log(`[Metadata] Registered custom field '${newField.fieldName}' on '${newField.entityType}' (${fieldId})`);
     return newField;
   }
 
-  /**
-   * Retrieves all custom field definitions registered for a given entity type within a tenant.
-   *
-   * @param entityType - Target entity name (e.g., 'User', 'Department').
-   * @param tenantId - Multi-tenant partition identifier.
-   * @returns Array of registered CustomFieldDefinition objects.
-   */
+  async updateFieldById(
+    fieldId: string,
+    patch: Partial<DefineCustomFieldDto> & { status?: string },
+    tenantId: string,
+  ): Promise<CustomFieldDefinition & { status?: string }> {
+    const dbFound = await this.store.findById(fieldId, tenantId);
+    const current = dbFound || this.fieldsStore.get(fieldId);
+    if (!current || current.tenantId !== tenantId) {
+      throw new NotFoundException(`Custom field '${fieldId}' not found for tenant '${tenantId}'`);
+    }
+    const updated: CustomFieldDefinition & { status?: string } = {
+      ...current,
+      entityType: patch.entityType ?? current.entityType,
+      label: patch.label ?? current.label,
+      fieldType: patch.fieldType ?? current.fieldType,
+      isRequired: patch.isRequired ?? current.isRequired,
+      options: patch.options ?? current.options,
+      validationRegex: patch.validationRegex ?? current.validationRegex,
+      defaultValue: patch.defaultValue !== undefined ? patch.defaultValue : current.defaultValue,
+      status: patch.status ?? (current as { status?: string }).status ?? 'Active',
+      updatedAt: new Date().toISOString(),
+    };
+    this.fieldsStore.set(updated.id, updated);
+    await this.store.upsertField(updated);
+    return updated;
+  }
+
+  async listAllFields(tenantId: string): Promise<(CustomFieldDefinition & { status?: string })[]> {
+    const dbRows = await this.store.findAll(tenantId);
+    if (dbRows) {
+      dbRows.forEach((r) => this.fieldsStore.set(r.id, r));
+      return dbRows;
+    }
+    return Array.from(this.fieldsStore.values()).filter((f) => f.tenantId === tenantId);
+  }
+
   async getFieldsForEntity(
     entityType: string,
     tenantId: string,
-  ): Promise<CustomFieldDefinition[]> {
+  ): Promise<(CustomFieldDefinition & { status?: string })[]> {
+    const dbRows = await this.store.findByEntity(entityType, tenantId);
+    if (dbRows) {
+      dbRows.forEach((r) => this.fieldsStore.set(r.id, r));
+      return dbRows;
+    }
     return Array.from(this.fieldsStore.values()).filter(
-      (f) =>
-        f.tenantId === tenantId &&
-        f.entityType.toLowerCase() === entityType.toLowerCase(),
+      (f) => f.tenantId === tenantId && f.entityType.toLowerCase() === entityType.toLowerCase(),
     );
   }
 
-  /**
-   * Removes a custom field definition by identifier.
-   *
-   * @param fieldId - Field identifier to delete.
-   * @param tenantId - Multi-tenant partition identifier.
-   * @throws NotFoundException if field does not exist or belongs to another tenant.
-   */
-  async deleteField(
-    fieldId: string,
-    tenantId: string,
-  ): Promise<{ success: boolean }> {
+  async deleteField(fieldId: string, tenantId: string): Promise<{ success: boolean }> {
+    const deletedInDb = await this.store.deleteField(fieldId, tenantId);
     const field = this.fieldsStore.get(fieldId);
-    if (!field || field.tenantId !== tenantId) {
-      throw new NotFoundException(
-        `Custom field '${fieldId}' not found for tenant '${tenantId}'`,
-      );
+    if (!deletedInDb && (!field || field.tenantId !== tenantId)) {
+      throw new NotFoundException(`Custom field '${fieldId}' not found for tenant '${tenantId}'`);
     }
     this.fieldsStore.delete(fieldId);
-    this.logger.log(
-      `[Metadata] Deleted custom field '${field.fieldName}' on entity '${field.entityType}' (Tenant: ${tenantId})`,
-    );
     return { success: true };
   }
 
-  /**
-   * Validates and sanitizes dynamic custom field values against registered metadata schemas.
-   *
-   * Verification steps:
-   * 1. Mandatory field checks (rejects undefined/null/empty strings).
-   * 2. Primitive and composite type matching (text, number, boolean, date, select, json).
-   * 3. Select enumerations validation.
-   * 4. Regular expression constraints.
-   * 5. Fallback assignment of default values.
-   *
-   * @param entityType - Entity type being validated.
-   * @param inputData - Raw JSON key-value map submitted by the client.
-   * @param tenantId - Multi-tenant partition identifier.
-   * @returns CustomFieldValidationResult containing validity flag, error collection, and sanitized payload.
-   */
+  async saveEntityValues(
+    entityType: string,
+    entityId: string,
+    data: Record<string, unknown>,
+    tenantId: string,
+  ): Promise<Record<string, unknown>> {
+    const sanitized = await this.validateOrThrow(entityType, data, tenantId);
+    return this.store.saveEntityValues(tenantId, entityType, entityId, sanitized);
+  }
+
+  async getEntityValues(entityType: string, entityId: string, tenantId: string): Promise<Record<string, unknown>> {
+    return this.store.getEntityValues(tenantId, entityType, entityId);
+  }
+
   async validate(
     entityType: string,
     inputData: Record<string, unknown> = {},
@@ -202,122 +172,74 @@ export class CustomFieldsService {
     const sanitizedData: Record<string, unknown> = {};
 
     for (const def of definitions) {
-      let value = inputData[def.fieldName];
-
-      // Step 1: Check Default Value if missing
-      if (value === undefined || value === null) {
-        if (def.defaultValue !== undefined) {
-          value = def.defaultValue;
-        }
-      }
-
-      // Step 2: Enforce Required Field Constraint
-      if (def.isRequired) {
-        if (
-          value === undefined ||
-          value === null ||
-          (typeof value === 'string' && value.trim() === '')
-        ) {
-          errors.push(`Field '${def.label}' (${def.fieldName}) is required.`);
-          continue;
-        }
-      }
-
-      // If optional and not provided, skip type checks
-      if (value === undefined || value === null) {
+      const value = inputData[def.fieldName] ?? def.defaultValue;
+      if (def.isRequired && (value === undefined || value === null || (typeof value === 'string' && value.trim() === ''))) {
+        errors.push(`Field '${def.label}' (${def.fieldName}) is required.`);
         continue;
       }
-
-      // Step 3: Validate Field Types
-      switch (def.fieldType) {
-        case 'text': {
-          if (typeof value !== 'string') {
-            errors.push(`Field '${def.label}' must be a text string.`);
-          } else {
-            // Validate regex if configured
-            if (def.validationRegex) {
-              const reg = new RegExp(def.validationRegex);
-              if (!reg.test(value)) {
-                errors.push(
-                  `Field '${def.label}' value '${value}' does not match required format pattern (${def.validationRegex}).`,
-                );
-              }
-            }
-            sanitizedData[def.fieldName] = value.trim();
-          }
-          break;
-        }
-
-        case 'number': {
-          const num = Number(value);
-          if (isNaN(num)) {
-            errors.push(`Field '${def.label}' must be a valid numeric value.`);
-          } else {
-            sanitizedData[def.fieldName] = num;
-          }
-          break;
-        }
-
-        case 'boolean': {
-          if (typeof value === 'boolean') {
-            sanitizedData[def.fieldName] = value;
-          } else if (value === 'true' || value === '1') {
-            sanitizedData[def.fieldName] = true;
-          } else if (value === 'false' || value === '0') {
-            sanitizedData[def.fieldName] = false;
-          } else {
-            errors.push(`Field '${def.label}' must be a boolean (true/false).`);
-          }
-          break;
-        }
-
-        case 'date': {
-          const parsed = Date.parse(String(value));
-          if (isNaN(parsed)) {
-            errors.push(`Field '${def.label}' must be a valid ISO-8601 date string.`);
-          } else {
-            sanitizedData[def.fieldName] = new Date(parsed).toISOString();
-          }
-          break;
-        }
-
-        case 'select': {
-          const strVal = String(value);
-          if (!def.options || !def.options.includes(strVal)) {
-            errors.push(
-              `Field '${def.label}' value '${strVal}' is not valid. Allowed options: [${(def.options || []).join(', ')}].`,
-            );
-          } else {
-            sanitizedData[def.fieldName] = strVal;
-          }
-          break;
-        }
-
-        case 'json': {
-          if (typeof value !== 'object') {
-            errors.push(`Field '${def.label}' must be a valid JSON object or array.`);
-          } else {
-            sanitizedData[def.fieldName] = value;
-          }
-          break;
-        }
-
-        default:
-          sanitizedData[def.fieldName] = value;
-      }
+      if (value === undefined || value === null) continue;
+      this.validateSingleField(def, value, sanitizedData, errors);
     }
 
-    return {
-      isValid: errors.length === 0,
-      sanitizedData,
-      errors,
-    };
+    return { isValid: errors.length === 0, sanitizedData, errors };
   }
 
-  /**
-   * Helper that validates custom fields and throws BadRequestException immediately
-   * if any schema rule is violated. Suitable for HTTP request pipeline interception.
-   */
+  private validateSingleField(
+    def: CustomFieldDefinition,
+    value: unknown,
+    sanitizedData: Record<string, unknown>,
+    errors: string[],
+  ): void {
+    switch (def.fieldType) {
+      case 'text': {
+        if (typeof value !== 'string') {
+          errors.push(`Field '${def.label}' must be a text string.`);
+          return;
+        }
+        if (def.validationRegex && !new RegExp(def.validationRegex).test(value)) {
+          errors.push(`Field '${def.label}' value '${value}' does not match required format pattern (${def.validationRegex}).`);
+        }
+        sanitizedData[def.fieldName] = value.trim();
+        return;
+      }
+      case 'number': {
+        const num = Number(value);
+        if (Number.isNaN(num)) errors.push(`Field '${def.label}' must be a valid numeric value.`);
+        else sanitizedData[def.fieldName] = num;
+        return;
+      }
+      case 'boolean': {
+        if (typeof value === 'boolean') sanitizedData[def.fieldName] = value;
+        else if (value === 'true' || value === '1') sanitizedData[def.fieldName] = true;
+        else if (value === 'false' || value === '0') sanitizedData[def.fieldName] = false;
+        else errors.push(`Field '${def.label}' must be a boolean (true/false).`);
+        return;
+      }
+      case 'date': {
+        const parsed = Date.parse(String(value));
+        if (Number.isNaN(parsed)) errors.push(`Field '${def.label}' must be a valid ISO-8601 date string.`);
+        else sanitizedData[def.fieldName] = new Date(parsed).toISOString();
+        return;
+      }
+      case 'select': {
+        const strVal = String(value);
+        if (!def.options || !def.options.includes(strVal)) {
+          errors.push(`Field '${def.label}' value '${strVal}' is not valid. Allowed options: [${(def.options || []).join(', ')}].`);
+        } else {
+          sanitizedData[def.fieldName] = strVal;
+        }
+        return;
+      }
+      case 'json': {
+        if (typeof value !== 'object') errors.push(`Field '${def.label}' must be a valid JSON object or array.`);
+        else sanitizedData[def.fieldName] = value;
+        return;
+      }
+      default:
+        sanitizedData[def.fieldName] = value;
+    }
+  }
+
   async validateOrThrow(
     entityType: string,
     inputData: Record<string, unknown>,

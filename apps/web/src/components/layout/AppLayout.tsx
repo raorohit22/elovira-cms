@@ -22,6 +22,7 @@ import { HorizontalNav } from "./HorizontalNav";
 import { ThemeCustomizer } from "./ThemeCustomizer";
 import { ProtectedRoute } from "@/components/common/ProtectedRoute";
 import { useLayoutStore } from "@/store/layout";
+import { useEnterpriseContext } from "@/store/enterprise-context";
 import { cn } from "@/lib/utils";
 import { useEffect } from "react";
 
@@ -30,6 +31,7 @@ import { useEffect } from "react";
  */
 export function AppLayout() {
   const location = useLocation();
+  const { branding, bootstrapEnterpriseContext } = useEnterpriseContext();
   const {
     layoutMode,
     sidebarCollapsed,
@@ -48,7 +50,9 @@ export function AppLayout() {
     location.pathname.startsWith("/email-verification") ||
     location.pathname.startsWith("/two-step-verification") ||
     location.pathname.startsWith("/lock-screen") ||
-    location.pathname.startsWith("/error-");
+    location.pathname.startsWith("/error-") ||
+    location.pathname.startsWith("/kiosk") ||
+    location.pathname.startsWith("/queue-display");
 
   const baseIsMini = layoutMode === "mini" || sidebarCollapsed;
   const isMini = baseIsMini && !sidebarHovered;
@@ -56,7 +60,11 @@ export function AppLayout() {
   const isFullWidth = layoutMode === "full-width";
   const isHorizontal = layoutMode === "horizontal";
 
-  // Synchronize dark theme class with DOM document element
+  // Synchronize dark theme class and tenant white-label branding + locale on boot
+  useEffect(() => {
+    void bootstrapEnterpriseContext();
+  }, [bootstrapEnterpriseContext]);
+
   useEffect(() => {
     if (themeMode === "dark") {
       document.documentElement.classList.add("dark");
@@ -121,14 +129,13 @@ export function AppLayout() {
         {/* Footer Start */}
         <div className="text-center bg-[var(--color-card)] p-0.5 border-t border-[var(--color-border)]">
           <p className="text-[var(--color-foreground)] mb-0 text-[10px]">
-            2026 &copy;{" "}
             <Link
               to="/"
               className="text-primary hover:underline transition-colors"
             >
-              Preclinic
-            </Link>
-            , All Rights Reserved
+              {branding.appTitle}
+            </Link>{" "}
+            {branding.copyrightNotice}
           </p>
         </div>
         {/* Footer End */}

@@ -1,95 +1,48 @@
 /**
  * @file SuppliersOverviewWidget.tsx
- * @description Pharmacist Dashboard pharmaceutical vendor delivery overview matching pharmacist-dashboard.html lines 787-846.
- *
+ * @description Healthcare suppliers directory summary fed by /clinic/dashboard/pharmacist.
  * @module features/pharmacist-dashboard/components/SuppliersOverviewWidget
  */
 
 import React from "react";
 import { Link } from "@tanstack/react-router";
-import { Truck } from "lucide-react";
-import type { SupplierOverviewItem } from "../types";
-
-const SUPPLIERS_DATA: SupplierOverviewItem[] = [
-  {
-    id: "sup-1",
-    name: "MedSupply Co.",
-    ordersCount: 18,
-    status: "On Time",
-    iconColor: "bg-primary/10 text-primary",
-  },
-  {
-    id: "sup-2",
-    name: "PharmaCare Ltd.",
-    ordersCount: 11,
-    status: "Delayed",
-    iconColor: "bg-amber-50 dark:bg-amber-950/40 text-amber-600",
-  },
-  {
-    id: "sup-3",
-    name: "Wellness Distributors",
-    ordersCount: 7,
-    status: "On Time",
-    iconColor: "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600",
-  },
-  {
-    id: "sup-4",
-    name: "Pharma Distributors",
-    ordersCount: 5,
-    status: "Delayed",
-    iconColor: "bg-rose-50 dark:bg-rose-950/40 text-rose-600",
-  },
-];
+import { Building2, Loader2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { usePharmacistTelemetry } from "@/lib/hooks/use-dashboard-stats";
 
 export const SuppliersOverviewWidget: React.FC = () => {
+  const { data: telemetry, isLoading } = usePharmacistTelemetry();
+  const suppliers = telemetry?.suppliers ?? [];
+
   return (
-    <div className="border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900 shadow-xs flex flex-col h-full">
-      <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-        <h5 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-0">
-          Suppliers Overview
-        </h5>
-        <Link
-          to="/pharmacist-suppliers"
-          className="text-xs font-semibold text-primary hover:underline"
-        >
-          View All
-        </Link>
-      </div>
-
-      <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
-        {SUPPLIERS_DATA.map((sup) => (
-          <div
-            key={sup.id}
-            className="flex items-center justify-between gap-2"
-          >
-            <div className="flex items-center min-w-0">
-              <div
-                className={`w-10 h-10 rounded-xs flex items-center justify-center shrink-0 mr-2.5 ${sup.iconColor}`}
-              >
-                <Truck className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <h6 className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate mb-0.5">
-                  {sup.name}
-                </h6>
-                <p className="text-[11px] text-slate-400 mb-0">
-                  {sup.ordersCount} orders this month
-                </p>
-              </div>
-            </div>
-
-            {sup.status === "On Time" ? (
-              <span className="shrink-0 inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-                On Time
-              </span>
-            ) : (
-              <span className="shrink-0 inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
-                Delayed
-              </span>
-            )}
+    <Card className="border-slate-200 dark:border-slate-800 shadow-xs rounded-xs h-full">
+      <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <CardTitle className="text-sm font-semibold">Pharmaceutical Suppliers</CardTitle>
+        <Link to="/pharmacist-suppliers" className="text-xs font-semibold text-primary hover:underline">View All</Link>
+      </CardHeader>
+      <CardContent className="pt-3 divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+        {isLoading ? (
+          <div className="py-8 flex items-center justify-center gap-2 text-muted-foreground">
+            <Loader2 className="w-4 h-4 animate-spin text-primary" /> Loading suppliers...
           </div>
-        ))}
-      </div>
-    </div>
+        ) : suppliers.length === 0 ? (
+          <div className="py-8 text-center text-muted-foreground">No suppliers configured.</div>
+        ) : (
+          suppliers.map((sup) => (
+            <div key={sup.id} className="py-2.5 flex items-center justify-between gap-2 first:pt-0 last:pb-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <Building2 className="w-4 h-4 text-primary shrink-0" />
+                <div className="min-w-0">
+                  <p className="font-semibold truncate">{sup.companyName}</p>
+                  <p className="text-[11px] text-muted-foreground">{sup.category.replace(/_/g, " ")} · {sup.tier}</p>
+                </div>
+              </div>
+              <Badge variant="outline" className="text-[10px] shrink-0">{sup.orderCount} POs</Badge>
+            </div>
+          ))
+        )}
+      </CardContent>
+    </Card>
   );
 };

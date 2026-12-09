@@ -4,7 +4,7 @@
  *
  * Implements:
  * - Centered layout with corner decorative backdrop elements
- * - Preclinic adaptive brand logo
+ * - Elovira adaptive brand logo
  * - Error 500 SVG vector illustration (error-500.svg)
  * - Headline: "Oops, something went wrong"
  * - Description: "Server Error 500. We apologise and are fixing the problem. Please try again at a later stage"
@@ -46,12 +46,12 @@ export const Error500View: React.FC = () => {
           <Link to="/" className="inline-block">
             <img
               src={logo}
-              alt="Preclinic Logo"
+              alt="Elovira Logo"
               className="h-9 dark:hidden mx-auto"
             />
             <img
               src={logoWhite}
-              alt="Preclinic Logo"
+              alt="Elovira Logo"
               className="h-9 hidden dark:block mx-auto"
             />
           </Link>

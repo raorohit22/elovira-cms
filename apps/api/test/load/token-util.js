@@ -7,7 +7,10 @@
 
 const crypto = require('crypto');
 
-const DEFAULT_SECRET = process.env.JWT_SECRET || 'production_enterprise_super_secret_jwt_key_32chars_min!';
+const DEFAULT_SECRET = process.env.JWT_SECRET;
+if (!DEFAULT_SECRET) {
+  throw new Error('JWT_SECRET environment variable must be set before generating load-test tokens.');
+}
 
 /**
  * Creates an authorized JWT session token for load testing.

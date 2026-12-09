@@ -1,29 +1,19 @@
 /**
  * @file OnlineConsultationsView.tsx
- * @description Enterprise telehealth consultation orchestrator connected to live backend APIs.
- *
- * Implements:
- * - Patient Basic Information card synced with cln_patients and active teleconsultation.
- * - Interactive Vitals logging syncing with cln_observations.
- * - Prescription drafting card syncing with cln_prescription_items.
- * - Video Consultation interactive room with WebRTC device controls.
- *
+ * @description Live WebRTC telehealth consultation orchestrator backed by `/clinic/teleconsultations`.
  * @module features/doctor-portal/consultations/components/OnlineConsultationsView
  */
 
 import React, { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, Video } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { apiClient } from "@/lib/api-client";
-import {
-  ConsultationPatientCard,
-  type PatientSummaryData,
-} from "./ConsultationPatientCard";
+import { useAppointments } from "@/lib/hooks/use-appointments";
+import { ConsultationPatientCard, type PatientSummaryData } from "./ConsultationPatientCard";
 import { ConsultationVideoRoom } from "./ConsultationVideoRoom";
-import {
-  ConsultationVitalsPrescription,
-  type ConsultationMedicineItem,
-} from "./ConsultationVitalsPrescription";
+import { ConsultationVitalsPrescription, type ConsultationMedicineItem } from "./ConsultationVitalsPrescription";
 
 interface ActiveTeleconsultationDto {
   id: string;
@@ -38,94 +28,66 @@ interface ActiveTeleconsultationDto {
   department: string;
   doctorName: string;
   doctorSpecialty: string;
+  meetingRoomId?: string;
   joinUrl: string;
-  vitals: {
-    temp: string;
-    pulse: string;
-    bp: string;
-    respiration: string;
-  };
+  vitals: { temp: string; pulse: string; bp: string; respiration: string };
   medicines: ConsultationMedicineItem[];
 }
 
 export const OnlineConsultationsView: React.FC = () => {
+  const { data: appointments = [] } = useAppointments();
   const [session, setSession] = useState<ActiveTeleconsultationDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [callActive, setCallActive] = useState(true);
+  const [selectedApptId, setSelectedApptId] = useState("");
+  const [starting, setStarting] = useState(false);
 
-  // Fetch active teleconsultation session on mount
   const fetchSession = async () => {
     try {
       setLoading(true);
-      const data = await apiClient.get<ActiveTeleconsultationDto>(
-        "/clinic/teleconsultations/active",
-      );
+      const data = await apiClient.get<ActiveTeleconsultationDto>("/clinic/teleconsultations/active");
       setSession(data);
     } catch {
-      // Fallback baseline for clinical demonstration
-      setSession({
-        id: "tele_001",
-        patientId: "pat_eleanor_vance",
-        patientName: "Eleanor Vance",
-        patientMrn: "MRN-2026-0001",
-        patientAge: 41,
-        patientGender: "FEMALE",
-        patientBloodGroup: "A+",
-        appointmentDate: "15 Nov 2026, 09:30 AM",
-        clinicalReason: "Cardiovascular checkup and lipid panel review",
-        department: "Cardiology",
-        doctorName: "Dr. Marcus Smith",
-        doctorSpecialty: "Cardiology",
-        joinUrl: "https://meet.elovira.dev/room_cardiology_101",
-        vitals: {
-          temp: "36.8 °C",
-          pulse: "72 bpm",
-          bp: "120/80 mmHg",
-          respiration: "16 bpm",
-        },
-        medicines: [
-          {
-            id: "med-1",
-            name: "Atorvastatin 20mg",
-            dosage: "20mg",
-            frequency: "Once daily at bedtime",
-            duration: "90 Days",
-          },
-          {
-            id: "med-2",
-            name: "Lisinopril 10mg",
-            dosage: "10mg",
-            frequency: "Once daily in morning",
-            duration: "90 Days",
-          },
-        ],
-      });
+      setSession(null);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchSession();
+    void fetchSession();
   }, []);
 
-  const handleSaveVitals = async (vitals: {
-    temp: string;
-    pulse: string;
-    bp: string;
-    respiration: string;
-  }) => {
+  useEffect(() => {
+    if (!selectedApptId && appointments[0]?.id) {
+      setSelectedApptId(appointments[0].id);
+    }
+  }, [appointments, selectedApptId]);
+
+  const handleStartSession = async () => {
+    if (!selectedApptId) {
+      toast.error("Select an appointment first");
+      return;
+    }
+    setStarting(true);
+    try {
+      await apiClient.post("/clinic/teleconsultations", { appointmentId: selectedApptId });
+      await fetchSession();
+      setCallActive(true);
+      toast.success("Teleconsultation room created");
+    } catch {
+      toast.error("Failed to launch teleconsultation room");
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const handleSaveVitals = async (vitals: { temp: string; pulse: string; bp: string; respiration: string }) => {
     if (!session) return;
     try {
-      await apiClient.post("/clinic/teleconsultations/vitals", {
-        patientId: session.patientId,
-        bp: vitals.bp,
-        pulse: vitals.pulse,
-        temp: vitals.temp,
-        respiration: vitals.respiration,
-      });
+      await apiClient.post("/clinic/teleconsultations/vitals", { patientId: session.patientId, ...vitals });
       setSession((prev) => (prev ? { ...prev, vitals } : null));
-      toast.success("Vitals successfully saved to patient medical record");
+      toast.success("Vitals saved to clinical record");
     } catch {
       toast.error("Failed to save patient vitals");
     }
@@ -134,16 +96,13 @@ export const OnlineConsultationsView: React.FC = () => {
   const handleAddMedicine = async (med: { name: string; dosage: string }) => {
     if (!session) return;
     try {
-      const res = await apiClient.post<{ id: string }>(
-        "/clinic/teleconsultations/prescriptions",
-        {
-          patientId: session.patientId,
-          name: med.name,
-          dosage: med.dosage,
-          frequency: "Once daily",
-          duration: "7 Days",
-        },
-      );
+      const res = await apiClient.post<{ id: string }>("/clinic/teleconsultations/prescriptions", {
+        patientId: session.patientId,
+        name: med.name,
+        dosage: med.dosage,
+        frequency: "Once daily",
+        duration: "7 Days",
+      });
       const newMed: ConsultationMedicineItem = {
         id: res.id || `med-${Date.now()}`,
         name: med.name,
@@ -151,34 +110,19 @@ export const OnlineConsultationsView: React.FC = () => {
         frequency: "Once daily",
         duration: "7 Days",
       };
-      setSession((prev) =>
-        prev ? { ...prev, medicines: [...prev.medicines, newMed] } : null,
-      );
-      toast.success("Medicine added to digital prescription");
+      setSession((prev) => (prev ? { ...prev, medicines: [...prev.medicines, newMed] } : null));
+      toast.success("Medication appended to digital prescription");
     } catch {
-      toast.error("Failed to append medication to prescription");
+      toast.error("Failed to save prescription item");
     }
-  };
-
-  const handleRemoveMedicine = (id: string) => {
-    setSession((prev) =>
-      prev
-        ? { ...prev, medicines: prev.medicines.filter((m) => m.id !== id) }
-        : null,
-    );
-    toast.info("Prescription line item removed");
   };
 
   const handleEndCall = async () => {
     setCallActive(false);
     if (session) {
-      try {
-        await apiClient.post(`/clinic/teleconsultations/${session.id}/end`, {});
-      } catch {
-        // Log locally
-      }
+      await apiClient.post(`/clinic/teleconsultations/${session.id}/end`, {}).catch(() => undefined);
     }
-    toast.info("Consultation session ended");
+    toast.info("Teleconsultation finalized");
   };
 
   if (loading) {
@@ -189,7 +133,34 @@ export const OnlineConsultationsView: React.FC = () => {
     );
   }
 
-  if (!session) return null;
+  if (!session) {
+    return (
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-sm p-8 text-center space-y-4">
+        <Video className="w-10 h-10 text-primary mx-auto opacity-80" />
+        <div className="space-y-1">
+          <h4 className="font-semibold text-base text-slate-900 dark:text-white">No Active Teleconsultation Session</h4>
+          <p className="text-xs text-slate-500">Select a scheduled appointment to initiate a WebRTC video room.</p>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-2 max-w-md mx-auto">
+          <Select value={selectedApptId} onValueChange={setSelectedApptId}>
+            <SelectTrigger className="w-64 h-9 text-xs">
+              <SelectValue placeholder="Choose scheduled appointment" />
+            </SelectTrigger>
+            <SelectContent>
+              {appointments.map((a) => (
+                <SelectItem key={a.id} value={a.id}>
+                  {a.appointmentNumber || a.id} &bull; {a.patientName || "Patient"}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button size="sm" onClick={handleStartSession} disabled={starting || !selectedApptId} className="bg-primary text-white text-xs h-9">
+            {starting ? "Starting..." : "Start Room"}
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   const patientSummary: PatientSummaryData = {
     patientId: session.patientId,
@@ -205,13 +176,11 @@ export const OnlineConsultationsView: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      {/* Patient Demographic & Reason Banner */}
       <ConsultationPatientCard patient={patientSummary} />
-
-      {/* Main Consult Workstation Grid: Video Room (7/12) + Vitals & Rx (5/12) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div className="lg:col-span-7">
           <ConsultationVideoRoom
+            roomId={session.meetingRoomId || session.id}
             callActive={callActive}
             patientName={session.patientName}
             doctorName={session.doctorName}
@@ -219,14 +188,15 @@ export const OnlineConsultationsView: React.FC = () => {
             onReconnect={() => setCallActive(true)}
           />
         </div>
-
         <div className="lg:col-span-5">
           <ConsultationVitalsPrescription
             vitals={session.vitals}
             medicines={session.medicines}
             onSaveVitals={handleSaveVitals}
             onAddMedicine={handleAddMedicine}
-            onRemoveMedicine={handleRemoveMedicine}
+            onRemoveMedicine={(id) =>
+              setSession((prev) => (prev ? { ...prev, medicines: prev.medicines.filter((m) => m.id !== id) } : null))
+            }
           />
         </div>
       </div>

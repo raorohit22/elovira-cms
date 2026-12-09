@@ -209,6 +209,16 @@ export class PatientPortalRepository {
 
   constructor(private readonly dbService: DatabaseService) {}
 
+  /** Resolves the patient record ID linked to an authenticated user account within the tenant. */
+  async getPatientIdByUserId(tenantId: string, userId: string): Promise<string | null> {
+    const res = await this.dbService.query<{ id: string }>(
+      `SELECT id FROM cln_patients WHERE tenant_id = $1 AND user_id = $2 LIMIT 1`,
+      [tenantId, userId],
+      tenantId,
+    );
+    return res.rows[0]?.id || null;
+  }
+
   /**
    * Retrieves the active or most recent virtual teleconsultation session.
    * Pulls linked patient demographics, vitals, and prescribed medications.
@@ -425,7 +435,7 @@ export class PatientPortalRepository {
   /**
    * Aggregates live patient dashboard statistics, appointments, and vitals.
    */
-  async getPatientDashboard(tenantId: string, patientId = 'pat_eleanor_vance'): Promise<PatientDashboardDto> {
+  async getPatientDashboard(tenantId: string, patientId: string): Promise<PatientDashboardDto> {
     // 1. Appointments count & online consultations count
     const countRes = await this.dbService.query<{ total: string; online: string }>(
       `SELECT 
@@ -574,7 +584,7 @@ export class PatientPortalRepository {
   /**
    * Retrieves longitudinal vitals series (7-day trend) and current readings.
    */
-  async getVitalsDashboard(tenantId: string, patientId = 'pat_eleanor_vance'): Promise<VitalsDashboardDto> {
+  async getVitalsDashboard(tenantId: string, patientId: string): Promise<VitalsDashboardDto> {
     const listRes = await this.dbService.query<Record<string, unknown>>(
       `SELECT id, bp_systolic, bp_diastolic, pulse_rate, temperature_celsius, spo2_percent, weight_kg, notes, recorded_at
        FROM cln_observations
@@ -655,7 +665,7 @@ export class PatientPortalRepository {
   /**
    * Retrieves list of patient appointments with doctor profile details.
    */
-  async getPatientAppointments(tenantId: string, patientId = 'pat_eleanor_vance'): Promise<any[]> {
+  async getPatientAppointments(tenantId: string, patientId: string): Promise<any[]> {
     const res = await this.dbService.query<Record<string, unknown>>(
       `SELECT a.id, a.appointment_number, a.start_time, a.status, a.appointment_type,
               pr.first_name, pr.last_name, pr.specialty, pr.consultation_fee
@@ -691,7 +701,7 @@ export class PatientPortalRepository {
   async createPatientAppointment(
     tenantId: string,
     params: {
-      patientId?: string;
+      patientId: string;
       practitionerId: string;
       appointmentType: string;
       startTime: string;
@@ -701,7 +711,7 @@ export class PatientPortalRepository {
   ): Promise<{ id: string; appointmentNumber: string }> {
     const id = `apt_${Date.now()}`;
     const appointmentNumber = `APT-${new Date().getFullYear()}-${Date.now().toString().slice(-4)}`;
-    const patientId = params.patientId || 'pat_eleanor_vance';
+    const patientId = params.patientId;
     const duration = params.durationMinutes || 20;
     const startTime = new Date(params.startTime);
     const endTime = new Date(startTime.getTime() + duration * 60 * 1000);
@@ -732,7 +742,7 @@ export class PatientPortalRepository {
   /**
    * Medical Context Query for AI Assistant: fetches patient vitals and active prescriptions.
    */
-  async getAiMedicalContext(tenantId: string, patientId = 'pat_eleanor_vance'): Promise<string> {
+  async getAiMedicalContext(tenantId: string, patientId: string): Promise<string> {
     const obs = await this.dbService.query<Record<string, unknown>>(
       `SELECT bp_systolic, bp_diastolic, pulse_rate, temperature_celsius, spo2_percent, recorded_at
        FROM cln_observations WHERE tenant_id = $1 AND patient_id = $2
@@ -782,7 +792,7 @@ export class PatientPortalRepository {
    */
   async getHealthReports(
     tenantId: string,
-    patientId = 'pat_eleanor_vance',
+    patientId: string,
   ): Promise<PatientHealthReportsDto> {
     const docs = await this.dbService.query<Record<string, unknown>>(
       `SELECT
@@ -837,7 +847,7 @@ export class PatientPortalRepository {
         doctor,
         date,
         status,
-        fileUrl: `/api/v1/clinic/documents/${row.id}/download`,
+        fileUrl: `/clinic/patients/${patientId}/documents/${row.id}/content`,
         fileSizeBytes: Number(row.file_size_bytes) || 0,
       };
     });
@@ -876,7 +886,7 @@ export class PatientPortalRepository {
    */
   async getPatientInvoices(
     tenantId: string,
-    patientId = 'pat_eleanor_vance',
+    patientId: string,
   ): Promise<PatientInvoiceRecord[]> {
     const res = await this.dbService.query<Record<string, unknown>>(
       `SELECT
@@ -963,7 +973,7 @@ export class PatientPortalRepository {
    */
   async getPatientPrescriptions(
     tenantId: string,
-    patientId = 'pat_eleanor_vance',
+    patientId: string,
   ): Promise<PatientPrescriptionRecord[]> {
     const res = await this.dbService.query<Record<string, unknown>>(
       `SELECT

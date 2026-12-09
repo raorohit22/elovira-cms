@@ -28,7 +28,7 @@ export class PatientPortalController {
   constructor(private readonly teleService: TeleconsultationService) {}
 
   @Get('dashboard')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:portal:read')
   @ApiOperation({ summary: 'Get unified patient dashboard KPIs, vitals, doctors, and prescriptions' })
   async getDashboard(@Query('patientId') patientId?: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -36,7 +36,7 @@ export class PatientPortalController {
   }
 
   @Get('vitals-dashboard')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:portal:read')
   @ApiOperation({ summary: 'Get longitudinal vitals dashboard biometrics and 7-day trend series' })
   async getVitalsDashboard(@Query('patientId') patientId?: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -44,7 +44,7 @@ export class PatientPortalController {
   }
 
   @Post('vitals')
-  @RequirePermissions('clinic:write')
+  @RequirePermissions('clinic:portal:write')
   @ApiOperation({ summary: 'Record new daily patient biometrics observation' })
   async recordVitals(@Body() body: RecordVitalsDto) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -52,7 +52,7 @@ export class PatientPortalController {
   }
 
   @Get('appointments')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:portal:read')
   @ApiOperation({ summary: 'Get patient appointment roster with status, doctor, and consultation mode' })
   async getAppointments(@Query('patientId') patientId?: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -60,7 +60,7 @@ export class PatientPortalController {
   }
 
   @Post('appointments')
-  @RequirePermissions('clinic:write')
+  @RequirePermissions('clinic:portal:write')
   @ApiOperation({ summary: 'Book new appointment through patient portal' })
   async createAppointment(
     @Body()
@@ -78,7 +78,7 @@ export class PatientPortalController {
   }
 
   @Post('ai-chat')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:portal:read')
   @ApiOperation({ summary: 'Context-aware AI Health Assistant referencing live patient medical record' })
   async askAiAssistant(@Body() body: AiChatDto) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -86,7 +86,7 @@ export class PatientPortalController {
   }
 
   @Get('health-reports')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:portal:read')
   @ApiOperation({ summary: 'Get diagnostic health reports, monthly testing volume series, and status counts' })
   async getHealthReports(@Query('patientId') patientId?: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -94,7 +94,7 @@ export class PatientPortalController {
   }
 
   @Get('invoices')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:portal:read')
   @ApiOperation({ summary: 'Get patient billing invoices and itemized ledgers' })
   async getInvoices(@Query('patientId') patientId?: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -102,7 +102,7 @@ export class PatientPortalController {
   }
 
   @Get('prescriptions')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:portal:read')
   @ApiOperation({ summary: 'Get active medication courses and digital prescriptions' })
   async getPrescriptions(@Query('patientId') patientId?: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -110,7 +110,7 @@ export class PatientPortalController {
   }
 
   @Get('doctors')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:portal:read')
   @ApiOperation({ summary: 'Get medical doctors and specialists directory with consultation fees' })
   async getDoctors() {
     const tenantId = RequestContext.getTenantId() || 'system';

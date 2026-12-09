@@ -11,7 +11,7 @@ export class ClinicalFormsController {
   constructor(private readonly formsService: ClinicalFormsService) {}
 
   @Get('definitions')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:forms:read')
   @ApiOperation({ summary: 'List dynamic clinical JSON schema form definitions' })
   async list() {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -19,7 +19,7 @@ export class ClinicalFormsController {
   }
 
   @Get('submissions')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:forms:read')
   @ApiOperation({ summary: 'List submitted clinical intake questionnaires and forms' })
   async listSubmissions(@Query('patientId') patientId?: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -27,7 +27,7 @@ export class ClinicalFormsController {
   }
 
   @Post('submissions')
-  @RequirePermissions('clinic:write')
+  @RequirePermissions('clinic:forms:write')
   @ApiOperation({ summary: 'Record answers to clinical form submission' })
   @ApiResponse({ status: 201, description: 'Clinical form submitted successfully' })
   async submit(@Body() body: SubmitFormDto) {

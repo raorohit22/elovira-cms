@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsArray, IsNotEmpty, IsNumber, IsString } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsArray, IsBoolean, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
 
 export class CalculateDistanceDto {
   @ApiProperty({ example: 40.7128 })
@@ -44,4 +44,80 @@ export class EvaluateGeofenceDto {
   })
   @IsArray()
   polygon!: { lat: number; lon: number }[];
+}
+
+export class CreateGeofenceZoneDto {
+  @ApiProperty({ example: 'Main Clinic Campus' })
+  @IsString()
+  @IsNotEmpty()
+  name!: string;
+
+  @ApiProperty({ example: 'GEO-MAIN-01' })
+  @IsString()
+  @IsNotEmpty()
+  code!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  branchId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @ApiProperty({ enum: ['CIRCLE', 'POLYGON'], default: 'CIRCLE' })
+  @IsIn(['CIRCLE', 'POLYGON'])
+  fenceType: 'CIRCLE' | 'POLYGON' = 'CIRCLE';
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsNumber()
+  centerLatitude?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsNumber()
+  centerLongitude?: number;
+
+  @ApiPropertyOptional({ default: 250 })
+  @IsOptional()
+  @IsNumber()
+  radiusMeters?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsArray()
+  geometry?: Array<{ lat: number; lon: number }>;
+
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  isRestricted?: boolean;
+}
+
+export class GeofenceCheckInDto {
+  @ApiProperty({ example: 40.7128 })
+  @IsNumber()
+  latitude!: number;
+
+  @ApiProperty({ example: -74.006 })
+  @IsNumber()
+  longitude!: number;
+
+  @ApiPropertyOptional({ default: 'STAFF' })
+  @IsOptional()
+  @IsString()
+  subjectType?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  subjectId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  subjectName?: string;
 }

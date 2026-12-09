@@ -23,6 +23,8 @@ export enum Environment {
 
 const INSECURE_JWT_SECRETS = [
   'dev-enterprise-jwt-secret-do-not-use-in-prod-1234567890',
+  'elovira-enterprise-production-jwt-secret-key-32chars-min-2026-secure',
+  'fallback-secret-key-123456',
   'secret',
   'password',
   'changeme',
@@ -64,6 +66,14 @@ export class EnvironmentVariables {
   @IsNumber()
   @IsOptional()
   REDIS_PORT?: number = 6379;
+
+  @IsString()
+  @IsOptional()
+  MASTER_KEY_HEX?: string;
+
+  @IsString()
+  @IsOptional()
+  AWS_KMS_KEY_ID?: string;
 }
 
 /**
@@ -106,6 +116,14 @@ export function validate(config: Record<string, unknown>): EnvironmentVariables 
     ) {
       throw new Error(
         'Critical Security Failure: DATABASE_URL must not use default local postgres credentials in production.',
+      );
+    }
+
+    const masterKeyHex = String(config.MASTER_KEY_HEX || '').trim();
+    const kmsKeyId = String(config.AWS_KMS_KEY_ID || '').trim();
+    if (!/^[0-9a-fA-F]{64}$/.test(masterKeyHex) && !kmsKeyId) {
+      throw new Error(
+        'Critical Security Failure: Production requires either a 64-hex-character MASTER_KEY_HEX or AWS_KMS_KEY_ID for KMS envelope encryption.',
       );
     }
   }

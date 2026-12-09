@@ -1,37 +1,54 @@
 /**
  * @fileoverview Multi-Branch Clinic Management Service (Module 25)
  * @module apps/clinic/modules/25-branches/branches.service
- * @description
- * Manages physical and virtual clinic branches, locations, operating hours,
- * and location-specific white-label branding letterheads.
  */
 
 import { Injectable, Optional } from '@nestjs/common';
-import { ClinicRepository } from '../../repositories/clinic.repository';
 import { ClinicOperationsRepository } from '../../repositories/clinic-operations.repository';
 import { BrandingService } from '../../../../modules/branding/branding.service';
 import { TenantBrandConfig } from '../../../../modules/branding/branding.types';
 import { UpdateThemeDto } from '../../../../modules/branding/dtos/update-theme.dto';
 import { UpdateAssetsDto } from '../../../../modules/branding/dtos/update-assets.dto';
+import { BranchesRepository, CreateBranchInput, BranchRecord } from './branches.repository';
 
 @Injectable()
 export class BranchesService {
   constructor(
-    @Optional() private readonly repository?: ClinicRepository,
     @Optional() private readonly operationsRepository?: ClinicOperationsRepository,
+    @Optional() private readonly branchesRepository?: BranchesRepository,
     @Optional() private readonly brandingService?: BrandingService,
   ) {}
 
-  async listBranches(tenantId: string): Promise<any[]> {
+  async listBranches(tenantId: string): Promise<BranchRecord[]> {
     if (this.operationsRepository) {
-      return this.operationsRepository.listBranches(tenantId);
+      return (await this.operationsRepository.listBranches(tenantId)) as unknown as BranchRecord[];
     }
     return [];
   }
 
-  async getBranchBranding(tenantId: string, branchId?: string): Promise<TenantBrandConfig | null> {
-    if (!this.brandingService) return null;
-    return this.brandingService.getBranding(tenantId);
+  async createBranch(tenantId: string, dto: CreateBranchInput): Promise<BranchRecord> {
+    if (!this.branchesRepository) {
+      throw new Error('BranchesRepository not initialized');
+    }
+    return this.branchesRepository.createBranch(tenantId, dto);
+  }
+
+  async updateBranch(tenantId: string, id: string, dto: Partial<CreateBranchInput>): Promise<BranchRecord> {
+    if (!this.branchesRepository) {
+      throw new Error('BranchesRepository not initialized');
+    }
+    return this.branchesRepository.updateBranch(tenantId, id, dto);
+  }
+
+  async deleteBranch(tenantId: string, id: string): Promise<{ success: boolean }> {
+    if (!this.branchesRepository) {
+      throw new Error('BranchesRepository not initialized');
+    }
+    return this.branchesRepository.deleteBranch(tenantId, id);
+  }
+
+  async getBranchBranding(tenantId: string): Promise<TenantBrandConfig | null> {
+    return this.brandingService ? this.brandingService.getBranding(tenantId) : null;
   }
 
   async updateBranchBranding(

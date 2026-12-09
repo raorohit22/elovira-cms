@@ -7,7 +7,7 @@ $DB_HOST = if ($env:DB_HOST) { $env:DB_HOST } else { "localhost" }
 $DB_PORT = if ($env:DB_PORT) { $env:DB_PORT } else { "5432" }
 $DB_USER = if ($env:DB_USER) { $env:DB_USER } else { "postgres" }
 $DB_NAME = if ($env:DB_NAME) { $env:DB_NAME } else { "enterprise_core" }
-$env:PGPASSWORD = if ($env:DB_PASSWORD) { $env:DB_PASSWORD } else { "postgres" }
+if ($env:DB_PASSWORD) { $env:PGPASSWORD = $env:DB_PASSWORD }
 
 $PG_DUMP = if ($env:PG_DUMP_PATH) { $env:PG_DUMP_PATH } elseif (Test-Path "C:/Program Files/PostgreSQL/18/bin/pg_dump.exe") { "C:/Program Files/PostgreSQL/18/bin/pg_dump.exe" } else { "pg_dump" }
 

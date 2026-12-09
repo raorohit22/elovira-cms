@@ -24,6 +24,11 @@ import {
 import { CreateAccountDto } from './dtos/create-account.dto';
 import { CreateFiscalYearDto } from './dtos/create-fiscal-year.dto';
 import { CreateJournalEntryDto } from './dtos/create-journal-entry.dto';
+import {
+  ClinicalAccountsScaffold,
+  ensureClinicalAccountingScaffold,
+  listFiscalYearsForTenant,
+} from './accounting-scaffold.helper';
 
 @Injectable()
 export class AccountingService {
@@ -712,5 +717,45 @@ export class AccountingService {
       totalCredits: sumCredits,
       isBalanced,
     };
+  }
+
+  /** Ensures an active Fiscal Year and default Clinical Chart of Accounts exist for `tenantId`. */
+  async ensureClinicalScaffold(tenantId: string): Promise<ClinicalAccountsScaffold> {
+    return ensureClinicalAccountingScaffold(this.dbService, this, tenantId);
+  }
+
+  listMemoryFiscalYears(tenantId: string): FiscalYearRecord[] {
+    return Array.from(this.fiscalYears.values()).filter((fy) => fy.tenantId === tenantId);
+  }
+
+  async listFiscalYears(tenantId: string): Promise<FiscalYearRecord[]> {
+    return listFiscalYearsForTenant(this.dbService, this, tenantId);
+  }
+
+  async listJournalEntries(tenantId: string): Promise<JournalEntryRecord[]> {
+    if (this.dbService?.getPool?.()) {
+      const res = await this.dbService.query<Record<string, unknown>>(
+        `SELECT id, tenant_id, voucher_no, posting_date, fiscal_year_id, status,
+                total_debit, total_credit, user_remark, created_at, updated_at
+         FROM acc_journal_entries WHERE tenant_id = $1 ORDER BY posting_date DESC, created_at DESC LIMIT 100`,
+        [tenantId],
+        tenantId,
+      );
+      return res.rows.map((r) => ({
+        id: String(r.id),
+        tenantId: String(r.tenant_id),
+        voucherNo: String(r.voucher_no),
+        postingDate: new Date(String(r.posting_date)),
+        fiscalYearId: String(r.fiscal_year_id),
+        status: r.status as JournalEntryRecord['status'],
+        totalDebit: Number(r.total_debit),
+        totalCredit: Number(r.total_credit),
+        userRemark: r.user_remark ? String(r.user_remark) : null,
+        lines: [],
+        createdAt: new Date(String(r.created_at)),
+        updatedAt: new Date(String(r.updated_at)),
+      }));
+    }
+    return Array.from(this.journalEntries.values()).filter((j) => j.tenantId === tenantId);
   }
 }

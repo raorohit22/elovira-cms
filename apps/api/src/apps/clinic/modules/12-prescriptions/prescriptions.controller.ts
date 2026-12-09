@@ -12,7 +12,7 @@ export class PrescriptionsController {
   constructor(private readonly prescriptionsService: PrescriptionsService) {}
 
   @Post('encounters/:id/prescriptions')
-  @RequirePermissions('prescriptions:write')
+  @RequirePermissions('clinic:prescriptions:write')
   @ApiOperation({ summary: 'Authorize medication prescription line items for an encounter' })
   @ApiResponse({ status: 201, description: 'Prescription created successfully' })
   async create(@Param('id') encounterId: string, @Body() dto: CreatePrescriptionDto) {
@@ -21,7 +21,7 @@ export class PrescriptionsController {
   }
 
   @Get('patients/:id/prescriptions')
-  @RequirePermissions('prescriptions:read')
+  @RequirePermissions('clinic:prescriptions:read')
   @ApiOperation({ summary: 'List all historical prescriptions authorized for a patient' })
   async list(@Param('id') patientId: string) {
     const tenantId = RequestContext.getTenantId() || 'system';

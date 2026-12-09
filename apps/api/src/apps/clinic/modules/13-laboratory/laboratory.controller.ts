@@ -12,7 +12,7 @@ export class LaboratoryController {
   constructor(private readonly labService: LaboratoryService) {}
 
   @Get(['lab/tests', 'lab-tests'])
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:lab:read')
   @ApiOperation({ summary: 'List all diagnostic laboratory tests in catalogue' })
   async listAllTests() {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -20,7 +20,7 @@ export class LaboratoryController {
   }
 
   @Get(['lab/orders', 'lab-orders', 'lab/reports', 'lab-reports'])
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:lab:read')
   @ApiOperation({ summary: 'List all diagnostic laboratory orders and reports across clinic' })
   async listAllOrders() {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -28,7 +28,7 @@ export class LaboratoryController {
   }
 
   @Post('encounters/:id/lab-orders')
-  @RequirePermissions('lab:write')
+  @RequirePermissions('clinic:lab:write')
   @ApiOperation({ summary: 'Order a diagnostic laboratory test for an encounter' })
   @ApiResponse({ status: 201, description: 'Lab order created successfully' })
   async createOrder(@Param('id') encounterId: string, @Body() dto: CreateLabOrderDto) {
@@ -37,7 +37,7 @@ export class LaboratoryController {
   }
 
   @Post('lab-orders/:id/result')
-  @RequirePermissions('lab:write')
+  @RequirePermissions('clinic:lab:write')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Enter laboratory diagnostic test results' })
   async enterResult(@Param('id') id: string, @Body() dto: EnterLabResultDto) {
@@ -46,7 +46,7 @@ export class LaboratoryController {
   }
 
   @Post('lab-orders/:id/verify')
-  @RequirePermissions('lab:verify')
+  @RequirePermissions('clinic:lab:verify')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Certify and verify laboratory test results by a qualified reviewer' })
   async verifyResult(@Param('id') id: string, @Body('reviewer') reviewer: string) {
@@ -55,7 +55,7 @@ export class LaboratoryController {
   }
 
   @Get('patients/:id/lab-orders')
-  @RequirePermissions('lab:read')
+  @RequirePermissions('clinic:lab:read')
   @ApiOperation({ summary: 'List all diagnostic lab orders & results for a patient' })
   async listByPatient(@Param('id') patientId: string) {
     const tenantId = RequestContext.getTenantId() || 'system';

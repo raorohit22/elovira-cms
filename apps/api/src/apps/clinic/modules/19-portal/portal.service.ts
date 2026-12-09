@@ -6,7 +6,8 @@
  * integrated with tenant white-label branding tokens and multi-locale RTL translations.
  */
 
-import { Injectable, Optional } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { RequestContext } from '../../../../common/context/request-context';
 import { ClinicRepository } from '../../repositories/clinic.repository';
 import { BrandingService } from '../../../../modules/branding/branding.service';
 import { TenantBrandConfig } from '../../../../modules/branding/branding.types';
@@ -20,6 +21,29 @@ export class PortalService {
     @Optional() private readonly localizationService?: LocalizationService,
   ) {}
 
+  async assertPortalAccess(tenantId: string, patientId: string): Promise<string> {
+    const user = RequestContext.getUser();
+    if (!user) return patientId;
+
+    const isStaffReader = Boolean(
+      user.isSuperAdmin
+      || user.permissions.includes('*')
+      || user.permissions.includes('clinic:*')
+      || user.permissions.includes('clinic:patients:*')
+      || user.permissions.includes('clinic:patients:read'),
+    );
+    if (isStaffReader) return patientId;
+
+    const ownPatientId = await this.repository?.findPatientIdByUserId?.(tenantId, user.id);
+    if (!ownPatientId) {
+      throw new NotFoundException('No linked patient record found for this account');
+    }
+    if (patientId !== ownPatientId) {
+      throw new ForbiddenException('Access denied: patients may only view their own portal summary');
+    }
+    return ownPatientId;
+  }
+
   async getPortalBranding(tenantId: string): Promise<TenantBrandConfig | null> {
     if (!this.brandingService) return null;
     return this.brandingService.getBranding(tenantId);
@@ -31,6 +55,7 @@ export class PortalService {
   }
 
   async getPatientPortalSummary(tenantId: string, patientId: string, localeCode = 'en-US'): Promise<any> {
+    const authorizedPatientId = await this.assertPortalAccess(tenantId, patientId);
     const branding = this.brandingService ? await this.brandingService.getBranding(tenantId) : null;
     let localeInfo: any = undefined;
     let welcomeGreeting = 'Welcome to your Patient Portal';
@@ -54,12 +79,12 @@ export class PortalService {
         'portal',
         'welcome',
         localeCode,
-        { patientId },
+        { patientId: authorizedPatientId },
       );
     }
 
     return {
-      patientId,
+      patientId: authorizedPatientId,
       branding: branding
         ? {
             appTitle: branding.assets?.appTitle || 'Clinic Patient Portal',

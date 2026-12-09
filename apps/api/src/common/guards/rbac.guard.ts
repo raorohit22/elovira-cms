@@ -77,23 +77,9 @@ export class RbacGuard implements CanActivate {
     const userPermissions = new Set(user.permissions);
 
     // 5. Evaluate every required permission against user's granted permissions collection
-    const hasAllRequired = requiredPermissions.every((required) => {
-      // Direct exact match (e.g., 'users:read')
-      if (userPermissions.has(required)) {
-        return true;
-      }
-
-      // Domain wildcard action match (e.g., 'users:*' satisfies 'users:read')
-      const parts = required.split(':');
-      if (parts.length === 2) {
-        const wildcard = `${parts[0]}:*`;
-        if (userPermissions.has(wildcard)) {
-          return true;
-        }
-      }
-
-      return false;
-    });
+    const hasAllRequired = requiredPermissions.every((required) =>
+      this.matchesPermission(userPermissions, required),
+    );
 
     if (!hasAllRequired) {
       throw new ForbiddenException(
@@ -102,5 +88,25 @@ export class RbacGuard implements CanActivate {
     }
 
     return true;
+  }
+
+  /**
+   * Matches an exact permission or hierarchical colon-delimited wildcard
+   * (e.g., `clinic:patients:*` or `clinic:*` satisfies `clinic:patients:read`).
+   */
+  private matchesPermission(userPermissions: Set<string>, required: string): boolean {
+    if (userPermissions.has(required)) {
+      return true;
+    }
+
+    const parts = required.split(':');
+    for (let i = parts.length - 1; i >= 1; i -= 1) {
+      const wildcard = `${parts.slice(0, i).join(':')}:*`;
+      if (userPermissions.has(wildcard)) {
+        return true;
+      }
+    }
+
+    return false;
   }
 }

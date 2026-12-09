@@ -78,6 +78,37 @@ export class CreateTaxRuleDto {
   glTaxAccountId?: string;
 }
 
+export class UpdateTaxRuleDto {
+  @IsString()
+  @IsOptional()
+  ruleName?: string;
+
+  @IsString()
+  @IsOptional()
+  countryCode?: RegionalCountryCode;
+
+  @IsString()
+  @IsOptional()
+  taxType?: RegionalTaxType;
+
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  rate?: number;
+
+  @IsBoolean()
+  @IsOptional()
+  isInterState?: boolean;
+
+  @IsBoolean()
+  @IsOptional()
+  isReverseCharge?: boolean;
+
+  @IsString()
+  @IsOptional()
+  hsnSacCode?: string;
+}
+
 export class CreateWithholdingRuleDto {
   @IsString()
   @IsNotEmpty()

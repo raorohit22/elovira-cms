@@ -33,6 +33,7 @@ import { RequestContextMiddleware } from './common/context/request-context.middl
 import { TokenAuthMiddleware } from './common/guards/token-auth.middleware';
 import { DefaultDenyAuthGuard } from './common/guards/default-deny-auth.guard';
 import { RbacGuard } from './common/guards/rbac.guard';
+import { TenantConsistencyGuard } from './common/guards/tenant-consistency.guard';
 import { GlobalExceptionFilter } from './common/exceptions/global-exception.filter';
 import { TransformResponseInterceptor } from './common/interceptors/transform-response.interceptor';
 
@@ -168,6 +169,10 @@ import { RegionalModule } from './modules/regional/regional.module';
     {
       provide: APP_GUARD,
       useClass: RbacGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: TenantConsistencyGuard,
     },
     {
       provide: APP_FILTER,

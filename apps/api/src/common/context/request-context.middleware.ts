@@ -23,10 +23,10 @@ export class RequestContextMiddleware implements NestMiddleware {
    * @param next - Express next middleware function
    */
   use(req: Request, res: Response, next: NextFunction): void {
-    // 1. Resolve or generate unique request and correlation identifiers
+    // 1. Resolve or generate unique request and correlation identifiers.
+    // Never trust raw x-tenant-id into AsyncLocalStorage before JWT verification.
     const requestId = (req.headers['x-request-id'] as string) || uuidv4();
     const correlationId = (req.headers['x-correlation-id'] as string) || requestId;
-    const tenantId = (req.headers['x-tenant-id'] as string) || undefined;
 
     // 2. Mirror identifiers back on the response headers for client-side debugging
     res.setHeader('x-request-id', requestId);
@@ -37,7 +37,7 @@ export class RequestContextMiddleware implements NestMiddleware {
       {
         requestId,
         correlationId,
-        tenantId,
+        tenantId: undefined,
         timestamp: Date.now(),
       },
       () => {

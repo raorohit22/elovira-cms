@@ -8,7 +8,15 @@
  * @enterprise-standard Clean Architecture Service Layer
  */
 
-import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
+import { RequestContext } from '../../../../common/context/request-context';
 import {
   PatientPortalRepository,
   TeleconsultationSession,
@@ -19,6 +27,7 @@ import {
   PatientPrescriptionRecord,
   DoctorDirectoryItem,
 } from '../../repositories/patient-portal.repository';
+import { TeleconsultationRepository } from './teleconsultation.repository';
 
 export interface RecordVitalsDto {
   patientId: string;
@@ -52,7 +61,54 @@ export interface AiChatDto {
 export class TeleconsultationService {
   private readonly logger = new Logger(TeleconsultationService.name);
 
-  constructor(@Optional() private readonly repository?: PatientPortalRepository) {}
+  constructor(
+    @Optional() private readonly repository?: PatientPortalRepository,
+    @Optional() private readonly teleRepo?: TeleconsultationRepository,
+  ) {}
+
+  /**
+   * Resolves the authorized patient ID for portal operations.
+   * Patient callers are strictly locked to their linked `cln_patients.user_id` row
+   * and receive 403 Forbidden if attempting to view another patient's record.
+   */
+  private async resolveAuthorizedPatientId(
+    tenantId: string,
+    requestedPatientId?: string,
+  ): Promise<string> {
+    const user = RequestContext.getUser();
+    if (!user) {
+      if (!requestedPatientId) {
+        throw new BadRequestException('patientId is required');
+      }
+      return requestedPatientId;
+    }
+
+    const isStaffReader = Boolean(
+      user.isSuperAdmin
+      || user.permissions.includes('*')
+      || user.permissions.includes('clinic:*')
+      || user.permissions.includes('clinic:patients:*')
+      || user.permissions.includes('clinic:patients:read'),
+    );
+
+    if (isStaffReader) {
+      if (!requestedPatientId) {
+        throw new BadRequestException('patientId query parameter is required');
+      }
+      return requestedPatientId;
+    }
+
+    const ownPatientId = await this.repository?.getPatientIdByUserId?.(tenantId, user.id);
+    if (!ownPatientId) {
+      throw new NotFoundException('No linked patient record found for this account');
+    }
+
+    if (requestedPatientId && requestedPatientId !== ownPatientId) {
+      throw new ForbiddenException('Access denied: patients may only access their own records');
+    }
+
+    return ownPatientId;
+  }
 
   /**
    * Retrieves active teleconsultation session details with connected patient demographics.
@@ -65,18 +121,46 @@ export class TeleconsultationService {
     return session;
   }
 
+  async listSessions(tenantId: string) {
+    return this.teleRepo ? this.teleRepo.listSessions(tenantId) : [];
+  }
+
   /**
-   * Initializes a virtual teleconsultation session for a scheduled appointment.
+   * Initializes and persists a virtual teleconsultation session for a scheduled appointment.
    */
-  async createSession(tenantId: string, appointmentId: string): Promise<{ roomId: string; joinUrl: string; status: string }> {
+  async createSession(
+    tenantId: string,
+    appointmentId: string,
+  ): Promise<{ id?: string; roomId: string; joinUrl: string; status: string }> {
+    if (this.teleRepo) {
+      return this.teleRepo.createOrResumeSession(tenantId, appointmentId);
+    }
     const roomId = `room_${Date.now()}`;
-    const joinUrl = `https://meet.elovira.dev/${roomId}`;
-    this.logger.log(`Initiating telehealth session ${roomId} for appointment ${appointmentId}`);
     return {
       roomId,
-      joinUrl,
-      status: 'READY',
+      joinUrl: `/online-consultations?roomId=${roomId}`,
+      status: 'WAITING',
     };
+  }
+
+  async postSignal(
+    tenantId: string,
+    roomId: string,
+    senderUserId: string,
+    signalType: 'offer' | 'answer' | 'ice-candidate' | 'peer-joined' | 'peer-left',
+    payload: Record<string, unknown>,
+  ) {
+    if (!this.teleRepo) {
+      throw new NotFoundException('Teleconsultation repository unavailable');
+    }
+    if (signalType === 'offer' || signalType === 'answer') {
+      await this.teleRepo.markRoomConnected(tenantId, roomId);
+    }
+    return this.teleRepo.recordSignal(tenantId, roomId, senderUserId, signalType, payload);
+  }
+
+  async getSignals(tenantId: string, roomId: string, after?: string) {
+    return this.teleRepo ? this.teleRepo.listSignals(tenantId, roomId, after) : [];
   }
 
   /**
@@ -98,8 +182,9 @@ export class TeleconsultationService {
     const tempNum = typeof dto.temp === 'string' ? parseFloat(dto.temp.replace(/[^0-9.]/g, '')) || 36.8 : dto.temp;
     const temperature = tempNum && tempNum > 50 ? Number(((tempNum - 32) * 5 / 9).toFixed(1)) : tempNum;
 
-    await this.repository.recordVitals(tenantId, {
-      patientId: dto.patientId,
+    const resolvedPatientId = await this.resolveAuthorizedPatientId(tenantId, dto.patientId);
+    await this.repository!.recordVitals(tenantId, {
+      patientId: resolvedPatientId,
       encounterId: dto.encounterId,
       systolic: systolic || 120,
       diastolic: diastolic || 80,
@@ -157,21 +242,24 @@ export class TeleconsultationService {
    * Delivers patient portal dashboard metrics, active medications, and upcoming encounters.
    */
   async getPatientDashboard(tenantId: string, patientId?: string): Promise<PatientDashboardDto> {
-    return this.repository.getPatientDashboard(tenantId, patientId);
+    const authorizedPatientId = await this.resolveAuthorizedPatientId(tenantId, patientId);
+    return this.repository!.getPatientDashboard(tenantId, authorizedPatientId);
   }
 
   /**
    * Delivers 7-day longitudinal biometrics trend data for chart rendering.
    */
   async getVitalsDashboard(tenantId: string, patientId?: string): Promise<VitalsDashboardDto> {
-    return this.repository.getVitalsDashboard(tenantId, patientId);
+    const authorizedPatientId = await this.resolveAuthorizedPatientId(tenantId, patientId);
+    return this.repository!.getVitalsDashboard(tenantId, authorizedPatientId);
   }
 
   /**
    * Retrieves all appointments for the patient.
    */
   async getPatientAppointments(tenantId: string, patientId?: string): Promise<unknown[]> {
-    return this.repository.getPatientAppointments(tenantId, patientId);
+    const authorizedPatientId = await this.resolveAuthorizedPatientId(tenantId, patientId);
+    return this.repository!.getPatientAppointments(tenantId, authorizedPatientId);
   }
 
   /**
@@ -181,7 +269,11 @@ export class TeleconsultationService {
     tenantId: string,
     body: { patientId?: string; practitionerId: string; appointmentType: string; startTime: string; durationMinutes?: number; reason?: string },
   ): Promise<{ id: string; appointmentNumber: string; message: string }> {
-    const res = await this.repository.createPatientAppointment(tenantId, body);
+    const authorizedPatientId = await this.resolveAuthorizedPatientId(tenantId, body.patientId);
+    const res = await this.repository!.createPatientAppointment(tenantId, {
+      ...body,
+      patientId: authorizedPatientId,
+    });
     return {
       id: res.id,
       appointmentNumber: res.appointmentNumber,
@@ -194,8 +286,8 @@ export class TeleconsultationService {
    */
   async answerAiQuery(tenantId: string, dto: AiChatDto): Promise<{ reply: string; timestamp: string }> {
     const text = dto.message.toLowerCase();
-    const patientId = dto.patientId || 'pat_eleanor_vance';
-    const medicalContext = await this.repository.getAiMedicalContext(tenantId, patientId);
+    const patientId = await this.resolveAuthorizedPatientId(tenantId, dto.patientId);
+    const medicalContext = await this.repository!.getAiMedicalContext(tenantId, patientId);
 
     let reply = `Based on your official clinical record, your health metrics appear stable. If you experience persistent symptoms, please contact your care team.\n\n${medicalContext}`;
 
@@ -221,21 +313,24 @@ export class TeleconsultationService {
    * Retrieves diagnostic health reports, monthly testing volume series, and status counts.
    */
   async getHealthReports(tenantId: string, patientId?: string): Promise<PatientHealthReportsDto> {
-    return this.repository.getHealthReports(tenantId, patientId);
+    const authorizedPatientId = await this.resolveAuthorizedPatientId(tenantId, patientId);
+    return this.repository!.getHealthReports(tenantId, authorizedPatientId);
   }
 
   /**
    * Retrieves invoices and itemized billing ledger for the patient portal.
    */
   async getPatientInvoices(tenantId: string, patientId?: string): Promise<PatientInvoiceRecord[]> {
-    return this.repository.getPatientInvoices(tenantId, patientId);
+    const authorizedPatientId = await this.resolveAuthorizedPatientId(tenantId, patientId);
+    return this.repository!.getPatientInvoices(tenantId, authorizedPatientId);
   }
 
   /**
    * Retrieves prescriptions and active medication courses for the patient portal.
    */
   async getPatientPrescriptions(tenantId: string, patientId?: string): Promise<PatientPrescriptionRecord[]> {
-    return this.repository.getPatientPrescriptions(tenantId, patientId);
+    const authorizedPatientId = await this.resolveAuthorizedPatientId(tenantId, patientId);
+    return this.repository!.getPatientPrescriptions(tenantId, authorizedPatientId);
   }
 
   /**

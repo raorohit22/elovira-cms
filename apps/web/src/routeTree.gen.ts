@@ -82,6 +82,7 @@ import { Route as InvoicesIndexRouteImport } from './routes/invoices/index'
 import { Route as InvoicesAddInvoiceRouteImport } from './routes/invoices/add-invoice'
 import { Route as InvoicesEditInvoiceRouteImport } from './routes/invoices/edit-invoice'
 import { Route as InvoicesInvoiceDetailsRouteImport } from './routes/invoices/invoice-details'
+import { Route as KioskIndexRouteImport } from './routes/kiosk/index'
 import { Route as LanguageSettingsIndexRouteImport } from './routes/language-settings/index'
 import { Route as LeaveTypeIndexRouteImport } from './routes/leave-type/index'
 import { Route as LeavesIndexRouteImport } from './routes/leaves/index'
@@ -155,6 +156,7 @@ import { Route as PrivacyPolicyIndexRouteImport } from './routes/privacy-policy/
 import { Route as ProfileSettingsIndexRouteImport } from './routes/profile-settings/index'
 import { Route as ProfileIndexRouteImport } from './routes/profile/index'
 import { Route as ProfitAndLossIndexRouteImport } from './routes/profit-and-loss/index'
+import { Route as QueueDisplayIndexRouteImport } from './routes/queue-display/index'
 import { Route as QueueTokenPrefixSettingsIndexRouteImport } from './routes/queue-token-prefix-settings/index'
 import { Route as ReceptionistAppointmentCalendarIndexRouteImport } from './routes/receptionist-appointment-calendar/index'
 import { Route as ReceptionistAppointmentPreferencesIndexRouteImport } from './routes/receptionist-appointment-preferences/index'
@@ -225,14 +227,19 @@ import { Route as ClinicDoctorsDoctorScheduleRouteImport } from './routes/clinic
 import { Route as ClinicDoctorsDoctorsListRouteImport } from './routes/clinic/doctors/doctors-list'
 import { Route as ClinicDoctorsEditDoctorRouteImport } from './routes/clinic/doctors/edit-doctor'
 import { Route as ClinicLocationsIndexRouteImport } from './routes/clinic/locations/index'
+import { Route as ClinicPackagesIndexRouteImport } from './routes/clinic/packages/index'
 import { Route as ClinicPatientsIndexRouteImport } from './routes/clinic/patients/index'
 import { Route as ClinicPatientsCreatePatientRouteImport } from './routes/clinic/patients/create-patient'
 import { Route as ClinicPatientsPatientDetailsRouteImport } from './routes/clinic/patients/patient-details'
 import { Route as ClinicServicesIndexRouteImport } from './routes/clinic/services/index'
 import { Route as ClinicSpecializationsIndexRouteImport } from './routes/clinic/specializations/index'
+import { Route as ClinicalAssessmentsIndexRouteImport } from './routes/clinical/assessments/index'
+import { Route as ClinicalDiabetesCareIndexRouteImport } from './routes/clinical/diabetes-care/index'
 import { Route as ClinicalImagingRadiologyIndexRouteImport } from './routes/clinical/imaging-radiology/index'
+import { Route as ClinicalInsightsIndexRouteImport } from './routes/clinical/insights/index'
 import { Route as ClinicalLabReportsIndexRouteImport } from './routes/clinical/lab-reports/index'
 import { Route as ClinicalLabTestsIndexRouteImport } from './routes/clinical/lab-tests/index'
+import { Route as ClinicalMedicalCampsIndexRouteImport } from './routes/clinical/medical-camps/index'
 import { Route as ClinicalUploadReportsIndexRouteImport } from './routes/clinical/upload-reports/index'
 import { Route as FinanceAccountsInsuranceClaimsIndexRouteImport } from './routes/finance-accounts/insurance-claims/index'
 import { Route as FinanceAccountsPaymentsIndexRouteImport } from './routes/finance-accounts/payments/index'
@@ -642,6 +649,11 @@ const InvoicesInvoiceDetailsRoute = InvoicesInvoiceDetailsRouteImport.update({
   path: '/invoices/invoice-details',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KioskIndexRoute = KioskIndexRouteImport.update({
+  id: '/kiosk/',
+  path: '/kiosk/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LanguageSettingsIndexRoute = LanguageSettingsIndexRouteImport.update({
   id: '/language-settings/',
   path: '/language-settings/',
@@ -1045,6 +1057,11 @@ const ProfitAndLossIndexRoute = ProfitAndLossIndexRouteImport.update({
   path: '/profit-and-loss/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QueueDisplayIndexRoute = QueueDisplayIndexRouteImport.update({
+  id: '/queue-display/',
+  path: '/queue-display/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QueueTokenPrefixSettingsIndexRoute =
   QueueTokenPrefixSettingsIndexRouteImport.update({
     id: '/queue-token-prefix-settings/',
@@ -1436,6 +1453,11 @@ const ClinicLocationsIndexRoute = ClinicLocationsIndexRouteImport.update({
   path: '/clinic/locations/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ClinicPackagesIndexRoute = ClinicPackagesIndexRouteImport.update({
+  id: '/clinic/packages/',
+  path: '/clinic/packages/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ClinicPatientsIndexRoute = ClinicPatientsIndexRouteImport.update({
   id: '/clinic/patients/',
   path: '/clinic/patients/',
@@ -1464,12 +1486,29 @@ const ClinicSpecializationsIndexRoute =
     path: '/clinic/specializations/',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ClinicalAssessmentsIndexRoute =
+  ClinicalAssessmentsIndexRouteImport.update({
+    id: '/clinical/assessments/',
+    path: '/clinical/assessments/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ClinicalDiabetesCareIndexRoute =
+  ClinicalDiabetesCareIndexRouteImport.update({
+    id: '/clinical/diabetes-care/',
+    path: '/clinical/diabetes-care/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ClinicalImagingRadiologyIndexRoute =
   ClinicalImagingRadiologyIndexRouteImport.update({
     id: '/clinical/imaging-radiology/',
     path: '/clinical/imaging-radiology/',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ClinicalInsightsIndexRoute = ClinicalInsightsIndexRouteImport.update({
+  id: '/clinical/insights/',
+  path: '/clinical/insights/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ClinicalLabReportsIndexRoute = ClinicalLabReportsIndexRouteImport.update({
   id: '/clinical/lab-reports/',
   path: '/clinical/lab-reports/',
@@ -1480,6 +1519,12 @@ const ClinicalLabTestsIndexRoute = ClinicalLabTestsIndexRouteImport.update({
   path: '/clinical/lab-tests/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ClinicalMedicalCampsIndexRoute =
+  ClinicalMedicalCampsIndexRouteImport.update({
+    id: '/clinical/medical-camps/',
+    path: '/clinical/medical-camps/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ClinicalUploadReportsIndexRoute =
   ClinicalUploadReportsIndexRouteImport.update({
     id: '/clinical/upload-reports/',
@@ -1654,6 +1699,7 @@ export interface FileRoutesByFullPath {
   '/invoice-settings/': typeof InvoiceSettingsIndexRoute
   '/invoice-templates-settings/': typeof InvoiceTemplatesSettingsIndexRoute
   '/invoices/': typeof InvoicesIndexRoute
+  '/kiosk/': typeof KioskIndexRoute
   '/language-settings/': typeof LanguageSettingsIndexRoute
   '/leave-type/': typeof LeaveTypeIndexRoute
   '/leaves/': typeof LeavesIndexRoute
@@ -1727,6 +1773,7 @@ export interface FileRoutesByFullPath {
   '/profile-settings/': typeof ProfileSettingsIndexRoute
   '/profile/': typeof ProfileIndexRoute
   '/profit-and-loss/': typeof ProfitAndLossIndexRoute
+  '/queue-display/': typeof QueueDisplayIndexRoute
   '/queue-token-prefix-settings/': typeof QueueTokenPrefixSettingsIndexRoute
   '/receptionist-appointment-calendar/': typeof ReceptionistAppointmentCalendarIndexRoute
   '/receptionist-appointment-preferences/': typeof ReceptionistAppointmentPreferencesIndexRoute
@@ -1800,12 +1847,17 @@ export interface FileRoutesByFullPath {
   '/clinic/assets/': typeof ClinicAssetsIndexRoute
   '/clinic/doctors/': typeof ClinicDoctorsIndexRoute
   '/clinic/locations/': typeof ClinicLocationsIndexRoute
+  '/clinic/packages/': typeof ClinicPackagesIndexRoute
   '/clinic/patients/': typeof ClinicPatientsIndexRoute
   '/clinic/services/': typeof ClinicServicesIndexRoute
   '/clinic/specializations/': typeof ClinicSpecializationsIndexRoute
+  '/clinical/assessments/': typeof ClinicalAssessmentsIndexRoute
+  '/clinical/diabetes-care/': typeof ClinicalDiabetesCareIndexRoute
   '/clinical/imaging-radiology/': typeof ClinicalImagingRadiologyIndexRoute
+  '/clinical/insights/': typeof ClinicalInsightsIndexRoute
   '/clinical/lab-reports/': typeof ClinicalLabReportsIndexRoute
   '/clinical/lab-tests/': typeof ClinicalLabTestsIndexRoute
+  '/clinical/medical-camps/': typeof ClinicalMedicalCampsIndexRoute
   '/clinical/upload-reports/': typeof ClinicalUploadReportsIndexRoute
   '/finance-accounts/insurance-claims/': typeof FinanceAccountsInsuranceClaimsIndexRoute
   '/finance-accounts/payments/': typeof FinanceAccountsPaymentsIndexRoute
@@ -1898,6 +1950,7 @@ export interface FileRoutesByTo {
   '/invoice-settings': typeof InvoiceSettingsIndexRoute
   '/invoice-templates-settings': typeof InvoiceTemplatesSettingsIndexRoute
   '/invoices': typeof InvoicesIndexRoute
+  '/kiosk': typeof KioskIndexRoute
   '/language-settings': typeof LanguageSettingsIndexRoute
   '/leave-type': typeof LeaveTypeIndexRoute
   '/leaves': typeof LeavesIndexRoute
@@ -1971,6 +2024,7 @@ export interface FileRoutesByTo {
   '/profile-settings': typeof ProfileSettingsIndexRoute
   '/profile': typeof ProfileIndexRoute
   '/profit-and-loss': typeof ProfitAndLossIndexRoute
+  '/queue-display': typeof QueueDisplayIndexRoute
   '/queue-token-prefix-settings': typeof QueueTokenPrefixSettingsIndexRoute
   '/receptionist-appointment-calendar': typeof ReceptionistAppointmentCalendarIndexRoute
   '/receptionist-appointment-preferences': typeof ReceptionistAppointmentPreferencesIndexRoute
@@ -2044,12 +2098,17 @@ export interface FileRoutesByTo {
   '/clinic/assets': typeof ClinicAssetsIndexRoute
   '/clinic/doctors': typeof ClinicDoctorsIndexRoute
   '/clinic/locations': typeof ClinicLocationsIndexRoute
+  '/clinic/packages': typeof ClinicPackagesIndexRoute
   '/clinic/patients': typeof ClinicPatientsIndexRoute
   '/clinic/services': typeof ClinicServicesIndexRoute
   '/clinic/specializations': typeof ClinicSpecializationsIndexRoute
+  '/clinical/assessments': typeof ClinicalAssessmentsIndexRoute
+  '/clinical/diabetes-care': typeof ClinicalDiabetesCareIndexRoute
   '/clinical/imaging-radiology': typeof ClinicalImagingRadiologyIndexRoute
+  '/clinical/insights': typeof ClinicalInsightsIndexRoute
   '/clinical/lab-reports': typeof ClinicalLabReportsIndexRoute
   '/clinical/lab-tests': typeof ClinicalLabTestsIndexRoute
+  '/clinical/medical-camps': typeof ClinicalMedicalCampsIndexRoute
   '/clinical/upload-reports': typeof ClinicalUploadReportsIndexRoute
   '/finance-accounts/insurance-claims': typeof FinanceAccountsInsuranceClaimsIndexRoute
   '/finance-accounts/payments': typeof FinanceAccountsPaymentsIndexRoute
@@ -2143,6 +2202,7 @@ export interface FileRoutesById {
   '/invoice-settings/': typeof InvoiceSettingsIndexRoute
   '/invoice-templates-settings/': typeof InvoiceTemplatesSettingsIndexRoute
   '/invoices/': typeof InvoicesIndexRoute
+  '/kiosk/': typeof KioskIndexRoute
   '/language-settings/': typeof LanguageSettingsIndexRoute
   '/leave-type/': typeof LeaveTypeIndexRoute
   '/leaves/': typeof LeavesIndexRoute
@@ -2216,6 +2276,7 @@ export interface FileRoutesById {
   '/profile-settings/': typeof ProfileSettingsIndexRoute
   '/profile/': typeof ProfileIndexRoute
   '/profit-and-loss/': typeof ProfitAndLossIndexRoute
+  '/queue-display/': typeof QueueDisplayIndexRoute
   '/queue-token-prefix-settings/': typeof QueueTokenPrefixSettingsIndexRoute
   '/receptionist-appointment-calendar/': typeof ReceptionistAppointmentCalendarIndexRoute
   '/receptionist-appointment-preferences/': typeof ReceptionistAppointmentPreferencesIndexRoute
@@ -2289,12 +2350,17 @@ export interface FileRoutesById {
   '/clinic/assets/': typeof ClinicAssetsIndexRoute
   '/clinic/doctors/': typeof ClinicDoctorsIndexRoute
   '/clinic/locations/': typeof ClinicLocationsIndexRoute
+  '/clinic/packages/': typeof ClinicPackagesIndexRoute
   '/clinic/patients/': typeof ClinicPatientsIndexRoute
   '/clinic/services/': typeof ClinicServicesIndexRoute
   '/clinic/specializations/': typeof ClinicSpecializationsIndexRoute
+  '/clinical/assessments/': typeof ClinicalAssessmentsIndexRoute
+  '/clinical/diabetes-care/': typeof ClinicalDiabetesCareIndexRoute
   '/clinical/imaging-radiology/': typeof ClinicalImagingRadiologyIndexRoute
+  '/clinical/insights/': typeof ClinicalInsightsIndexRoute
   '/clinical/lab-reports/': typeof ClinicalLabReportsIndexRoute
   '/clinical/lab-tests/': typeof ClinicalLabTestsIndexRoute
+  '/clinical/medical-camps/': typeof ClinicalMedicalCampsIndexRoute
   '/clinical/upload-reports/': typeof ClinicalUploadReportsIndexRoute
   '/finance-accounts/insurance-claims/': typeof FinanceAccountsInsuranceClaimsIndexRoute
   '/finance-accounts/payments/': typeof FinanceAccountsPaymentsIndexRoute
@@ -2389,6 +2455,7 @@ export interface FileRouteTypes {
     | '/invoice-settings/'
     | '/invoice-templates-settings/'
     | '/invoices/'
+    | '/kiosk/'
     | '/language-settings/'
     | '/leave-type/'
     | '/leaves/'
@@ -2462,6 +2529,7 @@ export interface FileRouteTypes {
     | '/profile-settings/'
     | '/profile/'
     | '/profit-and-loss/'
+    | '/queue-display/'
     | '/queue-token-prefix-settings/'
     | '/receptionist-appointment-calendar/'
     | '/receptionist-appointment-preferences/'
@@ -2535,12 +2603,17 @@ export interface FileRouteTypes {
     | '/clinic/assets/'
     | '/clinic/doctors/'
     | '/clinic/locations/'
+    | '/clinic/packages/'
     | '/clinic/patients/'
     | '/clinic/services/'
     | '/clinic/specializations/'
+    | '/clinical/assessments/'
+    | '/clinical/diabetes-care/'
     | '/clinical/imaging-radiology/'
+    | '/clinical/insights/'
     | '/clinical/lab-reports/'
     | '/clinical/lab-tests/'
+    | '/clinical/medical-camps/'
     | '/clinical/upload-reports/'
     | '/finance-accounts/insurance-claims/'
     | '/finance-accounts/payments/'
@@ -2633,6 +2706,7 @@ export interface FileRouteTypes {
     | '/invoice-settings'
     | '/invoice-templates-settings'
     | '/invoices'
+    | '/kiosk'
     | '/language-settings'
     | '/leave-type'
     | '/leaves'
@@ -2706,6 +2780,7 @@ export interface FileRouteTypes {
     | '/profile-settings'
     | '/profile'
     | '/profit-and-loss'
+    | '/queue-display'
     | '/queue-token-prefix-settings'
     | '/receptionist-appointment-calendar'
     | '/receptionist-appointment-preferences'
@@ -2779,12 +2854,17 @@ export interface FileRouteTypes {
     | '/clinic/assets'
     | '/clinic/doctors'
     | '/clinic/locations'
+    | '/clinic/packages'
     | '/clinic/patients'
     | '/clinic/services'
     | '/clinic/specializations'
+    | '/clinical/assessments'
+    | '/clinical/diabetes-care'
     | '/clinical/imaging-radiology'
+    | '/clinical/insights'
     | '/clinical/lab-reports'
     | '/clinical/lab-tests'
+    | '/clinical/medical-camps'
     | '/clinical/upload-reports'
     | '/finance-accounts/insurance-claims'
     | '/finance-accounts/payments'
@@ -2877,6 +2957,7 @@ export interface FileRouteTypes {
     | '/invoice-settings/'
     | '/invoice-templates-settings/'
     | '/invoices/'
+    | '/kiosk/'
     | '/language-settings/'
     | '/leave-type/'
     | '/leaves/'
@@ -2950,6 +3031,7 @@ export interface FileRouteTypes {
     | '/profile-settings/'
     | '/profile/'
     | '/profit-and-loss/'
+    | '/queue-display/'
     | '/queue-token-prefix-settings/'
     | '/receptionist-appointment-calendar/'
     | '/receptionist-appointment-preferences/'
@@ -3023,12 +3105,17 @@ export interface FileRouteTypes {
     | '/clinic/assets/'
     | '/clinic/doctors/'
     | '/clinic/locations/'
+    | '/clinic/packages/'
     | '/clinic/patients/'
     | '/clinic/services/'
     | '/clinic/specializations/'
+    | '/clinical/assessments/'
+    | '/clinical/diabetes-care/'
     | '/clinical/imaging-radiology/'
+    | '/clinical/insights/'
     | '/clinical/lab-reports/'
     | '/clinical/lab-tests/'
+    | '/clinical/medical-camps/'
     | '/clinical/upload-reports/'
     | '/finance-accounts/insurance-claims/'
     | '/finance-accounts/payments/'
@@ -3122,6 +3209,7 @@ export interface RootRouteChildren {
   InvoiceSettingsIndexRoute: typeof InvoiceSettingsIndexRoute
   InvoiceTemplatesSettingsIndexRoute: typeof InvoiceTemplatesSettingsIndexRoute
   InvoicesIndexRoute: typeof InvoicesIndexRoute
+  KioskIndexRoute: typeof KioskIndexRoute
   LanguageSettingsIndexRoute: typeof LanguageSettingsIndexRoute
   LeaveTypeIndexRoute: typeof LeaveTypeIndexRoute
   LeavesIndexRoute: typeof LeavesIndexRoute
@@ -3195,6 +3283,7 @@ export interface RootRouteChildren {
   ProfileSettingsIndexRoute: typeof ProfileSettingsIndexRoute
   ProfileIndexRoute: typeof ProfileIndexRoute
   ProfitAndLossIndexRoute: typeof ProfitAndLossIndexRoute
+  QueueDisplayIndexRoute: typeof QueueDisplayIndexRoute
   QueueTokenPrefixSettingsIndexRoute: typeof QueueTokenPrefixSettingsIndexRoute
   ReceptionistAppointmentCalendarIndexRoute: typeof ReceptionistAppointmentCalendarIndexRoute
   ReceptionistAppointmentPreferencesIndexRoute: typeof ReceptionistAppointmentPreferencesIndexRoute
@@ -3268,12 +3357,17 @@ export interface RootRouteChildren {
   ClinicAssetsIndexRoute: typeof ClinicAssetsIndexRoute
   ClinicDoctorsIndexRoute: typeof ClinicDoctorsIndexRoute
   ClinicLocationsIndexRoute: typeof ClinicLocationsIndexRoute
+  ClinicPackagesIndexRoute: typeof ClinicPackagesIndexRoute
   ClinicPatientsIndexRoute: typeof ClinicPatientsIndexRoute
   ClinicServicesIndexRoute: typeof ClinicServicesIndexRoute
   ClinicSpecializationsIndexRoute: typeof ClinicSpecializationsIndexRoute
+  ClinicalAssessmentsIndexRoute: typeof ClinicalAssessmentsIndexRoute
+  ClinicalDiabetesCareIndexRoute: typeof ClinicalDiabetesCareIndexRoute
   ClinicalImagingRadiologyIndexRoute: typeof ClinicalImagingRadiologyIndexRoute
+  ClinicalInsightsIndexRoute: typeof ClinicalInsightsIndexRoute
   ClinicalLabReportsIndexRoute: typeof ClinicalLabReportsIndexRoute
   ClinicalLabTestsIndexRoute: typeof ClinicalLabTestsIndexRoute
+  ClinicalMedicalCampsIndexRoute: typeof ClinicalMedicalCampsIndexRoute
   ClinicalUploadReportsIndexRoute: typeof ClinicalUploadReportsIndexRoute
   FinanceAccountsInsuranceClaimsIndexRoute: typeof FinanceAccountsInsuranceClaimsIndexRoute
   FinanceAccountsPaymentsIndexRoute: typeof FinanceAccountsPaymentsIndexRoute
@@ -3806,6 +3900,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InvoicesInvoiceDetailsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/kiosk/': {
+      id: '/kiosk/'
+      path: '/kiosk'
+      fullPath: '/kiosk/'
+      preLoaderRoute: typeof KioskIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/language-settings/': {
       id: '/language-settings/'
       path: '/language-settings'
@@ -4317,6 +4418,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfitAndLossIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/queue-display/': {
+      id: '/queue-display/'
+      path: '/queue-display'
+      fullPath: '/queue-display/'
+      preLoaderRoute: typeof QueueDisplayIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/queue-token-prefix-settings/': {
       id: '/queue-token-prefix-settings/'
       path: '/queue-token-prefix-settings'
@@ -4807,6 +4915,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ClinicLocationsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/clinic/packages/': {
+      id: '/clinic/packages/'
+      path: '/clinic/packages'
+      fullPath: '/clinic/packages/'
+      preLoaderRoute: typeof ClinicPackagesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/clinic/patients/': {
       id: '/clinic/patients/'
       path: '/clinic/patients'
@@ -4842,11 +4957,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ClinicSpecializationsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/clinical/assessments/': {
+      id: '/clinical/assessments/'
+      path: '/clinical/assessments'
+      fullPath: '/clinical/assessments/'
+      preLoaderRoute: typeof ClinicalAssessmentsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clinical/diabetes-care/': {
+      id: '/clinical/diabetes-care/'
+      path: '/clinical/diabetes-care'
+      fullPath: '/clinical/diabetes-care/'
+      preLoaderRoute: typeof ClinicalDiabetesCareIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/clinical/imaging-radiology/': {
       id: '/clinical/imaging-radiology/'
       path: '/clinical/imaging-radiology'
       fullPath: '/clinical/imaging-radiology/'
       preLoaderRoute: typeof ClinicalImagingRadiologyIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clinical/insights/': {
+      id: '/clinical/insights/'
+      path: '/clinical/insights'
+      fullPath: '/clinical/insights/'
+      preLoaderRoute: typeof ClinicalInsightsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/clinical/lab-reports/': {
@@ -4861,6 +4997,13 @@ declare module '@tanstack/react-router' {
       path: '/clinical/lab-tests'
       fullPath: '/clinical/lab-tests/'
       preLoaderRoute: typeof ClinicalLabTestsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clinical/medical-camps/': {
+      id: '/clinical/medical-camps/'
+      path: '/clinical/medical-camps'
+      fullPath: '/clinical/medical-camps/'
+      preLoaderRoute: typeof ClinicalMedicalCampsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/clinical/upload-reports/': {
@@ -5067,6 +5210,7 @@ const rootRouteChildren: RootRouteChildren = {
   InvoiceSettingsIndexRoute: InvoiceSettingsIndexRoute,
   InvoiceTemplatesSettingsIndexRoute: InvoiceTemplatesSettingsIndexRoute,
   InvoicesIndexRoute: InvoicesIndexRoute,
+  KioskIndexRoute: KioskIndexRoute,
   LanguageSettingsIndexRoute: LanguageSettingsIndexRoute,
   LeaveTypeIndexRoute: LeaveTypeIndexRoute,
   LeavesIndexRoute: LeavesIndexRoute,
@@ -5144,6 +5288,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileSettingsIndexRoute: ProfileSettingsIndexRoute,
   ProfileIndexRoute: ProfileIndexRoute,
   ProfitAndLossIndexRoute: ProfitAndLossIndexRoute,
+  QueueDisplayIndexRoute: QueueDisplayIndexRoute,
   QueueTokenPrefixSettingsIndexRoute: QueueTokenPrefixSettingsIndexRoute,
   ReceptionistAppointmentCalendarIndexRoute:
     ReceptionistAppointmentCalendarIndexRoute,
@@ -5229,12 +5374,17 @@ const rootRouteChildren: RootRouteChildren = {
   ClinicAssetsIndexRoute: ClinicAssetsIndexRoute,
   ClinicDoctorsIndexRoute: ClinicDoctorsIndexRoute,
   ClinicLocationsIndexRoute: ClinicLocationsIndexRoute,
+  ClinicPackagesIndexRoute: ClinicPackagesIndexRoute,
   ClinicPatientsIndexRoute: ClinicPatientsIndexRoute,
   ClinicServicesIndexRoute: ClinicServicesIndexRoute,
   ClinicSpecializationsIndexRoute: ClinicSpecializationsIndexRoute,
+  ClinicalAssessmentsIndexRoute: ClinicalAssessmentsIndexRoute,
+  ClinicalDiabetesCareIndexRoute: ClinicalDiabetesCareIndexRoute,
   ClinicalImagingRadiologyIndexRoute: ClinicalImagingRadiologyIndexRoute,
+  ClinicalInsightsIndexRoute: ClinicalInsightsIndexRoute,
   ClinicalLabReportsIndexRoute: ClinicalLabReportsIndexRoute,
   ClinicalLabTestsIndexRoute: ClinicalLabTestsIndexRoute,
+  ClinicalMedicalCampsIndexRoute: ClinicalMedicalCampsIndexRoute,
   ClinicalUploadReportsIndexRoute: ClinicalUploadReportsIndexRoute,
   FinanceAccountsInsuranceClaimsIndexRoute:
     FinanceAccountsInsuranceClaimsIndexRoute,

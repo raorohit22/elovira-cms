@@ -12,7 +12,7 @@ export class ConsentController {
   constructor(private readonly consentService: ConsentService) {}
 
   @Get('patients/:id/consents')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:consents:read')
   @ApiOperation({ summary: 'List granted patient consent directives and authorizations' })
   async list(@Param('id') patientId: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -20,7 +20,7 @@ export class ConsentController {
   }
 
   @Post('patients/:id/consents')
-  @RequirePermissions('clinic:write')
+  @RequirePermissions('clinic:consents:write')
   @ApiOperation({ summary: 'Record a clinical treatment or privacy consent directive for a patient' })
   @ApiResponse({ status: 201, description: 'Consent directive recorded successfully' })
   async record(

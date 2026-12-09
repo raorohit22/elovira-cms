@@ -11,7 +11,7 @@ export class PortalController {
   constructor(private readonly portalService: PortalService) {}
 
   @Get(':patientId/summary')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:portal:read')
   @ApiOperation({ summary: 'Get self-service patient portal summary' })
   async getSummary(@Param('patientId') patientId: string) {
     const tenantId = RequestContext.getTenantId() || 'system';

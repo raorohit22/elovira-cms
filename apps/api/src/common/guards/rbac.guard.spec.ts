@@ -95,6 +95,32 @@ describe('RbacGuard (Default-Deny Authorization)', () => {
     expect(guard.canActivate(ctx)).toBe(true);
   });
 
+  it('should match 3-part hierarchical wildcards (clinic:* and clinic:patients:*)', () => {
+    jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+      if (key === 'isPublic') return false;
+      if (key === 'permissions') return ['clinic:patients:read'];
+      return undefined;
+    });
+
+    const doctorUser: AuthenticatedUser = {
+      id: 'usr_doc',
+      email: 'dr@clinic.com',
+      tenantId: 'tenant_1',
+      roles: ['role_doctor'],
+      permissions: ['clinic:patients:*'],
+    };
+    expect(guard.canActivate(createMockContext(doctorUser))).toBe(true);
+
+    const orgAdminUser: AuthenticatedUser = {
+      id: 'usr_org',
+      email: 'org@clinic.com',
+      tenantId: 'tenant_1',
+      roles: ['role_org_admin'],
+      permissions: ['clinic:*'],
+    };
+    expect(guard.canActivate(createMockContext(orgAdminUser))).toBe(true);
+  });
+
   it('should reject user missing required permissions', () => {
     jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
       if (key === 'isPublic') return false;

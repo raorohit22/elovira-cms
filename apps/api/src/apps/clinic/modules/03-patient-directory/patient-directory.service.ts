@@ -99,4 +99,53 @@ export class PatientDirectoryService {
     }
     throw new NotFoundException(`Patient '${idOrMrn}' not found for tenant: ${tenantId}`);
   }
+
+  async updatePatient(tenantId: string, id: string, dto: Partial<PatientRecord>): Promise<PatientRecord> {
+    if (this.repository) {
+      const existing = await this.repository.findById(id, tenantId);
+      if (!existing) {
+        throw new NotFoundException(`Patient '${id}' not found for tenant: ${tenantId}`);
+      }
+      const updated = await this.repository.update(id, dto, tenantId);
+      if (this.searchService) {
+        await this.searchService.indexDocument(tenantId, {
+          id: updated.id,
+          entityType: 'Patient',
+          title: `${updated.firstName} ${updated.lastName} (${updated.mrn})`,
+          body: `${updated.phone} ${updated.email || ''} ${updated.city || ''} ${updated.bloodGroup || ''}`,
+          tags: [updated.gender, updated.bloodGroup || ''].filter(Boolean),
+        });
+      }
+      return updated;
+    }
+
+    if (this.memory) {
+      const p = this.memory.patients.get(id);
+      if (p && p.tenantId === tenantId) {
+        const updated = { ...p, ...dto, updatedAt: new Date() };
+        this.memory.patients.set(id, updated);
+        return updated as PatientRecord;
+      }
+    }
+    throw new NotFoundException(`Patient '${id}' not found for tenant: ${tenantId}`);
+  }
+
+  async deletePatient(tenantId: string, id: string): Promise<{ success: boolean; archived: boolean }> {
+    if (this.repository) {
+      const ok = await this.repository.delete(id, tenantId);
+      if (!ok) {
+        throw new NotFoundException(`Patient '${id}' not found for tenant: ${tenantId}`);
+      }
+      return { success: true, archived: true };
+    }
+    if (this.memory) {
+      const p = this.memory.patients.get(id);
+      if (p && p.tenantId === tenantId) {
+        p.isActive = false;
+        p.updatedAt = new Date();
+        return { success: true, archived: true };
+      }
+    }
+    throw new NotFoundException(`Patient '${id}' not found for tenant: ${tenantId}`);
+  }
 }

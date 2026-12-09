@@ -197,6 +197,10 @@ export class S3StorageAdapter implements StorageDriver {
         'x-amz-date': new Date().toISOString().replace(/[:-]|\.\d{3}/g, ''),
       };
 
+      if (method === 'PUT') {
+        headers['x-amz-server-side-encryption'] = 'AES256';
+      }
+
       if (body) {
         headers['Content-Length'] = body.length.toString();
         if (contentType) headers['Content-Type'] = contentType;

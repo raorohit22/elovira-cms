@@ -1,15 +1,15 @@
 /**
  * @file ReceptionistGenerateTokenForm.tsx
- * @description Queue token issuance form matching receptionist-queue-generate-token.html.
- *
+ * @description Live reception queue check-in form backed by `/clinic/patients`, `/clinic/practitioners`, and `/clinic/queue/check-in`.
  * @module features/receptionist-portal/queue/components/ReceptionistGenerateTokenForm
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Ticket } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -18,40 +18,62 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { toast } from "sonner";
+import { useDoctors } from "@/lib/hooks/use-doctors";
+import { usePatients } from "@/lib/hooks/use-patients";
+import { useGenerateToken } from "@/lib/hooks/use-queue";
 
 export const ReceptionistGenerateTokenForm: React.FC = () => {
   const navigate = useNavigate();
-  const [patient, setPatient] = useState("Alberto Ripley");
-  const [department, setDepartment] = useState("General Medicine");
-  const [doctor, setDoctor] = useState("Dr. Mick Thompson");
-  const [priority, setPriority] = useState<"Normal" | "Urgent">("Normal");
+  const { data: patients = [] } = usePatients();
+  const { data: doctors = [] } = useDoctors();
+  const checkInMutation = useGenerateToken();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [patientId, setPatientId] = useState("");
+  const [practitionerId, setPractitionerId] = useState("");
+  const [priority, setPriority] = useState<"NORMAL" | "URGENT" | "EMERGENCY">("NORMAL");
+  const [roomNumber, setRoomNumber] = useState("Consultation Room 1");
+
+  useEffect(() => {
+    if (!patientId && patients[0]?.id) setPatientId(patients[0].id);
+  }, [patients, patientId]);
+
+  useEffect(() => {
+    if (!practitionerId && doctors[0]?.id) setPractitionerId(doctors[0].id);
+  }, [doctors, practitionerId]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success(`Token T-018 generated successfully for ${patient}!`);
-    navigate({ to: "/receptionist-queue-live" });
+    if (!patientId || !practitionerId) {
+      toast.error("Please select both a registered patient and attending doctor");
+      return;
+    }
+    try {
+      const ticket = await checkInMutation.mutateAsync({
+        patientId,
+        practitionerId,
+        priority,
+        roomNumber,
+      });
+      toast.success(`Queue token ${ticket.tokenNumber} issued successfully`);
+      navigate({ to: "/receptionist-queue-live" });
+    } catch {
+      toast.error("Failed to generate waiting queue token");
+    }
   };
 
   return (
     <div className="space-y-5 max-w-3xl mx-auto">
-      {/* Header */}
       <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-2">
-          <Button
-            asChild
-            variant="ghost"
-            size="icon-xs"
-            className="h-8 w-8 text-muted-foreground hover:text-foreground"
-          >
+          <Button asChild variant="ghost" size="icon-xs" className="h-8 w-8 text-muted-foreground">
             <Link to="/receptionist-queue-live">
               <ArrowLeft className="h-4 w-4" />
             </Link>
           </Button>
           <div>
-            <h1 className="text-lg font-bold text-foreground">Generate Token</h1>
+            <h1 className="text-lg font-bold text-foreground">Generate Queue Token</h1>
             <p className="text-xs text-muted-foreground">
-              Issue an in-person clinic waiting queue token
+              Check in patient and allocate sequential clinic queue token
             </p>
           </div>
         </div>
@@ -60,51 +82,39 @@ export const ReceptionistGenerateTokenForm: React.FC = () => {
       <Card className="border-slate-200 dark:border-slate-800 shadow-xs rounded-xs">
         <CardContent className="p-6">
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="text-xs font-semibold text-foreground mb-1 block">
-                Next Available Token ID
-              </label>
-              <div className="flex items-center gap-2">
-                <Input
-                  value="T-018"
-                  disabled
-                  className="h-8 text-xs font-bold rounded-xs bg-slate-50 dark:bg-slate-900 w-32"
-                />
-                <span className="text-xs text-muted-foreground">Auto-assigned</span>
-              </div>
-            </div>
-
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-semibold text-foreground mb-1 block">
                   Patient <span className="text-destructive">*</span>
                 </label>
-                <Select value={patient} onValueChange={setPatient}>
-                  <SelectTrigger className="h-8 text-xs rounded-xs">
-                    <SelectValue />
+                <Select value={patientId} onValueChange={setPatientId}>
+                  <SelectTrigger className="h-9 text-xs rounded-xs">
+                    <SelectValue placeholder="Select registered patient" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Alberto Ripley">Alberto Ripley</SelectItem>
-                    <SelectItem value="Susan Babin">Susan Babin</SelectItem>
-                    <SelectItem value="Carol Lam">Carol Lam</SelectItem>
-                    <SelectItem value="Ezra Belcher">Ezra Belcher</SelectItem>
+                    {patients.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.firstName} {p.lastName} ({p.mrn})
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
 
               <div>
                 <label className="text-xs font-semibold text-foreground mb-1 block">
-                  Department <span className="text-destructive">*</span>
+                  Attending Doctor <span className="text-destructive">*</span>
                 </label>
-                <Select value={department} onValueChange={setDepartment}>
-                  <SelectTrigger className="h-8 text-xs rounded-xs">
-                    <SelectValue />
+                <Select value={practitionerId} onValueChange={setPractitionerId}>
+                  <SelectTrigger className="h-9 text-xs rounded-xs">
+                    <SelectValue placeholder="Select doctor" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="General Medicine">General Medicine</SelectItem>
-                    <SelectItem value="Pediatrics">Pediatrics</SelectItem>
-                    <SelectItem value="Cardiology">Cardiology</SelectItem>
-                    <SelectItem value="Orthopedics">Orthopedics</SelectItem>
+                    {doctors.map((d) => (
+                      <SelectItem key={d.id} value={d.id}>
+                        Dr. {d.firstName} {d.lastName} ({d.specialty})
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -113,56 +123,39 @@ export const ReceptionistGenerateTokenForm: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-semibold text-foreground mb-1 block">
-                  Doctor / Counter <span className="text-destructive">*</span>
+                  Consultation Room / Counter
                 </label>
-                <Select value={doctor} onValueChange={setDoctor}>
-                  <SelectTrigger className="h-8 text-xs rounded-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Dr. Mick Thompson">Dr. Mick Thompson</SelectItem>
-                    <SelectItem value="Dr. Sarah Johnson">Dr. Sarah Johnson</SelectItem>
-                    <SelectItem value="Dr. Emily Carter">Dr. Emily Carter</SelectItem>
-                    <SelectItem value="Dr. David Lee">Dr. David Lee</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Input
+                  value={roomNumber}
+                  onChange={(e) => setRoomNumber(e.target.value)}
+                  className="h-9 text-xs rounded-xs"
+                />
               </div>
 
               <div>
                 <label className="text-xs font-semibold text-foreground mb-1 block">
-                  Priority
+                  Queue Priority
                 </label>
-                <Select
-                  value={priority}
-                  onValueChange={(val) => setPriority(val as "Normal" | "Urgent")}
-                >
-                  <SelectTrigger className="h-8 text-xs rounded-xs">
+                <Select value={priority} onValueChange={(v) => setPriority(v as typeof priority)}>
+                  <SelectTrigger className="h-9 text-xs rounded-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Normal">Normal</SelectItem>
-                    <SelectItem value="Urgent">Urgent / Emergency</SelectItem>
+                    <SelectItem value="NORMAL">Normal</SelectItem>
+                    <SelectItem value="URGENT">Urgent</SelectItem>
+                    <SelectItem value="EMERGENCY">Emergency</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100 dark:border-slate-800">
-              <Button
-                asChild
-                variant="outline"
-                size="sm"
-                className="h-8 text-xs rounded-xs"
-              >
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+              <Button asChild variant="outline" size="sm" className="text-xs">
                 <Link to="/receptionist-queue-live">Cancel</Link>
               </Button>
-              <Button
-                type="submit"
-                size="sm"
-                className="h-8 text-xs rounded-xs bg-primary text-white hover:bg-primary/95"
-              >
-                <Ticket className="h-3.5 w-3.5 mr-1" />
-                Print & Issue Token
+              <Button type="submit" size="sm" disabled={checkInMutation.isPending} className="text-xs bg-primary text-white">
+                <Ticket className="w-3.5 h-3.5 mr-1.5" />
+                {checkInMutation.isPending ? "Issuing Token..." : "Issue Queue Token"}
               </Button>
             </div>
           </form>

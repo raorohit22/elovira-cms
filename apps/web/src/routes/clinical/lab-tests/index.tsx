@@ -29,11 +29,8 @@ import { Button } from "@/components/ui/button";
 import { LabTestTableView } from "@/features/clinical/components/LabTestTableView";
 import { OrderLabTestModal } from "@/features/clinical/components/OrderLabTestModal";
 import { ViewLabTestModal } from "@/features/clinical/components/ViewLabTestModal";
-import {
-  CLINICAL_PATIENTS,
-  INITIAL_LAB_TESTS,
-} from "@/features/clinical/data/mock-clinical";
 import { useLabOrders } from "@/lib/hooks/use-laboratory";
+import defaultPatAvatar from "@/assets/img/users/user-08.jpg";
 import type {
   LabTest,
   LabTestPriority,
@@ -77,7 +74,7 @@ function adaptApiLabTest(order: Record<string, unknown>): LabTest {
     patient: {
       id: String(order.patientId ?? "p-1"),
       name: String(order.patientName ?? "Patient"),
-      avatar: CLINICAL_PATIENTS[0]?.avatar ?? "",
+      avatar: defaultPatAvatar,
       gender: "Male",
       age: 38,
     },
@@ -100,7 +97,7 @@ function LabTestsPage() {
     if (Array.isArray(apiData) && apiData.length > 0) {
       return apiData.map((o) => adaptApiLabTest(o as unknown as Record<string, unknown>));
     }
-    return INITIAL_LAB_TESTS;
+    return [];
   }, [apiData, localOverrides]);
 
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
@@ -109,7 +106,14 @@ function LabTestsPage() {
 
   // Handle Order New Lab Test
   const handleOrderTest = (formData: OrderLabTestFormData) => {
-    const patient = CLINICAL_PATIENTS.find((p) => p.id === formData.patientId) || CLINICAL_PATIENTS[0];
+    const existingPatient = labTests.find((t) => t.patient.id === formData.patientId)?.patient;
+    const patient = existingPatient ?? {
+      id: formData.patientId,
+      name: "Registered Patient",
+      avatar: defaultPatAvatar,
+      gender: "Other" as const,
+      age: 35,
+    };
     const nextNumber = labTests.length + 3201;
 
     const newTest: LabTest = {

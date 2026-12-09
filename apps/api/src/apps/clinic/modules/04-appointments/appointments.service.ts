@@ -5,7 +5,10 @@ import { ClinicRepository } from '../../repositories/clinic.repository';
 import { AppointmentRecord } from '../../clinic.types';
 import { NumberingService } from '../../../../modules/numbering/numbering.service';
 import { JobQueueService } from '../../../../modules/jobs/job-queue.service';
-import { CreateAppointmentDto } from '../../dtos/clinic.dtos';
+import {
+  CreateAppointmentDto,
+  UpdateAppointmentDto,
+} from '../../dtos/clinic.dtos';
 
 @Injectable()
 export class AppointmentsService {
@@ -98,6 +101,61 @@ export class AppointmentsService {
     }
     this.logger.log(`[AppointmentsService] Created appointment ${record.appointmentNumber} for patient ${record.patientId}`);
     return record;
+  }
+
+  async getAppointment(tenantId: string, id: string): Promise<AppointmentRecord> {
+    if (this.repository) {
+      const appt = await this.repository.findAppointmentById(tenantId, id);
+      if (!appt) throw new NotFoundException(`Appointment '${id}' not found`);
+      return appt;
+    }
+    const appt = (this.memory ? this.memory.appointments : this.memoryAppointments).get(id);
+    if (!appt || appt.tenantId !== tenantId) {
+      throw new NotFoundException(`Appointment '${id}' not found`);
+    }
+    return appt;
+  }
+
+  async updateAppointment(
+    tenantId: string,
+    id: string,
+    dto: UpdateAppointmentDto,
+  ): Promise<AppointmentRecord> {
+    const existing = await this.getAppointment(tenantId, id);
+    const practitionerId = dto.practitionerId ?? existing.practitionerId;
+    const duration = dto.durationMinutes ?? existing.durationMinutes;
+    const start = dto.startTime ? new Date(dto.startTime) : existing.startTime;
+    const end = new Date(start.getTime() + duration * 60 * 1000);
+
+    if (dto.startTime || dto.durationMinutes || dto.practitionerId) {
+      const candidates = await this.listAppointments(tenantId, { practitionerId });
+      const collision = candidates.find(
+        (a) => a.id !== id && a.status !== 'CANCELLED' && start < a.endTime && end > a.startTime,
+      );
+      if (collision) {
+        throw new ConflictException('Doctor is already booked for this requested consultation time slot');
+      }
+    }
+
+    const updated: AppointmentRecord = {
+      ...existing,
+      practitionerId,
+      branchId: dto.branchId ?? existing.branchId,
+      appointmentType: dto.appointmentType ?? existing.appointmentType,
+      startTime: start,
+      endTime: end,
+      durationMinutes: duration,
+      status: dto.status ?? existing.status,
+      reason: dto.reason !== undefined ? dto.reason.trim() : existing.reason,
+      notes: dto.notes !== undefined ? dto.notes.trim() : existing.notes,
+      updatedAt: new Date(),
+    };
+
+    if (this.repository) {
+      return this.repository.updateAppointment(tenantId, id, updated);
+    }
+    (this.memory ? this.memory.appointments : this.memoryAppointments).set(id, updated);
+    return updated;
   }
 
   async cancelAppointment(tenantId: string, id: string, reason: string): Promise<boolean> {

@@ -1,22 +1,23 @@
 /**
  * @file CustomFieldsTableView.tsx
- * @description Custom fields table and management view matching custom-fields-settings.html.
- * Uses enterprise TanStack DataTable, add/edit modal, required toggle, and delete confirmation.
+ * @description Live Customization Studio backed by PostgreSQL `/metadata/custom-fields`.
  *
  * @module features/settings/components/app/custom-fields/CustomFieldsTableView
  */
 
 import React, { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createColumnHelper,
   stockFeatures,
   type SortingState,
   type ColumnFiltersState,
 } from "@/components/ui/data-table";
-import { Plus, MoreVertical, Edit2, Trash2 } from "lucide-react";
+import { Plus, MoreVertical, Edit2, Trash2, FlaskConical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
 import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
 import {
   DropdownMenu,
@@ -25,259 +26,194 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
-import { CustomFieldModal } from "./CustomFieldModal";
-import { INITIAL_CUSTOM_FIELDS } from "../../../data/mock-settings-data";
-import type { CustomFieldItem } from "../../../types/settings";
+import { apiClient } from "@/lib/api-client";
+import { CustomFieldModal, type StudioCustomFieldItem } from "./CustomFieldModal";
 
 export const CustomFieldsTableView: React.FC = () => {
-  const [fields, setFields] = useState<CustomFieldItem[]>(INITIAL_CUSTOM_FIELDS);
+  const queryClient = useQueryClient();
+  const { data: fields = [] } = useQuery<StudioCustomFieldItem[]>({
+    queryKey: ["custom-fields-studio"],
+    queryFn: () => apiClient.get<StudioCustomFieldItem[]>("/metadata/custom-fields"),
+  });
+
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
-
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<CustomFieldItem | null>(null);
-  const [deletingItem, setDeletingItem] = useState<CustomFieldItem | null>(null);
+  const [editingItem, setEditingItem] = useState<StudioCustomFieldItem | null>(null);
+  const [deletingItem, setDeletingItem] = useState<StudioCustomFieldItem | null>(null);
 
-  /** Open add modal */
-  const handleAddNew = () => {
-    setEditingItem(null);
-    setIsModalOpen(true);
-  };
+  const [simEntity, setSimEntity] = useState("Patient");
+  const [simPayload, setSimPayload] = useState("{}");
+  const [simResult, setSimResult] = useState<{ isValid: boolean; errors: string[]; sanitizedData: Record<string, unknown> } | null>(null);
 
-  /** Open edit modal */
-  const handleEdit = (item: CustomFieldItem) => {
-    setEditingItem(item);
-    setIsModalOpen(true);
-  };
-
-  /** Open delete confirmation */
-  const handleDelete = (item: CustomFieldItem) => {
-    setDeletingItem(item);
-  };
-
-  /** Remove custom field from list */
-  const handleConfirmDelete = () => {
-    if (deletingItem) {
-      setFields((prev) => prev.filter((f) => f.id !== deletingItem.id));
-      setDeletingItem(null);
-    }
-  };
-
-  /** Toggle required status directly from table row */
-  const handleToggleRequired = (id: string, isRequired: boolean) => {
-    setFields((prev) =>
-      prev.map((f) => (f.id === id ? { ...f, isRequired } : f))
-    );
-  };
-
-  /** Save new or updated custom field */
-  const handleSave = (
-    data: {
-      module: "Patient" | "Staff" | "Appointment" | "Billing";
-      type: "Text" | "Number" | "Password" | "File" | "Select";
-      label: string;
-      defaultValue: string;
-      isRequired: boolean;
-      status: "Active" | "Inactive";
+  const saveMutation = useMutation({
+    mutationFn: async ({ data, id }: { data: Record<string, unknown>; id?: string }) => {
+      if (id) {
+        return apiClient.patch(`/metadata/custom-fields/${id}`, data);
+      }
+      return apiClient.post("/metadata/custom-fields", data);
     },
-    id?: string
-  ) => {
-    if (id) {
-      setFields((prev) =>
-        prev.map((item) =>
-          item.id === id ? { ...item, ...data } : item
-        )
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["custom-fields-studio"] });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => apiClient.delete(`/metadata/custom-fields/${id}`),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["custom-fields-studio"] });
+      setDeletingItem(null);
+    },
+  });
+
+  const handleValidateTest = async () => {
+    try {
+      const parsed = JSON.parse(simPayload || "{}") as Record<string, unknown>;
+      const res = await apiClient.post<{ isValid: boolean; errors: string[]; sanitizedData: Record<string, unknown> }>(
+        "/metadata/custom-fields/validate",
+        { entityType: simEntity, data: parsed },
       );
-    } else {
-      const newItem: CustomFieldItem = {
-        id: `cf-${Date.now()}`,
-        ...data,
-      };
-      setFields((prev) => [newItem, ...prev]);
+      setSimResult(res);
+    } catch (err) {
+      setSimResult({
+        isValid: false,
+        errors: [err instanceof Error ? err.message : "Invalid JSON payload"],
+        sanitizedData: {},
+      });
     }
   };
 
-  const columnHelper = createColumnHelper<typeof stockFeatures, CustomFieldItem>();
-
+  const columnHelper = createColumnHelper<typeof stockFeatures, StudioCustomFieldItem>();
   const columns = useMemo(
     () => [
-      // Module Column
-      columnHelper.accessor("module", {
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Module" />
-        ),
-        cell: ({ row }) => (
-          <span className="font-medium text-slate-800 dark:text-slate-200">
-            {row.original.module}
-          </span>
-        ),
-        meta: { className: "w-[140px]" },
+      columnHelper.accessor("entityType", {
+        header: ({ column }) => <DataTableColumnHeader column={column} title="Entity" />,
+        cell: (info) => <span className="text-xs font-medium">{info.getValue()}</span>,
       }),
-
-      // Label Column
       columnHelper.accessor("label", {
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Label" />
-        ),
+        header: ({ column }) => <DataTableColumnHeader column={column} title="Label & Key" />,
         cell: ({ row }) => (
-          <span className="text-slate-700 dark:text-slate-300">
-            {row.original.label}
-          </span>
+          <div>
+            <div className="text-xs font-semibold">{row.original.label}</div>
+            <div className="text-[11px] font-mono text-muted-foreground">{row.original.fieldName}</div>
+          </div>
         ),
-        meta: { className: "min-w-[180px]" },
       }),
-
-      // Type Column
-      columnHelper.accessor("type", {
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Type" />
-        ),
-        cell: ({ row }) => (
-          <span className="text-xs text-slate-600 dark:text-slate-400">
-            {row.original.type}
-          </span>
-        ),
-        meta: { className: "w-[120px]" },
+      columnHelper.accessor("fieldType", {
+        header: ({ column }) => <DataTableColumnHeader column={column} title="Type" />,
+        cell: (info) => <Badge variant="secondary" className="text-[11px] font-normal uppercase">{info.getValue()}</Badge>,
       }),
-
-      // Default Value Column
       columnHelper.accessor("defaultValue", {
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Default Value" />
-        ),
-        cell: ({ row }) => (
-          <span className="text-xs text-slate-600 dark:text-slate-400">
-            {row.original.defaultValue || "—"}
+        header: ({ column }) => <DataTableColumnHeader column={column} title="Default" />,
+        cell: (info) => (
+          <span className="text-xs text-muted-foreground">
+            {info.getValue() !== undefined ? String(info.getValue()) : "—"}
           </span>
         ),
-        meta: { className: "w-[150px]" },
       }),
-
-      // Required Switch Column
       columnHelper.accessor("isRequired", {
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Required" />
-        ),
+        header: "Required",
         cell: ({ row }) => (
           <Switch
             checked={row.original.isRequired}
-            onCheckedChange={(checked) =>
-              handleToggleRequired(row.original.id, checked)
-            }
-            aria-label={`Toggle required for ${row.original.label}`}
+            onCheckedChange={(checked) => saveMutation.mutate({ id: row.original.id, data: { isRequired: checked } })}
           />
         ),
-        meta: { className: "w-[100px]" },
       }),
-
-      // Status Column
       columnHelper.accessor("status", {
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Status" />
-        ),
+        header: "Status",
         cell: ({ row }) => {
-          const isActive = row.original.status === "Active";
+          const isActive = (row.original.status || "Active") === "Active";
           return (
-            <Badge
-              variant="outline"
-              className={
-                isActive
-                  ? "border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 text-xs px-2 py-0.5 rounded-xs"
-                  : "border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 text-xs px-2 py-0.5 rounded-xs"
-              }
-            >
-              {row.original.status}
+            <Badge variant={isActive ? "default" : "destructive"} className="text-[11px] rounded-xs">
+              {row.original.status || "Active"}
             </Badge>
           );
         },
-        meta: { className: "w-[120px]" },
       }),
-
-      // Actions Column
       columnHelper.display({
         id: "actions",
-        header: () => <span className="sr-only">Actions</span>,
+        header: "",
         cell: ({ row }) => (
-          <div className="flex justify-end pr-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 p-0 rounded-xs border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  aria-label="Actions"
-                >
-                  <MoreVertical className="w-3.5 h-3.5 text-slate-500" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-32 rounded-xs">
-                <DropdownMenuItem
-                  onClick={() => handleEdit(row.original)}
-                  className="cursor-pointer gap-2 text-xs"
-                >
-                  <Edit2 className="w-3.5 h-3.5 text-slate-500" />
-                  Edit
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => handleDelete(row.original)}
-                  className="cursor-pointer gap-2 text-xs text-rose-600 focus:text-rose-600 focus:bg-rose-50 dark:focus:bg-rose-950/40"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon-xs"><MoreVertical className="h-4 w-4" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-36 rounded-xs text-xs">
+              <DropdownMenuItem onClick={() => { setEditingItem(row.original); setIsModalOpen(true); }} className="gap-2">
+                <Edit2 className="h-3.5 w-3.5" /> Edit
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setDeletingItem(row.original)} className="gap-2 text-rose-600">
+                <Trash2 className="h-3.5 w-3.5" /> Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         ),
-        meta: { className: "w-[80px] text-right" },
       }),
     ],
-    [columnHelper]
+    [columnHelper, saveMutation],
   );
 
   return (
     <div className="space-y-4">
+      <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <h6 className="text-sm font-semibold">Customization Studio — Entity Schema Fields</h6>
+          <p className="text-xs text-muted-foreground">Define persistent JSONB attributes across clinical records</p>
+        </div>
+        <Button size="sm" onClick={() => { setEditingItem(null); setIsModalOpen(true); }} className="bg-primary text-white text-xs h-8">
+          <Plus className="w-3.5 h-3.5 mr-1.5" /> Add Custom Field
+        </Button>
+      </div>
+
       <DataTable
-        tableName={
-          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-            Custom Fields
-          </span>
-        }
-        columns={columns as any}
+        columns={columns}
         data={fields}
+        tableName="Custom Attributes"
         sorting={sorting}
         setSorting={setSorting}
-        globalFilter={globalFilter}
-        setGlobalFilter={setGlobalFilter}
         columnFilters={columnFilters}
         setColumnFilters={setColumnFilters}
-        tableClassName="min-w-full"
-        extraActions={
-          <Button
-            size="sm"
-            onClick={handleAddNew}
-            className="text-xs h-8 px-3 rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs font-medium gap-1.5"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            New Custom Field
-          </Button>
-        }
+        globalFilter={globalFilter}
+        setGlobalFilter={setGlobalFilter}
       />
+
+      <div className="rounded-xs border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 p-3 space-y-2">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 text-xs font-semibold">
+            <FlaskConical className="h-3.5 w-3.5 text-primary" /> Live Schema Validator
+          </div>
+          <div className="flex items-center gap-2">
+            <Input value={simEntity} onChange={(e) => setSimEntity(e.target.value)} className="h-7 w-28 text-xs" placeholder="Patient" />
+            <Input value={simPayload} onChange={(e) => setSimPayload(e.target.value)} className="h-7 w-56 text-xs font-mono" placeholder='{"fieldKey": "value"}' />
+            <Button type="button" size="sm" variant="outline" onClick={handleValidateTest} className="h-7 text-xs">
+              Validate
+            </Button>
+          </div>
+        </div>
+        {simResult && (
+          <div className={`text-xs p-2 rounded-xs ${simResult.isValid ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>
+            {simResult.isValid
+              ? `Valid payload: ${JSON.stringify(simResult.sanitizedData)}`
+              : `Errors: ${simResult.errors.join(" | ")}`}
+          </div>
+        )}
+      </div>
 
       <CustomFieldModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSave={handleSave}
+        onClose={() => { setIsModalOpen(false); setEditingItem(null); }}
+        onSave={(data, id) => saveMutation.mutate({ data, id })}
         item={editingItem}
       />
 
       <DeleteConfirmModal
         isOpen={Boolean(deletingItem)}
         onClose={() => setDeletingItem(null)}
-        onConfirm={handleConfirmDelete}
-        title="Delete Confirmation"
-        description="Are you sure want to delete this custom field?"
+        onConfirm={() => deletingItem && deleteMutation.mutate(deletingItem.id)}
+        title="Delete Custom Field"
+        description={`Remove '${deletingItem?.label || ""}' (${deletingItem?.fieldName || ""}) from ${deletingItem?.entityType || ""} schema?`}
       />
     </div>
   );

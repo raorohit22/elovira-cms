@@ -75,8 +75,17 @@ export class JobQueueService implements OnModuleInit, OnModuleDestroy {
     options?: JobOptions,
     queueName = 'default',
   ): Promise<QueuedJob<T>> {
-    const tenantId = RequestContext.getTenantId() || 'system';
     const actor = RequestContext.getUser();
+    const contextTenant = RequestContext.getTenantId();
+    // Derive authoritative tenantId from verified actor first, never trusting
+    // anonymous header hints; only internal maintenance/in-memory jobs may use 'system'.
+    const tenantId = actor?.tenantId
+      || contextTenant
+      || (queueName === 'maintenance' || !this.dbService?.getPool?.()
+        ? 'system'
+        : (() => {
+            throw new Error(`Authoritative tenant context is required for queue '${queueName}'`);
+          })());
     const correlationId = RequestContext.getRequestId() || uuidv4();
     const jobId = `job_${uuidv4().replace(/-/g, '').slice(0, 16)}`;
 

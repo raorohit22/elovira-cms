@@ -182,6 +182,52 @@ export class ClinicOperationsRepository {
     return res.rows;
   }
 
+  async createTariff(
+    tenantId: string,
+    dto: { name: string; code?: string; category: string; description?: string; price: number; isActive?: boolean },
+  ): Promise<TariffRow> {
+    const id = `trf_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    const code = (dto.code || `SRV-${Date.now().toString().slice(-6)}`).toUpperCase();
+    const res = await this.dbService.query<TariffRow>(
+      `INSERT INTO cln_tariffs (id, tenant_id, code, name, category, description, price, is_package, is_active, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, false, $8, NOW(), NOW())
+       RETURNING *`,
+      [id, tenantId, code, dto.name.trim(), dto.category.trim(), dto.description || null, Number(dto.price), dto.isActive ?? true],
+      tenantId,
+    );
+    return res.rows[0];
+  }
+
+  async updateTariff(
+    tenantId: string,
+    id: string,
+    dto: { name?: string; category?: string; description?: string; price?: number; isActive?: boolean },
+  ): Promise<TariffRow | null> {
+    const res = await this.dbService.query<TariffRow>(
+      `UPDATE cln_tariffs
+       SET name = COALESCE($1, name),
+           category = COALESCE($2, category),
+           description = COALESCE($3, description),
+           price = COALESCE($4, price),
+           is_active = COALESCE($5, is_active),
+           updated_at = NOW()
+       WHERE tenant_id = $6 AND id = $7
+       RETURNING *`,
+      [dto.name?.trim() ?? null, dto.category ?? null, dto.description ?? null, dto.price ?? null, dto.isActive ?? null, tenantId, id],
+      tenantId,
+    );
+    return res.rows[0] || null;
+  }
+
+  async deleteTariff(tenantId: string, id: string): Promise<boolean> {
+    const res = await this.dbService.query(
+      `DELETE FROM cln_tariffs WHERE tenant_id = $1 AND id = $2`,
+      [tenantId, id],
+      tenantId,
+    );
+    return (res.rowCount ?? 0) > 0;
+  }
+
   async listSpecializations(tenantId: string): Promise<SpecializationRow[]> {
     const res = await this.dbService.query<SpecializationRow>(
       `SELECT specialty AS name, COUNT(*)::int AS doctor_count
@@ -300,6 +346,94 @@ export class ClinicOperationsRepository {
       tenantId,
     );
     return res.rows;
+  }
+
+  async createExpense(
+    tenantId: string,
+    dto: { purpose: string; category: string; department?: string; claimantName: string; claimantStaffId?: string; totalAmount: number; status?: string },
+  ): Promise<ExpenseRow> {
+    const id = `exp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    const claimNum = `EXP-${Date.now().toString().slice(-8)}`;
+    const res = await this.dbService.query<ExpenseRow>(
+      `INSERT INTO his_expense_claims (
+         id, tenant_id, claim_number, claimant_staff_id, claimant_name,
+         department, cost_center, category, total_amount, currency, purpose, status
+       ) VALUES ($1, $2, $3, $4, $5, $6, 'CC-CLINIC-01', $7, $8, 'USD', $9, $10)
+       RETURNING *`,
+      [
+        id, tenantId, claimNum, dto.claimantStaffId || 'staff_system', dto.claimantName,
+        dto.department || 'Clinic Operations', dto.category.toUpperCase(), Number(dto.totalAmount),
+        dto.purpose.trim(), dto.status || 'SUBMITTED',
+      ],
+      tenantId,
+    );
+    return res.rows[0];
+  }
+
+  async updateExpense(
+    tenantId: string,
+    id: string,
+    dto: { purpose?: string; category?: string; claimantName?: string; totalAmount?: number; status?: string },
+  ): Promise<ExpenseRow | null> {
+    const res = await this.dbService.query<ExpenseRow>(
+      `UPDATE his_expense_claims
+       SET purpose = COALESCE($1, purpose),
+           category = COALESCE($2, category),
+           claimant_name = COALESCE($3, claimant_name),
+           total_amount = COALESCE($4, total_amount),
+           status = COALESCE($5, status),
+           updated_at = NOW()
+       WHERE tenant_id = $6 AND id = $7
+       RETURNING *`,
+      [
+        dto.purpose?.trim() ?? null,
+        dto.category?.toUpperCase() ?? null,
+        dto.claimantName ?? null,
+        dto.totalAmount ?? null,
+        dto.status ?? null,
+        tenantId,
+        id,
+      ],
+      tenantId,
+    );
+    return res.rows[0] || null;
+  }
+
+  async deleteExpense(tenantId: string, id: string): Promise<boolean> {
+    const res = await this.dbService.query(
+      `DELETE FROM his_expense_claims WHERE tenant_id = $1 AND id = $2`,
+      [tenantId, id],
+      tenantId,
+    );
+    return (res.rowCount ?? 0) > 0;
+  }
+
+  async getRevenueByCategory(tenantId: string): Promise<Array<{ department: string; amount: number }>> {
+    const res = await this.dbService.query<{ item_type: string; sum_amount: string }>(
+      `SELECT item_type, COALESCE(SUM(amount), 0) AS sum_amount
+       FROM cln_invoice_items WHERE tenant_id = $1 GROUP BY item_type ORDER BY sum_amount DESC`,
+      [tenantId],
+      tenantId,
+    );
+    return res.rows.map((r) => ({ department: r.item_type, amount: parseFloat(r.sum_amount || '0') }));
+  }
+
+  async getDoctorUtilization(tenantId: string): Promise<Array<{ name: string; specialty: string; appointmentsCount: number }>> {
+    const res = await this.dbService.query<{ first_name: string; last_name: string; specialty: string; count: number }>(
+      `SELECT p.first_name, p.last_name, p.specialty, COUNT(a.id)::int AS count
+       FROM cln_practitioners p
+       LEFT JOIN cln_appointments a ON a.practitioner_id = p.id AND a.tenant_id = p.tenant_id
+       WHERE p.tenant_id = $1 AND p.is_active = true
+       GROUP BY p.id, p.first_name, p.last_name, p.specialty
+       ORDER BY count DESC, p.first_name ASC`,
+      [tenantId],
+      tenantId,
+    );
+    return res.rows.map((r) => ({
+      name: `Dr. ${r.first_name} ${r.last_name}`.trim(),
+      specialty: r.specialty,
+      appointmentsCount: r.count,
+    }));
   }
 
   async getTopDiagnoses(tenantId: string): Promise<{ code: string; name: string; count: number }[]> {

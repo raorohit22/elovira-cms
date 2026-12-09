@@ -1,41 +1,25 @@
 /**
  * @file index.tsx
- * @description Pharmacy Inventory - Purchase Orders route component matching purchase-orders.html.
- *
- * Implements:
- * - Enterprise PageHeader with New Purchase Order action
- * - 4 Metric KPI overview cards (Pending Approval, In Transit, Delivered This Month, Total Spend)
- * - TanStack DataTable view with multi-select checkboxes (w-[50px] pl-5)
- * - NewPurchaseOrderModal dialog (replaces #new_purchase_order drawer)
- * - ViewPurchaseOrderModal dialog (replaces #view_purchase_order drawer)
- *
+ * @description Pharmacy Inventory - Live Purchase Orders wired to PostgreSQL `/clinic/pharmacy/purchase-orders`.
  * @module routes/pharmacy/purchase-orders/index
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api-client";
-import {
-  Plus,
-  Clock,
-  Truck,
-  CheckCircle2,
-  DollarSign,
-} from "lucide-react";
-
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CheckCircle2, Clock, DollarSign, Plus, Truck } from "lucide-react";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
-
-import { PurchaseOrderTableView } from "@/features/inventory/components/PurchaseOrderTableView";
 import { NewPurchaseOrderModal } from "@/features/inventory/components/NewPurchaseOrderModal";
+import { PurchaseOrderTableView } from "@/features/inventory/components/PurchaseOrderTableView";
 import { ViewPurchaseOrderModal } from "@/features/inventory/components/ViewPurchaseOrderModal";
-import { INITIAL_PURCHASE_ORDERS } from "@/features/inventory/data/mock-inventory";
 import type {
+  NewPurchaseOrderFormData,
   PurchaseOrder,
   PurchaseOrderStatus,
-  NewPurchaseOrderFormData,
 } from "@/features/inventory/types/inventory";
+import { apiClient } from "@/lib/api-client";
 
 export const Route = createFileRoute("/pharmacy/inventory/purchase-orders/")({
   component: PurchaseOrdersPage,
@@ -47,14 +31,13 @@ function adaptApiPurchaseOrder(r: Record<string, unknown>): PurchaseOrder {
     statusRaw.includes("Transit") ? "In Transit" :
     statusRaw.includes("Deliver") ? "Delivered" :
     statusRaw.includes("Cancel") ? "Cancelled" : "Pending Approval";
-
   return {
-    id: String(r.id ?? `po-${Math.random()}`),
-    orderId: String(r.orderId ?? `#PO-${String(r.id ?? '').slice(0, 4)}`),
+    id: String(r.id),
+    orderId: String(r.orderId ?? r.po_number ?? r.id),
     supplier: String(r.supplier ?? "Supplier"),
     items: String(r.items ?? "Medical Supplies"),
     amount: Number(r.amount ?? 0),
-    orderDate: String(r.orderDate ?? "14 Nov 2026"),
+    orderDate: String(r.orderDate ?? "-"),
     expectedDate: r.expectedDate ? String(r.expectedDate) : undefined,
     status,
     notes: String(r.notes ?? ""),
@@ -62,164 +45,90 @@ function adaptApiPurchaseOrder(r: Record<string, unknown>): PurchaseOrder {
 }
 
 function PurchaseOrdersPage() {
-  const { data: apiData } = useQuery({
-    queryKey: ['pharmacy', 'purchase-orders'],
-    queryFn: () => apiClient.get<Record<string, unknown>[]>('/clinic/pharmacy/purchase-orders'),
+  const qc = useQueryClient();
+  const { data: apiData = [] } = useQuery<Record<string, unknown>[]>({
+    queryKey: ["pharmacy", "purchase-orders"],
+    queryFn: () => apiClient.get("/clinic/pharmacy/purchase-orders"),
+  });
+  const { data: suppliers = [] } = useQuery<Array<{ id: string; name: string }>>({
+    queryKey: ["pharmacy", "suppliers"],
+    queryFn: () => apiClient.get("/clinic/pharmacy/suppliers"),
   });
 
-  const [localList, setLocalList] = useState<PurchaseOrder[] | null>(null);
-
-  const orders = useMemo<PurchaseOrder[]>(() => {
-    if (localList !== null) return localList;
-    if (Array.isArray(apiData) && apiData.length > 0) {
-      return apiData.map(adaptApiPurchaseOrder);
-    }
-    return INITIAL_PURCHASE_ORDERS;
-  }, [apiData, localList]);
+  const orders = useMemo<PurchaseOrder[]>(
+    () => (Array.isArray(apiData) ? apiData.map(adaptApiPurchaseOrder) : []),
+    [apiData],
+  );
 
   const [isNewOpen, setIsNewOpen] = useState(false);
   const [isViewOpen, setIsViewOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<PurchaseOrder | null>(null);
 
-  // Compute live metrics
+  const createPO = useMutation({
+    mutationFn: (data: NewPurchaseOrderFormData) => {
+      const matched = suppliers.find((s) => s.name === data.supplier) || suppliers[0];
+      if (!matched) {
+        throw new Error("Register at least one supplier before creating a purchase order");
+      }
+      return apiClient.post("/clinic/pharmacy/purchase-orders", {
+        supplierId: matched.id,
+        deliveryDeadline: data.expectedDate,
+        lines: [
+          {
+            itemCode: `MED-${Date.now().toString().slice(-4)}`,
+            itemName: data.medicineName || data.items,
+            qty: Number(data.quantity || 1),
+            unitPrice: Number(data.unitCost || data.amount || 0),
+          },
+        ],
+      });
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["pharmacy", "purchase-orders"] });
+      toast.success("Purchase order created");
+    },
+    onError: (err) => toast.error((err as Error).message || "Failed to create purchase order"),
+  });
+
   const pendingCount = orders.filter((o) => o.status === "Pending Approval").length;
   const inTransitCount = orders.filter((o) => o.status === "In Transit").length;
   const deliveredCount = orders.filter((o) => o.status === "Delivered").length;
-  const totalSpend = orders.reduce((acc, curr) => acc + curr.amount, 18420);
-
-  // Handle New Purchase Order
-  const handleCreatePO = (data: NewPurchaseOrderFormData) => {
-    const nextNumber = orders.length + 3402;
-    const today = new Date().toLocaleDateString("en-GB", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
-
-    const newPO: PurchaseOrder = {
-      id: `po-${Date.now()}`,
-      orderId: `#PO-${nextNumber}`,
-      supplier: data.supplier,
-      items: data.items,
-      orderDate: today,
-      expectedDate: data.expectedDate,
-      amount: data.amount,
-      status: "Pending Approval",
-      notes: data.notes,
-    };
-
-    setLocalList([newPO, ...orders]);
-  };
-
-  const handleTriggerView = (order: PurchaseOrder) => {
-    setSelectedOrder(order);
-    setIsViewOpen(true);
-  };
+  const totalSpend = orders.reduce((acc, curr) => acc + curr.amount, 0);
 
   return (
     <div className="w-full space-y-4">
-      {/* Page Header */}
       <PageHeader
         title=""
-        breadcrumb={[
-          { title: "Pharmacy & Inventory", path: "#" },
-          { title: "Inventory", path: "#" },
-          { title: "Purchase Orders" },
-        ]}
+        breadcrumb={[{ title: "Pharmacy & Inventory", path: "#" }, { title: "Inventory", path: "#" }, { title: "Purchase Orders" }]}
         actions={
-          <Button
-            size="sm"
-            onClick={() => setIsNewOpen(true)}
-            className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs text-xs font-medium"
-          >
-            <Plus className="w-4 h-4 mr-1.5" />
-            New Purchase Order
+          <Button size="sm" onClick={() => setIsNewOpen(true)} className="rounded-sm bg-primary text-white text-xs">
+            <Plus className="w-4 h-4 mr-1.5" /> New Purchase Order
           </Button>
         }
       />
 
-      {/* 4 Metric KPI Overview Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Pending Approval */}
-        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
-          <div>
-            <p className="text-xs text-slate-500 font-medium mb-1">
-              Pending Approval
-            </p>
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-              {pendingCount}
-            </h2>
-          </div>
-          <div className="w-10 h-10 rounded-xs border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-            <Clock className="w-5 h-5" />
-          </div>
+        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-between">
+          <div><p className="text-xs text-slate-500 mb-1">Pending Approval</p><h2 className="text-2xl font-bold">{pendingCount}</h2></div>
+          <div className="w-10 h-10 rounded-xs border border-amber-300 bg-amber-50 text-amber-600 flex items-center justify-center"><Clock className="w-5 h-5" /></div>
         </div>
-
-        {/* In Transit */}
-        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
-          <div>
-            <p className="text-xs text-slate-500 font-medium mb-1">In Transit</p>
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-              {inTransitCount}
-            </h2>
-          </div>
-          <div className="w-10 h-10 rounded-xs border border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-            <Truck className="w-5 h-5" />
-          </div>
+        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-between">
+          <div><p className="text-xs text-slate-500 mb-1">In Transit</p><h2 className="text-2xl font-bold">{inTransitCount}</h2></div>
+          <div className="w-10 h-10 rounded-xs border border-sky-300 bg-sky-50 text-sky-600 flex items-center justify-center"><Truck className="w-5 h-5" /></div>
         </div>
-
-        {/* Delivered This Month */}
-        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
-          <div>
-            <p className="text-xs text-slate-500 font-medium mb-1">
-              Delivered This Month
-            </p>
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-              {34 + deliveredCount}
-            </h2>
-          </div>
-          <div className="w-10 h-10 rounded-xs border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-5 h-5" />
-          </div>
+        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-between">
+          <div><p className="text-xs text-slate-500 mb-1">Delivered</p><h2 className="text-2xl font-bold">{deliveredCount}</h2></div>
+          <div className="w-10 h-10 rounded-xs border border-emerald-300 bg-emerald-50 text-emerald-600 flex items-center justify-center"><CheckCircle2 className="w-5 h-5" /></div>
         </div>
-
-        {/* Total Spend (MTD) */}
-        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
-          <div>
-            <p className="text-xs text-slate-500 font-medium mb-1">
-              Total Spend (MTD)
-            </p>
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-              ${totalSpend.toLocaleString("en-US", { maximumFractionDigits: 0 })}
-            </h2>
-          </div>
-          <div className="w-10 h-10 rounded-xs border border-primary/30 bg-primary/5 text-primary flex items-center justify-center shrink-0">
-            <DollarSign className="w-5 h-5" />
-          </div>
+        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-between">
+          <div><p className="text-xs text-slate-500 mb-1">Total Spend</p><h2 className="text-2xl font-bold">${totalSpend.toLocaleString("en-US", { maximumFractionDigits: 0 })}</h2></div>
+          <div className="w-10 h-10 rounded-xs border border-primary/30 bg-primary/5 text-primary flex items-center justify-center"><DollarSign className="w-5 h-5" /></div>
         </div>
       </div>
 
-      {/* Table */}
-      <PurchaseOrderTableView
-        orders={orders}
-        onView={handleTriggerView}
-      />
-
-      {/* Modals */}
-      <NewPurchaseOrderModal
-        isOpen={isNewOpen}
-        onClose={() => setIsNewOpen(false)}
-        onSubmit={handleCreatePO}
-      />
-
-      <ViewPurchaseOrderModal
-        isOpen={isViewOpen}
-        order={selectedOrder}
-        onClose={() => {
-          setIsViewOpen(false);
-          setSelectedOrder(null);
-        }}
-      />
+      <PurchaseOrderTableView orders={orders} onView={(o) => { setSelectedOrder(o); setIsViewOpen(true); }} />
+      <NewPurchaseOrderModal isOpen={isNewOpen} onClose={() => setIsNewOpen(false)} onSubmit={(d) => createPO.mutate(d)} suppliers={suppliers} />
+      <ViewPurchaseOrderModal isOpen={isViewOpen} order={selectedOrder} onClose={() => { setIsViewOpen(false); setSelectedOrder(null); }} />
     </div>
   );
 }

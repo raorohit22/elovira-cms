@@ -44,10 +44,10 @@ export const ComingSoonView: React.FC = () => {
       <div className="relative z-10 max-w-xl w-full flex flex-col items-center text-center my-auto">
         {/* Brand Logo */}
         <div className="mb-4">
-          <img src={logo} alt="Preclinic Logo" className="h-9 dark:hidden mx-auto" />
+          <img src={logo} alt="Elovira Logo" className="h-9 dark:hidden mx-auto" />
           <img
             src={logoWhite}
-            alt="Preclinic Logo"
+            alt="Elovira Logo"
             className="h-9 hidden dark:block mx-auto"
           />
         </div>

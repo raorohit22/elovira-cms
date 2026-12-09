@@ -92,6 +92,9 @@ export class MigrationRunnerService {
     const appliedFiles: string[] = [];
 
     try {
+      // Acquire a cluster-wide transaction-independent advisory lock so parallel
+      // pods or test workers never race DDL migrations against the same schema.
+      await client.query('SELECT pg_advisory_lock(84291042)');
       await this.ensureMigrationTable(client);
 
       const { rows: appliedRows } = await client.query<{ version: string; checksum: string }>(
@@ -136,6 +139,7 @@ export class MigrationRunnerService {
       this.logger.log(`[MigrationRunner] Completed. ${appliedFiles.length} new migration(s) applied.`);
       return appliedFiles;
     } finally {
+      await client.query('SELECT pg_advisory_unlock(84291042)').catch(() => {});
       client.release();
     }
   }

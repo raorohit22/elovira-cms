@@ -1,80 +1,45 @@
 /**
  * @file TopSellingMedicinesWidget.tsx
- * @description Pharmacist Dashboard top selling medicines progress leaderboard matching pharmacist-dashboard.html lines 730-785.
- *
+ * @description Most frequently prescribed medications backed by /clinic/dashboard/pharmacist.
  * @module features/pharmacist-dashboard/components/TopSellingMedicinesWidget
  */
 
 import React from "react";
-import type { TopSellingMedicineItem } from "../types";
-
-const TOP_SELLING_DATA: TopSellingMedicineItem[] = [
-  {
-    id: "ts-1",
-    name: "Paracetamol 500mg",
-    unitsSold: 312,
-    progressPercent: 88,
-    barColor: "bg-primary",
-  },
-  {
-    id: "ts-2",
-    name: "Amoxicillin 250mg",
-    unitsSold: 245,
-    progressPercent: 70,
-    barColor: "bg-emerald-500",
-  },
-  {
-    id: "ts-3",
-    name: "Cough Syrup 100ml",
-    unitsSold: 198,
-    progressPercent: 58,
-    barColor: "bg-amber-500",
-  },
-  {
-    id: "ts-4",
-    name: "Ibuprofen 400mg",
-    unitsSold: 164,
-    progressPercent: 47,
-    barColor: "bg-sky-500",
-  },
-  {
-    id: "ts-5",
-    name: "Insulin Vials",
-    unitsSold: 96,
-    progressPercent: 28,
-    barColor: "bg-rose-500",
-  },
-];
+import { Loader2 } from "lucide-react";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { usePharmacistTelemetry } from "@/lib/hooks/use-dashboard-stats";
 
 export const TopSellingMedicinesWidget: React.FC = () => {
-  return (
-    <div className="border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900 shadow-xs flex flex-col h-full">
-      <div className="p-4 border-b border-slate-200 dark:border-slate-800">
-        <h5 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-0">
-          Top Selling Medicines
-        </h5>
-      </div>
+  const { data: telemetry, isLoading } = usePharmacistTelemetry();
+  const rows = telemetry?.topDispensed ?? [];
+  const maxUnits = Math.max(1, ...rows.map((r) => r.unitsDispensed));
 
-      <div className="p-4 flex-1 flex flex-col justify-between space-y-4">
-        {TOP_SELLING_DATA.map((item) => (
-          <div key={item.id}>
-            <div className="flex items-center justify-between mb-1.5">
-              <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 mb-0 truncate">
-                {item.name}
-              </p>
-              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                {item.unitsSold} units
-              </span>
-            </div>
-            <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
-              <div
-                className={`h-full rounded-full ${item.barColor}`}
-                style={{ width: `${item.progressPercent}%` }}
-              />
-            </div>
+  return (
+    <Card className="border-slate-200 dark:border-slate-800 shadow-xs rounded-xs h-full">
+      <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-800">
+        <CardTitle className="text-sm font-semibold">Most Prescribed Medications</CardTitle>
+      </CardHeader>
+      <CardContent className="p-4 space-y-3 text-xs">
+        {isLoading ? (
+          <div className="py-8 flex items-center justify-center gap-2 text-muted-foreground">
+            <Loader2 className="w-4 h-4 animate-spin text-primary" /> Loading medications...
           </div>
-        ))}
-      </div>
-    </div>
+        ) : rows.length === 0 ? (
+          <div className="py-8 text-center text-muted-foreground">No dispensing records yet.</div>
+        ) : (
+          rows.map((item) => (
+            <div key={item.id} className="space-y-1">
+              <div className="flex justify-between">
+                <span className="font-medium truncate">{item.name}</span>
+                <span className="font-mono font-semibold">{item.unitsDispensed} units</span>
+              </div>
+              <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div className="h-full bg-primary rounded-full" style={{ width: `${Math.round((item.unitsDispensed / maxUnits) * 100)}%` }} />
+              </div>
+            </div>
+          ))
+        )}
+      </CardContent>
+    </Card>
   );
 };

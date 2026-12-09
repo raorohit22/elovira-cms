@@ -92,6 +92,15 @@ export function validateFileContent(
       }
       break;
 
+    case 'application/dicom':
+      if (matchesBytes(content, [0x44, 0x49, 0x43, 0x4d], 128)) {
+        return;
+      }
+      if (isStrict) {
+        throw new BadRequestException("File content header does not match declared MIME type 'application/dicom' (Missing DICM preamble at offset 128)");
+      }
+      break;
+
     case 'image/png':
       if (matchesBytes(content, MAGIC_SIGNATURES.PNG)) {
         return;

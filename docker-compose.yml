@@ -80,9 +80,10 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
-      CORS_ORIGIN: http://localhost:8080,http://localhost:5173,http://localhost:80
-      JWT_SECRET: elovira-enterprise-production-jwt-secret-key-32chars-min-2026-secure
-      JWT_EXPIRES_IN: 24h
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080,http://localhost:5173,http://localhost:80}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be configured before starting API}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/elovira_dev
       MIGRATION_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/elovira_dev
       REDIS_HOST: redis

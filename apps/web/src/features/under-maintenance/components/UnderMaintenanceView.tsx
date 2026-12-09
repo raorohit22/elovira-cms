@@ -46,12 +46,12 @@ export const UnderMaintenanceView: React.FC = () => {
         <div className="mb-4">
           <img
             src={logo}
-            alt="Preclinic Logo"
+            alt="Elovira Logo"
             className="h-9 dark:hidden mx-auto"
           />
           <img
             src={logoWhite}
-            alt="Preclinic Logo"
+            alt="Elovira Logo"
             className="h-9 hidden dark:block mx-auto"
           />
         </div>

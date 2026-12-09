@@ -17,6 +17,9 @@
  */
 
 import { useLayoutStore } from "@/store/layout";
+import { useEnterpriseContext } from "@/store/enterprise-context";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import {
   Search,
   Calendar,
@@ -27,6 +30,8 @@ import {
   Command,
   ArrowRight,
   ListSortDescendingIcon,
+  Globe,
+  MapPin,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
@@ -48,6 +53,19 @@ export function Header() {
     setThemeMode,
     sidebarCollapsed,
   } = useLayoutStore();
+  const {
+    branding,
+    activeLocale,
+    setActiveLocale,
+    selectedBranchId,
+    setSelectedBranchId,
+  } = useEnterpriseContext();
+  const { data: branches = [] } = useQuery<Array<{ id: string; name: string; code: string }>>({
+    queryKey: ["header-branches"],
+    queryFn: () => apiClient.get<Array<{ id: string; name: string; code: string }>>("/clinic/branches"),
+    staleTime: 60_000,
+    retry: false,
+  });
   const isMini = layoutMode === "mini";
 
   return (
@@ -60,8 +78,8 @@ export function Header() {
         {layoutMode === "horizontal" && (
           <Link to="/" className="hidden lg:flex items-center mr-2 flex-shrink-0">
             <img
-              src={themeMode === "dark" ? logoWhite : logo}
-              alt="Preclinic"
+              src={themeMode === "dark" ? (branding.logoDarkUrl || logoWhite) : (branding.logoUrl || logo)}
+              alt={branding.appTitle}
               className="h-[30px]"
             />
           </Link>
@@ -112,6 +130,42 @@ export function Header() {
         >
           <Search className="h-4 w-4" />
         </Button>
+
+        {/* Enterprise Branch Switcher & Multilingual Selector */}
+        <div className="hidden md:flex items-center gap-2 mr-1">
+          {branches.length > 0 && (
+            <div className="flex items-center gap-1 rounded-xs border border-[var(--topbar-border)] bg-background/60 px-2 h-8 text-[11px]">
+              <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
+              <select
+                aria-label="Active Branch"
+                value={selectedBranchId}
+                onChange={(e) => setSelectedBranchId(e.target.value)}
+                className="bg-transparent text-xs outline-none max-w-[130px]"
+              >
+                <option value="">All Branches</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="flex items-center gap-1 rounded-xs border border-[var(--topbar-border)] bg-background/60 px-2 h-8 text-[11px]">
+            <Globe className="h-3.5 w-3.5 text-primary shrink-0" />
+            <select
+              aria-label="Language"
+              value={activeLocale}
+              onChange={(e) => void setActiveLocale(e.target.value)}
+              className="bg-transparent text-xs outline-none"
+            >
+              <option value="en-US">EN</option>
+              <option value="es-ES">ES</option>
+              <option value="ar-SA">AR (RTL)</option>
+            </select>
+          </div>
+        </div>
 
         {/* AI Assistance */}
         <Link

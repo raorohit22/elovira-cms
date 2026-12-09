@@ -1,6 +1,8 @@
 import { Module, Global } from '@nestjs/common';
 import { IamService } from './iam.service';
 import { IamController } from './iam.controller';
+import { IamRepository } from './repositories/iam.repository';
+import { IamSessionService } from './services/iam-session.service';
 import { PasswordService } from './services/password.service';
 import { TokenService } from './services/token.service';
 import { PolicyEngineService } from './services/policy-engine.service';
@@ -22,6 +24,8 @@ import { UserManagementService } from './services/user-management.service';
     ImpersonationController,
   ],
   providers: [
+    IamRepository,
+    IamSessionService,
     IamService,
     PasswordService,
     TokenService,
@@ -33,6 +37,8 @@ import { UserManagementService } from './services/user-management.service';
     UserManagementService,
   ],
   exports: [
+    IamRepository,
+    IamSessionService,
     IamService,
     PasswordService,
     TokenService,

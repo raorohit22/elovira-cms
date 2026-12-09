@@ -4,7 +4,11 @@
     "outDir": "dist",
     "rootDir": "src",
     "strict": true,
-    "declaration": true
+    "declaration": true,
+    "baseUrl": ".",
+    "paths": {
+      "@elovira/shared-types": ["../shared-types/dist/index.d.ts"]
+    }
   },
   "include": ["src"],
   "exclude": ["node_modules", "dist"]

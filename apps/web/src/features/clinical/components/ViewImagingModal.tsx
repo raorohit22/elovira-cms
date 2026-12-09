@@ -1,24 +1,31 @@
 /**
  * @file ViewImagingModal.tsx
- * @description Modal dialog for inspecting radiology studies and radiograph previews.
- * Replaces the original drawer (#view_imaging) with a standardized enterprise centered Modal.
- *
+ * @description PACS study viewer & radiologist report signing modal backed by PostgreSQL & encrypted storage.
  * @module features/clinical/components/ViewImagingModal
  */
 
-import React from "react";
-import { Modal } from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
+import React, { useEffect, useState } from "react";
+import { Download, FileCheck } from "lucide-react";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
+import { apiClient } from "@/lib/api-client";
 import type { ImagingStudy } from "../types/clinical";
+import { DicomCanvasViewer } from "./DicomCanvasViewer";
+
+export interface ExtendedImagingStudy extends ImagingStudy {
+  dicomStudyUid?: string | null;
+  studyFileId?: string | null;
+  report?: { findings?: string; impression?: string } | null;
+}
 
 export interface ViewImagingModalProps {
   isOpen: boolean;
-  study: ImagingStudy | null;
+  study: ExtendedImagingStudy | null;
   onClose: () => void;
-  onDownload?: (study: ImagingStudy) => void;
+  onDownload?: (study: ExtendedImagingStudy) => void;
+  onUpdated?: () => void;
 }
 
 export const ViewImagingModal: React.FC<ViewImagingModalProps> = ({
@@ -26,8 +33,41 @@ export const ViewImagingModal: React.FC<ViewImagingModalProps> = ({
   study,
   onClose,
   onDownload,
+  onUpdated,
 }) => {
+  const [findings, setFindings] = useState("");
+  const [impression, setImpression] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (study) {
+      setFindings(study.report?.findings || "");
+      setImpression(study.report?.impression || "");
+    }
+  }, [study]);
+
   if (!study) return null;
+
+  const handleSignReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!findings.trim() || !impression.trim()) {
+      toast.error("Findings and impression are required to finalize radiology report");
+      return;
+    }
+    setSaving(true);
+    try {
+      await apiClient.post(`/clinic/radiology/orders/${study.id}/report`, {
+        findings: findings.trim(),
+        impression: impression.trim(),
+      });
+      toast.success("Radiology report finalized");
+      onUpdated?.();
+    } catch {
+      toast.error("Failed to save radiology report");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <Modal
@@ -35,107 +75,57 @@ export const ViewImagingModal: React.FC<ViewImagingModalProps> = ({
       onClose={onClose}
       title={
         <div className="flex items-center gap-2">
-          <span>Study Details</span>
-          <Badge variant="outline" className="text-primary border-primary/40 font-mono text-xs rounded-sm">
+          <span>PACS Study Viewer</span>
+          <Badge variant="outline" className="text-primary border-primary/40 font-mono text-xs">
             {study.studyId}
           </Badge>
         </div>
       }
-      className="sm:max-w-md"
-      bodyClassName="p-5"
+      className="sm:max-w-2xl max-h-[90vh] overflow-y-auto"
     >
-      <div className="space-y-4 pb-1">
-        {/* Radiograph / Imaging Preview Banner */}
-        <div className="w-full h-48 rounded-sm overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-900 flex items-center justify-center relative">
-          {study.imageThumbnail ? (
-            <img
-              src={study.imageThumbnail}
-              alt={study.studyName}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <div className="text-slate-400 text-xs">No preview image available</div>
-          )}
-          <Badge
-            variant="outline"
-            className="absolute top-2 right-2 bg-black/60 text-white border-white/20 text-xs rounded-sm backdrop-blur-xs"
-          >
-            {study.modality}
-          </Badge>
+      <div className="space-y-4">
+        <DicomCanvasViewer
+          orderId={study.id}
+          modality={study.modality}
+          studyName={study.studyName}
+          hasUploadedStudy={Boolean(study.studyFileId)}
+          onUploaded={() => onUpdated?.()}
+        />
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-slate-50 dark:bg-slate-900/50 p-3 rounded-sm border border-slate-200 dark:border-slate-800">
+          <div><span className="text-slate-400 block">Patient</span><strong>{study.patient.name}</strong></div>
+          <div><span className="text-slate-400 block">Modality</span><strong>{study.modality}</strong></div>
+          <div><span className="text-slate-400 block">Referred By</span><strong>{study.referredBy}</strong></div>
+          <div><span className="text-slate-400 block">DICOM Study UID</span><span className="font-mono text-[10px] break-all">{study.dicomStudyUid || "Pending Capture"}</span></div>
         </div>
 
-        {/* Study Information Details */}
-        <div className="rounded-sm border border-slate-200 dark:border-slate-800 p-4 space-y-3 bg-slate-50/50 dark:bg-slate-900/50">
-          <div className="flex justify-between items-center text-sm">
-            <span className="text-slate-500 font-medium">Study</span>
-            <span className="font-semibold text-slate-900 dark:text-slate-100">{study.studyName}</span>
+        <form onSubmit={handleSignReport} className="space-y-3 border-t border-slate-200 dark:border-slate-800 pt-3">
+          <h6 className="text-xs font-bold text-slate-900 dark:text-white">Radiologist Interpretation</h6>
+          <textarea
+            rows={2}
+            value={findings}
+            onChange={(e) => setFindings(e.target.value)}
+            placeholder="Objective imaging findings..."
+            className="w-full rounded-sm border border-slate-200 dark:border-slate-800 bg-transparent px-3 py-2 text-xs"
+          />
+          <textarea
+            rows={2}
+            value={impression}
+            onChange={(e) => setImpression(e.target.value)}
+            placeholder="Clinical impression..."
+            className="w-full rounded-sm border border-slate-200 dark:border-slate-800 bg-transparent px-3 py-2 text-xs"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {study.studyFileId && onDownload ? (
+              <Button type="button" size="sm" variant="outline" onClick={() => onDownload(study)} className="text-xs gap-1.5">
+                <Download className="w-3.5 h-3.5" /> Download Study File
+              </Button>
+            ) : <div />}
+            <Button type="submit" size="sm" disabled={saving} className="bg-primary text-white text-xs gap-1.5">
+              <FileCheck className="w-3.5 h-3.5" /> {saving ? "Saving..." : "Sign & Finalize Report"}
+            </Button>
           </div>
-
-          <div className="flex justify-between items-center text-sm">
-            <span className="text-slate-500 font-medium">Modality</span>
-            <Badge
-              variant="outline"
-              className="border-primary/40 text-primary bg-primary/5 text-xs font-medium rounded-sm"
-            >
-              {study.modality}
-            </Badge>
-          </div>
-
-          <div className="flex justify-between items-center text-sm">
-            <span className="text-slate-500 font-medium">Referred By</span>
-            <span className="text-slate-800 dark:text-slate-200">{study.referredBy}</span>
-          </div>
-
-          <div className="flex justify-between items-center text-sm">
-            <span className="text-slate-500 font-medium">Date</span>
-            <span className="text-slate-800 dark:text-slate-200">{study.date}</span>
-          </div>
-
-          <div className="flex justify-between items-center text-sm">
-            <span className="text-slate-500 font-medium">Status</span>
-            <Badge
-              variant="outline"
-              className={`text-xs font-medium rounded-sm ${
-                study.status === "Reported"
-                  ? "border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40"
-                  : study.status === "Pending Review"
-                  ? "border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40"
-                  : "border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800"
-              }`}
-            >
-              {study.status}
-            </Badge>
-          </div>
-
-          <div className="flex justify-between items-center text-sm pt-1 border-t border-slate-200 dark:border-slate-800">
-            <span className="text-slate-500 font-medium">Patient</span>
-            <div className="flex items-center gap-2">
-              <Avatar className="w-6 h-6 rounded-full shrink-0">
-                <AvatarImage src={study.patient.avatar} alt={study.patient.name} />
-                <AvatarFallback className="text-[10px]">
-                  {study.patient.name.slice(0, 2).toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-              <span className="font-medium text-slate-900 dark:text-slate-100">{study.patient.name}</span>
-            </div>
-          </div>
-
-          {study.indication && (
-            <div className="pt-2 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
-              <span className="font-medium text-slate-700 dark:text-slate-300 block mb-0.5">Indication:</span>
-              {study.indication}
-            </div>
-          )}
-        </div>
-
-        {/* Download Action */}
-        <Button
-          onClick={() => onDownload?.(study)}
-          className="w-full rounded-sm bg-primary hover:bg-primary-hover text-white text-xs font-medium flex items-center justify-center gap-1.5"
-        >
-          <Download className="w-3.5 h-3.5" />
-          Download Full Resolution
-        </Button>
+        </form>
       </div>
     </Modal>
   );

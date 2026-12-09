@@ -1,16 +1,18 @@
 /**
- * @fileoverview Pharmacy & Medication Dispensing Service (Module 14)
+ * @fileoverview Pharmacy, Procurement & Radiology PACS Domain Service (Module 14)
  * @module apps/clinic/modules/14-pharmacy/pharmacy.service
- * @description
- * Manages pharmacy dispensary inventory, stock receipts, and prescription dispensing
- * via core platform InventoryService perpetual stock ledger and non-negative invariants.
  */
 
-import { Injectable, Optional, Logger } from '@nestjs/common';
-import { ClinicRepository } from '../../repositories/clinic.repository';
-import { DiagnosticsPharmacyRepository } from '../../repositories/diagnostics-pharmacy.repository';
+import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { RequestContext } from '../../../../common/context/request-context';
+import { FileStorageService } from '../../../../modules/files/file-storage.service';
 import { InventoryService } from '../../../../modules/inventory/inventory.service';
 import { StockBalanceRecord, StockLedgerEntryRecord } from '../../../../modules/inventory/inventory.types';
+import { ClinicRepository } from '../../repositories/clinic.repository';
+import { DiagnosticsPharmacyRepository } from '../../repositories/diagnostics-pharmacy.repository';
+import { forwardDicomToOrthanc, parseDicomPart10Metadata } from './dicom-parser.helper';
+import { PharmacyOpsRepository } from './pharmacy-ops.repository';
+import { RadiologyPacsRepository } from './radiology-pacs.repository';
 
 @Injectable()
 export class PharmacyService {
@@ -20,11 +22,11 @@ export class PharmacyService {
     @Optional() private readonly repository?: ClinicRepository,
     @Optional() private readonly inventoryService?: InventoryService,
     @Optional() private readonly diagRepo?: DiagnosticsPharmacyRepository,
+    @Optional() private readonly opsRepo?: PharmacyOpsRepository,
+    @Optional() private readonly radRepo?: RadiologyPacsRepository,
+    @Optional() private readonly fileStorage?: FileStorageService,
   ) {}
 
-  /**
-   * Receives incoming medication stock batches into the pharmacy dispensary warehouse.
-   */
   async receiveMedicationStock(
     tenantId: string,
     warehouseId: string,
@@ -34,7 +36,7 @@ export class PharmacyService {
     batchNo?: string,
   ): Promise<StockLedgerEntryRecord | null> {
     if (!this.inventoryService) return null;
-    this.logger.log(`[PharmacyService] Inward stock receipt: ${quantity} units of item ${itemId} into warehouse ${warehouseId}`);
+    this.logger.log(`[PharmacyService] Inward stock receipt: ${quantity} units of ${itemId}`);
     return this.inventoryService.postStockEntry(tenantId, {
       itemId,
       warehouseId,
@@ -46,22 +48,11 @@ export class PharmacyService {
     });
   }
 
-  /**
-   * Retrieves current stock balance and valuation for a medication in a warehouse.
-   */
-  async getMedicationStock(
-    tenantId: string,
-    warehouseId: string,
-    itemId: string,
-  ): Promise<StockBalanceRecord | null> {
+  async getMedicationStock(tenantId: string, warehouseId: string, itemId: string): Promise<StockBalanceRecord | null> {
     if (!this.inventoryService) return null;
     return this.inventoryService.getStockBalance(tenantId, warehouseId, itemId);
   }
 
-  /**
-   * Dispenses medication against a verified prescription, decrementing dispensary stock.
-   * Enforces Non-Negative Stock invariant via core InventoryService.
-   */
   async dispense(
     tenantId: string,
     prescriptionItemId: string,
@@ -70,10 +61,8 @@ export class PharmacyService {
     voucherNo?: string,
   ): Promise<StockLedgerEntryRecord | null> {
     if (!this.inventoryService || !warehouseId) {
-      this.logger.log(`[PharmacyService] Dispensed ${quantity} for item ${prescriptionItemId} (unwired mode)`);
       return null;
     }
-
     return this.inventoryService.postStockEntry(tenantId, {
       itemId: prescriptionItemId,
       warehouseId,
@@ -83,52 +72,127 @@ export class PharmacyService {
     });
   }
 
-  async getStock(tenantId: string): Promise<any[]> {
-    if (this.diagRepo) {
-      return this.diagRepo.listPharmacyMedicines(tenantId);
-    }
-    if (this.repository) {
-      return this.repository.listPharmacyStock(tenantId);
-    }
+  async dispenseClinicalStock(tenantId: string, prescriptionItemId: string, quantity: number) {
+    if (!this.opsRepo) throw new NotFoundException('Pharmacy ops repository unavailable');
+    return this.opsRepo.dispenseMedicine(tenantId, prescriptionItemId, quantity);
+  }
+
+  async getStock(tenantId: string) {
+    if (this.diagRepo) return this.diagRepo.listPharmacyMedicines(tenantId);
+    if (this.repository) return this.repository.listPharmacyStock(tenantId);
     return [];
   }
 
-  async listMedicines(tenantId: string): Promise<any[]> {
+  async listMedicines(tenantId: string) {
     return this.getStock(tenantId);
   }
 
-  async listSuppliers(tenantId: string): Promise<any[]> {
-    if (this.diagRepo) {
-      return this.diagRepo.listSuppliers(tenantId);
-    }
-    return [];
+  async createMedicine(tenantId: string, dto: { name: string; code?: string; genericName?: string; dosageForm?: string; unitPrice: number; stock?: number; reorderLevel?: number; batchNumber?: string; expiryDate?: string }) {
+    if (!this.opsRepo) throw new NotFoundException('Pharmacy ops repository unavailable');
+    return this.opsRepo.createMedicine(tenantId, dto);
   }
 
-  async listPurchaseOrders(tenantId: string): Promise<any[]> {
-    if (this.diagRepo) {
-      return this.diagRepo.listPurchaseOrders(tenantId);
-    }
-    return [];
+  async updateMedicine(tenantId: string, id: string, dto: { name?: string; genericName?: string; dosageForm?: string; unitPrice?: number; stock?: number; reorderLevel?: number; isActive?: boolean }) {
+    if (!this.opsRepo) throw new NotFoundException('Pharmacy ops repository unavailable');
+    return this.opsRepo.updateMedicine(tenantId, id, dto);
   }
 
-  async listTransfers(tenantId: string): Promise<any[]> {
-    if (this.diagRepo) {
-      return this.diagRepo.listStockTransfers(tenantId);
-    }
-    return [];
+  async deleteMedicine(tenantId: string, id: string) {
+    if (!this.opsRepo) throw new NotFoundException('Pharmacy ops repository unavailable');
+    return this.opsRepo.deleteMedicine(tenantId, id);
   }
 
-  async listExpiryAlerts(tenantId: string): Promise<any[]> {
-    if (this.diagRepo) {
-      return this.diagRepo.listExpiryAlerts(tenantId);
-    }
-    return [];
+  async listSuppliers(tenantId: string) {
+    return this.diagRepo ? this.diagRepo.listSuppliers(tenantId) : [];
   }
 
-  async listRadiologyOrders(tenantId: string): Promise<any[]> {
-    if (this.diagRepo) {
-      return this.diagRepo.listRadiologyOrders(tenantId);
+  async createSupplier(tenantId: string, dto: { name: string; category?: string; contactPerson?: string; email: string; phone: string; isActive?: boolean }) {
+    if (!this.opsRepo) throw new NotFoundException('Pharmacy ops repository unavailable');
+    return this.opsRepo.createSupplier(tenantId, dto);
+  }
+
+  async updateSupplier(tenantId: string, id: string, dto: { name?: string; category?: string; contactPerson?: string; email?: string; phone?: string; isActive?: boolean }) {
+    if (!this.opsRepo) throw new NotFoundException('Pharmacy ops repository unavailable');
+    return this.opsRepo.updateSupplier(tenantId, id, dto);
+  }
+
+  async deleteSupplier(tenantId: string, id: string) {
+    if (!this.opsRepo) throw new NotFoundException('Pharmacy ops repository unavailable');
+    return this.opsRepo.deleteSupplier(tenantId, id);
+  }
+
+  async listPurchaseOrders(tenantId: string) {
+    return this.diagRepo ? this.diagRepo.listPurchaseOrders(tenantId) : [];
+  }
+
+  async createPurchaseOrder(tenantId: string, dto: { supplierId: string; deliveryLocation?: string; deliveryDeadline?: string; lines: Array<{ itemCode: string; itemName: string; qty: number; unitPrice: number }> }) {
+    if (!this.opsRepo) throw new NotFoundException('Pharmacy ops repository unavailable');
+    return this.opsRepo.createPurchaseOrder(tenantId, dto);
+  }
+
+  async updatePurchaseOrderStatus(tenantId: string, id: string, status: string) {
+    if (!this.opsRepo) throw new NotFoundException('Pharmacy ops repository unavailable');
+    return this.opsRepo.updatePurchaseOrderStatus(tenantId, id, status);
+  }
+
+  async listTransfers(tenantId: string) {
+    return this.diagRepo ? this.diagRepo.listStockTransfers(tenantId) : [];
+  }
+
+  async createTransfer(tenantId: string, dto: { sourceStoreId: string; targetStoreId: string; itemCode: string; batchNumber?: string; requestedQty: number }) {
+    if (!this.opsRepo) throw new NotFoundException('Pharmacy ops repository unavailable');
+    return this.opsRepo.createTransfer(tenantId, dto);
+  }
+
+  async listExpiryAlerts(tenantId: string) {
+    return this.diagRepo ? this.diagRepo.listExpiryAlerts(tenantId) : [];
+  }
+
+  async listRadiologyOrders(tenantId: string) {
+    return this.diagRepo ? this.diagRepo.listRadiologyOrders(tenantId) : [];
+  }
+
+  async createRadiologyOrder(tenantId: string, dto: { patientId: string; orderingPhysicianId?: string; orderingPhysicianName?: string; modality: string; bodyPartExamined: string; clinicalHistory?: string; urgency?: string; procedureName?: string }) {
+    if (!this.radRepo) throw new NotFoundException('Radiology repository unavailable');
+    return this.radRepo.createOrder(tenantId, dto);
+  }
+
+  async updateRadiologyStatus(tenantId: string, orderId: string, status: string) {
+    if (!this.radRepo) throw new NotFoundException('Radiology repository unavailable');
+    return this.radRepo.updateStatus(tenantId, orderId, status);
+  }
+
+  async submitRadiologyReport(tenantId: string, orderId: string, report: { findings: string; impression: string; reportedBy?: string }) {
+    if (!this.radRepo) throw new NotFoundException('Radiology repository unavailable');
+    return this.radRepo.submitReport(tenantId, orderId, report);
+  }
+
+  async uploadRadiologyStudy(tenantId: string, orderId: string, file: { originalname: string; mimetype: string; buffer: Buffer }) {
+    if (!this.radRepo || !this.fileStorage) throw new NotFoundException('Radiology PACS storage unavailable');
+    await this.radRepo.findOrder(tenantId, orderId);
+
+    const lower = file.originalname.toLowerCase();
+    const effectiveMime = lower.endsWith('.dcm') ? 'application/dicom' : file.mimetype;
+    const stored = await this.fileStorage.storeFile(
+      file.originalname,
+      effectiveMime,
+      file.buffer,
+      true,
+    );
+
+    const parsedMeta = parseDicomPart10Metadata(file.buffer);
+    const orthancStudyId = parsedMeta.isDicomP10 ? await forwardDicomToOrthanc(file.buffer) : undefined;
+    return this.radRepo.attachStudy(tenantId, orderId, stored.id, { ...parsedMeta, orthancStudyId });
+  }
+
+  async getRadiologyStudyFile(tenantId: string, orderId: string): Promise<{ buffer: Buffer; mimeType: string; filename: string }> {
+    if (!this.radRepo || !this.fileStorage) throw new NotFoundException('Radiology PACS storage unavailable');
+    const order = await this.radRepo.findOrder(tenantId, orderId);
+    const fileId = order.study_file_id ? String(order.study_file_id) : '';
+    if (!fileId) {
+      throw new NotFoundException(`No DICOM or imaging study uploaded for order '${orderId}'`);
     }
-    return [];
+    const { buffer, metadata } = await this.fileStorage.downloadFileContent(fileId, RequestContext.getUser());
+    return { buffer, mimeType: metadata.mimeType, filename: metadata.originalName };
   }
 }

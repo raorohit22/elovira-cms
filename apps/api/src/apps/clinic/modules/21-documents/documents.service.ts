@@ -2,21 +2,28 @@
  * @fileoverview Clinic Documents & Attachments Service (Module 21)
  * @module apps/clinic/modules/21-documents/documents.service
  * @description
- * Coordinates clinical attachment storage (lab scans, referral letters, consent PDFs)
- * by integrating directly with the platform core FileStorageService.
- *
- * @enterprise-standard Clean Architecture / File Storage Integration
+ * Coordinates encrypted clinical attachment storage (lab scans, referral letters, consent PDFs)
+ * via platform FileStorageService and enforces strict patient-record ownership (IDOR prevention).
  */
 
-import { Injectable, Optional, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import * as crypto from 'crypto';
-import { ClinicRepository } from '../../repositories/clinic.repository';
-import { ClinicMemoryStore } from '../../shared/clinic-memory.store';
-import { FileStorageService } from '../../../../modules/files/file-storage.service';
+import { AuthenticatedUser } from '../../../../common/types/auth.types';
 import { DocumentsService as CoreDocumentsService } from '../../../../modules/documents/documents.service';
 import { RenderedDocumentResult } from '../../../../modules/documents/documents.types';
+import { FileStorageService } from '../../../../modules/files/file-storage.service';
 import { DocumentRecord } from '../../clinic.types';
 import { UploadDocumentDto } from '../../dtos/clinic.dtos';
+import { ClinicRepository } from '../../repositories/clinic.repository';
+import { PatientPortalRepository } from '../../repositories/patient-portal.repository';
+import { ClinicMemoryStore } from '../../shared/clinic-memory.store';
 
 @Injectable()
 export class DocumentsService {
@@ -27,25 +34,60 @@ export class DocumentsService {
     @Optional() private readonly memory?: ClinicMemoryStore,
     @Optional() private readonly fileStorage?: FileStorageService,
     @Optional() private readonly coreDocuments?: CoreDocumentsService,
+    @Optional() private readonly portalRepository?: PatientPortalRepository,
   ) {}
 
-  /**
-   * Uploads or registers a clinical attachment for a patient.
-   * Leverages core platform FileStorageService for checksum validation and multi-tenant physical storage.
-   */
+  private isStaffClinicalReader(user?: AuthenticatedUser): boolean {
+    if (!user) return true;
+    return Boolean(
+      user.isSuperAdmin ||
+        user.permissions.includes('*') ||
+        user.permissions.includes('clinic:*') ||
+        user.permissions.includes('clinic:patients:*') ||
+        user.permissions.includes('clinic:patients:read'),
+    );
+  }
+
+  /** Prevents patient-portal callers from accessing documents owned by another patient. */
+  async assertPatientDocumentAccess(
+    tenantId: string,
+    patientId: string,
+    user?: AuthenticatedUser,
+  ): Promise<void> {
+    if (this.isStaffClinicalReader(user)) {
+      return;
+    }
+
+    const ownPatientId = user?.id
+      ? await this.portalRepository?.getPatientIdByUserId(tenantId, user.id)
+      : null;
+
+    if (!ownPatientId || ownPatientId !== patientId) {
+      throw new ForbiddenException(
+        'Access denied: patients may only view or download their own clinical documents',
+      );
+    }
+  }
+
+  /** Uploads and encrypts a binary clinical attachment via FileStorageService. */
   async uploadDocument(
     tenantId: string,
     patientId: string,
     dto: UploadDocumentDto,
     fileBuffer?: Buffer,
-    uploadedBy: string = 'system_user',
+    uploadedBy = 'system_user',
   ): Promise<DocumentRecord> {
-    let filePath = dto.filePath || `tenants/${tenantId}/files/simulated_${Date.now()}/${dto.documentName}`;
-    let fileSizeBytes = dto.fileSizeBytes || 1024;
+    if (!fileBuffer && !dto.filePath) {
+      throw new BadRequestException('A binary file upload is required for clinical documents');
+    }
 
-    // 1. Physical storage & integrity verification via core platform FileStorageService
+    let filePath = dto.filePath || '';
+    let fileSizeBytes = dto.fileSizeBytes || 0;
+
     if (this.fileStorage && fileBuffer) {
-      this.logger.log(`[DocumentsService] Storing clinical attachment via core FileStorageService for patient ${patientId}`);
+      this.logger.log(
+        `[DocumentsService] Encrypting and storing clinical attachment for patient ${patientId}`,
+      );
       const stored = await this.fileStorage.storeFile(dto.documentName, dto.mimeType, fileBuffer, true);
       filePath = stored.id;
       fileSizeBytes = stored.sizeBytes;
@@ -72,14 +114,19 @@ export class DocumentsService {
       this.memory.documents.set(id, record);
     }
 
-    this.logger.log(`[DocumentsService] Registered clinical document ${record.documentName} (ID: ${id}) for patient ${patientId}`);
+    this.logger.log(
+      `[DocumentsService] Registered clinical document ${record.documentName} (ID: ${id}) for patient ${patientId}`,
+    );
     return record;
   }
 
-  /**
-   * Lists all clinical documents attached to a patient's medical record.
-   */
-  async listDocuments(tenantId: string, patientId: string): Promise<DocumentRecord[]> {
+  /** Lists all clinical documents attached to an authorized patient's medical record. */
+  async listDocuments(
+    tenantId: string,
+    patientId: string,
+    user?: AuthenticatedUser,
+  ): Promise<DocumentRecord[]> {
+    await this.assertPatientDocumentAccess(tenantId, patientId, user);
     if (this.repository) {
       return this.repository.listDocumentsForPatient(tenantId, patientId);
     }
@@ -90,63 +137,100 @@ export class DocumentsService {
     }
     return [];
   }
-  /**
-   * Provision standard clinical document templates into the core template engine.
-   */
+
+  /** Lists recent clinical documents across the tenant for clinic diagnostic staff. */
+  async listRecentDocuments(
+    tenantId: string,
+    user?: AuthenticatedUser,
+  ): Promise<Array<DocumentRecord & { patientName: string; patientMrn?: string }>> {
+    if (!this.isStaffClinicalReader(user)) {
+      throw new ForbiddenException('Clinical staff permission required to list clinic-wide uploads');
+    }
+    if (this.repository) {
+      return this.repository.listRecentDocuments(tenantId, 50);
+    }
+    return [];
+  }
+
+  /** Streams decrypted binary content for a clinical document after tenant & patient checks. */
+  async downloadDocumentContent(
+    tenantId: string,
+    docId: string,
+    user?: AuthenticatedUser,
+    expectedPatientId?: string,
+  ): Promise<{ document: DocumentRecord; buffer: Buffer; mimeType: string; filename: string }> {
+    const doc = this.repository
+      ? await this.repository.findDocumentById(tenantId, docId)
+      : this.memory?.documents.get(docId) || null;
+
+    if (!doc || doc.tenantId !== tenantId) {
+      throw new NotFoundException(`Clinical document '${docId}' not found`);
+    }
+    if (expectedPatientId && doc.patientId !== expectedPatientId) {
+      throw new NotFoundException(`Document '${docId}' does not belong to patient '${expectedPatientId}'`);
+    }
+
+    await this.assertPatientDocumentAccess(tenantId, doc.patientId, user);
+
+    if (!this.fileStorage || !doc.filePath.startsWith('file_')) {
+      throw new NotFoundException(
+        `Binary storage object is unavailable for document '${doc.documentName}'`,
+      );
+    }
+
+    const { metadata, buffer } = await this.fileStorage.downloadFileContent(doc.filePath, user);
+    return {
+      document: doc,
+      buffer,
+      mimeType: metadata.mimeType || doc.mimeType,
+      filename: doc.documentName || metadata.originalName,
+    };
+  }
+
   async ensureClinicalTemplates(tenantId: string): Promise<void> {
     if (!this.coreDocuments) return;
-    try {
-      await this.coreDocuments.createTemplate(tenantId, {
+    const templates = [
+      {
         code: 'CLINICAL_RX',
         name: 'Official Clinical Prescription Slip',
-        format: 'html',
         headerTemplate: '<div class="header"><h1>{{clinicName}}</h1><p>Medical Prescription Slip</p></div>',
         content: '<div class="body"><p><strong>Patient:</strong> {{patientName}} (MRN: {{mrn}})</p><p><strong>Prescription:</strong> {{prescriptionNumber}}</p><hr/><ul>{{#each items}}<li><strong>{{medicationName}}</strong> - {{dosage}} ({{frequency}}) for {{durationDays}} days [Qty: {{quantity}}]</li>{{/each}}</ul></div>',
         footerTemplate: '<div class="footer"><p>Licensed Practitioner Signature: __________________</p></div>',
-      });
-    } catch (_) {}
-
-    try {
-      await this.coreDocuments.createTemplate(tenantId, {
+      },
+      {
         code: 'CLINICAL_LAB_REPORT',
         name: 'Diagnostic Laboratory Report',
-        format: 'html',
         headerTemplate: '<div class="header"><h1>{{clinicName}} Diagnostics</h1><p>Certified Lab Report</p></div>',
         content: '<div class="body"><p><strong>Order:</strong> {{orderNumber}} | <strong>Patient:</strong> {{patientName}}</p><p><strong>Test:</strong> {{testName}}</p><p><strong>Value:</strong> {{resultValue}} ({{resultInterpretation}})</p></div>',
         footerTemplate: '<div class="footer"><p>Certified by: {{verifiedBy}}</p></div>',
-      });
-    } catch (_) {}
-
-    try {
-      await this.coreDocuments.createTemplate(tenantId, {
+      },
+      {
         code: 'CLINICAL_INVOICE',
         name: 'Itemized Patient Invoice & Receipt',
-        format: 'html',
         headerTemplate: '<div class="header"><h1>{{clinicName}}</h1><p>Patient Billing Invoice</p></div>',
         content: '<div class="body"><p><strong>Invoice #:</strong> {{invoiceNumber}}</p><table><thead><tr><th>Item</th><th>Qty</th><th>Price</th></tr></thead><tbody>{{#each items}}<tr><td>{{description}}</td><td>{{quantity}}</td><td>${{unitPrice}}</td></tr>{{/each}}</tbody></table><p><strong>Subtotal:</strong> ${{subtotal}} | <strong>Tax:</strong> ${{taxAmount}} | <strong>Total:</strong> ${{totalAmount}}</p></div>',
         footerTemplate: '<div class="footer"><p>Thank you for choosing {{clinicName}}.</p></div>',
-      });
-    } catch (_) {}
+      },
+    ];
+
+    for (const tpl of templates) {
+      try {
+        await this.coreDocuments.createTemplate(tenantId, { ...tpl, format: 'html' });
+      } catch {
+        // Template code may already exist for tenant.
+      }
+    }
   }
 
-  /**
-   * Renders a clinical document using the core document templating engine.
-   */
   async renderClinicalDocument(
     tenantId: string,
     templateCode: string,
     context: Record<string, unknown>,
   ): Promise<RenderedDocumentResult> {
     if (!this.coreDocuments) {
-      return {
-        templateCode,
-        content: JSON.stringify(context),
-        format: 'text',
-        renderedAt: new Date(),
-      };
+      return { templateCode, content: JSON.stringify(context), format: 'text', renderedAt: new Date() };
     }
     await this.ensureClinicalTemplates(tenantId);
     return this.coreDocuments.renderDocument(tenantId, templateCode, context);
   }
-
 }

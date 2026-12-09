@@ -12,8 +12,10 @@
  * @module components/layout/Sidebar
  */
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useLayoutStore } from "@/store/layout";
+import { useAuthStore, type AuthUser } from "@/store/auth";
+import { getRequiredPermissionsForPath, hasUserPermission } from "@/config/route-permissions";
 import { cn } from "@/lib/utils";
 import { Link, useLocation } from "@tanstack/react-router";
 import logo from "@/assets/img/logo.svg";
@@ -209,8 +211,26 @@ function NavItemList({
   );
 }
 
+function filterNavItemsByUser(items: NavItem[], user: AuthUser | null): NavItem[] {
+  return items
+    .map((item) => {
+      if (item.children?.length) {
+        const filteredChildren = filterNavItemsByUser(item.children, user);
+        return filteredChildren.length > 0 ? { ...item, children: filteredChildren } : null;
+      }
+      if (!item.path) return item;
+      const required = getRequiredPermissionsForPath(item.path);
+      if (!required || hasUserPermission(user, required)) {
+        return item;
+      }
+      return null;
+    })
+    .filter((entry): entry is NavItem => entry !== null);
+}
+
 export function Sidebar() {
   const { layoutMode, sidebarCollapsed, sidebarColor, toggleSidebar, sidebarHovered, setSidebarHovered, themeMode } = useLayoutStore();
+  const user = useAuthStore((s) => s.user);
   const location = useLocation();
   const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({});
   const [isMobile, setIsMobile] = useState(false);
@@ -220,7 +240,7 @@ export function Sidebar() {
   const isPharmacist = isPharmacistRoute(location.pathname);
   const isNurse = isNurseRoute(location.pathname);
   const isReceptionist = isReceptionistRoute(location.pathname);
-  const navigationGroups = isDoctor
+  const rawNavigationGroups = isDoctor
     ? DOCTOR_SIDEBAR_NAVIGATION
     : isPatient
       ? PATIENT_SIDEBAR_NAVIGATION
@@ -231,6 +251,14 @@ export function Sidebar() {
           : isReceptionist
             ? RECEPTIONIST_SIDEBAR_NAVIGATION
             : SIDEBAR_NAVIGATION;
+
+  const navigationGroups = useMemo(
+    () =>
+      rawNavigationGroups
+        .map((group) => ({ ...group, items: filterNavItemsByUser(group.items, user) }))
+        .filter((group) => group.items.length > 0),
+    [rawNavigationGroups, user],
+  );
 
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 992);
@@ -287,11 +315,11 @@ export function Sidebar() {
       <div className="flex h-[var(--topbar-height)] flex-shrink-0 items-center justify-between border-b border-[var(--sidebar-border)] px-4 transition-all duration-300">
         <Link to="/" className="flex items-center">
           {isMini ? (
-            <img src={logoSmall} alt="Preclinic" className="mx-auto h-[22px]" />
+            <img src={logoSmall} alt="Elovira CMS" className="mx-auto h-[22px]" />
           ) : (
             <img
               src={isDarkSidebar ? logoWhite : logo}
-              alt="Preclinic"
+              alt="Elovira CMS"
               className="h-[30px]"
             />
           )}
@@ -596,17 +624,19 @@ export function Sidebar() {
                     <img src={sidebarIcon} alt="Pro" className="w-6 h-6 object-contain" />
                   </div>
                   <h6 className="text-xs font-bold text-[var(--sidebar-fg)] mb-1">
-                    Upgrade To Pro
+                    Clinical Insights
                   </h6>
                   <p className="text-[11px] text-[var(--sidebar-muted)] mb-2">
-                    Check 1 min video and begin using Preclinic like a pro
+                    Real-time clinical decision support active across active encounters
                   </p>
-                  <Button
-                    size="sm"
-                    className="w-full h-7 text-[11px] font-semibold rounded-xs bg-primary hover:bg-primary/95 text-white shadow-xs"
-                  >
-                    Upgrade Now
-                  </Button>
+                  <Link to="/clinical/insights" className="w-full">
+                    <Button
+                      size="sm"
+                      className="w-full h-7 text-[11px] font-semibold rounded-xs bg-primary hover:bg-primary/95 text-white shadow-xs"
+                    >
+                      Open CDS Radar
+                    </Button>
+                  </Link>
                 </div>
               </div>
             )}

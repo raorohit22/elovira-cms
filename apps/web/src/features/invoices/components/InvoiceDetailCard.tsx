@@ -1,16 +1,6 @@
 /**
- * Printable Clinical Invoice Details View Card
- *
- * Renders an official medical receipt / billing document:
- * - Clinic header logo (adapts to light/dark branding).
- * - Due status badge countdown alert.
- * - Invoice metadata block (Invoice number, Issue date, Due date, PO reference).
- * - Provider clinic billing information and patient recipient details.
- * - Tabular line items breakdown with unit costs, quantities, and totals.
- * - Financial summary: Subtotal, applied discount, taxes, and final payable amount.
- * - Authorized doctor signature graphic and bank remittance guidelines.
- * - Print and PDF download action triggers.
- *
+ * @file InvoiceDetailCard.tsx
+ * @description Live clinical tax invoice detail & print/PDF export card.
  * @module features/invoices/components/InvoiceDetailCard
  */
 
@@ -19,82 +9,99 @@ import { Printer, Download } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-
+import type { Invoice } from "@/lib/hooks/use-billing";
 import logo from "@/assets/img/logo.svg";
 import logoWhite from "@/assets/img/logo-white.svg";
-import signatureImg from "@/assets/img/icons/signature-img.svg";
 
 export interface InvoiceDetailCardProps {
+  invoice?: Invoice | null;
   onPrint?: () => void;
   onDownload?: () => void;
 }
 
-/**
- * InvoiceDetailCard Component
- *
- * Printable and exportable invoice detail sheet matching Preclinic enterprise standards.
- */
+function formatDateLabel(raw?: string): string {
+  if (!raw) return "-";
+  const d = new Date(raw);
+  return Number.isNaN(d.getTime())
+    ? raw
+    : new Intl.DateTimeFormat("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      }).format(d);
+}
+
 export const InvoiceDetailCard: React.FC<InvoiceDetailCardProps> = ({
+  invoice,
   onPrint,
   onDownload,
 }) => {
+  if (!invoice) {
+    return (
+      <Card className="border-slate-200 dark:border-slate-800 shadow-xs bg-white dark:bg-slate-900 rounded-sm">
+        <CardContent className="p-8 text-center text-sm text-slate-500">
+          Select an invoice from the Invoices ledger to inspect its tax breakdown and PDF receipt.
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const items = invoice.items || [];
+  const statusUpper = String(invoice.status || "ISSUED").toUpperCase();
+  const badgeClass =
+    statusUpper === "PAID"
+      ? "bg-emerald-600 text-white"
+      : statusUpper === "PARTIALLY_PAID"
+        ? "bg-amber-600 text-white"
+        : "bg-red-500 text-white";
+
   return (
     <Card className="pt-2! border-slate-200 dark:border-slate-800 shadow-xs bg-white dark:bg-slate-900 rounded-sm">
-      <CardContent className="p-2 md:p-4">
-        {/* Header Logo & Status */}
-        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2 mb-4">
-          <div className="invoice-logo">
-            <img src={logo} className="dark:hidden h-8" alt="logo" />
-            <img src={logoWhite} className="hidden dark:block h-8" alt="logo" />
+      <CardContent className="p-4 md:p-6 space-y-5">
+        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div>
+            <img src={logo} className="dark:hidden h-8" alt="Elovira" />
+            <img src={logoWhite} className="hidden dark:block h-8" alt="Elovira" />
           </div>
-          <Badge className="bg-red-500 hover:bg-red-600 text-white border-0 py-1 px-2.5 rounded-sm text-xs font-normal shadow-none">
-            Due in 8 days
+          <Badge className={`${badgeClass} border-0 py-1 px-2.5 rounded-sm text-xs font-medium shadow-none`}>
+            {statusUpper.replace(/_/g, " ")}
           </Badge>
         </div>
 
-        {/* Invoice Info Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pb-4 border-b border-slate-200 dark:border-slate-800 mb-5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pb-4 border-b border-slate-200 dark:border-slate-800 text-sm">
           <div>
             <h5 className="mb-2 text-base font-bold text-slate-900 dark:text-white">
               Invoice Details
             </h5>
-            <p className="text-slate-600 dark:text-slate-400 mb-1 text-sm">
+            <p className="text-slate-600 dark:text-slate-400 mb-1">
               Invoice Number :{" "}
-              <span className="text-slate-900 dark:text-white font-medium">
-                INV0025
+              <span className="text-slate-900 dark:text-white font-semibold font-mono">
+                {invoice.invoiceNumber}
               </span>
             </p>
-            <p className="text-slate-600 dark:text-slate-400 mb-1 text-sm">
+            <p className="text-slate-600 dark:text-slate-400 mb-1">
               Issued On :{" "}
               <span className="text-slate-900 dark:text-white font-medium">
-                25 Jan 2025
+                {formatDateLabel(invoice.createdAt)}
               </span>
             </p>
-            <p className="text-slate-600 dark:text-slate-400 mb-1 text-sm">
+            <p className="text-slate-600 dark:text-slate-400">
               Due Date :{" "}
               <span className="text-slate-900 dark:text-white font-medium">
-                31 Jan 2025
-              </span>
-            </p>
-            <p className="text-slate-600 dark:text-slate-400 mb-0 text-sm">
-              Recurring Invoice :{" "}
-              <span className="text-slate-900 dark:text-white font-medium">
-                Monthly
+                {formatDateLabel(invoice.dueDate)}
               </span>
             </p>
           </div>
 
           <div>
             <h5 className="mb-2 text-base font-bold text-slate-900 dark:text-white">
-              Invoice Form
+              Billed By
             </h5>
-            <p className="text-slate-900 dark:text-white font-medium mb-1 text-sm">
-              Andrew Fletcher
+            <p className="text-slate-900 dark:text-white font-medium mb-1">
+              Elovira Clinical Center
             </p>
-            <p className="text-slate-600 dark:text-slate-400 mb-1 pr-5 text-sm leading-relaxed">
-              5754 Airport Rd <br />
-              Coosada, AL, 36020 <br />
-              United States
+            <p className="text-slate-600 dark:text-slate-400 text-xs">
+              Tenant ID: <span className="font-mono">{invoice.tenantId}</span>
             </p>
           </div>
 
@@ -102,208 +109,90 @@ export const InvoiceDetailCard: React.FC<InvoiceDetailCardProps> = ({
             <h5 className="mb-2 text-base font-bold text-slate-900 dark:text-white">
               Invoice To
             </h5>
-            <p className="text-slate-900 dark:text-white font-medium mb-1 text-sm">
-              Andrew Fletcher
+            <p className="text-slate-900 dark:text-white font-medium mb-1">
+              {invoice.patientName || "Clinical Patient"}
             </p>
-            <p className="text-slate-600 dark:text-slate-400 m-0 md:pl-10 text-sm leading-relaxed md:ml-auto">
-              299 Star Trek Drive, Florida, 3240, <br />
-              United States
+            <p className="text-slate-600 dark:text-slate-400 text-xs font-mono">
+              MRN: {invoice.patientMrn || invoice.patientId}
             </p>
           </div>
         </div>
 
-        {/* Product / Service Items Table */}
-        <div className="mb-5">
-          <h6 className="mb-3 text-base font-bold text-slate-900 dark:text-white">
-            Products/Service Items
-          </h6>
-          <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm whitespace-nowrap">
-                <thead className="bg-slate-50 dark:bg-slate-900/50 text-slate-700 dark:text-slate-300">
-                  <tr>
-                    <th className="px-4 py-3 font-semibold border-b border-slate-200 dark:border-slate-800">
-                      #
-                    </th>
-                    <th className="px-4 py-3 font-semibold border-b border-slate-200 dark:border-slate-800">
-                      Product/Item
-                    </th>
-                    <th className="px-4 py-3 font-semibold border-b border-slate-200 dark:border-slate-800">
-                      Description
-                    </th>
-                    <th className="px-4 py-3 font-semibold border-b border-slate-200 dark:border-slate-800">
-                      Unit Cost
-                    </th>
-                    <th className="px-4 py-3 font-semibold border-b border-slate-200 dark:border-slate-800">
-                      Quantity
-                    </th>
-                    <th className="px-4 py-3 font-semibold border-b border-slate-200 dark:border-slate-800">
-                      Amount
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="text-slate-700 dark:text-slate-300">
-                  <tr className="border-b border-slate-200 dark:border-slate-800">
-                    <td className="px-4 py-3">1</td>
-                    <td className="px-4 py-3">Full body checkup</td>
-                    <td className="px-4 py-3">
-                      Complete health screening covering all major systems
+        <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 overflow-x-auto">
+          <table className="w-full text-left text-sm whitespace-nowrap">
+            <thead className="bg-slate-50 dark:bg-slate-900/50 text-slate-700 dark:text-slate-300">
+              <tr>
+                <th className="px-4 py-3 font-semibold border-b">#</th>
+                <th className="px-4 py-3 font-semibold border-b">Service / Code</th>
+                <th className="px-4 py-3 font-semibold border-b">Description</th>
+                <th className="px-4 py-3 font-semibold border-b">Unit Cost</th>
+                <th className="px-4 py-3 font-semibold border-b">Qty</th>
+                <th className="px-4 py-3 font-semibold border-b">Amount</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+              {items.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-4 text-center text-xs text-slate-500">
+                    Consolidated clinical encounter billing
+                  </td>
+                </tr>
+              ) : (
+                items.map((item, idx) => (
+                  <tr key={`${item.itemCode || idx}-${idx}`}>
+                    <td className="px-4 py-3">{idx + 1}</td>
+                    <td className="px-4 py-3 font-mono text-xs">{item.itemCode || item.itemType || "SVC"}</td>
+                    <td className="px-4 py-3">{item.description}</td>
+                    <td className="px-4 py-3">${Number(item.unitPrice).toFixed(2)}</td>
+                    <td className="px-4 py-3">{item.quantity}</td>
+                    <td className="px-4 py-3 font-semibold">
+                      ${Number(item.total ?? item.unitPrice * item.quantity).toFixed(2)}
                     </td>
-                    <td className="px-4 py-3">$400</td>
-                    <td className="px-4 py-3">1</td>
-                    <td className="px-4 py-3">$400</td>
                   </tr>
-                  <tr>
-                    <td className="px-4 py-3">2</td>
-                    <td className="px-4 py-3">Blood Test</td>
-                    <td className="px-4 py-3">
-                      Routine blood analysis to assess overall health status
-                    </td>
-                    <td className="px-4 py-3">$250</td>
-                    <td className="px-4 py-3">1</td>
-                    <td className="px-4 py-3">$250</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
 
-        {/* Bank Details & Summary Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-4 mb-4 border-b border-slate-200 dark:border-slate-800">
-          <div>
-            <h6 className="mb-2 text-base font-bold text-slate-900 dark:text-white">
-              Bank Details
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div className="text-xs text-slate-600 dark:text-slate-400 space-y-1">
+            <h6 className="text-sm font-bold text-slate-900 dark:text-white mb-2">
+              Compliance & Settlement
             </h6>
-            <p className="text-slate-600 dark:text-slate-400 mb-1 text-sm">
-              Bank Name :{" "}
-              <span className="text-slate-900 dark:text-white font-medium">
-                ABC Bank
-              </span>
-            </p>
-            <p className="text-slate-600 dark:text-slate-400 mb-1 text-sm">
-              Account Number :{" "}
-              <span className="text-slate-900 dark:text-white font-medium">
-                782459739212
-              </span>
-            </p>
-            <p className="text-slate-600 dark:text-slate-400 mb-1 text-sm">
-              IFSC Code :{" "}
-              <span className="text-slate-900 dark:text-white font-medium">
-                ABC0001345
-              </span>
-            </p>
-            <p className="text-slate-600 dark:text-slate-400 mb-1 text-sm">
-              Payment Reference :{" "}
-              <span className="text-slate-900 dark:text-white font-medium">
-                INV-20250220-001
-              </span>
-            </p>
+            <p>Paid Amount: <strong className="text-slate-900 dark:text-white">${Number(invoice.paidAmount).toFixed(2)}</strong></p>
+            <p>Balance Due: <strong className="text-slate-900 dark:text-white">${Number(invoice.balanceAmount).toFixed(2)}</strong></p>
+            <p>All regional tax lines are posted automatically to the General Ledger.</p>
           </div>
 
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <h6 className="text-sm font-medium text-slate-600 dark:text-slate-400 m-0">
-                Amount
-              </h6>
-              <h6 className="text-sm font-semibold text-slate-900 dark:text-white m-0">
-                $650
-              </h6>
+          <div className="space-y-2 text-sm">
+            <div className="flex justify-between">
+              <span className="text-slate-600 dark:text-slate-400">Subtotal</span>
+              <span className="font-semibold">${Number(invoice.subtotal).toFixed(2)}</span>
             </div>
-            <div className="flex items-center justify-between mb-2">
-              <h6 className="text-sm font-medium text-slate-600 dark:text-slate-400 m-0">
-                CGST (9%)
-              </h6>
-              <h6 className="text-sm font-semibold text-slate-900 dark:text-white m-0">
-                $18
-              </h6>
+            <div className="flex justify-between">
+              <span className="text-slate-600 dark:text-slate-400">GST / VAT Tax</span>
+              <span className="font-semibold">${Number(invoice.taxAmount).toFixed(2)}</span>
             </div>
-            <div className="flex items-center justify-between mb-2">
-              <h6 className="text-sm font-medium text-slate-600 dark:text-slate-400 m-0">
-                SGST (9%)
-              </h6>
-              <h6 className="text-sm font-semibold text-slate-900 dark:text-white m-0">
-                $18
-              </h6>
+            <div className="flex justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
+              <span className="text-slate-600 dark:text-slate-400">Discount</span>
+              <span className="font-semibold text-rose-500">-${Number(invoice.discountAmount).toFixed(2)}</span>
             </div>
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3 mb-3">
-              <h6 className="text-sm font-medium text-slate-600 dark:text-slate-400 m-0">
-                Discount
-              </h6>
-              <h6 className="text-sm font-semibold text-red-500 m-0">
-                -$36
-              </h6>
-            </div>
-            <div className="flex items-center justify-between mb-2">
-              <h6 className="text-lg font-bold text-slate-900 dark:text-white m-0">
-                Total (USD)
-              </h6>
-              <h6 className="text-lg font-bold text-slate-900 dark:text-white m-0">
-                $650
-              </h6>
-            </div>
-            <div>
-              <h6 className="text-sm text-slate-600 dark:text-slate-400 mb-1">
-                Total in words
-              </h6>
-              <p className="font-semibold text-slate-900 dark:text-white text-sm m-0">
-                Dollar Six Hundread Fifty
-              </p>
+            <div className="flex justify-between pt-1 text-base font-bold text-slate-900 dark:text-white">
+              <span>Total Payable</span>
+              <span>${Number(invoice.totalAmount).toFixed(2)}</span>
             </div>
           </div>
         </div>
 
-        {/* Terms, Notes & Signature */}
-        <div className="pb-4 mb-4 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-start justify-between flex-wrap gap-4">
-          <div>
-            <div className="mb-3">
-              <h6 className="mb-1 text-sm font-semibold text-slate-900 dark:text-white">
-                Terms and Conditions
-              </h6>
-              <p className="text-sm text-slate-600 dark:text-slate-400 m-0">
-                The Payment must be returned in the same condition.
-              </p>
-            </div>
-
-            <div>
-              <h6 className="mb-1 text-sm font-semibold text-slate-900 dark:text-white">
-                Notes
-              </h6>
-              <p className="text-sm text-slate-600 dark:text-slate-400 m-0">
-                All charges are final and include applicable taxes, fees, and additional costs.
-              </p>
-            </div>
-          </div>
-
-          <div>
-            <img src={signatureImg} alt="signature" className="img-fluid mb-2" />
-            <h6 className="text-sm font-semibold text-slate-900 dark:text-white mb-0.5">
-              Ted M. Davis
-            </h6>
-            <p className="text-xs text-slate-500 dark:text-slate-400 m-0 font-normal">
-              Manager
-            </p>
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="text-center flex items-center justify-center pt-2">
-          <Button
-            size="sm"
-            variant="outline"
-            className="mr-2 flex items-center gap-1.5 px-4 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium"
-            onClick={onPrint}
-          >
-            <Printer className="w-4 h-4" />
+        <div className="flex items-center justify-center gap-2 pt-2">
+          <Button size="sm" variant="outline" onClick={onPrint}>
+            <Printer className="w-4 h-4 mr-1.5" />
             Print
           </Button>
-          <Button
-            size="sm"
-            className="p-2! bg-primary hover:bg-primary-hover text-white"
-            onClick={onDownload}
-          >
-            <Download className="w-4 h-4" />
-            Download
+          <Button size="sm" className="bg-primary hover:bg-primary-hover text-white" onClick={onDownload}>
+            <Download className="w-4 h-4 mr-1.5" />
+            Download PDF
           </Button>
         </div>
       </CardContent>

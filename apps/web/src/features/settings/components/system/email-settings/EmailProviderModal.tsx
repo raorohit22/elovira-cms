@@ -1,24 +1,23 @@
 /**
  * @file EmailProviderModal.tsx
- * @description Modal for configuring email provider settings (PHP Mailer / SMTP / SendGrid).
- * Matches the modal forms from email-settings.html.
- *
+ * @description Modal saving encrypted SMTP / SendGrid credentials via `/notifications/omnichannel/gateways/:channel`.
  * @module features/settings/components/system/email-settings/EmailProviderModal
  */
 
-import React, { useState, useEffect } from "react";
-import { Modal } from "@/components/ui/modal";
+import React, { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Modal } from "@/components/ui/modal";
+import { apiClient } from "@/lib/api-client";
 
-/** Configuration fields vary per provider type */
 interface EmailProviderModalProps {
   isOpen: boolean;
   onClose: () => void;
   providerName: string;
-  /** Which field set to display based on provider type */
-  providerType: "php-mailer" | "smtp" | "send-grid";
+  providerType: "smtp" | "send-grid";
+  onSaved?: () => void;
 }
 
 export const EmailProviderModal: React.FC<EmailProviderModalProps> = ({
@@ -26,124 +25,98 @@ export const EmailProviderModal: React.FC<EmailProviderModalProps> = ({
   onClose,
   providerName,
   providerType,
+  onSaved,
 }) => {
   const [fromEmail, setFromEmail] = useState("");
-  const [emailPassword, setEmailPassword] = useState("");
-  const [fromName, setFromName] = useState("");
-  const [emailHost, setEmailHost] = useState("");
-  const [port, setPort] = useState("");
+  const [fromName, setFromName] = useState("Elovira Clinical");
+  const [host, setHost] = useState("localhost");
+  const [port, setPort] = useState("1025");
+  const [user, setUser] = useState("");
+  const [password, setPassword] = useState("");
+  const [sendgridApiKey, setSendgridApiKey] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  // Reset form state when modal opens
   useEffect(() => {
     if (isOpen) {
       setFromEmail("");
-      setEmailPassword("");
-      setFromName("");
-      setEmailHost("");
-      setPort("");
+      setPassword("");
+      setSendgridApiKey("");
     }
   }, [isOpen]);
 
-  /** Handle form submission */
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onClose();
+    if (!fromEmail.trim()) {
+      toast.error("From Email is required");
+      return;
+    }
+    setSaving(true);
+    try {
+      await apiClient.put(`/notifications/omnichannel/gateways/${providerType}`, {
+        provider: providerType,
+        fromEmail: fromEmail.trim(),
+        fromName: fromName.trim(),
+        host: providerType === "smtp" ? host.trim() : undefined,
+        port: providerType === "smtp" ? Number(port) || 587 : undefined,
+        user: user.trim() || undefined,
+        password: password || undefined,
+        sendgridApiKey: providerType === "send-grid" ? sendgridApiKey : undefined,
+        isEnabled: true,
+      });
+      toast.success(`${providerName} configuration encrypted and persisted`);
+      onSaved?.();
+      onClose();
+    } catch {
+      toast.error("Failed to save email configuration");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={providerName} className="max-w-md">
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {/* From Email Address - common to all providers */}
-        <div className="space-y-1.5">
-          <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-            From Email Address <span className="text-rose-500">*</span>
-          </Label>
-          <Input
-            type="text"
-            value={fromEmail}
-            onChange={(e) => setFromEmail(e.target.value)}
-            className="h-9 text-xs rounded-xs"
-            autoFocus
-          />
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <div className="space-y-1">
+          <Label className="text-xs font-semibold">From Email Address *</Label>
+          <Input value={fromEmail} onChange={(e) => setFromEmail(e.target.value)} placeholder="no-reply@clinic.dev" className="h-9 text-xs" autoFocus />
         </div>
-
-        {/* Email Password - common to PHP Mailer and SMTP */}
-        {(providerType === "php-mailer" || providerType === "smtp") && (
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Email Password <span className="text-rose-500">*</span>
-            </Label>
-            <Input
-              type="password"
-              value={emailPassword}
-              onChange={(e) => setEmailPassword(e.target.value)}
-              className="h-9 text-xs rounded-xs"
-            />
+        <div className="space-y-1">
+          <Label className="text-xs font-semibold">Sender Name</Label>
+          <Input value={fromName} onChange={(e) => setFromName(e.target.value)} className="h-9 text-xs" />
+        </div>
+        {providerType === "smtp" ? (
+          <>
+            <div className="grid grid-cols-3 gap-2">
+              <div className="col-span-2 space-y-1">
+                <Label className="text-xs font-semibold">SMTP Host</Label>
+                <Input value={host} onChange={(e) => setHost(e.target.value)} className="h-9 text-xs font-mono" />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Port</Label>
+                <Input value={port} onChange={(e) => setPort(e.target.value)} className="h-9 text-xs font-mono" />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">SMTP Username (Optional)</Label>
+              <Input value={user} onChange={(e) => setUser(e.target.value)} className="h-9 text-xs" />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">SMTP Password (Optional)</Label>
+              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="h-9 text-xs" />
+            </div>
+          </>
+        ) : (
+          <div className="space-y-1">
+            <Label className="text-xs font-semibold">SendGrid API Key *</Label>
+            <Input type="password" value={sendgridApiKey} onChange={(e) => setSendgridApiKey(e.target.value)} className="h-9 text-xs font-mono" />
           </div>
         )}
-
-        {/* From Email Name - PHP Mailer only */}
-        {providerType === "php-mailer" && (
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              From Email Name <span className="text-rose-500">*</span>
-            </Label>
-            <Input
-              type="text"
-              value={fromName}
-              onChange={(e) => setFromName(e.target.value)}
-              className="h-9 text-xs rounded-xs"
-            />
-          </div>
-        )}
-
-        {/* Email Host - SMTP only */}
-        {providerType === "smtp" && (
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Email Host <span className="text-rose-500">*</span>
-            </Label>
-            <Input
-              type="text"
-              value={emailHost}
-              onChange={(e) => setEmailHost(e.target.value)}
-              className="h-9 text-xs rounded-xs"
-            />
-          </div>
-        )}
-
-        {/* Port - SMTP only */}
-        {providerType === "smtp" && (
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Port <span className="text-rose-500">*</span>
-            </Label>
-            <Input
-              type="text"
-              value={port}
-              onChange={(e) => setPort(e.target.value)}
-              className="h-9 text-xs rounded-xs"
-            />
-          </div>
-        )}
-
-        {/* Action buttons */}
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onClose}
-            className="text-xs h-8 px-4 rounded-sm border-slate-200 dark:border-slate-800"
-          >
+          <Button type="button" variant="outline" size="sm" onClick={onClose} className="text-xs h-8 px-4">
             Cancel
           </Button>
-          <Button
-            type="submit"
-            size="sm"
-            className="text-xs h-8 px-4 rounded-sm bg-primary hover:bg-primary-hover text-white font-medium"
-          >
-            Submit
+          <Button type="submit" size="sm" disabled={saving} className="text-xs h-8 px-4 bg-primary text-white">
+            {saving ? "Encrypting..." : "Save Transport"}
           </Button>
         </div>
       </form>

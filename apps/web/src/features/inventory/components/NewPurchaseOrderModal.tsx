@@ -14,7 +14,7 @@
  * @module features/inventory/components/NewPurchaseOrderModal
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { format, addDays } from "date-fns";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { INITIAL_SUPPLIERS } from "../data/mock-inventory";
 import type { NewPurchaseOrderFormData } from "../types/inventory";
 
 const AVAILABLE_MEDICINES = [
@@ -45,20 +44,28 @@ export interface NewPurchaseOrderModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (data: NewPurchaseOrderFormData) => void;
+  suppliers?: Array<{ id: string; name: string; category?: string }>;
 }
 
 export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
   isOpen,
   onClose,
   onSubmit,
+  suppliers = [],
 }) => {
-  const [supplier, setSupplier] = useState(INITIAL_SUPPLIERS[0]?.name || "");
+  const [supplier, setSupplier] = useState("");
   const [medicineName, setMedicineName] = useState(AVAILABLE_MEDICINES[0].name);
   const [quantity, setQuantity] = useState<number | string>(100);
   const [unitCost, setUnitCost] = useState<number | string>(AVAILABLE_MEDICINES[0].defaultCost);
   const [expectedDate, setExpectedDate] = useState<Date | undefined>(addDays(new Date(), 7));
   const [priority, setPriority] = useState<"Routine" | "Urgent" | "Critical">("Routine");
   const [notes, setNotes] = useState("");
+
+  useEffect(() => {
+    if (isOpen && !supplier && suppliers[0]?.name) {
+      setSupplier(suppliers[0].name);
+    }
+  }, [isOpen, supplier, suppliers]);
 
   // When medicine changes, update default unit cost
   const handleMedicineChange = (selectedName: string) => {
@@ -73,7 +80,7 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
   const computedTotal = (Number(quantity) || 0) * (Number(unitCost) || 0);
 
   const resetForm = () => {
-    setSupplier(INITIAL_SUPPLIERS[0]?.name || "");
+    setSupplier(suppliers[0]?.name || "");
     setMedicineName(AVAILABLE_MEDICINES[0].name);
     setQuantity(100);
     setUnitCost(AVAILABLE_MEDICINES[0].defaultCost);
@@ -87,8 +94,8 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
     if (!supplier || !medicineName) return;
 
     const formattedExpectedDate = expectedDate
-      ? format(expectedDate, "dd MMM yyyy")
-      : format(addDays(new Date(), 7), "dd MMM yyyy");
+      ? format(expectedDate, "yyyy-MM-dd")
+      : format(addDays(new Date(), 7), "yyyy-MM-dd");
 
     const qty = Number(quantity) || 0;
     const cost = Number(unitCost) || 0;
@@ -133,9 +140,9 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
               <SelectValue placeholder="Select Supplier" />
             </SelectTrigger>
             <SelectContent className="z-[1100]">
-              {INITIAL_SUPPLIERS.map((s) => (
+              {suppliers.map((s) => (
                 <SelectItem key={s.id} value={s.name}>
-                  {s.name} ({s.category})
+                  {s.name} {s.category ? `(${s.category})` : ""}
                 </SelectItem>
               ))}
             </SelectContent>

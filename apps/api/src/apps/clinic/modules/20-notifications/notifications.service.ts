@@ -60,7 +60,7 @@ export class NotificationsService {
 
     // 2. Normalize preferred delivery channel
     const upperChannel = (channel || 'SMS').toUpperCase();
-    const validChannels: NotificationChannel[] = ['SMS', 'EMAIL', 'PUSH', 'IN_APP'];
+    const validChannels: NotificationChannel[] = ['SMS', 'WHATSAPP', 'EMAIL', 'PUSH', 'IN_APP'];
     const primaryChannel: NotificationChannel = validChannels.includes(upperChannel as NotificationChannel)
       ? (upperChannel as NotificationChannel)
       : 'SMS';

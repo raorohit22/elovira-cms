@@ -1,35 +1,41 @@
 /**
  * @file index.tsx
- * @description Clinical System Upload Reports route component matching upload-reports.html.
- *
- * Implements:
- * - Enterprise PageHeader with breadcrumbs and navigation actions ("Lab Tests", "View Reports")
- * - 2-Column responsive layout (Upload New Report form + Recently Uploaded files table)
- * - Dynamic report upload state handling
- * - ViewReportModal for inspecting recently uploaded files
- *
+ * @description Clinical System Upload Reports route wired to multipart API storage and live database records.
  * @module routes/clinical/upload-reports/index
  */
 
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { FlaskConical, FileText } from "lucide-react";
-
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FileText, FlaskConical } from "lucide-react";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
-
-import { UploadReportForm } from "@/features/clinical/components/UploadReportForm";
 import { RecentlyUploadedTableView } from "@/features/clinical/components/RecentlyUploadedTableView";
+import { UploadReportForm } from "@/features/clinical/components/UploadReportForm";
 import { ViewReportModal } from "@/features/clinical/components/ViewReportModal";
-import {
-  CLINICAL_PATIENTS,
-  INITIAL_RECENT_UPLOADS,
-} from "@/features/clinical/data/mock-clinical";
 import type {
   LabReport,
+  ReportCategory,
   UploadedReport,
   UploadReportFormData,
 } from "@/features/clinical/types/clinical";
+import { apiClient, downloadProtectedFile } from "@/lib/api-client";
+import { useLabTests } from "@/lib/hooks/use-laboratory";
+import { usePatients } from "@/lib/hooks/use-patients";
+
+interface ClinicDocumentRecord {
+  id: string;
+  patientId: string;
+  patientName?: string;
+  documentName: string;
+  documentCategory: string;
+  filePath: string;
+  fileSizeBytes: number;
+  mimeType: string;
+  uploadedBy: string;
+  createdAt: string;
+}
 
 export const Route = createFileRoute("/clinical/upload-reports/")({
   component: UploadReportsPage,
@@ -37,51 +43,124 @@ export const Route = createFileRoute("/clinical/upload-reports/")({
 
 function UploadReportsPage() {
   const navigate = useNavigate();
-  const [recentUploads, setRecentUploads] = useState<UploadedReport[]>(INITIAL_RECENT_UPLOADS);
+  const qc = useQueryClient();
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
-  const [selectedReport, setSelectedReport] = useState<LabReport | null>(null);
+  const [selectedReport, setSelectedReport] = useState<(LabReport & { patientId?: string }) | null>(null);
 
-  // Handle New Report Upload
-  const handleUpload = (formData: UploadReportFormData) => {
-    const patient = CLINICAL_PATIENTS.find((p) => p.id === formData.patientId) || CLINICAL_PATIENTS[0];
-    const isImage = formData.fileName?.match(/\.(jpg|jpeg|png)$/i);
+  const { data: patients = [] } = usePatients();
+  const { data: labTests = [] } = useLabTests();
+  const { data: recentDocs = [] } = useQuery<ClinicDocumentRecord[]>({
+    queryKey: ["clinic-documents"],
+    queryFn: () => apiClient.get<ClinicDocumentRecord[]>("/clinic/documents"),
+  });
 
-    const newUpload: UploadedReport = {
-      id: `up-${Date.now()}`,
-      fileName: formData.fileName || "clinical-report.pdf",
-      fileType: isImage ? "image" : "pdf",
-      patient,
-      category: formData.category,
-      uploadedTime: "Just now",
-      status: "Uploaded",
-      result: formData.result,
-      remarks: formData.remarks,
+  const uploadMutation = useMutation({
+    mutationFn: async (formData: UploadReportFormData) => {
+      if (!formData.file) {
+        throw new Error("Binary file attachment is required");
+      }
+      const payload = new FormData();
+      payload.append("file", formData.file);
+      payload.append("documentName", formData.file.name);
+      payload.append(
+        "documentCategory",
+        formData.category === "Radiology" || formData.category === "Pathology"
+          ? "LAB_SCAN"
+          : "CLINICAL_NOTE",
+      );
+      payload.append("mimeType", formData.file.type || "application/octet-stream");
+      return apiClient.post<ClinicDocumentRecord>(
+        `/clinic/patients/${formData.patientId}/documents`,
+        payload,
+      );
+    },
+    onSuccess: (created) => {
+      toast.success(`Encrypted and uploaded ${created.documentName}`);
+      qc.invalidateQueries({ queryKey: ["clinic-documents"] });
+    },
+    onError: (err: { message?: string | string[] }) => {
+      const msg = Array.isArray(err?.message) ? err.message.join(", ") : err?.message || "Upload failed";
+      toast.error(msg);
+    },
+  });
+
+  const patientOptions = patients.map((p) => ({
+    id: p.id,
+    name: `${p.firstName} ${p.lastName}`.trim(),
+    avatar: "",
+  }));
+
+  const labTestOptions = labTests.map((t: unknown) => {
+    const row = t as { id?: string; code?: string; name?: string; testName?: string };
+    return {
+      id: row.id || row.code || "test",
+      code: row.code,
+      name: row.name || row.testName || "Diagnostic Panel",
     };
+  });
 
-    setRecentUploads((prev) => [newUpload, ...prev]);
-  };
+  const mappedUploads: UploadedReport[] = recentDocs.map((doc) => {
+    const isImg = doc.mimeType?.startsWith("image/") || /\.(jpg|jpeg|png|webp)$/i.test(doc.documentName);
+    const category: ReportCategory =
+      doc.documentCategory === "CLINICAL_NOTE" ? "Cardiology" : "Pathology";
 
-  // Handle View Uploaded Report
+    return {
+      id: doc.id,
+      fileName: doc.documentName,
+      fileType: isImg ? "image" : "pdf",
+      patient: {
+        id: doc.patientId,
+        name: doc.patientName || doc.patientId,
+        avatar: "",
+      },
+      category,
+      uploadedTime: new Date(doc.createdAt).toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      }),
+      status: doc.filePath?.startsWith("file_") ? "Uploaded" : "Processing",
+    };
+  });
+
   const handleViewUpload = (upload: UploadedReport) => {
+    const matchedDoc = recentDocs.find((d) => d.id === upload.id);
+    const sizeKb = matchedDoc?.fileSizeBytes
+      ? `${(matchedDoc.fileSizeBytes / 1024).toFixed(1)} KB`
+      : "Unknown";
+
     setSelectedReport({
       id: upload.id,
-      reportId: `#RP-${Math.floor(1000 + Math.random() * 9000)}`,
+      patientId: upload.patient.id,
+      reportId: `#${upload.id.toUpperCase()}`,
       patient: upload.patient,
-      testName: `${upload.category} Evaluation`,
-      reviewedBy: "Dr. Michael Smith",
-      date: "Today",
-      result: upload.result || "Normal",
+      testName: `${upload.category} Diagnostic File`,
+      reviewedBy: matchedDoc?.uploadedBy || "Clinical Staff",
+      date: upload.uploadedTime,
+      result: "Normal",
       status: "Reviewed",
       category: upload.category,
       fileName: upload.fileName,
-      fileSize: "2.4 MB",
+      fileSize: sizeKb,
     });
     setIsViewModalOpen(true);
   };
 
+  const handleDownloadReport = async (report: LabReport) => {
+    try {
+      const targetId = (report as LabReport & { patientId?: string }).patientId || report.patient.id;
+      await downloadProtectedFile(
+        `/clinic/patients/${targetId}/documents/${report.id}/content`,
+        report.fileName || "diagnostic-report.pdf",
+      );
+      toast.success(`Downloaded ${report.fileName || report.reportId}`);
+    } catch {
+      toast.error("Unable to download binary attachment for this record");
+    }
+  };
+
   return (
     <div className="w-full space-y-4">
-      {/* Enterprise Page Header */}
       <PageHeader
         title=""
         breadcrumb={[
@@ -113,26 +192,27 @@ function UploadReportsPage() {
         }
       />
 
-      {/* 2-Column Responsive Layout matching upload-reports.html */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        {/* Left Column: Upload New Report Form */}
         <div className="xl:col-span-5">
-          <UploadReportForm onUpload={handleUpload} />
+          <UploadReportForm
+            patients={patientOptions}
+            labTests={labTestOptions}
+            isSubmitting={uploadMutation.isPending}
+            onUpload={async (data) => {
+              await uploadMutation.mutateAsync(data);
+            }}
+          />
         </div>
 
-        {/* Right Column: Recently Uploaded Files Table */}
         <div className="xl:col-span-7">
-          <RecentlyUploadedTableView
-            reports={recentUploads}
-            onView={handleViewUpload}
-          />
+          <RecentlyUploadedTableView reports={mappedUploads} onView={handleViewUpload} />
         </div>
       </div>
 
-      {/* View Report Modal */}
       <ViewReportModal
         isOpen={isViewModalOpen}
         report={selectedReport}
+        onDownload={handleDownloadReport}
         onClose={() => {
           setIsViewModalOpen(false);
           setSelectedReport(null);

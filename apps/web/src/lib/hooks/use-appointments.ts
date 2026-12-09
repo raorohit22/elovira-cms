@@ -1,114 +1,167 @@
 /**
  * @fileoverview Appointment management hooks
  * @module lib/hooks/use-appointments
- * @description React Query hooks for appointment CRUD and scheduling.
- * Endpoints target the clinic app at /clinic/appointments.
+ * @description React Query hooks aligned with `/clinic/appointments`.
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 
-/** Appointment entity returned by the backend */
 export interface Appointment {
   id: string;
+  appointmentNumber: string;
   patientId: string;
   patientName?: string;
+  practitionerId: string;
   doctorId: string;
   doctorName?: string;
-  departmentId?: string;
-  date: string;
+  doctorSpecialty?: string;
+  branchId: string;
+  appointmentType: string;
+  type: string;
   startTime: string;
-  endTime?: string;
-  type: 'consultation' | 'follow-up' | 'emergency' | 'procedure';
-  status: 'scheduled' | 'checked-in' | 'in-progress' | 'completed' | 'cancelled' | 'no-show';
+  endTime: string;
+  durationMinutes: number;
+  status: string;
+  reason?: string;
   notes?: string;
   tenantId: string;
   createdAt: string;
   updatedAt: string;
 }
 
-/** Payload for booking an appointment */
 export interface CreateAppointmentPayload {
   patientId: string;
   practitionerId: string;
-  date: string;
+  branchId?: string;
+  appointmentType?: string;
   startTime: string;
-  endTime?: string;
-  type?: string;
-  notes?: string;
+  durationMinutes?: number;
+  reason?: string;
 }
 
-/** Payload for updating appointment status */
 export interface UpdateAppointmentPayload {
-  status?: string;
-  notes?: string;
-  date?: string;
+  practitionerId?: string;
+  branchId?: string;
+  appointmentType?: string;
   startTime?: string;
-  endTime?: string;
+  durationMinutes?: number;
+  status?: string;
+  reason?: string;
+  notes?: string;
 }
 
 const APPTS_KEY = ['appointments'] as const;
 
-/** Fetch all appointments from the clinic module */
-export function useAppointments(page = 1, limit = 20, filters?: Record<string, string>) {
-  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+interface ApiAppointmentRow {
+  id: string;
+  appointmentNumber: string;
+  patientId: string;
+  patientName?: string;
+  practitionerId: string;
+  doctorName?: string;
+  doctorSpecialty?: string;
+  branchId: string;
+  appointmentType: string;
+  startTime: string;
+  endTime: string;
+  durationMinutes: number;
+  status: string;
+  reason?: string;
+  notes?: string;
+  tenantId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+function adaptAppointment(a: ApiAppointmentRow): Appointment {
+  return {
+    ...a,
+    doctorId: a.practitionerId,
+    type: a.appointmentType,
+  };
+}
+
+export function useAppointments(page = 1, limit = 50, filters?: Record<string, string>) {
+  const params = new URLSearchParams();
   if (filters) {
-    Object.entries(filters).forEach(([k, v]) => params.append(k, v));
+    Object.entries(filters).forEach(([k, v]) => {
+      if (v) params.append(k === 'doctorId' ? 'practitionerId' : k, v);
+    });
   }
+  const qs = params.toString();
 
   return useQuery<Appointment[]>({
     queryKey: [...APPTS_KEY, { page, limit, ...filters }],
-    queryFn: () => apiClient.get<Appointment[]>(`/clinic/appointments?${params}`),
+    queryFn: async () => {
+      const list = (await apiClient.get<ApiAppointmentRow[]>(`/clinic/appointments${qs ? `?${qs}` : ''}`)).map(
+        adaptAppointment,
+      );
+      const start = (page - 1) * limit;
+      return list.slice(start, start + limit);
+    },
   });
 }
 
-/** Fetch today's appointments */
 export function useTodayAppointments() {
   const today = new Date().toISOString().split('T')[0];
   return useQuery<Appointment[]>({
     queryKey: [...APPTS_KEY, 'today'],
-    queryFn: () => apiClient.get<Appointment[]>(`/clinic/appointments?date=${today}`),
+    queryFn: async () =>
+      (await apiClient.get<ApiAppointmentRow[]>(`/clinic/appointments?date=${today}`)).map(adaptAppointment),
   });
 }
 
-/** Fetch a single appointment by ID */
 export function useAppointment(id: string) {
   return useQuery<Appointment>({
     queryKey: [...APPTS_KEY, id],
-    queryFn: () => apiClient.get<Appointment>(`/clinic/appointments/${id}`),
+    queryFn: async () => adaptAppointment(await apiClient.get<ApiAppointmentRow>(`/clinic/appointments/${id}`)),
     enabled: !!id,
   });
 }
 
-/** Fetch appointments for a specific doctor */
-export function useDoctorAppointments(doctorId: string) {
+export function useDoctorAppointments(practitionerId: string) {
   return useQuery<Appointment[]>({
-    queryKey: [...APPTS_KEY, 'doctor', doctorId],
-    queryFn: () => apiClient.get<Appointment[]>(`/clinic/appointments?doctorId=${doctorId}`),
-    enabled: !!doctorId,
+    queryKey: [...APPTS_KEY, 'doctor', practitionerId],
+    queryFn: async () =>
+      (
+        await apiClient.get<ApiAppointmentRow[]>(
+          `/clinic/appointments?practitionerId=${encodeURIComponent(practitionerId)}`,
+        )
+      ).map(adaptAppointment),
+    enabled: !!practitionerId,
   });
 }
 
-/** Create a new appointment */
 export function useCreateAppointment() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (payload: CreateAppointmentPayload) =>
-      apiClient.post<Appointment>('/clinic/appointments', payload),
+      apiClient.post<ApiAppointmentRow>('/clinic/appointments', payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: APPTS_KEY }),
+  });
+}
+
+export function useUpdateAppointment(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: UpdateAppointmentPayload) =>
+      apiClient.patch<ApiAppointmentRow>(`/clinic/appointments/${id}`, payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: APPTS_KEY });
+      qc.invalidateQueries({ queryKey: [...APPTS_KEY, id] });
     },
   });
 }
 
-/** Cancel an appointment */
 export function useCancelAppointment() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) =>
-      apiClient.post<Appointment>(`/clinic/appointments/${id}/cancel`, {}),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: APPTS_KEY });
+    mutationFn: (input: string | { id: string; reason?: string }) => {
+      const targetId = typeof input === 'string' ? input : input.id;
+      const body = typeof input === 'string' ? {} : { reason: input.reason || 'Cancelled by clinic' };
+      return apiClient.post<{ success: boolean }>(`/clinic/appointments/${targetId}/cancel`, body);
     },
+    onSuccess: () => qc.invalidateQueries({ queryKey: APPTS_KEY }),
   });
 }

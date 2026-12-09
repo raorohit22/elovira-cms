@@ -17,7 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, downloadProtectedFile } from "@/lib/api-client";
 import { useLayoutStore } from "@/store/layout";
 import {
   PatientHealthReportModal,
@@ -290,7 +290,16 @@ export const PatientHealthReports: React.FC = () => {
                         <Button
                           variant="outline"
                           size="icon"
-                          onClick={() => toast.success(`Downloading PDF for ${rep.name}`)}
+                          onClick={async () => {
+                            try {
+                              const endpoint =
+                                rep.fileUrl || `/clinic/documents/${rep.id.toLowerCase().replace('-', '_')}/download`;
+                              await downloadProtectedFile(endpoint, `${rep.name}.pdf`);
+                              toast.success(`Downloaded ${rep.name}`);
+                            } catch {
+                              toast.error(`Binary report file is not available for ${rep.name}`);
+                            }
+                          }}
                           className="h-7 w-7 rounded-xs border-slate-200 dark:border-slate-700 shadow-xs text-slate-600 dark:text-slate-300"
                           title="Download PDF"
                         >

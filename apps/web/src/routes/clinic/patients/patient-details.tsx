@@ -1,263 +1,233 @@
 /**
- * Clinic Patient Details Profile Route Orchestrator
- *
- * Route endpoint (`/clinic/patients/patient-details`):
- * - Displays complete patient medical profile matching `patient-details.html`.
- * - Profile banner with quick contact options and appointment booking trigger.
- * - Key clinical metrics (Blood Group, Attending Physician, Emergency Contact).
- * - Full back-navigation to the main Patients registry.
- *
+ * Clinic Patient Details & Longitudinal EHR Profile Route
  * @module routes/clinic/patients/patient-details
  */
 
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import {
-  ChevronLeft,
-  Phone,
+  AlertCircle,
+  AlertTriangle,
   Calendar,
-  MapPin,
-  Heart,
+  ChevronLeft,
   Droplet,
+  Heart,
+  Loader2,
+  MapPin,
+  Phone,
   Stethoscope,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { INITIAL_PATIENTS } from "@/features/patients/services/patientData";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  usePatient,
+  usePatientEhr,
+  usePatients,
+} from "@/lib/hooks/use-patients";
+import { useMedicalHistory, usePatientEncounters, type Encounter } from "@/lib/hooks/use-ehr";
+import { EncounterWorkspace } from "@/features/clinical/components/EncounterWorkspace";
+import defaultAvatar from "@/assets/img/users/user-08.jpg";
 
 interface PatientDetailsSearchParams {
   id?: string;
 }
 
 export const Route = createFileRoute("/clinic/patients/patient-details")({
-  validateSearch: (
-    search: Record<string, unknown>
-  ): PatientDetailsSearchParams => ({
-    id: typeof search.id === "string" ? search.id : "pat-001",
+  validateSearch: (search: Record<string, unknown>): PatientDetailsSearchParams => ({
+    id: typeof search.id === "string" && search.id ? search.id : undefined,
   }),
   component: PatientDetailsPage,
 });
 
-/**
- * PatientDetailsPage Component
- *
- * Dedicated profile view for a single patient record.
- */
+interface EhrSummaryView {
+  encountersCount: number;
+  latestVitals?: {
+    bpSystolic?: number;
+    bpDiastolic?: number;
+    pulseRate?: number;
+    spo2Percent?: number;
+    bmi?: number;
+  };
+  allPrescriptions?: Array<{ id: string; prescriptionNumber: string; status: string; createdAt: string }>;
+  allLabOrders?: Array<{ id: string; orderNumber: string; status: string; resultValue?: string }>;
+  billingSummary?: { invoicesCount: number; outstandingBalance: number };
+}
+
 function PatientDetailsPage() {
   const { id } = Route.useSearch();
+  const { data: fallbackList = [] } = usePatients(1, 1);
+  const resolvedId = id || fallbackList[0]?.id || "";
 
-  // Find the selected patient or fallback to first record
-  const patient =
-    INITIAL_PATIENTS.find((p) => p.id === id) || INITIAL_PATIENTS[0];
+  const { data: patient, isLoading, isError, refetch } = usePatient(resolvedId);
+  const { data: ehrRaw } = usePatientEhr(resolvedId);
+  const { data: encounters = [] } = usePatientEncounters(resolvedId);
+  const { data: medHistory } = useMedicalHistory(resolvedId);
+
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const [selectedEncounter, setSelectedEncounter] = useState<Encounter | null>(null);
+
+  const ehr = ehrRaw as EhrSummaryView | undefined;
+
+  if (isLoading || (!id && !fallbackList.length)) {
+    return (
+      <div className="flex items-center justify-center py-14 text-xs text-muted-foreground gap-2">
+        <Loader2 className="w-5 h-5 animate-spin text-primary" /> Loading patient clinical record...
+      </div>
+    );
+  }
+
+  if (isError || !patient) {
+    return (
+      <div className="p-6 border border-rose-200 rounded-sm bg-rose-50/50 text-xs flex items-center justify-between">
+        <span className="flex items-center gap-2 text-rose-700">
+          <AlertCircle className="w-4 h-4" /> Patient record could not be loaded.
+        </span>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={() => refetch()}>Retry</Button>
+          <Button asChild size="sm"><Link to="/clinic/patients">Back to Patients</Link></Button>
+        </div>
+      </div>
+    );
+  }
+
+  const fullName = `${patient.firstName} ${patient.lastName}`;
+  const age = patient.dateOfBirth
+    ? Math.max(0, Math.floor((Date.now() - new Date(patient.dateOfBirth).getTime()) / (365.25 * 24 * 60 * 60 * 1000)))
+    : 0;
+  const latestVitals = ehr?.latestVitals;
+  const allergies = medHistory?.allergies || [];
 
   return (
     <div className="w-full space-y-4">
-      {/* Back to Patients Navigation */}
-      <div>
-        <Button
-          asChild
-          variant="ghost"
-          size="sm"
-          className="rounded-sm h-8 px-2 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-primary transition-colors"
-        >
+      <div className="flex items-center justify-between">
+        <Button asChild variant="ghost" size="sm" className="rounded-sm h-8 px-2 text-xs font-semibold text-slate-500">
           <Link to="/clinic/patients">
-            <ChevronLeft className="w-4 h-4 mr-1" />
-            Back to Patients
+            <ChevronLeft className="w-4 h-4 mr-1" /> Back to Patients
           </Link>
+        </Button>
+        <Button
+          size="sm"
+          onClick={() => {
+            setSelectedEncounter(encounters.find((e) => e.status === "IN_PROGRESS") || null);
+            setWorkspaceOpen(true);
+          }}
+          className="rounded-sm bg-primary text-white text-xs"
+        >
+          <Stethoscope className="w-3.5 h-3.5 mr-1.5" /> Start / Resume Encounter
         </Button>
       </div>
 
-      {/* Top Profile Banner Card */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-sm shadow-xs overflow-hidden">
-        <div className="p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          {/* Avatar + Patient Meta */}
-          <div className="flex items-center gap-3.5 flex-wrap sm:flex-nowrap">
-            <Avatar className="w-16 h-16 sm:w-20 sm:h-20 rounded-sm shrink-0 border border-slate-200 dark:border-slate-700">
-              <AvatarImage
-                src={patient.avatar}
-                alt={patient.name}
-                className="object-cover rounded-sm"
-              />
-              <AvatarFallback className="rounded-sm font-semibold text-base">
-                {patient.name.slice(0, 2).toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
-
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 mb-1 flex-wrap">
-                <span className="text-xs font-semibold text-primary">
-                  #{patient.id.toUpperCase()}
-                </span>
-                <Badge
-                  variant="outline"
-                  className={`text-xs font-medium px-2 py-0.5 rounded-sm border ${
-                    patient.status === "Available"
-                      ? "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800"
-                      : "bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800"
-                  }`}
-                >
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
-                      patient.status === "Available" ? "bg-emerald-500" : "bg-rose-500"
-                    }`}
-                  />
-                  {patient.status}
-                </Badge>
-              </div>
-
-              <h4 className="text-lg font-bold text-slate-900 dark:text-slate-100 m-0">
-                {patient.name}
-              </h4>
-
-              <div className="flex items-center gap-3 mt-1.5 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                  {patient.address}
-                </span>
-                <span>•</span>
-                <span className="inline-flex items-center gap-1">
-                  <Phone className="w-3.5 h-3.5 text-slate-400" />
-                  {patient.phone}
-                </span>
-                <span>•</span>
-                <span className="inline-flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                  Last Visit: {patient.lastVisit}
-                </span>
-              </div>
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-sm shadow-xs p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <Avatar className="w-16 h-16 rounded-sm border">
+            <AvatarImage src={defaultAvatar} alt={fullName} />
+            <AvatarFallback>{fullName.slice(0, 2).toUpperCase()}</AvatarFallback>
+          </Avatar>
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-xs font-semibold text-primary">{patient.mrn}</span>
+              <Badge variant="outline" className="text-xs rounded-sm">
+                {patient.isActive ? "Active" : "Archived"}
+              </Badge>
+            </div>
+            <h4 className="text-lg font-bold m-0">{fullName}</h4>
+            <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground flex-wrap">
+              <span className="inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {[patient.address, patient.city].filter(Boolean).join(", ") || "No address on file"}</span>
+              <span className="inline-flex items-center gap-1"><Phone className="w-3.5 h-3.5" /> {patient.phone}</span>
+              <span className="inline-flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> DOB: {patient.dateOfBirth}</span>
             </div>
           </div>
-
-          {/* Action CTA */}
-          <div className="flex items-center gap-2 self-stretch sm:self-auto justify-end">
-            <Link to="/applications/full-calendar">
-              <Button
-                size="sm"
-                className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs text-xs font-medium"
-              >
-                <Calendar className="w-4 h-4 mr-1.5" />
-                Book Appointment
-              </Button>
-            </Link>
-          </div>
         </div>
+        <Button asChild size="sm" variant="outline" className="rounded-sm text-xs">
+          <Link to="/receptionist-new-appointment">Book Appointment</Link>
+        </Button>
       </div>
 
-      {/* Two Column Layout: Clinical Quick Facts & Attending Doctor */}
+      {allergies.length > 0 && (
+        <div className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-sm flex items-center gap-2 flex-wrap text-xs">
+          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+          <span className="font-semibold text-rose-700 dark:text-rose-400">Active Allergy Alerts:</span>
+          {allergies.map((al) => (
+            <Badge key={al.id} variant="outline" className="border-rose-300 text-rose-700 bg-white dark:bg-slate-900">
+              {al.allergen} ({al.severity}) — {al.reaction}
+            </Badge>
+          ))}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-        {/* Left: Patient Metrics */}
-        <div className="md:col-span-7 space-y-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-sm shadow-xs p-4 sm:p-5">
-            <h6 className="font-semibold text-sm text-slate-900 dark:text-slate-100 mb-4 pb-2 border-b border-slate-100 dark:border-slate-800">
-              Clinical Vitals & Demographics
-            </h6>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-sm border border-slate-100 dark:border-slate-700/50">
-                <span className="block text-[11px] text-slate-500 dark:text-slate-400 mb-0.5">
-                  Age & Gender
-                </span>
-                <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  {patient.age} Yrs, {patient.gender}
-                </span>
-              </div>
-
-              <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-sm border border-slate-100 dark:border-slate-700/50">
-                <span className="block text-[11px] text-slate-500 dark:text-slate-400 mb-0.5">
-                  Blood Group
-                </span>
-                <span className="text-sm font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1">
-                  <Droplet className="w-3.5 h-3.5" />
-                  O +ve
-                </span>
-              </div>
-
-              <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-sm border border-slate-100 dark:border-slate-700/50">
-                <span className="block text-[11px] text-slate-500 dark:text-slate-400 mb-0.5">
-                  Heart Rate
-                </span>
-                <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                  <Heart className="w-3.5 h-3.5" />
-                  76 bpm
-                </span>
-              </div>
-
-              <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-sm border border-slate-100 dark:border-slate-700/50">
-                <span className="block text-[11px] text-slate-500 dark:text-slate-400 mb-0.5">
-                  Email
-                </span>
-                <span className="text-xs font-medium text-slate-800 dark:text-slate-200 truncate block">
-                  {patient.email || `${patient.name.toLowerCase().replace(/\s+/g, ".")}@example.com`}
-                </span>
-              </div>
-
-              <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-sm border border-slate-100 dark:border-slate-700/50">
-                <span className="block text-[11px] text-slate-500 dark:text-slate-400 mb-0.5">
-                  Registered Date
-                </span>
-                <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                  12 Jan 2025
-                </span>
-              </div>
-
-              <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-sm border border-slate-100 dark:border-slate-700/50">
-                <span className="block text-[11px] text-slate-500 dark:text-slate-400 mb-0.5">
-                  Insurance Clearance
-                </span>
-                <span className="text-xs font-semibold text-primary">
-                  Verified (#POL-89)
-                </span>
-              </div>
+        <div className="md:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-sm p-5 space-y-4">
+          <h6 className="font-semibold text-sm pb-2 border-b">Latest Vitals & Clinical Summary</h6>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+            <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-sm">
+              <span className="block text-[11px] text-muted-foreground">Age & Gender</span>
+              <span className="font-semibold">{age} Yrs, {patient.gender}</span>
+            </div>
+            <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-sm">
+              <span className="block text-[11px] text-muted-foreground">Blood Group</span>
+              <span className="font-semibold text-rose-600 flex items-center gap-1"><Droplet className="w-3.5 h-3.5" /> {patient.bloodGroup || "Unknown"}</span>
+            </div>
+            <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-sm">
+              <span className="block text-[11px] text-muted-foreground">Heart Rate / BP</span>
+              <span className="font-semibold text-emerald-600 flex items-center gap-1">
+                <Heart className="w-3.5 h-3.5" />
+                {latestVitals?.pulseRate ? `${latestVitals.pulseRate} bpm` : "—"} / {latestVitals?.bpSystolic ? `${latestVitals.bpSystolic}/${latestVitals.bpDiastolic}` : "—"}
+              </span>
+            </div>
+            <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-sm">
+              <span className="block text-[11px] text-muted-foreground">Email</span>
+              <span className="font-medium truncate block">{patient.email || "—"}</span>
+            </div>
+            <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-sm">
+              <span className="block text-[11px] text-muted-foreground">Total Encounters</span>
+              <span className="font-semibold">{ehr?.encountersCount ?? encounters.length}</span>
+            </div>
+            <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-sm">
+              <span className="block text-[11px] text-muted-foreground">Outstanding Balance</span>
+              <span className="font-semibold text-primary">${(ehr?.billingSummary?.outstandingBalance ?? 0).toFixed(2)}</span>
             </div>
           </div>
         </div>
 
-        {/* Right: Attending Doctor Card */}
-        <div className="md:col-span-5 space-y-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-sm shadow-xs p-4 sm:p-5">
-            <h6 className="font-semibold text-sm text-slate-900 dark:text-slate-100 mb-3 pb-2 border-b border-slate-100 dark:border-slate-800 flex items-center gap-1.5">
-              <Stethoscope className="w-4 h-4 text-primary" />
-              Primary Attending Physician
-            </h6>
-
-            <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-sm border border-slate-100 dark:border-slate-700/50">
-              <Avatar className="w-12 h-12 rounded-sm border border-slate-200 dark:border-slate-700 shrink-0">
-                <AvatarImage
-                  src={patient.doctor.avatar}
-                  alt={patient.doctor.name}
-                  className="object-cover rounded-sm"
-                />
-                <AvatarFallback className="text-xs font-semibold rounded-sm">
-                  {patient.doctor.name.replace(/^Dr\.\s*/, "").slice(0, 2).toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-
-              <div className="min-w-0 flex-1">
-                <h6 className="text-sm font-semibold text-slate-900 dark:text-slate-100 m-0 truncate">
-                  <Link
-                    to="/clinic/doctors/doctor-details"
-                    search={{ id: patient.doctor.id }}
-                    className="hover:text-primary transition-colors"
+        <div className="md:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-sm p-5 space-y-3">
+          <h6 className="font-semibold text-sm pb-2 border-b">Clinical Encounters</h6>
+          {encounters.length === 0 ? (
+            <p className="text-xs text-muted-foreground py-4">No clinical encounters recorded yet.</p>
+          ) : (
+            <div className="space-y-2 max-h-56 overflow-y-auto">
+              {encounters.map((enc) => (
+                <div key={enc.id} className="p-2.5 border rounded-sm flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    <div className="font-semibold truncate">{enc.encounterNumber} — {enc.chiefComplaint}</div>
+                    <div className="text-[11px] text-muted-foreground">{new Date(enc.startTime).toLocaleDateString()} · {enc.status}</div>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs shrink-0"
+                    onClick={() => {
+                      setSelectedEncounter(enc);
+                      setWorkspaceOpen(true);
+                    }}
                   >
-                    {patient.doctor.name}
-                  </Link>
-                </h6>
-                <span className="text-xs text-slate-500 dark:text-slate-400 block mb-1">
-                  {patient.doctor.specialization}
-                </span>
-                <Link
-                  to="/clinic/doctors/doctor-details"
-                  search={{ id: patient.doctor.id }}
-                  className="text-xs font-medium text-primary hover:underline inline-flex items-center"
-                >
-                  View Doctor Profile →
-                </Link>
-              </div>
+                    {enc.status === "IN_PROGRESS" ? "Chart" : "View"}
+                  </Button>
+                </div>
+              ))}
             </div>
-          </div>
+          )}
         </div>
       </div>
+
+      <EncounterWorkspace
+        open={workspaceOpen}
+        onOpenChange={setWorkspaceOpen}
+        patientId={patient.id}
+        patientName={fullName}
+        initialEncounter={selectedEncounter}
+      />
     </div>
   );
 }

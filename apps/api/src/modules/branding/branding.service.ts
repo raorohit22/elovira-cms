@@ -3,9 +3,8 @@
  * @module modules/branding/branding.service
  * @description
  * Manages tenant-specific visual branding, custom themes, assets, and dynamic
- * CSS custom properties (variables) generation for complete white-label enterprise portals.
- *
- * @enterprise-standard MNC Multi-Tenant Visual Theming & Brand Isolation Standard
+ * CSS custom properties generation backed by PostgreSQL `tenant_brand_configs`
+ * with deterministic defaults when uncustomized.
  */
 
 import { Injectable, Logger, Optional } from '@nestjs/common';
@@ -29,21 +28,87 @@ const DEFAULT_ASSETS: BrandingAssets = {
   copyrightNotice: '© 2026 Enterprise Core. All rights reserved.',
 };
 
+interface BrandConfigRow {
+  tenant_id: string;
+  theme_tokens: Partial<ThemeTokens> | string;
+  branding_assets: Partial<BrandingAssets> | string;
+  custom_css: string | null;
+  updated_at: string | Date;
+}
+
 @Injectable()
 export class BrandingService {
   private readonly logger = new Logger(BrandingService.name);
+  private readonly brandings = new Map<string, TenantBrandConfig>();
 
   constructor(@Optional() private readonly dbService?: DatabaseService) {}
 
-  // In-memory tenant branding dictionary
-  private readonly brandings = new Map<string, TenantBrandConfig>();
+  private parseJsonField<T extends object>(raw: Partial<T> | string | null | undefined, fallback: T): T {
+    if (!raw) return { ...fallback };
+    if (typeof raw === 'string') {
+      try {
+        return { ...fallback, ...(JSON.parse(raw) as object) };
+      } catch {
+        return { ...fallback };
+      }
+    }
+    return { ...fallback, ...raw };
+  }
+
+  private async persistConfig(config: TenantBrandConfig): Promise<void> {
+    if (!this.dbService?.getPool?.()) return;
+    try {
+      await this.dbService.query(
+        `INSERT INTO tenant_brand_configs (id, theme_tokens, branding_assets, custom_css, tenant_id, updated_at)
+         VALUES (gen_random_uuid(), $1, $2, $3, $4, $5)
+         ON CONFLICT (tenant_id) DO UPDATE
+         SET theme_tokens = EXCLUDED.theme_tokens,
+             branding_assets = EXCLUDED.branding_assets,
+             custom_css = EXCLUDED.custom_css,
+             updated_at = EXCLUDED.updated_at`,
+        [
+          JSON.stringify(config.theme),
+          JSON.stringify(config.assets),
+          config.customCss || null,
+          config.tenantId,
+          config.updatedAt,
+        ],
+        config.tenantId,
+      );
+    } catch (err) {
+      this.logger.warn(`[BrandingService] DB write error: ${(err as Error).message}`);
+    }
+  }
 
   /**
-   * Retrieves tenant branding configuration, falling back to corporate defaults if uncustomized.
-   *
-   * @param tenantId - Calling tenant domain scope.
+   * Retrieves tenant branding configuration from PostgreSQL or falls back to defaults.
    */
   async getBranding(tenantId: string): Promise<TenantBrandConfig> {
+    if (this.dbService?.getPool?.()) {
+      try {
+        const res = await this.dbService.query<BrandConfigRow>(
+          `SELECT tenant_id, theme_tokens, branding_assets, custom_css, updated_at
+           FROM tenant_brand_configs WHERE tenant_id = $1 LIMIT 1`,
+          [tenantId],
+          tenantId,
+        );
+        if (res.rows[0]) {
+          const row = res.rows[0];
+          const hydrated: TenantBrandConfig = {
+            tenantId: row.tenant_id,
+            theme: this.parseJsonField<ThemeTokens>(row.theme_tokens, DEFAULT_THEME),
+            assets: this.parseJsonField<BrandingAssets>(row.branding_assets, DEFAULT_ASSETS),
+            customCss: row.custom_css || undefined,
+            updatedAt: new Date(row.updated_at),
+          };
+          this.brandings.set(tenantId, hydrated);
+          return hydrated;
+        }
+      } catch (err) {
+        this.logger.warn(`[BrandingService] DB read error: ${(err as Error).message}`);
+      }
+    }
+
     const existing = this.brandings.get(tenantId);
     if (existing) {
       return existing;
@@ -55,20 +120,15 @@ export class BrandingService {
       assets: { ...DEFAULT_ASSETS },
       updatedAt: new Date(),
     };
-
     this.brandings.set(tenantId, initial);
     return initial;
   }
 
   /**
-   * Updates visual design tokens and color scheme for a tenant.
-   *
-   * @param tenantId - Tenant scope.
-   * @param dto - Validated theme tokens and optional custom CSS.
+   * Updates visual design tokens and color scheme for a tenant and persists them.
    */
   async updateTheme(tenantId: string, dto: UpdateThemeDto): Promise<TenantBrandConfig> {
     const current = await this.getBranding(tenantId);
-
     current.theme = {
       primaryColor: dto.primaryColor,
       secondaryColor: dto.secondaryColor,
@@ -78,39 +138,21 @@ export class BrandingService {
       borderRadius: dto.borderRadius || current.theme.borderRadius,
       fontFamily: dto.fontFamily || current.theme.fontFamily,
     };
-
     if (dto.customCss !== undefined) {
       current.customCss = dto.customCss;
     }
-
     current.updatedAt = new Date();
-    if (this.dbService?.getPool?.()) {
-      try {
-        await this.dbService.query(
-          `INSERT INTO tenant_brand_configs (id, theme_tokens, branding_assets, custom_css, tenant_id, updated_at)
-           VALUES (gen_random_uuid(), $1, $2, $3, $4, $5)
-           ON CONFLICT (tenant_id) DO UPDATE
-           SET theme_tokens = EXCLUDED.theme_tokens, custom_css = EXCLUDED.custom_css, updated_at = EXCLUDED.updated_at`,
-          [JSON.stringify(current.theme), JSON.stringify(current.assets), current.customCss || null, tenantId, current.updatedAt],
-          tenantId,
-        );
-      } catch (err) {
-        this.logger.warn(`[BrandingService] DB theme write error: ${(err as Error).message}`);
-      }
-    }
+    this.brandings.set(tenantId, current);
+    await this.persistConfig(current);
     this.logger.log(`[BrandingService] Updated theme tokens for tenant: ${tenantId}`);
     return current;
   }
 
   /**
-   * Updates branding logos, page title, favicon, and support links.
-   *
-   * @param tenantId - Tenant scope.
-   * @param dto - Validated branding assets payload.
+   * Updates branding logos, page title, favicon, and support links and persists them.
    */
   async updateAssets(tenantId: string, dto: UpdateAssetsDto): Promise<TenantBrandConfig> {
     const current = await this.getBranding(tenantId);
-
     current.assets = {
       logoUrl: dto.logoUrl !== undefined ? dto.logoUrl : current.assets.logoUrl,
       logoDarkUrl: dto.logoDarkUrl !== undefined ? dto.logoDarkUrl : current.assets.logoDarkUrl,
@@ -119,22 +161,19 @@ export class BrandingService {
       supportUrl: dto.supportUrl !== undefined ? dto.supportUrl : current.assets.supportUrl,
       copyrightNotice: dto.copyrightNotice !== undefined ? dto.copyrightNotice : current.assets.copyrightNotice,
     };
-
     current.updatedAt = new Date();
+    this.brandings.set(tenantId, current);
+    await this.persistConfig(current);
     this.logger.log(`[BrandingService] Updated branding assets for tenant: ${tenantId}`);
     return current;
   }
 
   /**
    * Compiles dynamic CSS variables block for seamless runtime styling injection.
-   *
-   * @param tenantId - Tenant scope.
-   * @returns Synthesized CSS stylesheet string.
    */
   async generateCssVariables(tenantId: string): Promise<string> {
     const config = await this.getBranding(tenantId);
     const { theme } = config;
-
     return `
 :root {
   --color-primary: ${theme.primaryColor};
@@ -150,9 +189,7 @@ ${config.customCss || ''}
   }
 
   /**
-   * Resets tenant branding configuration back to clean corporate defaults.
-   *
-   * @param tenantId - Target tenant scope.
+   * Resets tenant branding configuration back to clean defaults.
    */
   async resetToDefault(tenantId: string): Promise<TenantBrandConfig> {
     const initial: TenantBrandConfig = {
@@ -161,8 +198,18 @@ ${config.customCss || ''}
       assets: { ...DEFAULT_ASSETS },
       updatedAt: new Date(),
     };
-
     this.brandings.set(tenantId, initial);
+    if (this.dbService?.getPool?.()) {
+      try {
+        await this.dbService.query(
+          `DELETE FROM tenant_brand_configs WHERE tenant_id = $1`,
+          [tenantId],
+          tenantId,
+        );
+      } catch (err) {
+        this.logger.warn(`[BrandingService] DB delete error: ${(err as Error).message}`);
+      }
+    }
     this.logger.log(`[BrandingService] Reset branding to defaults for tenant: ${tenantId}`);
     return initial;
   }

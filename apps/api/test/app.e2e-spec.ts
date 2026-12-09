@@ -19,6 +19,7 @@ import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { createValidationPipe } from '../src/common/pipes/validation.pipe';
+import { RedisService } from '../src/infrastructure/redis/redis.service';
 
 describe('Enterprise Core Platform E2E Integration Suite', () => {
   let app: INestApplication;
@@ -36,6 +37,10 @@ describe('Enterprise Core Platform E2E Integration Suite', () => {
     app = moduleFixture.createNestApplication();
     app.useGlobalPipes(createValidationPipe());
     await app.init();
+
+    const redisService = moduleFixture.get<RedisService>(RedisService);
+    await redisService.del('lockout:admin@elovira.dev');
+    await redisService.del('failed_logins:admin@elovira.dev');
   });
 
   afterAll(async () => {
@@ -97,16 +102,14 @@ describe('Enterprise Core Platform E2E Integration Suite', () => {
   // 3. IAM & AUTHENTICATION LIFECYCLE
   // ==========================================
   describe('3. User Registration & Authentication Lifecycle', () => {
-    it('POST /iam/register should register first user as SuperAdmin', async () => {
+    it('POST /iam/login as seeded SuperAdmin should return valid session token', async () => {
       const res = await request(app.getHttpServer())
-        .post('/iam/register')
+        .post('/iam/login')
         .send({
-          email: 'superadmin@enterprise.com',
-          password: 'AdminPassword123!',
-          fullName: 'System Administrator',
-          tenantId: 'tenant_system',
+          email: 'admin@elovira.dev',
+          password: 'Admin123!',
         })
-        .expect(201);
+        .expect(200);
 
       expect(res.body.data.user).toBeDefined();
       expect(res.body.data.user.isSuperAdmin).toBe(true);
@@ -119,29 +122,18 @@ describe('Enterprise Core Platform E2E Integration Suite', () => {
       return request(app.getHttpServer())
         .post('/iam/login')
         .send({
-          email: 'superadmin@enterprise.com',
+          email: 'admin@elovira.dev',
           password: 'WrongPassword999',
         })
         .expect(401);
     });
 
-    it('POST /iam/login with correct password should return valid session token', async () => {
-      const res = await request(app.getHttpServer())
-        .post('/iam/login')
-        .send({
-          email: 'superadmin@enterprise.com',
-          password: 'AdminPassword123!',
-        })
-        .expect(200);
-
-      expect(res.body.data.token).toBeDefined();
-    });
-
-    it('POST /iam/register second user as standard member without admin rights', async () => {
+    it('POST /iam/register subsequent user as standard member without admin rights', async () => {
+      const uniqueEmail = `member_${Date.now()}@enterprise.com`;
       const res = await request(app.getHttpServer())
         .post('/iam/register')
         .send({
-          email: 'member@enterprise.com',
+          email: uniqueEmail,
           password: 'MemberPassword123!',
           fullName: 'Regular Staff',
           tenantId: 'tenant_acme',

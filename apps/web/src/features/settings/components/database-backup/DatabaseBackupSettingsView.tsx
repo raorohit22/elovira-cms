@@ -1,27 +1,30 @@
 /**
  * @file DatabaseBackupSettingsView.tsx
- * @description Database backup management table view matching database-backup-settings.html.
- *
- * Implements:
- * - Enterprise TanStack Data Table via @/components/ui/data-table primitives
- * - Sorting across SQL dump file names, sizes, and timestamps
- * - Generate database backup trigger with confirmation modal
- * - Download and delete actions via contextual dropdown menus
- * - Standardized enterprise tokens (rounded-xs, shadow-xs)
- *
+ * @description Database backup management table view wired to live /backup/snapshots API endpoints.
  * @module features/settings/components/database-backup/DatabaseBackupSettingsView
  */
 
 import React, { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  CheckCircle2,
+  Database,
+  Download,
+  MoreVertical,
+  Plus,
+  RotateCcw,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 import {
   createColumnHelper,
+  DataTable,
+  DataTableColumnHeader,
   stockFeatures,
-  type SortingState,
   type ColumnFiltersState,
+  type SortingState,
 } from "@/components/ui/data-table";
-import { Plus, MoreVertical, Download, Trash2, Database, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,72 +32,120 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
-import { GenerateDatabaseBackupModal } from "./GenerateDatabaseBackupModal";
-import { INITIAL_DATABASE_BACKUPS } from "../../data/mock-settings-data";
+import { apiClient, downloadProtectedFile } from "@/lib/api-client";
 import type { BackupItem } from "../../types/settings";
+import { GenerateDatabaseBackupModal } from "./GenerateDatabaseBackupModal";
+
+interface ApiBackupSnapshot {
+  id: string;
+  name: string;
+  type: string;
+  status: string;
+  sizeBytes: number;
+  createdAt: string;
+}
+
+function formatByteSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${bytes} B`;
+}
 
 export const DatabaseBackupSettingsView: React.FC = () => {
-  const [backups, setBackups] = useState<BackupItem[]>(INITIAL_DATABASE_BACKUPS);
+  const qc = useQueryClient();
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
-
   const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
-  const [isGenerating, setIsGenerating] = useState(false);
   const [deletingItem, setDeletingItem] = useState<BackupItem | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  // Generate database backup handler
-  const handleConfirmGenerate = () => {
-    setIsGenerating(true);
-    setTimeout(() => {
-      const now = new Date();
-      const dateStr = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
-      const newBackup: BackupItem = {
-        id: `db-${Date.now()}`,
-        name: `db_preclinic_v8_${dateStr}.sql`,
-        size: "21.6 MB",
+  const notify = (msg: string) => {
+    setFeedback(msg);
+    setTimeout(() => setFeedback(null), 4000);
+  };
+
+  const { data: snapshots = [] } = useQuery<ApiBackupSnapshot[]>({
+    queryKey: ["backup-snapshots"],
+    queryFn: () => apiClient.get<ApiBackupSnapshot[]>("/backup/snapshots"),
+  });
+
+  const backups: BackupItem[] = useMemo(
+    () =>
+      snapshots.map((snap) => ({
+        id: snap.id,
+        name: snap.name,
+        size: formatByteSize(snap.sizeBytes),
         createdOn: new Intl.DateTimeFormat("en-GB", {
           day: "2-digit",
           month: "short",
           year: "numeric",
-        }).format(now),
-      };
+        }).format(new Date(snap.createdAt)),
+        status: snap.status,
+      })),
+    [snapshots],
+  );
 
-      setBackups((prev) => [newBackup, ...prev]);
-      setIsGenerating(false);
+  const generateMutation = useMutation({
+    mutationFn: () => {
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+      return apiClient.post<ApiBackupSnapshot>("/backup/snapshots", {
+        name: `elovira_cms_${dateStr}.sql`,
+        type: "full",
+        encrypt: true,
+      });
+    },
+    onSuccess: (created) => {
       setIsGenerateModalOpen(false);
-      setFeedback("Database SQL backup generated successfully!");
-      setTimeout(() => setFeedback(null), 3500);
-    }, 1000);
-  };
+      qc.invalidateQueries({ queryKey: ["backup-snapshots"] });
+      notify(`Snapshot ${created.name} (${formatByteSize(created.sizeBytes)}) generated.`);
+    },
+    onError: (err: { message?: string | string[] }) => {
+      const msg = Array.isArray(err?.message) ? err.message.join(", ") : err?.message || "Backup failed";
+      notify(`Backup error: ${msg}`);
+    },
+  });
 
-  // Download SQL dump
-  const handleDownload = (item: BackupItem) => {
-    setFeedback(`Downloading ${item.name}...`);
-    setTimeout(() => setFeedback(null), 2500);
-  };
-
-  // Delete SQL dump
-  const handleConfirmDelete = () => {
-    if (deletingItem) {
-      setBackups((prev) => prev.filter((b) => b.id !== deletingItem.id));
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => apiClient.delete(`/backup/snapshots/${id}`),
+    onSuccess: () => {
       setDeletingItem(null);
-      setFeedback("Database backup file deleted successfully");
-      setTimeout(() => setFeedback(null), 2500);
-    }
+      qc.invalidateQueries({ queryKey: ["backup-snapshots"] });
+      notify("Database backup snapshot deleted.");
+    },
+  });
+
+  const verifySnapshot = async (item: BackupItem) => {
+    await apiClient.post(`/backup/snapshots/${item.id}/verify`, {});
+    qc.invalidateQueries({ queryKey: ["backup-snapshots"] });
+    notify(`Verified cryptographic SHA-256 checksum for ${item.name}.`);
   };
 
-  const columnHelper =
-    createColumnHelper<typeof stockFeatures, BackupItem>();
+  const simulateRestore = async (item: BackupItem) => {
+    const res = await apiClient.post<{ tablesRestored?: number; scratchDatabase?: string }>(
+      `/backup/snapshots/${item.id}/simulate-restore`,
+      { forceLiveDrill: true },
+    );
+    notify(
+      `Restore rehearsal verified (${res.tablesRestored ?? 0} tables into ${res.scratchDatabase || "scratch DB"}).`,
+    );
+  };
+
+  const handleDownload = async (item: BackupItem) => {
+    await downloadProtectedFile(
+      `/backup/snapshots/${item.id}/download`,
+      item.name.endsWith(".sql") ? item.name : `${item.name}.sql`,
+    );
+    notify(`Downloaded ${item.name}.`);
+  };
+
+  const columnHelper = createColumnHelper<typeof stockFeatures, BackupItem>();
 
   const columns = useMemo(
     () => [
-      // Name Column
       columnHelper.accessor("name", {
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Name" />
-        ),
+        header: ({ column }) => <DataTableColumnHeader column={column} title="Name" />,
         cell: ({ row }) => (
           <div className="flex items-center gap-2">
             <Database className="w-3.5 h-3.5 text-primary shrink-0" />
@@ -103,42 +154,26 @@ export const DatabaseBackupSettingsView: React.FC = () => {
             </span>
           </div>
         ),
-        meta: {
-          className: "min-w-[260px]",
-        },
+        meta: { className: "min-w-[260px]" },
       }),
-
-      // Size Column
       columnHelper.accessor("size", {
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Size" />
-        ),
+        header: ({ column }) => <DataTableColumnHeader column={column} title="Size" />,
         cell: ({ row }) => (
           <span className="font-mono text-xs text-slate-600 dark:text-slate-400">
             {row.original.size}
           </span>
         ),
-        meta: {
-          className: "w-[140px]",
-        },
+        meta: { className: "w-[140px]" },
       }),
-
-      // Created On Column
       columnHelper.accessor("createdOn", {
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Created On" />
-        ),
+        header: ({ column }) => <DataTableColumnHeader column={column} title="Created On" />,
         cell: ({ row }) => (
           <span className="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
             {row.original.createdOn}
           </span>
         ),
-        meta: {
-          className: "w-[160px]",
-        },
+        meta: { className: "w-[160px]" },
       }),
-
-      // Actions Column
       columnHelper.display({
         id: "actions",
         header: () => <span className="sr-only">Actions</span>,
@@ -155,13 +190,27 @@ export const DatabaseBackupSettingsView: React.FC = () => {
                   <MoreVertical className="w-3.5 h-3.5 text-slate-500" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-32 rounded-xs">
+              <DropdownMenuContent align="end" className="w-40 rounded-xs">
                 <DropdownMenuItem
                   onClick={() => handleDownload(row.original)}
                   className="cursor-pointer gap-2 text-xs"
                 >
                   <Download className="w-3.5 h-3.5 text-slate-500" />
                   Download
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => verifySnapshot(row.original)}
+                  className="cursor-pointer gap-2 text-xs"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  Verify Checksum
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => simulateRestore(row.original)}
+                  className="cursor-pointer gap-2 text-xs"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 text-sky-600" />
+                  Test Restore
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => setDeletingItem(row.original)}
@@ -174,17 +223,14 @@ export const DatabaseBackupSettingsView: React.FC = () => {
             </DropdownMenu>
           </div>
         ),
-        meta: {
-          className: "w-[80px] text-right",
-        },
+        meta: { className: "w-[80px] text-right" },
       }),
     ],
-    [columnHelper]
+    [columnHelper],
   );
 
   return (
     <div className="space-y-4">
-      {/* Toast Feedback Banner */}
       {feedback && (
         <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xs flex items-center gap-2 text-emerald-800 dark:text-emerald-300 text-xs">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
@@ -192,14 +238,13 @@ export const DatabaseBackupSettingsView: React.FC = () => {
         </div>
       )}
 
-      {/* TanStack Enterprise Data Table */}
       <DataTable
         tableName={
           <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             Database SQL Snapshots
           </span>
         }
-        columns={columns as any}
+        columns={columns as never}
         data={backups}
         sorting={sorting}
         setSorting={setSorting}
@@ -220,21 +265,19 @@ export const DatabaseBackupSettingsView: React.FC = () => {
         }
       />
 
-      {/* Generate Backup Modal */}
       <GenerateDatabaseBackupModal
         isOpen={isGenerateModalOpen}
         onClose={() => setIsGenerateModalOpen(false)}
-        onConfirm={handleConfirmGenerate}
-        isGenerating={isGenerating}
+        onConfirm={() => generateMutation.mutate()}
+        isGenerating={generateMutation.isPending}
       />
 
-      {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
         isOpen={Boolean(deletingItem)}
         onClose={() => setDeletingItem(null)}
-        onConfirm={handleConfirmDelete}
+        onConfirm={() => deletingItem && deleteMutation.mutate(deletingItem.id)}
         title="Delete Confirmation"
-        description="Are you sure want to delete this database backup?"
+        description="Are you sure you want to delete this database backup snapshot?"
       />
     </div>
   );

@@ -18,7 +18,6 @@ import { Button } from "@/components/ui/button";
 import { InvoiceStatsCards } from "@/features/invoices/components/InvoiceStatsCards";
 import { InvoiceTableView } from "@/features/invoices/components/InvoiceTableView";
 import { useInvoices, type Invoice as BillingInvoice } from "@/lib/hooks/use-billing";
-import { INITIAL_INVOICES } from "@/features/invoices/services/invoiceData";
 import type { Invoice } from "@/features/invoices/types/invoice";
 
 export const Route = createFileRoute("/applications/invoices/")({
@@ -39,7 +38,7 @@ function InvoicePage() {
       ? apiInvoices
       : (apiInvoices?.data ?? []);
 
-    if (rawList.length === 0) return INITIAL_INVOICES;
+    if (rawList.length === 0) return [];
     return rawList.map((inv: BillingInvoice) => {
       let status: Invoice["status"] = "Unpaid";
       if (inv.status === "paid") status = "Paid";
@@ -55,26 +54,26 @@ function InvoicePage() {
         },
         createdDate: new Date(inv.createdAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
         dueDate: inv.dueDate ? new Date(inv.dueDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "30 Days Net",
-        amount: `$${inv.total?.toFixed(2) ?? "0.00"}`,
+        amount: `$${Number(inv.totalAmount ?? 0).toFixed(2)}`,
         status,
       };
     });
   }, [apiInvoices]);
 
-  const handleView = () => {
-    navigate({ to: "/applications/invoices/invoice-details" });
+  const handleView = (invoice: Invoice) => {
+    navigate({ to: "/applications/invoices/invoice-details", search: { id: invoice.id } as never });
   };
 
-  const handleEdit = () => {
-    navigate({ to: "/applications/invoices/edit-invoice" });
+  const handleEdit = (invoice: Invoice) => {
+    navigate({ to: "/applications/invoices/edit-invoice", search: { id: invoice.id } as never });
   };
 
   const handleDelete = (_invoice: Invoice) => {
     // Soft deletion handled via billing hooks
   };
 
-  const handleDownload = (invoice: Invoice) => {
-    console.log("Download invoice:", invoice.id);
+  const handleDownload = (_invoice: Invoice) => {
+    window.print();
   };
 
   return (

@@ -19,12 +19,9 @@ import { Button } from "@/components/ui/button";
 
 import { LabReportTableView } from "@/features/clinical/components/LabReportTableView";
 import { ViewReportModal } from "@/features/clinical/components/ViewReportModal";
-import {
-  CLINICAL_PATIENTS,
-  INITIAL_LAB_REPORTS,
-} from "@/features/clinical/data/mock-clinical";
 import { useLabOrders } from "@/lib/hooks/use-laboratory";
 import type { LabReport, ReportResult } from "@/features/clinical/types/clinical";
+import defaultPatAvatar from "@/assets/img/users/user-08.jpg";
 
 export const Route = createFileRoute("/clinical/lab-reports/")({
   component: LabReportsPage,
@@ -57,7 +54,7 @@ function adaptApiLabReport(order: Record<string, unknown>): LabReport {
     patient: {
       id: String(order.patientId ?? "p-1"),
       name: String(order.patientName ?? "Patient"),
-      avatar: CLINICAL_PATIENTS[0]?.avatar ?? "",
+      avatar: defaultPatAvatar,
       gender: "Male",
       age: 38,
     },
@@ -78,7 +75,7 @@ function LabReportsPage() {
     if (Array.isArray(apiData) && apiData.length > 0) {
       return apiData.map((o) => adaptApiLabReport(o as unknown as Record<string, unknown>));
     }
-    return INITIAL_LAB_REPORTS;
+    return [];
   }, [apiData]);
 
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);

@@ -26,7 +26,7 @@ export const RegisterIllustrationView: React.FC = () => {
         <div className="max-w-md xl:max-w-lg w-full flex items-center justify-center">
           <img
             src={regIllustrationImg}
-            alt="Preclinic Healthcare Registration Illustration"
+            alt="Elovira Healthcare Registration Illustration"
             className="w-full h-auto object-contain max-h-[560px] drop-shadow-sm select-none"
           />
         </div>
@@ -40,12 +40,12 @@ export const RegisterIllustrationView: React.FC = () => {
             <Link to="/" className="inline-block">
               <img
                 src={logo}
-                alt="Preclinic Logo"
+                alt="Elovira Logo"
                 className="h-9 dark:hidden mx-auto"
               />
               <img
                 src={logoWhite}
-                alt="Preclinic Logo"
+                alt="Elovira Logo"
                 className="h-9 hidden dark:block mx-auto"
               />
             </Link>
@@ -59,7 +59,7 @@ export const RegisterIllustrationView: React.FC = () => {
         <div className="text-center text-xs text-slate-500 dark:text-slate-400 py-2">
           Copyright &copy; 2026 -{" "}
           <Link to="/" className="text-primary hover:underline font-medium">
-            Preclinic
+            Elovira CMS
           </Link>
           .
         </div>

@@ -12,7 +12,7 @@ export class DiagnosesController {
   constructor(private readonly diagnosesService: DiagnosesService) {}
 
   @Post(':id/diagnoses')
-  @RequirePermissions('diagnoses:write')
+  @RequirePermissions('clinic:diagnoses:write')
   @ApiOperation({ summary: 'Attach an ICD-10 coded clinical diagnosis to an encounter' })
   @ApiResponse({ status: 201, description: 'Diagnosis attached successfully' })
   async add(@Param('id') encounterId: string, @Body() dto: AddDiagnosisDto) {
@@ -21,7 +21,7 @@ export class DiagnosesController {
   }
 
   @Get(':id/diagnoses')
-  @RequirePermissions('diagnoses:read')
+  @RequirePermissions('clinic:diagnoses:read')
   @ApiOperation({ summary: 'List all diagnoses attached to a consultation encounter' })
   async list(@Param('id') encounterId: string) {
     const tenantId = RequestContext.getTenantId() || 'system';

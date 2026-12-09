@@ -151,7 +151,7 @@ export const useLayoutStore = create<LayoutState>()(
       resetTheme: () => set({ ...initialState, customizerOpen: true }),
     }),
     {
-      name: 'preclinic-theme-storage',
+      name: 'elovira-theme-storage',
       partialize: (state) => ({
         themeMode: state.themeMode,
         layoutMode: state.layoutMode,

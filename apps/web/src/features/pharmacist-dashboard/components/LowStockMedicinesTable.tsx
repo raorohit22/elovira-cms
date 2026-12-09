@@ -1,113 +1,64 @@
 /**
  * @file LowStockMedicinesTable.tsx
- * @description Pharmacist Dashboard low stock medicines inventory table with instant reorder triggers matching pharmacist-dashboard.html lines 669-724.
- *
+ * @description Pharmacy formulary stock levels driven by /clinic/dashboard/pharmacist telemetry.
  * @module features/pharmacist-dashboard/components/LowStockMedicinesTable
  */
 
-import React, { useState } from "react";
+import React from "react";
 import { Link } from "@tanstack/react-router";
-import { ShoppingCart } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
-import type { LowStockMedicineItem } from "../types";
-
-const LOW_STOCK_DATA: LowStockMedicineItem[] = [
-  {
-    id: "med-1",
-    name: "Paracetamol 500mg",
-    category: "Tablet",
-    availableQty: 24,
-    reorderLevel: 50,
-    supplier: "MedSupply Co.",
-  },
-  {
-    id: "med-2",
-    name: "Amoxicillin 250mg",
-    category: "Capsule",
-    availableQty: 12,
-    reorderLevel: 40,
-    supplier: "PharmaCare Ltd.",
-  },
-  {
-    id: "med-3",
-    name: "Ibuprofen 400mg",
-    category: "Tablet",
-    availableQty: 8,
-    reorderLevel: 30,
-    supplier: "MedSupply Co.",
-  },
-];
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { usePharmacistTelemetry } from "@/lib/hooks/use-dashboard-stats";
 
 export const LowStockMedicinesTable: React.FC = () => {
-  const [items] = useState<LowStockMedicineItem[]>(LOW_STOCK_DATA);
-
-  const handleReorder = (name: string, supplier: string) => {
-    toast.success(`Purchase order draft generated for ${name} to ${supplier}!`);
-  };
+  const { data: telemetry, isLoading } = usePharmacistTelemetry();
+  const items = telemetry?.lowStockItems ?? [];
 
   return (
-    <div className="border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900 shadow-xs">
-      <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-        <h5 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-0">
-          Low Stock Medicines
-        </h5>
-        <Button
-          asChild
-          variant="outline"
-          size="sm"
-          className="h-7 text-xs rounded-xs border-slate-200 dark:border-slate-700 shadow-xs text-slate-700 dark:text-slate-300"
-        >
-          <Link to="/pharmacist-stock-management">Manage Stock</Link>
+    <Card className="border-slate-200 dark:border-slate-800 shadow-xs rounded-xs">
+      <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <CardTitle className="text-sm font-semibold">Stock &amp; Reorder Monitor</CardTitle>
+        <Button asChild variant="outline" size="sm" className="h-7 text-xs">
+          <Link to="/pharmacist-purchase-orders">Create Purchase Order</Link>
         </Button>
-      </div>
-
-      <div className="p-4">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border border-slate-200 dark:border-slate-800 rounded-xs">
-            <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800">
-              <tr>
-                <th className="py-2.5 px-4">Medicine</th>
-                <th className="py-2.5 px-4">Category</th>
-                <th className="py-2.5 px-4">Available Qty</th>
-                <th className="py-2.5 px-4">Reorder Level</th>
-                <th className="py-2.5 px-4">Supplier</th>
-                <th className="py-2.5 px-4 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {items.map((med) => (
-                <tr key={med.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
-                  <td className="py-2.5 px-4 font-semibold text-slate-900 dark:text-slate-100">
-                    {med.name}
-                  </td>
-                  <td className="py-2.5 px-4 text-slate-600 dark:text-slate-300">
-                    {med.category}
-                  </td>
-                  <td className="py-2.5 px-4 font-bold text-rose-600 dark:text-rose-400">
-                    {med.availableQty}
-                  </td>
-                  <td className="py-2.5 px-4 text-slate-600 dark:text-slate-300">
-                    {med.reorderLevel}
-                  </td>
-                  <td className="py-2.5 px-4 font-medium text-slate-800 dark:text-slate-200">
-                    {med.supplier}
-                  </td>
-                  <td className="py-2.5 px-4 text-right">
-                    <Button
-                      size="sm"
-                      onClick={() => handleReorder(med.name, med.supplier)}
-                      className="h-7 px-3 text-xs rounded-xs bg-primary text-white font-medium shadow-xs"
-                    >
-                      <ShoppingCart className="w-3.5 h-3.5 mr-1" /> Reorder
-                    </Button>
-                  </td>
+      </CardHeader>
+      <CardContent className="p-0">
+        {isLoading ? (
+          <div className="py-8 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+            <Loader2 className="w-4 h-4 animate-spin text-primary" /> Loading stock levels...
+          </div>
+        ) : items.length === 0 ? (
+          <div className="py-8 text-center text-xs text-muted-foreground">All stocked items healthy.</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead className="bg-slate-50 dark:bg-slate-900 border-b text-slate-500">
+                <tr>
+                  <th className="px-4 py-3 font-semibold">Item Code</th>
+                  <th className="px-4 py-3 font-semibold">Medication</th>
+                  <th className="px-4 py-3 font-semibold">Form</th>
+                  <th className="px-4 py-3 font-semibold">Current Stock</th>
+                  <th className="px-4 py-3 font-semibold">Reorder Level</th>
+                  <th className="px-4 py-3 font-semibold text-right">Unit Price</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {items.map((item) => (
+                  <tr key={item.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50">
+                    <td className="px-4 py-3 font-mono text-[11px]">{item.itemCode}</td>
+                    <td className="px-4 py-3 font-semibold">{item.name}</td>
+                    <td className="px-4 py-3 text-muted-foreground">{item.category}</td>
+                    <td className="px-4 py-3 font-semibold">{item.currentStock}</td>
+                    <td className="px-4 py-3">{item.reorderLevel}</td>
+                    <td className="px-4 py-3 text-right font-mono">${item.unitPrice.toFixed(2)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 };

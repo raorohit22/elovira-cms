@@ -1,5 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsArray, IsIn, IsNotEmpty, IsObject, IsOptional, IsString } from 'class-validator';
+import { IsArray, IsNotEmpty, IsObject, IsOptional, IsString } from 'class-validator';
+
+export type DispatchChannelType = 'EMAIL' | 'SMS' | 'WHATSAPP' | 'PUSH' | 'IN_APP';
 
 export class OmnichannelDispatchDto {
   @ApiProperty({ example: 'usr_sarah' })
@@ -7,7 +9,17 @@ export class OmnichannelDispatchDto {
   @IsNotEmpty()
   recipientUserId!: string;
 
-  @ApiProperty({ example: 'SECURITY_ALERT', enum: ['SECURITY_ALERT', 'BILLING', 'TRANSACTION', 'GENERAL'] })
+  @ApiProperty({ required: false, example: 'patient@clinic.dev' })
+  @IsOptional()
+  @IsString()
+  recipientEmail?: string;
+
+  @ApiProperty({ required: false, example: '+15551234567' })
+  @IsOptional()
+  @IsString()
+  recipientPhone?: string;
+
+  @ApiProperty({ example: 'SECURITY_ALERT' })
   @IsString()
   @IsNotEmpty()
   category!: string;
@@ -22,9 +34,9 @@ export class OmnichannelDispatchDto {
   @IsNotEmpty()
   message!: string;
 
-  @ApiProperty({ example: ['PUSH', 'SMS', 'EMAIL', 'IN_APP'], description: 'Prioritized channel cascade' })
+  @ApiProperty({ example: ['PUSH', 'SMS', 'WHATSAPP', 'EMAIL', 'IN_APP'], description: 'Prioritized channel cascade' })
   @IsArray()
-  channelPriority!: ('EMAIL' | 'SMS' | 'PUSH' | 'IN_APP')[];
+  channelPriority!: DispatchChannelType[];
 
   @ApiProperty({ example: { actionUrl: 'https://app.corp/security' }, required: false })
   @IsOptional()

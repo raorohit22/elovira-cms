@@ -1,5 +1,5 @@
-import { Controller, Get } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RequestContext } from '../../../../common/context/request-context';
 import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
 import { TariffsService } from './tariffs.service';
@@ -11,15 +11,44 @@ export class TariffsController {
   constructor(private readonly tariffsService: TariffsService) {}
 
   @Get()
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:tariffs:read')
   @ApiOperation({ summary: 'List clinic tariffs and consultation service fees' })
   async list() {
     const tenantId = RequestContext.getTenantId() || 'system';
     return this.tariffsService.listTariffs(tenantId);
   }
 
+  @Post()
+  @RequirePermissions('clinic:tariffs:write')
+  @ApiOperation({ summary: 'Create a clinic service or procedure tariff' })
+  async create(
+    @Body() body: { name: string; code?: string; category: string; description?: string; price: number; isActive?: boolean },
+  ) {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.tariffsService.createTariff(tenantId, body);
+  }
+
+  @Patch(':id')
+  @RequirePermissions('clinic:tariffs:write')
+  @ApiOperation({ summary: 'Update a clinic service tariff' })
+  async update(
+    @Param('id') id: string,
+    @Body() body: { name?: string; category?: string; description?: string; price?: number; isActive?: boolean },
+  ) {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.tariffsService.updateTariff(tenantId, id, body);
+  }
+
+  @Delete(':id')
+  @RequirePermissions('clinic:tariffs:write')
+  @ApiOperation({ summary: 'Delete a clinic service tariff' })
+  async remove(@Param('id') id: string) {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.tariffsService.deleteTariff(tenantId, id);
+  }
+
   @Get('specializations')
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:tariffs:read')
   @ApiOperation({ summary: 'List medical specializations with active physician count' })
   async specializations() {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -34,7 +63,7 @@ export class SpecializationsController {
   constructor(private readonly tariffsService: TariffsService) {}
 
   @Get()
-  @RequirePermissions('clinic:read')
+  @RequirePermissions('clinic:tariffs:read')
   @ApiOperation({ summary: 'List medical specializations with active physician count' })
   async list() {
     const tenantId = RequestContext.getTenantId() || 'system';

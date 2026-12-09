@@ -1,19 +1,28 @@
 /**
- * @fileoverview Authentication State Store
+ * @fileoverview Authentication State Store (Memory-Only Access JWT + Cookie Refresh)
  * @module store/auth
  * @description
- * Zustand store managing user authentication state including login, register,
- * logout, and session validation. Persists the access token in localStorage
- * so sessions survive page refreshes.
+ * Zustand store managing authentication, available tenant memberships,
+ * tenant switching, and cookie-backed session restoration without writing raw
+ * bearer JWTs into localStorage.
  */
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { apiClient, type ApiError } from '@/lib/api-client';
+import {
+  apiClient,
+  configureAuthHandlers,
+  refreshAccessToken,
+  type ApiError,
+} from '@/lib/api-client';
 
-// ── Types ────────────────────────────────────────────────────────────────────
+export interface TenantMembershipSummary {
+  tenantId: string;
+  tenantName: string;
+  roles: string[];
+  isDefault: boolean;
+}
 
-/** User profile returned by the API */
 export interface AuthUser {
   id: string;
   email: string;
@@ -23,17 +32,18 @@ export interface AuthUser {
   permissions: string[];
   isSuperAdmin: boolean;
   isActive: boolean;
+  patientId?: string;
+  patientMrn?: string;
+  availableTenants?: TenantMembershipSummary[];
   createdAt: string;
   updatedAt: string;
 }
 
-/** Login request payload */
 export interface LoginPayload {
   email: string;
   password: string;
 }
 
-/** Registration request payload */
 export interface RegisterPayload {
   email: string;
   password: string;
@@ -41,54 +51,42 @@ export interface RegisterPayload {
   tenantId: string;
 }
 
-/** Shape of the auth store state */
+interface AuthSessionResponse {
+  token: string;
+  accessToken?: string;
+  tokenTtlMs?: number;
+  user: AuthUser;
+  availableTenants?: TenantMembershipSummary[];
+}
+
 interface AuthState {
   user: AuthUser | null;
   accessToken: string | null;
+  availableTenants: TenantMembershipSummary[];
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
 
-  /** Authenticate with email/password, stores token and user */
-  login: (payload: LoginPayload) => Promise<void>;
-
-  /** Register a new account */
-  register: (payload: RegisterPayload) => Promise<void>;
-
-  /** Invalidate session and clear stored credentials */
+  login: (payload: LoginPayload) => Promise<AuthUser>;
+  register: (payload: RegisterPayload) => Promise<AuthUser>;
+  switchTenant: (tenantId: string) => Promise<void>;
   logout: () => Promise<void>;
-
-  /** Validate current token by fetching the user profile */
   checkAuth: () => Promise<void>;
-
-  /** Reset error state */
   clearError: () => void;
 }
 
-// ── API response shapes ──────────────────────────────────────────────────────
-
-interface LoginResponse {
-  token: string;
-  user: AuthUser;
+function normalizeErrorMessage(err: unknown, fallback: string): string {
+  const apiErr = err as ApiError;
+  if (Array.isArray(apiErr?.message)) return apiErr.message.join(', ');
+  return apiErr?.message || fallback;
 }
 
-interface RegisterResponse {
-  token: string;
-  user: AuthUser;
-}
-
-// ── Store ────────────────────────────────────────────────────────────────────
-
-/**
- * Auth store with localStorage persistence for the access token.
- * The 'elovira-auth' key stores { state: { accessToken } } — the api-client
- * reads from this same key to attach the Bearer header.
- */
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
       user: null,
       accessToken: null,
+      availableTenants: [],
       isAuthenticated: false,
       isLoading: false,
       error: null,
@@ -96,20 +94,19 @@ export const useAuthStore = create<AuthState>()(
       login: async (payload: LoginPayload) => {
         set({ isLoading: true, error: null });
         try {
-          const response = await apiClient.post<LoginResponse>('/iam/login', payload);
+          const response = await apiClient.post<AuthSessionResponse>('/iam/login', payload);
+          const token = response.accessToken || response.token;
           set({
             user: response.user,
-            accessToken: response.token,
+            accessToken: token,
+            availableTenants: response.availableTenants || response.user.availableTenants || [],
             isAuthenticated: true,
             isLoading: false,
             error: null,
           });
+          return response.user;
         } catch (err) {
-          const apiErr = err as ApiError;
-          const message = Array.isArray(apiErr.message)
-            ? apiErr.message.join(', ')
-            : apiErr.message || 'Login failed';
-          set({ isLoading: false, error: message, isAuthenticated: false });
+          set({ isLoading: false, error: normalizeErrorMessage(err, 'Login failed'), isAuthenticated: false });
           throw err;
         }
       },
@@ -117,34 +114,51 @@ export const useAuthStore = create<AuthState>()(
       register: async (payload: RegisterPayload) => {
         set({ isLoading: true, error: null });
         try {
-          const response = await apiClient.post<RegisterResponse>('/iam/register', payload);
+          const response = await apiClient.post<AuthSessionResponse>('/iam/register', payload);
+          const token = response.accessToken || response.token;
           set({
             user: response.user,
-            accessToken: response.token,
+            accessToken: token,
+            availableTenants: response.availableTenants || response.user.availableTenants || [],
             isAuthenticated: true,
             isLoading: false,
             error: null,
           });
+          return response.user;
         } catch (err) {
-          const apiErr = err as ApiError;
-          const message = Array.isArray(apiErr.message)
-            ? apiErr.message.join(', ')
-            : apiErr.message || 'Registration failed';
-          set({ isLoading: false, error: message });
+          set({ isLoading: false, error: normalizeErrorMessage(err, 'Registration failed') });
+          throw err;
+        }
+      },
+
+      switchTenant: async (tenantId: string) => {
+        set({ isLoading: true, error: null });
+        try {
+          const response = await apiClient.post<AuthSessionResponse>('/iam/switch-tenant', { tenantId });
+          const token = response.accessToken || response.token;
+          set({
+            user: response.user,
+            accessToken: token,
+            availableTenants: response.availableTenants || response.user.availableTenants || [],
+            isAuthenticated: true,
+            isLoading: false,
+          });
+        } catch (err) {
+          set({ isLoading: false, error: normalizeErrorMessage(err, 'Failed to switch tenant') });
           throw err;
         }
       },
 
       logout: async () => {
         try {
-          // Attempt server-side session invalidation
           await apiClient.post('/iam/logout', {});
         } catch {
-          // Proceed with local cleanup even if the API call fails
+          // Always clear local state even if backend revocation request fails
         }
         set({
           user: null,
           accessToken: null,
+          availableTenants: [],
           isAuthenticated: false,
           isLoading: false,
           error: null,
@@ -152,20 +166,32 @@ export const useAuthStore = create<AuthState>()(
       },
 
       checkAuth: async () => {
-        const { accessToken } = get();
-        if (!accessToken) {
-          set({ isAuthenticated: false, user: null });
+        const { accessToken, isAuthenticated } = get();
+        if (!accessToken && !isAuthenticated) {
+          set({ isAuthenticated: false, user: null, accessToken: null });
           return;
         }
+
         set({ isLoading: true });
         try {
+          if (!accessToken) {
+            const refreshed = await refreshAccessToken();
+            if (!refreshed) {
+              throw new Error('Refresh failed');
+            }
+          }
           const user = await apiClient.get<AuthUser>('/iam/me');
-          set({ user, isAuthenticated: true, isLoading: false });
+          set({
+            user,
+            availableTenants: user.availableTenants || get().availableTenants,
+            isAuthenticated: true,
+            isLoading: false,
+          });
         } catch {
-          // Token is invalid or expired — clear everything
           set({
             user: null,
             accessToken: null,
+            availableTenants: [],
             isAuthenticated: false,
             isLoading: false,
           });
@@ -176,12 +202,33 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'elovira-auth',
-      // Only persist the token — user profile is re-fetched on checkAuth
+      // Only persist the session-hint boolean; never persist raw bearer JWTs in localStorage.
       partialize: (state) => ({
-        accessToken: state.accessToken,
-        user: state.user,
         isAuthenticated: state.isAuthenticated,
       }),
     },
   ),
 );
+
+configureAuthHandlers({
+  getAccessToken: () => useAuthStore.getState().accessToken,
+  onSessionRefreshed: ({ token, user, availableTenants }) => {
+    useAuthStore.setState({
+      accessToken: token,
+      user: (user as AuthUser) || useAuthStore.getState().user,
+      availableTenants:
+        (availableTenants as TenantMembershipSummary[] | undefined) ||
+        useAuthStore.getState().availableTenants,
+      isAuthenticated: true,
+    });
+  },
+  onSessionExpired: () => {
+    useAuthStore.setState({
+      user: null,
+      accessToken: null,
+      availableTenants: [],
+      isAuthenticated: false,
+      isLoading: false,
+    });
+  },
+});

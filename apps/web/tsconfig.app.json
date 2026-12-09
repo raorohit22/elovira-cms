@@ -28,7 +28,8 @@
     "baseUrl": ".",
     "ignoreDeprecations": "6.0",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@elovira/contracts": ["../../packages/contracts/src/index.ts"]
     }
   },
   "include": ["src"],
