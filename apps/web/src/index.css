@@ -1,179 +1,23 @@
 @import "tailwindcss";
+@import "@elovira/design-tokens/styles";
+@source "../../../packages/ui/src";
 @import "./assets/css/calendar.css";
-@import "./components/charts/charts.css";
+@import "@elovira/ui/charts.css";
 
 /* =========================================
-   LAYER A: Primitive Tokens
-   Raw design values (palettes, scales)
+   APPLICATION SHELL & COMPONENT TOKENS
+   Foundational colors, typography, radii, and light/dark palettes
+   are owned by @elovira/design-tokens.
    ========================================= */
 @theme {
-  /* Breakpoints (Bootstrap compatible) */
-  --breakpoint-sm: 576px;
-  --breakpoint-md: 768px;
-  --breakpoint-lg: 992px;
-  --breakpoint-xl: 1200px;
-  --breakpoint-2xl: 1400px;
-
-  /* Typography */
-  --font-sans: "Geist", sans-serif;
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.25rem;
-  --text-2xl: 1.5rem;
-  --text-3xl: 1.875rem;
-  
-  /* Core Primitive Colors */
-  --color-primary-base: #2e37a4;
-  --color-primary-hover-base: #3c449c;
-  --color-primary-alpha: #ecedf7;
-
-  --color-secondary-base: #00d3c7;
-  --color-secondary-hover-base: #17c2b9;
-  --color-secondary-alpha: #e8fbfa;
-
-  --color-info-base: #2f80ed;
-  --color-success-base: #27ae60;
-  --color-warning-base: #e2b93b;
-  --color-danger-base: #ef1e1e;
-
-  /* Primitive Grays */
-  --color-gray-100: #ced1d7;
-  --color-gray-200: #bcc0c8;
-  --color-gray-300: #939cae;
-  --color-gray-400: #8893a6;
-  --color-gray-500: #737f96;
-  --color-gray-600: #5c6a82;
-  --color-gray-700: #334564;
-  --color-gray-800: #1a2e51;
-  --color-gray-900: #0a1b39;
-
-  /* Radius primitives */
-  --radius-xs: 0.125rem;
-  --radius-sm: 0.25rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
-
-/* =========================================
-   LAYER B: Semantic Tokens
-   Role-based assignments
-   ========================================= */
-  /* Semantic Brand */
-  --color-primary: var(--color-primary-base);
-  --color-primary-hover: var(--color-primary-hover-base);
-  --color-primary-transparent: var(--color-primary-alpha);
-  --color-primary-foreground: #ffffff;
-
-  --color-secondary: var(--color-secondary-base);
-  --color-secondary-hover: var(--color-secondary-hover-base);
-  --color-secondary-transparent: var(--color-secondary-alpha);
-
-  --color-info: var(--color-info-base);
-  --color-success: var(--color-success-base);
-  --color-warning: var(--color-warning-base);
-  --color-danger: var(--color-danger-base);
-
-  /* Shadcn Semantic Tokens (Light Default) */
-  --color-background: #ffffff;
-  --color-foreground: var(--color-gray-900);
-
-  --color-card: #ffffff;
-  --color-card-foreground: var(--color-gray-900);
-
-  --color-popover: #ffffff;
-  --color-popover-foreground: var(--color-gray-900);
-
-  --color-muted: #f5f6f8;
-  --color-muted-foreground: var(--color-gray-600);
-
-  --color-accent: var(--color-primary-transparent);
-  --color-accent-foreground: var(--color-primary);
-
-  --color-destructive: var(--color-danger);
-  --color-destructive-foreground: #ffffff;
-
-  --color-border: #e7e8eb;
-  --color-input: #e7e8eb;
-  --color-ring: var(--color-primary);
-
-  /* Default Radius for Shadcn */
-  --radius: var(--radius-md);
-
-/* =========================================
-   LAYER C: Layout & Component Tokens
-   Reusable component dimensions
-   ========================================= */
   --sidenav-width: 276px;
   --sidenav-width-sm: 70px;
   --topbar-height: 55px;
-  --page-gutter: 1.5rem;
-  --page-max-width: 1400px;
 }
-
-/* =========================================
-   LAYER D: Dynamic Themes & Overrides
-   ========================================= */
-
-/* Theme Color Overrides */
-@layer base {
-  [data-color="secondary"] {
-    --color-primary: var(--color-secondary);
-    --color-primary-hover: var(--color-secondary-hover);
-    --color-primary-transparent: var(--color-secondary-transparent);
-  }
-  [data-color="orange"] {
-    --color-primary: #fd7e14;
-    --color-primary-hover: #e86f0c;
-    --color-primary-transparent: rgba(253, 126, 20, 0.1);
-  }
-  [data-color="teal"] {
-    --color-primary: #20c997;
-    --color-primary-hover: #1ba87e;
-    --color-primary-transparent: rgba(32, 201, 151, 0.1);
-  }
-  [data-color="purple"] {
-    --color-primary: #6f42c1;
-    --color-primary-hover: #59359a;
-    --color-primary-transparent: rgba(111, 66, 193, 0.1);
-  }
-  [data-color="indigo"] {
-    --color-primary: #6610f2;
-    --color-primary-hover: #520dc2;
-    --color-primary-transparent: rgba(102, 16, 242, 0.1);
-  }
-  [data-color="info"] {
-    --color-primary: #2f80ed;
-    --color-primary-hover: #266bca;
-    --color-primary-transparent: rgba(47, 128, 237, 0.1);
-  }
-}
-
-/* Dark Mode Semantic Overrides */
-@custom-variant dark (&:where(.dark, .dark *, [data-bs-theme="dark"], [data-bs-theme="dark"] *));
 
 @layer base {
   .dark,
   [data-bs-theme="dark"] {
-    --color-background: #03041a;
-    --color-foreground: #d9dcff;
-
-    --color-card: #0c0d27;
-    --color-card-foreground: #d9dcff;
-
-    --color-popover: #0c0d27;
-    --color-popover-foreground: #d9dcff;
-
-    --color-muted: #161641;
-    --color-muted-foreground: #828997;
-
-    --color-accent: #161641;
-    --color-accent-foreground: #d9dcff;
-
-    --color-border: #202a36;
-    --color-input: #202a36;
-
     /* Dynamic Sidebar overrides for dark mode default */
     --sidebar-bg: var(--color-background);
     --sidebar-fg: var(--color-foreground);
@@ -185,9 +29,7 @@
     --topbar-fg: var(--color-foreground);
     --topbar-border: var(--color-border);
   }
-}
 
-@layer base {
   body,
   [data-layout] {
     /* Dynamic Sidebar Variables */
@@ -205,7 +47,7 @@
     --topbar-border: var(--color-border);
   }
 
-  /* Sidebar Dark Colors (sidebar3, sidebar4, etc) */
+  /* Sidebar Dark Colors */
   [data-sidebar="sidebar3"],
   [data-sidebar="sidebar4"],
   [data-sidebar="sidebar5"],
@@ -225,48 +67,22 @@
     --sidebar-fg: var(--color-foreground);
     --sidebar-border: var(--color-border);
   }
-  [data-sidebar="sidebar2"] {
-    --sidebar-bg: #f5f6f8;
-  }
-  [data-sidebar="sidebar3"] {
-    --sidebar-bg: #0a1b39;
-  }
-  [data-sidebar="sidebar4"] {
-    --sidebar-bg: #2e37a4;
-  }
-  [data-sidebar="sidebar5"] {
-    --sidebar-bg: #00d3c7;
-  }
-  [data-sidebar="sidebar6"] {
-    --sidebar-bg: #2f80ed;
-  }
-  [data-sidebar="sidebar7"] {
-    --sidebar-bg: #6610f2;
-  }
+  [data-sidebar="sidebar2"] { --sidebar-bg: #f5f6f8; }
+  [data-sidebar="sidebar3"] { --sidebar-bg: #0a1b39; }
+  [data-sidebar="sidebar4"] { --sidebar-bg: #2e37a4; }
+  [data-sidebar="sidebar5"] { --sidebar-bg: #00d3c7; }
+  [data-sidebar="sidebar6"] { --sidebar-bg: #2f80ed; }
+  [data-sidebar="sidebar7"] { --sidebar-bg: #6610f2; }
 
-  [data-sidebar="gradientsidebar1"] {
-    --sidebar-bg: linear-gradient(180deg, #6610f2 0%, #2e37a4 100%);
-  }
-  [data-sidebar="gradientsidebar2"] {
-    --sidebar-bg: linear-gradient(180deg, #2e37a4 0%, #6610f2 100%);
-  }
-  [data-sidebar="gradientsidebar3"] {
-    --sidebar-bg: linear-gradient(180deg, #00d3c7 0%, #2e37a4 100%);
-  }
-  [data-sidebar="gradientsidebar4"] {
-    --sidebar-bg: linear-gradient(180deg, #0a1b39 0%, #334564 100%);
-  }
-  [data-sidebar="gradientsidebar5"] {
-    --sidebar-bg: linear-gradient(180deg, #6f42c1 0%, #2e37a4 100%);
-  }
-  [data-sidebar="gradientsidebar6"] {
-    --sidebar-bg: linear-gradient(180deg, #fd7e14 0%, #2e37a4 100%);
-  }
-  [data-sidebar="gradientsidebar7"] {
-    --sidebar-bg: linear-gradient(180deg, #2f80ed 0%, #00d3c7 100%);
-  }
+  [data-sidebar="gradientsidebar1"] { --sidebar-bg: linear-gradient(180deg, #6610f2 0%, #2e37a4 100%); }
+  [data-sidebar="gradientsidebar2"] { --sidebar-bg: linear-gradient(180deg, #2e37a4 0%, #6610f2 100%); }
+  [data-sidebar="gradientsidebar3"] { --sidebar-bg: linear-gradient(180deg, #00d3c7 0%, #2e37a4 100%); }
+  [data-sidebar="gradientsidebar4"] { --sidebar-bg: linear-gradient(180deg, #0a1b39 0%, #334564 100%); }
+  [data-sidebar="gradientsidebar5"] { --sidebar-bg: linear-gradient(180deg, #6f42c1 0%, #2e37a4 100%); }
+  [data-sidebar="gradientsidebar6"] { --sidebar-bg: linear-gradient(180deg, #fd7e14 0%, #2e37a4 100%); }
+  [data-sidebar="gradientsidebar7"] { --sidebar-bg: linear-gradient(180deg, #2f80ed 0%, #00d3c7 100%); }
 
-  /* Topbar Dark Colors (topbar2, topbar3, etc) */
+  /* Topbar Dark Colors */
   [data-topbar="topbar2"],
   [data-topbar="topbar3"],
   [data-topbar="topbar4"],
@@ -282,46 +98,20 @@
     --topbar-fg: var(--color-foreground);
     --topbar-border: var(--color-border);
   }
-  [data-topbar="topbar1"] {
-    --topbar-bg: #f5f6f8;
-  }
-  [data-topbar="topbar2"] {
-    --topbar-bg: #0a1b39;
-  }
-  [data-topbar="topbar3"] {
-    --topbar-bg: #2e37a4;
-  }
-  [data-topbar="topbar4"] {
-    --topbar-bg: #00d3c7;
-  }
-  [data-topbar="topbar5"] {
-    --topbar-bg: #2f80ed;
-  }
-  [data-topbar="topbar6"] {
-    --topbar-bg: #6610f2;
-  }
+  [data-topbar="topbar1"] { --topbar-bg: #f5f6f8; }
+  [data-topbar="topbar2"] { --topbar-bg: #0a1b39; }
+  [data-topbar="topbar3"] { --topbar-bg: #2e37a4; }
+  [data-topbar="topbar4"] { --topbar-bg: #00d3c7; }
+  [data-topbar="topbar5"] { --topbar-bg: #2f80ed; }
+  [data-topbar="topbar6"] { --topbar-bg: #6610f2; }
 
-  [data-topbar="gradienttopbar1"] {
-    --topbar-bg: linear-gradient(to right, #6610f2 0%, #2e37a4 100%);
-  }
-  [data-topbar="gradienttopbar2"] {
-    --topbar-bg: linear-gradient(to right, #2e37a4 0%, #6610f2 100%);
-  }
-  [data-topbar="gradienttopbar3"] {
-    --topbar-bg: linear-gradient(to right, #00d3c7 0%, #2e37a4 100%);
-  }
-  [data-topbar="gradienttopbar4"] {
-    --topbar-bg: linear-gradient(to right, #0a1b39 0%, #334564 100%);
-  }
-  [data-topbar="gradienttopbar5"] {
-    --topbar-bg: linear-gradient(to right, #6f42c1 0%, #2e37a4 100%);
-  }
-  [data-topbar="gradienttopbar6"] {
-    --topbar-bg: linear-gradient(to right, #fd7e14 0%, #2e37a4 100%);
-  }
-  [data-topbar="gradienttopbar7"] {
-    --topbar-bg: linear-gradient(to right, #2f80ed 0%, #00d3c7 100%);
-  }
+  [data-topbar="gradienttopbar1"] { --topbar-bg: linear-gradient(to right, #6610f2 0%, #2e37a4 100%); }
+  [data-topbar="gradienttopbar2"] { --topbar-bg: linear-gradient(to right, #2e37a4 0%, #6610f2 100%); }
+  [data-topbar="gradienttopbar3"] { --topbar-bg: linear-gradient(to right, #00d3c7 0%, #2e37a4 100%); }
+  [data-topbar="gradienttopbar4"] { --topbar-bg: linear-gradient(to right, #0a1b39 0%, #334564 100%); }
+  [data-topbar="gradienttopbar5"] { --topbar-bg: linear-gradient(to right, #6f42c1 0%, #2e37a4 100%); }
+  [data-topbar="gradienttopbar6"] { --topbar-bg: linear-gradient(to right, #fd7e14 0%, #2e37a4 100%); }
+  [data-topbar="gradienttopbar7"] { --topbar-bg: linear-gradient(to right, #2f80ed 0%, #00d3c7 100%); }
 
   *,
   ::after,
@@ -330,6 +120,7 @@
   ::file-selector-button {
     border-color: var(--color-border, currentColor);
   }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
@@ -338,10 +129,8 @@
 }
 
 /* =========================================
-   LAYER E: Global Utility and Legacy Classes
+   GLOBAL APPLICATION UTILITY CLASSES & KEYFRAMES
    ========================================= */
-
-/* Sidebar Submenu: dashed line + dot */
 .sidebar-submenu-item {
   position: relative;
 }
@@ -368,7 +157,6 @@
   background-color: var(--color-primary);
 }
 
-/* Global Custom Scrollbar (matches sleek shadcn / radix ScrollArea scrollbar) */
 .custom-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
@@ -398,7 +186,7 @@
   background-color: rgba(148, 163, 184, 0.5);
 }
 
-/* Global Modal Slide Animation (Synchronized with Modal component) */
+/* Global Modal Slide Animation */
 .animate-modal-slide {
   transform: translate(-50%, -50%);
 }
@@ -430,22 +218,13 @@
   animation: modal-slide-up 0.28s ease-in forwards;
 }
 
-/* Dialog Overlay Fade Animation */
 @keyframes dialog-overlay-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes dialog-overlay-fade-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 .animate-dialog-overlay[data-state="open"] {

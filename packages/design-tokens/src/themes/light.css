@@ -1,0 +1,27 @@
+/* =========================================
+   ELOVIRA DESIGN TOKENS — LIGHT THEME DEFAULTS
+   Semantic surface, text, border & interactive states
+   ========================================= */
+@theme {
+  --color-background: #ffffff;
+  --color-foreground: var(--color-gray-900);
+
+  --color-card: #ffffff;
+  --color-card-foreground: var(--color-gray-900);
+
+  --color-popover: #ffffff;
+  --color-popover-foreground: var(--color-gray-900);
+
+  --color-muted: #f5f6f8;
+  --color-muted-foreground: var(--color-gray-600);
+
+  --color-accent: var(--color-primary-transparent);
+  --color-accent-foreground: var(--color-primary);
+
+  --color-destructive: var(--color-danger);
+  --color-destructive-foreground: #ffffff;
+
+  --color-border: #e7e8eb;
+  --color-input: #e7e8eb;
+  --color-ring: var(--color-primary);
+}

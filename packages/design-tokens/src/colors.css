@@ -1,0 +1,51 @@
+/* =========================================
+   ELOVIRA DESIGN TOKENS — COLORS
+   Primitive palettes & semantic role aliases
+   ========================================= */
+@theme {
+  /* Core Brand & Status Primitives */
+  --color-primary-base: #2e37a4;
+  --color-primary-hover-base: #3c449c;
+  --color-primary-alpha: #ecedf7;
+
+  --color-secondary-base: #00d3c7;
+  --color-secondary-hover-base: #17c2b9;
+  --color-secondary-alpha: #e8fbfa;
+
+  --color-info-base: #2f80ed;
+  --color-success-base: #27ae60;
+  --color-warning-base: #e2b93b;
+  --color-danger-base: #ef1e1e;
+
+  /* Primitive Grays */
+  --color-gray-100: #ced1d7;
+  --color-gray-200: #bcc0c8;
+  --color-gray-300: #939cae;
+  --color-gray-400: #8893a6;
+  --color-gray-500: #737f96;
+  --color-gray-600: #5c6a82;
+  --color-gray-700: #334564;
+  --color-gray-800: #1a2e51;
+  --color-gray-900: #0a1b39;
+
+  /* Semantic Brand */
+  --color-primary: var(--color-primary-base);
+  --color-primary-hover: var(--color-primary-hover-base);
+  --color-primary-transparent: var(--color-primary-alpha);
+  --color-primary-foreground: #ffffff;
+
+  --color-secondary: var(--color-secondary-base);
+  --color-secondary-hover: var(--color-secondary-hover-base);
+  --color-secondary-transparent: var(--color-secondary-alpha);
+  --color-secondary-foreground: #0a1b39;
+
+  /* Semantic Status */
+  --color-info: var(--color-info-base);
+  --color-info-subtle: #ebf3fe;
+  --color-success: var(--color-success-base);
+  --color-success-subtle: #eafaf1;
+  --color-warning: var(--color-warning-base);
+  --color-warning-subtle: #fdf8e8;
+  --color-danger: var(--color-danger-base);
+  --color-danger-subtle: #fdecec;
+}

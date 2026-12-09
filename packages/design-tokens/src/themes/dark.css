@@ -1,0 +1,63 @@
+/* =========================================
+   ELOVIRA DESIGN TOKENS — DARK & BRAND OVERRIDES
+   ========================================= */
+@custom-variant dark (&:where(.dark, .dark *, [data-bs-theme="dark"], [data-bs-theme="dark"] *));
+
+@layer base {
+  [data-color="secondary"] {
+    --color-primary: var(--color-secondary);
+    --color-primary-hover: var(--color-secondary-hover);
+    --color-primary-transparent: var(--color-secondary-transparent);
+  }
+  [data-color="orange"] {
+    --color-primary: #fd7e14;
+    --color-primary-hover: #e86f0c;
+    --color-primary-transparent: rgba(253, 126, 20, 0.1);
+  }
+  [data-color="teal"] {
+    --color-primary: #20c997;
+    --color-primary-hover: #1ba87e;
+    --color-primary-transparent: rgba(32, 201, 151, 0.1);
+  }
+  [data-color="purple"] {
+    --color-primary: #6f42c1;
+    --color-primary-hover: #59359a;
+    --color-primary-transparent: rgba(111, 66, 193, 0.1);
+  }
+  [data-color="indigo"] {
+    --color-primary: #6610f2;
+    --color-primary-hover: #520dc2;
+    --color-primary-transparent: rgba(102, 16, 242, 0.1);
+  }
+  [data-color="info"] {
+    --color-primary: #2f80ed;
+    --color-primary-hover: #266bca;
+    --color-primary-transparent: rgba(47, 128, 237, 0.1);
+  }
+
+  .dark,
+  [data-bs-theme="dark"] {
+    --color-background: #03041a;
+    --color-foreground: #d9dcff;
+
+    --color-card: #0c0d27;
+    --color-card-foreground: #d9dcff;
+
+    --color-popover: #0c0d27;
+    --color-popover-foreground: #d9dcff;
+
+    --color-muted: #161641;
+    --color-muted-foreground: #828997;
+
+    --color-accent: #161641;
+    --color-accent-foreground: #d9dcff;
+
+    --color-border: #202a36;
+    --color-input: #202a36;
+
+    --color-success-subtle: rgba(39, 174, 96, 0.14);
+    --color-warning-subtle: rgba(226, 185, 59, 0.14);
+    --color-danger-subtle: rgba(239, 30, 30, 0.14);
+    --color-info-subtle: rgba(47, 128, 237, 0.14);
+  }
+}

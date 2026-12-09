@@ -21,6 +21,7 @@ COPY apps/web/package.json apps/web/package.json
 # Copy stub package.json for workspace sibling packages
 COPY packages/config/package.json packages/config/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
+COPY packages/design-tokens/package.json packages/design-tokens/package.json
 COPY packages/shared-types/package.json packages/shared-types/package.json
 COPY packages/tooling/package.json packages/tooling/package.json
 COPY packages/ui/package.json packages/ui/package.json
