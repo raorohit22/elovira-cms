@@ -1,0 +1,120 @@
+import * as React from "react";
+import { XIcon } from "lucide-react";
+import { Dialog as DialogPrimitive } from "radix-ui";
+import { cn } from "../../utils/cn";
+
+export interface ModalProps {
+  /** Optional header title; renders a screen-reader fallback title when omitted. */
+  title?: React.ReactNode;
+  /** Controlled visibility flag. */
+  isOpen: boolean;
+  /** Callback invoked with `false` when the modal requests dismissal. */
+  onClose: (isOpen: boolean) => void;
+  /** Modal body contents. */
+  children: React.ReactNode;
+  /** Additional classes applied to the modal surface container. */
+  className?: string;
+  /** Additional classes applied to the modal header row. */
+  headerClassName?: string;
+  /** Additional classes applied to the modal title heading. */
+  titleClassName?: string;
+  /** Additional classes applied to the scrollable body container. */
+  bodyClassName?: string;
+  /** Whether to show the top-right dismiss icon when a header is displayed. */
+  showCloseIcon?: boolean;
+}
+
+/**
+ * Composed accessible Modal facade backed by Radix DialogPrimitive.
+ * Preserves legacy `isOpen`/`onClose` ergonomics while providing focus trapping,
+ * ARIA modal labeling, Escape dismissal, and semantic surface tokens.
+ */
+export function Modal({
+  title,
+  isOpen,
+  onClose,
+  children,
+  className,
+  headerClassName,
+  titleClassName,
+  bodyClassName,
+  showCloseIcon = true,
+}: ModalProps) {
+  const isLightTitle =
+    typeof titleClassName === "string" && titleClassName.includes("text-white");
+
+  const handleOpenChange = React.useCallback(
+    (nextOpen: boolean) => {
+      if (!nextOpen) {
+        onClose(false);
+      }
+    },
+    [onClose]
+  );
+
+  return (
+    <DialogPrimitive.Root open={isOpen} onOpenChange={handleOpenChange}>
+      <DialogPrimitive.Portal data-slot="modal-portal">
+        <DialogPrimitive.Overlay
+          data-slot="modal-overlay"
+          className="animate-dialog-overlay fixed inset-0 z-[1050] bg-black/50"
+        />
+        <DialogPrimitive.Content
+          data-slot="modal-content"
+          className={cn(
+            "animate-modal-slide fixed top-1/2 left-1/2 z-[1055] flex max-h-[90vh] w-full max-w-[calc(100%-2rem)] flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-lg outline-none sm:max-w-[500px]",
+            className
+          )}
+        >
+          {title ? (
+            <div
+              data-slot="modal-header"
+              className={cn(
+                "flex shrink-0 items-center justify-between border-b border-border px-4 py-3",
+                headerClassName
+              )}
+            >
+              <DialogPrimitive.Title
+                data-slot="modal-title"
+                className={cn(
+                  "m-0 text-[1.125rem] leading-none font-medium",
+                  titleClassName
+                )}
+              >
+                {title}
+              </DialogPrimitive.Title>
+              {showCloseIcon && (
+                <DialogPrimitive.Close
+                  type="button"
+                  data-slot="modal-close"
+                  aria-label="Close"
+                  className={cn(
+                    "rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-none",
+                    isLightTitle
+                      ? "text-white"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <XIcon className="h-5 w-5" />
+                </DialogPrimitive.Close>
+              )}
+            </div>
+          ) : (
+            <DialogPrimitive.Title className="sr-only">
+              Dialog
+            </DialogPrimitive.Title>
+          )}
+          <DialogPrimitive.Description className="sr-only">
+            Interactive dialog window
+          </DialogPrimitive.Description>
+          <div
+            data-slot="modal-body"
+            className={cn("relative min-h-0 flex-auto overflow-y-auto p-4", bodyClassName)}
+          >
+            {children}
+          </div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  );
+}
