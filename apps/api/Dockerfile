@@ -12,10 +12,11 @@ WORKDIR /usr/src/app
 
 # Install build dependencies
 RUN apk add --no-cache libc6-compat python3 make g++
-RUN corepack enable && corepack prepare pnpm@latest --activate
+# Enable pnpm matching root packageManager (11.20.0)
+RUN corepack enable && corepack prepare pnpm@11.20.0 --activate
 
 # Copy workspace configurations
-COPY pnpm-workspace.yaml package.json .npmrc ./
+COPY pnpm-workspace.yaml package.json tsconfig.base.json .npmrc ./
 COPY pnpm-lock.yaml* ./
 COPY apps/api/package.json apps/api/package.json
 COPY apps/web/package.json apps/web/package.json
@@ -26,6 +27,10 @@ RUN pnpm install --frozen-lockfile || pnpm install
 
 # Copy API source and build configs
 COPY apps/api/ apps/api/
+
+# Build shared workspace contracts required by @elovira/api before nest build
+RUN cd packages/shared-types && npx tsc -p tsconfig.json --incremental false \
+    && cd ../contracts && npx tsc -p tsconfig.json --incremental false
 
 # Build NestJS production bundle
 RUN cd apps/api && npx nest build

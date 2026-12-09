@@ -11,10 +11,10 @@ FROM node:22-alpine AS builder
 WORKDIR /usr/src/app
 
 RUN apk add --no-cache libc6-compat
-RUN corepack enable && corepack prepare pnpm@latest --activate
+RUN corepack enable && corepack prepare pnpm@11.20.0 --activate
 
 # Copy workspace manifests for layer caching
-COPY pnpm-workspace.yaml package.json .npmrc ./
+COPY pnpm-workspace.yaml package.json tsconfig.base.json .npmrc ./
 COPY pnpm-lock.yaml* ./
 COPY apps/web/package.json apps/web/package.json
 

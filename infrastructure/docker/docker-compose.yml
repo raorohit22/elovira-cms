@@ -6,9 +6,6 @@
 # =============================================================================
 
 services:
-  # ---------------------------------------------------------------------------
-  # PostgreSQL 17 — Primary relational store
-  # ---------------------------------------------------------------------------
   postgres:
     image: postgres:17-alpine
     container_name: elovira-postgres
@@ -16,22 +13,19 @@ services:
     ports:
       - "5433:5432"
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: elovira_dev
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-elovira_dev}
     volumes:
       - elovira_pgdata:/var/lib/postgresql/data
       - ../postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d elovira_dev"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-elovira_dev}"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 15s
 
-  # ---------------------------------------------------------------------------
-  # Redis 7 — Distributed cache, pub/sub, and rate-limiter backend
-  # ---------------------------------------------------------------------------
   redis:
     image: redis:7-alpine
     container_name: elovira-redis
@@ -48,9 +42,6 @@ services:
       retries: 5
       start_period: 10s
 
-  # ---------------------------------------------------------------------------
-  # Mailpit — Local SMTP sink with web UI
-  # ---------------------------------------------------------------------------
   mailpit:
     image: axllent/mailpit:latest
     container_name: elovira-mailpit
@@ -65,9 +56,6 @@ services:
       retries: 3
       start_period: 10s
 
-  # ---------------------------------------------------------------------------
-  # Elovira API — NestJS Backend
-  # ---------------------------------------------------------------------------
   api:
     build:
       context: ../../
@@ -79,19 +67,27 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
+      TRUST_PROXY: ${TRUST_PROXY:-false}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080,http://localhost:5173,http://localhost:80}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be configured before starting API}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
       JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/elovira_dev
-      MIGRATION_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/elovira_dev
+      MASTER_KEY_HEX: ${MASTER_KEY_HEX:-}
+      AWS_KMS_KEY_ID: ${AWS_KMS_KEY_ID:-}
+      BACKUP_ENCRYPTION_KEY: ${BACKUP_ENCRYPTION_KEY:-}
+      ALLOW_DEMO_SEED: ${ALLOW_DEMO_SEED:-false}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-elovira_dev}
+      MIGRATION_DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-elovira_dev}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       RATE_LIMIT_TTL: 60
       RATE_LIMIT_MAX: 100
       STORAGE_PROVIDER: local
-      SMTP_HOST: mailpit
-      SMTP_PORT: 1025
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+    volumes:
+      - elovira_storage:/usr/src/app/storage
+      - elovira_uploads:/usr/src/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -104,17 +100,14 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
-      start_period: 20s
+      start_period: 35s
 
-  # ---------------------------------------------------------------------------
-  # Elovira Web — React/Vite Frontend (nginx)
-  # ---------------------------------------------------------------------------
   web:
     build:
       context: ../../
       dockerfile: apps/web/Dockerfile
       args:
-        VITE_API_URL: http://localhost:3000
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
     container_name: elovira-web
     restart: unless-stopped
     ports:
@@ -129,11 +122,12 @@ services:
       retries: 3
       start_period: 10s
 
-# -----------------------------------------------------------------------------
-# Named volumes
-# -----------------------------------------------------------------------------
 volumes:
   elovira_pgdata:
     driver: local
   elovira_redisdata:
+    driver: local
+  elovira_storage:
+    driver: local
+  elovira_uploads:
     driver: local
