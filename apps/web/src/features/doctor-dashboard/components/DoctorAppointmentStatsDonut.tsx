@@ -14,13 +14,13 @@
 import React, { useState, useMemo } from "react";
 import { ChevronDown } from "lucide-react";
 import ReactECharts from "echarts-for-react";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { useLayoutStore } from "@/store/layout";
 import { useDoctorDashboard, type DoctorDashboardData } from "@/lib/hooks/use-doctor-portal";
 

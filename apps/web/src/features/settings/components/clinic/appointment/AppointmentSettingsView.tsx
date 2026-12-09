@@ -8,16 +8,16 @@
 
 import React, { useState } from "react";
 import { Plus, Trash2, Edit2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import {
+  Button,
+  Label,
+  Switch,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@elovira/ui";
 import { INITIAL_APPOINTMENT_SETTINGS } from "../../../data/mock-settings-data";
 import type {
   AppointmentSettingsConfig,

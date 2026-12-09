@@ -13,12 +13,15 @@
  */
 
 import React, { useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "react-router";
 import { Mail } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  Input,
+  Label,
+  Button,
+} from "@elovira/ui";
 
 export interface ForgotPasswordFormProps {
   /** Target route path for user login navigation */
@@ -42,7 +45,7 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
     setIsLoading(true);
     setTimeout(() => {
       setIsLoading(false);
-      navigate({ to: nextPath });
+      navigate(nextPath);
     }, 400);
   };
 

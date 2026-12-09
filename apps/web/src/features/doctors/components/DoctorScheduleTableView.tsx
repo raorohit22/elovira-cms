@@ -13,23 +13,25 @@
  */
 
 import React, { useMemo, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { withSearch } from "@/router/navigation";
+import { Link } from "react-router";
 import {
   createColumnHelper,
   stockFeatures,
   type SortingState,
   type ColumnFiltersState,
-} from "@/components/ui/data-table";
-import { MoreVertical, Edit, Trash2, Phone } from "lucide-react";
-import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import {
+  DataTable,
+  DataTableColumnHeader,
+  Avatar,
+  AvatarImage,
+  AvatarFallback,
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
+import { MoreVertical, Edit, Trash2, Phone } from "lucide-react";
 import type { Doctor } from "../types/doctor";
 
 export interface DoctorScheduleTableViewProps {
@@ -93,10 +95,10 @@ export const DoctorScheduleTableView: React.FC<DoctorScheduleTableViewProps> = (
           return (
             <div className="flex items-center gap-3">
               <Link
-                to="/clinic/doctors/doctor-details"
-                search={{ id: doctor.id }}
-                className="shrink-0"
-              >
+ to={withSearch("/clinic/doctors/doctor-details", { id: doctor.id })}
+ 
+ className="shrink-0"
+ >
                 <Avatar className="w-10 h-10 rounded-full shrink-0 border border-slate-200 dark:border-slate-700">
                   <AvatarImage
                     src={doctor.avatar}
@@ -110,10 +112,10 @@ export const DoctorScheduleTableView: React.FC<DoctorScheduleTableViewProps> = (
               </Link>
               <div className="min-w-0">
                 <Link
-                  to="/clinic/doctors/doctor-details"
-                  search={{ id: doctor.id }}
-                  className="font-medium text-sm text-slate-900 dark:text-slate-100 hover:text-primary transition-colors block truncate"
-                >
+ to={withSearch("/clinic/doctors/doctor-details", { id: doctor.id })}
+ 
+ className="font-medium text-sm text-slate-900 dark:text-slate-100 hover:text-primary transition-colors block truncate"
+ >
                   {doctor.name}
                 </Link>
                 <span className="text-xs text-slate-500 dark:text-slate-400 block truncate">

@@ -19,7 +19,16 @@ import {
   stockFeatures,
   type SortingState,
   type ColumnFiltersState,
-} from "@/components/ui/data-table";
+  DataTable,
+  DataTableColumnHeader,
+  Button,
+  Badge,
+  Checkbox,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@elovira/ui";
 import {
   Pill,
   Droplet,
@@ -31,16 +40,6 @@ import {
   Eye,
   Trash2,
 } from "lucide-react";
-import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import type { Medicine, MedicineCategory } from "../types/medicine";
 
 export interface MedicineTableViewProps {

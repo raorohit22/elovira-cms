@@ -12,7 +12,7 @@
  */
 
 import React from "react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@elovira/ui";
 import type { StaffAttendance, AttendanceStatus } from "../types/attendance";
 import { HOLIDAY_DAYS } from "../data/mock-attendance";
 

@@ -5,17 +5,13 @@
  * @module routes/doctors-appointment-requests/index
  */
 
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { CalendarCheck } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { AppointmentRequestsView } from "@/features/doctor-portal/requests/components/AppointmentRequestsView";
 
-export const Route = createFileRoute("/doctors-appointment-requests/")({
-  component: AppointmentRequestsPage,
-});
-
-function AppointmentRequestsPage() {
+export default function AppointmentRequestsPage() {
   return (
     <div className="space-y-6">
       <PageHeader

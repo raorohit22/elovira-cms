@@ -26,9 +26,13 @@ import {
   Plus,
   Folder,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  Button,
+  Badge,
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@elovira/ui";
 import avatar02 from "@/assets/img/profiles/avatar-02.jpg";
 import type { EmailFolder } from "../types/email";
 

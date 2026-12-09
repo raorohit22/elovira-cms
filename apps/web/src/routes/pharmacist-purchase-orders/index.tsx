@@ -5,15 +5,10 @@
  * @module routes/pharmacist-purchase-orders/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common/PageHeader";
 import { PharmacistPurchaseOrders } from "@/features/pharmacist-portal/inventory/components/PharmacistPurchaseOrders";
 
-export const Route = createFileRoute("/pharmacist-purchase-orders/")({
-  component: PharmacistPurchaseOrdersPage,
-});
-
-function PharmacistPurchaseOrdersPage() {
+export default function PharmacistPurchaseOrdersPage() {
   return (
     <div className="space-y-6">
       <PageHeader

@@ -5,19 +5,20 @@
  */
 
 import React, { useEffect, useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "react-router";
 import { ArrowLeft, Ticket } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import {
+  Button,
+  Card,
+  CardContent,
+  Input,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@elovira/ui";
 import { useDoctors } from "@/lib/hooks/use-doctors";
 import { usePatients } from "@/lib/hooks/use-patients";
 import { useGenerateToken } from "@/lib/hooks/use-queue";
@@ -55,7 +56,7 @@ export const ReceptionistGenerateTokenForm: React.FC = () => {
         roomNumber,
       });
       toast.success(`Queue token ${ticket.tokenNumber} issued successfully`);
-      navigate({ to: "/receptionist-queue-live" });
+      navigate("/receptionist-queue-live");
     } catch {
       toast.error("Failed to generate waiting queue token");
     }

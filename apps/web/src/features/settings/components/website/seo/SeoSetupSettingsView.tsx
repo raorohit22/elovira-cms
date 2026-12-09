@@ -6,9 +6,7 @@
  */
 
 import React, { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button, Input, Label } from "@elovira/ui";
 import { INITIAL_SEO_CONFIG } from "../../../data/mock-settings-data";
 import type { SeoSetupConfig } from "../../../types/settings";
 

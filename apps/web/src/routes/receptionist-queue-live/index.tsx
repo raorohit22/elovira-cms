@@ -5,13 +5,8 @@
  * @module routes/receptionist-queue-live/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { ReceptionistLiveQueue } from "@/features/receptionist-portal/queue/components/ReceptionistLiveQueue";
 
-export const Route = createFileRoute("/receptionist-queue-live/")({
-  component: ReceptionistQueueLivePage,
-});
-
-function ReceptionistQueueLivePage() {
+export default function ReceptionistQueueLivePage() {
   return <ReceptionistLiveQueue />;
 }

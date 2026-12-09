@@ -7,10 +7,14 @@
  */
 
 import React from "react";
-import { Modal } from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import {
+  Modal,
+  Button,
+  Badge,
+  Avatar,
+  AvatarImage,
+  AvatarFallback,
+} from "@elovira/ui";
 import { Download, FileText } from "lucide-react";
 import type { LabReport } from "../types/clinical";
 

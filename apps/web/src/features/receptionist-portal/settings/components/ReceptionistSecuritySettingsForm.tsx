@@ -7,15 +7,15 @@
 
 import React, { useState } from "react";
 import { Shield, Monitor, Smartphone, LogOut } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import {
+  Button,
+  Switch,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@elovira/ui";
 import { toast } from "sonner";
 
 export const ReceptionistSecuritySettingsForm: React.FC = () => {

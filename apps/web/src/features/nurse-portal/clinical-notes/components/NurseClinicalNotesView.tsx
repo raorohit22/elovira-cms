@@ -7,16 +7,17 @@
 
 import React, { useState } from "react";
 import { Plus, Search, FileText } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
+  Card,
+  CardContent,
+  Button,
+  Input,
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from "@/components/ui/dialog";
+} from "@elovira/ui";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 

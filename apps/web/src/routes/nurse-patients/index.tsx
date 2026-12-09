@@ -5,13 +5,8 @@
  * @module routes/nurse-patients/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { NursePatientsList } from "@/features/nurse-portal/patients/components/NursePatientsList";
 
-export const Route = createFileRoute("/nurse-patients/")({
-  component: NursePatientsPage,
-});
-
-function NursePatientsPage() {
+export default function NursePatientsPage() {
   return <NursePatientsList />;
 }

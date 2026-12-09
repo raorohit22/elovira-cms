@@ -10,15 +10,10 @@
  * @module routes/currencies-settings/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { SettingsLayout } from "@/features/settings/components/layout/SettingsLayout";
 import { CurrenciesTableView } from "@/features/settings/components/finance/currencies/CurrenciesTableView";
 
-export const Route = createFileRoute("/currencies-settings/")({
-  component: CurrenciesSettingsPage,
-});
-
-function CurrenciesSettingsPage() {
+export default function CurrenciesSettingsPage() {
   return (
     <SettingsLayout title="Currencies">
       <CurrenciesTableView />

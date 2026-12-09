@@ -10,15 +10,10 @@
  * @module routes/tax-rates-settings/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { SettingsLayout } from "@/features/settings/components/layout/SettingsLayout";
 import { TaxRatesTableView } from "@/features/settings/components/finance/tax-rates/TaxRatesTableView";
 
-export const Route = createFileRoute("/tax-rates-settings/")({
-  component: TaxRatesSettingsPage,
-});
-
-function TaxRatesSettingsPage() {
+export default function TaxRatesSettingsPage() {
   return (
     <SettingsLayout title="Tax Rates">
       <TaxRatesTableView />

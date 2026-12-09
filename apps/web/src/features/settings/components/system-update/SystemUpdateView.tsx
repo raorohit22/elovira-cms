@@ -22,9 +22,7 @@ import {
   ShieldCheck,
   ChevronDown,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button, Input, Label } from "@elovira/ui";
 import { INITIAL_SYSTEM_UPDATE_INFO } from "../../data/mock-settings-data";
 import type { SystemUpdateInfo } from "../../types/settings";
 

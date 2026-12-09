@@ -1,6 +1,6 @@
 import React from "react";
 import { Eye } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 
 export interface AttachmentGalleryProps {
   count?: number;

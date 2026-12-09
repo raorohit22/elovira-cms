@@ -3,23 +3,17 @@
  * @module routes/clinic/doctors/doctor-schedule
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge, Button } from "@elovira/ui";
 import { DoctorScheduleTableView } from "@/features/doctors/components/DoctorScheduleTableView";
 import { ScheduleDetailsModal } from "@/features/doctors/components/ScheduleDetailsModal";
 import type { Doctor } from "@/features/doctors/types/doctor";
 import { PageHeader } from "@/components/common/PageHeader";
 import { useDeleteDoctor, useDoctors } from "@/lib/hooks/use-doctors";
 import defaultDocAvatar from "@/assets/img/doctors/doctor-01.jpg";
-
-export const Route = createFileRoute("/clinic/doctors/doctor-schedule")({
-  component: DoctorSchedulePage,
-});
 
 function DoctorSchedulePage() {
   const { data: apiDocs = [], isLoading } = useDoctors(1, 100);

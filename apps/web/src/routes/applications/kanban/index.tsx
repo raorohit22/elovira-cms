@@ -10,7 +10,6 @@
  * @module routes/applications/kanban/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { KanbanHeader } from "@/features/kanban/components/KanbanHeader";
@@ -18,10 +17,6 @@ import { KanbanToolbar } from "@/features/kanban/components/KanbanToolbar";
 import { KanbanColumn } from "@/features/kanban/components/KanbanColumn";
 import { KANBAN_COLUMNS, INITIAL_TASKS } from "@/features/kanban/services/kanbanData";
 import type { KanbanTask, KanbanStatus } from "@/features/kanban/types/kanban";
-
-export const Route = createFileRoute("/applications/kanban/")({
-  component: KanbanViewPage,
-});
 
 /**
  * KanbanViewPage Orchestrator

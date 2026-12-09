@@ -7,7 +7,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Contrast, Upload, ZoomIn, ZoomOut } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) || "http://localhost:3000";
 

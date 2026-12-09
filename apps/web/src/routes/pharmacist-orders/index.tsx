@@ -5,17 +5,13 @@
  * @module routes/pharmacist-orders/index
  */
 
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { Pill, ShoppingCart } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { PharmacistOrdersList } from "@/features/pharmacist-portal/orders/components/PharmacistOrdersList";
 
-export const Route = createFileRoute("/pharmacist-orders/")({
-  component: PharmacistOrdersPage,
-});
-
-function PharmacistOrdersPage() {
+export default function PharmacistOrdersPage() {
   return (
     <div className="space-y-6">
       <PageHeader

@@ -6,11 +6,14 @@
  */
 
 import React, { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { Search, Plus, Radio, UserCheck } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import {
+  Card,
+  CardContent,
+  Button,
+  Input,
+} from "@elovira/ui";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import user01 from "@/assets/img/users/user-01.jpg";

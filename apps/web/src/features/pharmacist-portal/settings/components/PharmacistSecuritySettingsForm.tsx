@@ -6,7 +6,7 @@
  */
 
 import React, { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import {
   Edit3,
   Fingerprint,
@@ -15,8 +15,7 @@ import {
   LogOut,
   Smartphone,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
+import { Button, Switch } from "@elovira/ui";
 import { toast } from "sonner";
 
 interface SessionItem {

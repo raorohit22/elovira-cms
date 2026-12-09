@@ -5,13 +5,8 @@
  * @module routes/nurse-clinical-notes/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { NurseClinicalNotesView } from "@/features/nurse-portal/clinical-notes/components/NurseClinicalNotesView";
 
-export const Route = createFileRoute("/nurse-clinical-notes/")({
-  component: NurseClinicalNotesPage,
-});
-
-function NurseClinicalNotesPage() {
+export default function NurseClinicalNotesPage() {
   return <NurseClinicalNotesView />;
 }

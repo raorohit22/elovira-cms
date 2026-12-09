@@ -5,22 +5,17 @@
  */
 
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { AddExpenseCategoryModal } from "@/features/finance/expenses/components/AddExpenseCategoryModal";
 import { EditExpenseCategoryModal } from "@/features/finance/expenses/components/EditExpenseCategoryModal";
 import { ExpenseCategoriesTableView } from "@/features/finance/expenses/components/ExpenseCategoriesTableView";
 import type { ExpenseCategory, ExpenseCategoryFormData } from "@/features/finance/expenses/types/expense";
 import { apiClient } from "@/lib/api-client";
-
-export const Route = createFileRoute("/expense-category/")({
-  component: ExpenseCategoryPage,
-});
 
 function ExpenseCategoryPage() {
   const qc = useQueryClient();

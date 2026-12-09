@@ -12,17 +12,16 @@ import {
   stockFeatures,
   type SortingState,
   type ColumnFiltersState,
-} from "@/components/ui/data-table";
-import { Plus, MoreVertical, Edit2, Trash2, FileText } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
-import {
+  Button,
+  Badge,
+  DataTable,
+  DataTableColumnHeader,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
+import { Plus, MoreVertical, Edit2, Trash2, FileText } from "lucide-react";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { EmailTemplateModal } from "./EmailTemplateModal";
 import { INITIAL_EMAIL_TEMPLATES } from "../../../data/mock-settings-data";

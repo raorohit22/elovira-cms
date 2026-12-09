@@ -6,17 +6,17 @@
  */
 
 import React, { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { ChevronDown, Check, X, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { toast } from "sonner";
 import {
+  Button,
+  Badge,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
+import { toast } from "sonner";
 import { useLeaveRequests, useUpdateLeaveStatus } from "@/lib/hooks/use-staff";
 
 import avatar16 from "@/assets/img/profiles/avatar-16.jpg";

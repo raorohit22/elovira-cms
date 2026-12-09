@@ -9,13 +9,8 @@
  * @module routes/register-basic/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { RegisterBasicView } from "@/features/auth/components/RegisterBasicView";
 
-export const Route = createFileRoute("/register-basic/")({
-  component: RegisterBasicPage,
-});
-
-function RegisterBasicPage() {
+export default function RegisterBasicPage() {
   return <RegisterBasicView />;
 }

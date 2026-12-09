@@ -5,15 +5,10 @@
  * @module routes/receptionist-notification-settings/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { ReceptionistSettingsLayout } from "@/features/receptionist-portal/settings/components/ReceptionistSettingsLayout";
 import { ReceptionistNotificationSettingsForm } from "@/features/receptionist-portal/settings/components/ReceptionistNotificationSettingsForm";
 
-export const Route = createFileRoute("/receptionist-notification-settings/")({
-  component: ReceptionistNotificationSettingsPage,
-});
-
-function ReceptionistNotificationSettingsPage() {
+export default function ReceptionistNotificationSettingsPage() {
   return (
     <ReceptionistSettingsLayout>
       <ReceptionistNotificationSettingsForm />

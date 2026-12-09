@@ -5,10 +5,15 @@
  */
 
 import React from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { Building2, Loader2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import {
+  Badge,
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+} from "@elovira/ui";
 import { usePharmacistTelemetry } from "@/lib/hooks/use-dashboard-stats";
 
 export const SuppliersOverviewWidget: React.FC = () => {

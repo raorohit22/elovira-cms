@@ -7,8 +7,7 @@
  */
 
 import React from "react";
-import { Modal } from "@/components/ui/modal";
-import { Badge } from "@/components/ui/badge";
+import { Modal, Badge } from "@elovira/ui";
 import { FileText, Calendar, DollarSign, Building, CheckCircle2, Truck } from "lucide-react";
 import type { PurchaseOrder } from "../types/inventory";
 

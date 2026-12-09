@@ -10,15 +10,10 @@
  * @module routes/coming-soon/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ComingSoonView } from "@/features/coming-soon/components/ComingSoonView";
 
-export const Route = createFileRoute("/coming-soon/")({
-  component: ComingSoonPage,
-});
-
-function ComingSoonPage() {
+export default function ComingSoonPage() {
   return (
     <div className="space-y-4">
       {/* Clean PageHeader with Breadcrumbs */}

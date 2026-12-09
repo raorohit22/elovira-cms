@@ -5,23 +5,18 @@
  */
 
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { AddExpenseModal, type StaffOption } from "@/features/finance/expenses/components/AddExpenseModal";
 import { EditExpenseModal } from "@/features/finance/expenses/components/EditExpenseModal";
 import { ExpensesTableView } from "@/features/finance/expenses/components/ExpensesTableView";
 import type { ExpenseCategory, ExpenseFormData, ExpenseItem } from "@/features/finance/expenses/types/expense";
 import { apiClient } from "@/lib/api-client";
-
-export const Route = createFileRoute("/expenses/")({
-  component: ExpensesPage,
-});
 
 interface ApiExpenseRow {
   id: string;

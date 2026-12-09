@@ -5,13 +5,8 @@
  * @module routes/receptionist-queue-generate-token/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { ReceptionistGenerateTokenForm } from "@/features/receptionist-portal/queue/components/ReceptionistGenerateTokenForm";
 
-export const Route = createFileRoute("/receptionist-queue-generate-token/")({
-  component: ReceptionistGenerateTokenPage,
-});
-
-function ReceptionistGenerateTokenPage() {
+export default function ReceptionistGenerateTokenPage() {
   return <ReceptionistGenerateTokenForm />;
 }

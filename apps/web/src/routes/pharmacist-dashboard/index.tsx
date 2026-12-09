@@ -13,10 +13,10 @@
  * @module routes/pharmacist-dashboard/index
  */
 
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { Plus, Package } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { PharmacistStatCards } from "@/features/pharmacist-dashboard/components/PharmacistStatCards";
 import { PharmacySalesTrendChart } from "@/features/pharmacist-dashboard/components/PharmacySalesTrendChart";
 import { StockByCategoryDonut } from "@/features/pharmacist-dashboard/components/StockByCategoryDonut";
@@ -26,11 +26,7 @@ import { LowStockMedicinesTable } from "@/features/pharmacist-dashboard/componen
 import { TopSellingMedicinesWidget } from "@/features/pharmacist-dashboard/components/TopSellingMedicinesWidget";
 import { SuppliersOverviewWidget } from "@/features/pharmacist-dashboard/components/SuppliersOverviewWidget";
 
-export const Route = createFileRoute("/pharmacist-dashboard/")({
-  component: PharmacistDashboardPage,
-});
-
-function PharmacistDashboardPage() {
+export default function PharmacistDashboardPage() {
   return (
     <div className="space-y-6">
       {/* Page Header */}

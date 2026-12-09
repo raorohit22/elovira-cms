@@ -5,9 +5,9 @@
  */
 
 import React from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { Loader2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@elovira/ui";
 import { useAdminDashboardTelemetry } from "@/lib/hooks/use-dashboard-stats";
 import defaultDocAvatar from "@/assets/img/doctors/doctor-06.jpg";
 import defaultPatAvatar from "@/assets/img/profiles/avatar-02.jpg";

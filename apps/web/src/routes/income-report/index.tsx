@@ -5,22 +5,22 @@
  */
 
 import { useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Download, FileSpreadsheet, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@elovira/ui";
 import { IncomeReportFilterCard } from "@/features/administration/reports/components/IncomeReportFilterCard";
 import { IncomeReportStatsCards } from "@/features/administration/reports/components/IncomeReportStatsCards";
 import { IncomeReportTableView } from "@/features/administration/reports/components/IncomeReportTableView";
 import type { IncomeReportFilter, IncomeReportItem, IncomeReportKPICardData } from "@/features/administration/reports/types/income-report";
 import { apiClient, downloadProtectedFile } from "@/lib/api-client";
-
-export const Route = createFileRoute("/income-report/")({
-  component: IncomeReportPage,
-});
 
 function IncomeReportPage() {
   const { data: apiData } = useQuery<{

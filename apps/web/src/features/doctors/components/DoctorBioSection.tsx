@@ -20,8 +20,13 @@ import {
   ShieldCheck,
   FileText,
 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Button,
+} from "@elovira/ui";
 import type { Doctor } from "../types/doctor";
 
 export interface DoctorBioSectionProps {

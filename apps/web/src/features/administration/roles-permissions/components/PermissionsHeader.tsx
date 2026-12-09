@@ -12,15 +12,15 @@
  */
 
 import React from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { ChevronLeft, Check, Save } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { AVAILABLE_ROLES } from "../data/mock-permissions";
 
 export interface PermissionsHeaderProps {

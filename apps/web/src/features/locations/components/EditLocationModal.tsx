@@ -11,16 +11,16 @@
 
 import React, { useState, useEffect } from "react";
 import { UserPlus, Image as ImageIcon } from "lucide-react";
-import { Modal } from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
+  Modal,
+  Button,
+  Input,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@elovira/ui";
 import type { Location, LocationType } from "../types";
 import { COUNTRIES, LOCATION_TYPES, STATES_BY_COUNTRY, CITIES_BY_STATE } from "../types";
 

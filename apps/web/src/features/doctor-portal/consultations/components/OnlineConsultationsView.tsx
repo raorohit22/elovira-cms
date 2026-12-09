@@ -7,8 +7,14 @@
 import React, { useEffect, useState } from "react";
 import { Loader2, Video } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Button,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@elovira/ui";
 import { apiClient } from "@/lib/api-client";
 import { useAppointments } from "@/lib/hooks/use-appointments";
 import { ConsultationPatientCard, type PatientSummaryData } from "./ConsultationPatientCard";

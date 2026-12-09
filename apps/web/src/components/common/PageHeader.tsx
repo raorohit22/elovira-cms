@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
-import { cn } from "@/lib/utils";
+import { Link } from "react-router";
+import { cn } from "@elovira/ui";
 
 export interface BreadcrumbItem {
   title: string;
@@ -21,43 +21,54 @@ export interface PageHeaderProps {
 }
 
 /**
- * Enterprise-grade reusable Page Header component.
- * Adapts to any page, gracefully handles wrapping on mobile,
- * and accepts breadcrumbs, inline actions, and block-level toolbar children.
+ * Application page title bar integrating TanStack Router breadcrumbs and action slots.
  */
-export function PageHeader({ title, breadcrumb, actions, className, children }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  breadcrumb,
+  actions,
+  className,
+  children,
+}: PageHeaderProps) {
   return (
     <div className={className}>
       <div
         className={cn(
-          "flex flex-col pb-2 sm:flex-row sm:items-center justify-between gap-2",
+          "flex flex-col justify-between gap-2 pb-2 sm:flex-row sm:items-center",
           children ? "" : "mb-2"
         )}
       >
         <div className="flex-1">
           {title && (
-            <h4 className="text-[18px] font-semibold text-slate-900 dark:text-white mb-1">
+            <h4 className="mb-1 text-[18px] font-semibold text-foreground">
               {title}
             </h4>
           )}
           {breadcrumb && breadcrumb.length > 0 && (
-            <ol className="flex items-center m-0 p-0 text-[14px]">
+            <ol className="m-0 flex items-center p-0 text-[14px]">
               {breadcrumb.map((item, index) => {
                 const isLast = index === breadcrumb.length - 1;
                 return (
                   <li key={index} className="flex items-center">
                     {item.path && !isLast ? (
-                      <Link to={item.path} className="text-slate-500 hover:text-primary transition-colors">
+                      <Link
+                        to={item.path}
+                        className="text-muted-foreground transition-colors hover:text-primary"
+                      >
                         {item.title}
                       </Link>
                     ) : (
-                      <span className={isLast ? "text-slate-900 dark:text-white" : "text-slate-500"}>
+                      <span
+                        className={
+                          isLast ? "text-foreground" : "text-muted-foreground"
+                        }
+                      >
                         {item.title}
                       </span>
                     )}
-                    
+
                     {!isLast && (
-                      <span className="px-2 text-slate-400">/</span>
+                      <span className="px-2 text-muted-foreground/70">/</span>
                     )}
                   </li>
                 );
@@ -65,8 +76,8 @@ export function PageHeader({ title, breadcrumb, actions, className, children }: 
             </ol>
           )}
         </div>
-        
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4 text-right">
+
+        <div className="flex flex-col gap-4 text-right sm:flex-row sm:items-center">
           {actions && (
             <div className="flex flex-wrap items-center justify-end gap-2">
               {actions}
@@ -74,13 +85,8 @@ export function PageHeader({ title, breadcrumb, actions, className, children }: 
           )}
         </div>
       </div>
-      
-      {/* Optional Block-Level Toolbar */}
-      {children && (
-        <div className="w-full">
-          {children}
-        </div>
-      )}
+
+      {children && <div className="w-full">{children}</div>}
     </div>
   );
 }

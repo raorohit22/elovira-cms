@@ -3,9 +3,9 @@
  * @module routes/clinic/doctors/doctor-details
  */
 
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link, useSearchParams } from "react-router";
 import { AlertCircle, ChevronLeft, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 
 import { DoctorDetailHeader } from "@/features/doctors/components/DoctorDetailHeader";
 import { DoctorAvailability } from "@/features/doctors/components/DoctorAvailability";
@@ -15,19 +15,9 @@ import type { Doctor } from "@/features/doctors/types/doctor";
 import { useDoctor, useDoctors } from "@/lib/hooks/use-doctors";
 import defaultDocAvatar from "@/assets/img/doctors/doctor-01.jpg";
 
-interface DoctorDetailsSearchParams {
-  id?: string;
-}
-
-export const Route = createFileRoute("/clinic/doctors/doctor-details")({
-  validateSearch: (search: Record<string, unknown>): DoctorDetailsSearchParams => ({
-    id: typeof search.id === "string" && search.id ? search.id : undefined,
-  }),
-  component: DoctorDetailsPage,
-});
-
-function DoctorDetailsPage() {
-  const { id } = Route.useSearch();
+export default function DoctorDetailsPage() {
+  const [searchParams] = useSearchParams();
+  const id = searchParams.get("id") || undefined;
   const { data: fallbackDocs = [] } = useDoctors(1, 1);
   const resolvedId = id || fallbackDocs[0]?.id || "";
   const { data: apiDoc, isLoading, isError, refetch } = useDoctor(resolvedId);
@@ -102,4 +92,3 @@ function DoctorDetailsPage() {
     </div>
   );
 }
-export default DoctorDetailsPage;

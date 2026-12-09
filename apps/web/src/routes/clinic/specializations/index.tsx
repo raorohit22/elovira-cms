@@ -13,14 +13,13 @@
  * @module routes/clinic/specializations/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 import { Plus } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 
 import { SpecializationTableView } from "@/features/specializations/components/SpecializationTableView";
@@ -28,10 +27,6 @@ import { AddSpecializationModal } from "@/features/specializations/components/Ad
 import { EditSpecializationModal } from "@/features/specializations/components/EditSpecializationModal";
 import { INITIAL_SPECIALIZATIONS } from "@/features/specializations/data/mock-specializations";
 import type { Specialization, SpecializationFormData } from "@/features/specializations/types/specialization";
-
-export const Route = createFileRoute("/clinic/specializations/")({
-  component: SpecializationsPage,
-});
 
 function adaptApiSpecialization(s: any, idx: number): Specialization {
   return {

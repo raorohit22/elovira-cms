@@ -12,12 +12,19 @@
  */
 
 import React from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { CalendarCheck, Building2 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Avatar,
+  AvatarImage,
+  AvatarFallback,
+  Badge,
+  Button,
+} from "@elovira/ui";
 import type { Doctor } from "../types/doctor";
 
 export interface DoctorDetailHeaderProps {

@@ -6,15 +6,15 @@
  */
 
 import React, { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
+  Button,
+  Input,
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from "@/components/ui/dialog";
+} from "@elovira/ui";
 import { toast } from "sonner";
 import { useApplyDoctorLeave } from "@/lib/hooks/use-doctor-portal";
 

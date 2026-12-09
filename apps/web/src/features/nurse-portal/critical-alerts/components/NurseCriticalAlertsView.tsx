@@ -6,7 +6,7 @@
  */
 
 import React, { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import {
   AlertTriangle,
   Eye,
@@ -16,8 +16,13 @@ import {
   PhoneCall,
   Check,
 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Button,
+} from "@elovira/ui";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import avatar06 from "@/assets/img/profiles/avatar-06.jpg";

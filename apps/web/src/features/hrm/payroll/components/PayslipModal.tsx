@@ -14,9 +14,7 @@
 
 import React from "react";
 import { Printer, Send } from "lucide-react";
-import { Modal } from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Modal, Button, Badge } from "@elovira/ui";
 import type { PayrollRecord } from "../types/payroll";
 
 export interface PayslipModalProps {

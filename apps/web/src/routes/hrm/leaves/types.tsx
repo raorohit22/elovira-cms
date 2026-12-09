@@ -12,13 +12,12 @@
  * @module routes/hrm/leaves/types
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { format } from "date-fns";
 import { Plus } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 
 import { LeaveTypesTableView } from "@/features/hrm/leaves/components/LeaveTypesTableView";
@@ -29,10 +28,6 @@ import type {
   LeaveTypeItem,
   LeaveTypeFormData,
 } from "@/features/hrm/leaves/types/leave";
-
-export const Route = createFileRoute("/hrm/leaves/types")({
-  component: LeaveTypesPage,
-});
 
 function LeaveTypesPage() {
   const [leaveTypes, setLeaveTypes] = useState<LeaveTypeItem[]>(INITIAL_LEAVE_TYPES);

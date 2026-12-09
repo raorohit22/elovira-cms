@@ -11,8 +11,7 @@
 
 import React from "react";
 import { Trash2 } from "lucide-react";
-import { Modal } from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
+import { Modal, Button } from "@elovira/ui";
 
 export interface DeleteNoteDialogProps {
   /** Controls modal visibility */

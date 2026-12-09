@@ -13,8 +13,8 @@
  * @module routes/permissions/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 import { PermissionsHeader } from "@/features/administration/roles-permissions/components/PermissionsHeader";
@@ -28,21 +28,9 @@ import type {
   PermissionAction,
 } from "@/features/administration/roles-permissions/types/permission";
 
-interface PermissionsSearchParams {
-  role?: string;
-}
-
-export const Route = createFileRoute("/permissions/")({
-  validateSearch: (search: Record<string, unknown>): PermissionsSearchParams => {
-    return {
-      role: typeof search.role === "string" ? search.role : "Admin",
-    };
-  },
-  component: PermissionsPage,
-});
-
-function PermissionsPage() {
-  const { role: initialRole } = Route.useSearch();
+export default function PermissionsPage() {
+  const [searchParams] = useSearchParams();
+  const initialRole = searchParams.get("role") ?? "Admin";
   const [currentRole, setCurrentRole] = useState<string>(
     initialRole && AVAILABLE_ROLES.includes(initialRole)
       ? initialRole
@@ -55,34 +43,25 @@ function PermissionsPage() {
     staleTime: 60_000,
   });
 
-  // Store matrix per role so switching preserves changes in-session
+  // Store modified role matrices per role so switching preserves edits in-session
   const [rolePermissions, setRolePermissions] = useState<
     Record<string, PermissionSectionGroup[]>
-  >({
-    [currentRole]: INITIAL_PERMISSION_SECTIONS,
-  });
-
-  useEffect(() => {
-    if (apiMatrix && Array.isArray(apiMatrix) && apiMatrix.length > 0) {
-      setRolePermissions((prev) => ({
-        ...prev,
-        [currentRole]: apiMatrix,
-      }));
-    }
-  }, [apiMatrix, currentRole]);
+  >({});
 
   const [isSaved, setIsSaved] = useState(false);
 
-  // Get current active sections
-  const currentSections =
-    rolePermissions[currentRole] || (apiMatrix && apiMatrix.length > 0 ? apiMatrix : INITIAL_PERMISSION_SECTIONS);
+  const serverSections =
+    apiMatrix && apiMatrix.length > 0 ? apiMatrix : INITIAL_PERMISSION_SECTIONS;
+
+  // Derive active sections from local unsaved edits or fetched server defaults
+  const currentSections = rolePermissions[currentRole] ?? serverSections;
 
   // Update current sections helper
   const updateSections = (
     updater: (prev: PermissionSectionGroup[]) => PermissionSectionGroup[]
   ) => {
     setRolePermissions((prevMap) => {
-      const active = prevMap[currentRole] || INITIAL_PERMISSION_SECTIONS;
+      const active = prevMap[currentRole] ?? serverSections;
       return {
         ...prevMap,
         [currentRole]: updater(active),
@@ -212,5 +191,3 @@ function PermissionsPage() {
     </div>
   );
 }
-
-export default PermissionsPage;

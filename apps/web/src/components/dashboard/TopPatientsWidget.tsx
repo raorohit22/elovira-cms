@@ -5,9 +5,10 @@
  */
 
 import React from "react";
-import { Link } from "@tanstack/react-router";
+import { withSearch } from "@/router/navigation";
+import { Link } from "react-router";
 import { Loader2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@elovira/ui";
 import { useAdminDashboardTelemetry } from "@/lib/hooks/use-dashboard-stats";
 import defaultPatAvatar from "@/assets/img/profiles/avatar-02.jpg";
 
@@ -35,12 +36,12 @@ export const TopPatientsWidget: React.FC = () => {
           patients.map((patient, index) => (
             <div key={patient.id} className={`flex items-center justify-between gap-3 ${index > 0 ? "pt-3" : ""}`}>
               <div className="flex items-center gap-2.5 min-w-0">
-                <Link to="/clinic/patients/patient-details" search={{ id: patient.id }}>
+                <Link to={withSearch("/clinic/patients/patient-details", { id: patient.id })} >
                   <img src={defaultPatAvatar} alt={patient.name} className="w-9 h-9 rounded-full object-cover shrink-0 border" />
                 </Link>
                 <div className="min-w-0">
                   <h6 className="text-xs font-semibold truncate hover:text-primary">
-                    <Link to="/clinic/patients/patient-details" search={{ id: patient.id }}>{patient.name}</Link>
+                    <Link to={withSearch("/clinic/patients/patient-details", { id: patient.id })} >{patient.name}</Link>
                   </h6>
                   <p className="text-[11px] text-muted-foreground">
                     Total Paid : ${patient.totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}

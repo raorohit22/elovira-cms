@@ -5,15 +5,10 @@
  * @module routes/nurse-notes-preferences/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { NurseSettingsLayout } from "@/features/nurse-portal/settings/components/NurseSettingsLayout";
 import { NurseNotesPreferencesForm } from "@/features/nurse-portal/settings/components/NurseNotesPreferencesForm";
 
-export const Route = createFileRoute("/nurse-notes-preferences/")({
-  component: NurseNotesPreferencesPage,
-});
-
-function NurseNotesPreferencesPage() {
+export default function NurseNotesPreferencesPage() {
   return (
     <NurseSettingsLayout>
       <NurseNotesPreferencesForm />

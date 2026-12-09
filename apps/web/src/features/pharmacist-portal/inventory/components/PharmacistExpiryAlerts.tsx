@@ -7,8 +7,7 @@
 
 import React, { useState } from "react";
 import { AlertCircle, Clock, Search, ShieldAlert, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button, Input } from "@elovira/ui";
 import { toast } from "sonner";
 
 interface DrugExpiryRecord {

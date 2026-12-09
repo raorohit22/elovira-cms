@@ -10,15 +10,10 @@
  * @module routes/payment-methods-settings/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { SettingsLayout } from "@/features/settings/components/layout/SettingsLayout";
 import { PaymentMethodsTableView } from "@/features/settings/components/finance/payment-methods/PaymentMethodsTableView";
 
-export const Route = createFileRoute("/payment-methods-settings/")({
-  component: PaymentMethodsSettingsPage,
-});
-
-function PaymentMethodsSettingsPage() {
+export default function PaymentMethodsSettingsPage() {
   return (
     <SettingsLayout title="Payment Methods">
       <PaymentMethodsTableView />

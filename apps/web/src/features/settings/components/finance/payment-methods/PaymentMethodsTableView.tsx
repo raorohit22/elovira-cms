@@ -3,7 +3,7 @@
  * @description Payment methods table and management view matching payment-methods-settings.html.
  *
  * Implements:
- * - Enterprise TanStack Data Table via @/components/ui/data-table primitives
+ * - Enterprise TanStack Data Table via @elovira/ui primitives
  * - Sorting across payment method name, creation date, and active status
  * - Contextual dropdown actions for editing and deleting payment methods
  * - Add, Edit, and Delete modal workflows
@@ -18,17 +18,16 @@ import {
   stockFeatures,
   type SortingState,
   type ColumnFiltersState,
-} from "@/components/ui/data-table";
-import { Plus, MoreVertical, Edit2, Trash2, CreditCard } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
-import {
+  Button,
+  Badge,
+  DataTable,
+  DataTableColumnHeader,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
+import { Plus, MoreVertical, Edit2, Trash2, CreditCard } from "lucide-react";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { PaymentMethodModal } from "./PaymentMethodModal";
 import { INITIAL_PAYMENT_METHODS } from "../../../data/mock-settings-data";

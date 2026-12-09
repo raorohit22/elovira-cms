@@ -20,29 +20,29 @@
 
 import React, { useState } from "react";
 import { Camera, ArrowLeft, Save, X, Clock } from "lucide-react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import {
   Card,
   CardHeader,
   CardTitle,
   CardContent,
   CardFooter,
-} from "@/components/ui/card";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
-import { DatePicker } from "@/components/ui/date-picker";
-import { TimePicker } from "@/components/ui/time-picker";
-import {
+  Avatar,
+  AvatarImage,
+  AvatarFallback,
+  Button,
+  Input,
+  Label,
+  Textarea,
+  Switch,
+  DatePicker,
+  TimePicker,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@elovira/ui";
 import type { Doctor } from "../types/doctor";
 
 export interface DoctorFormProps {

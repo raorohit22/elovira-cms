@@ -4,7 +4,7 @@
  * @module routes/invoices/invoice-details
  */
 
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link, useSearchParams } from "react-router";
 import { ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -12,15 +12,9 @@ import { InvoiceDetailCard } from "@/features/invoices/components/InvoiceDetailC
 import { downloadProtectedFile } from "@/lib/api-client";
 import { useInvoice, useInvoices, type Invoice } from "@/lib/hooks/use-billing";
 
-export const Route = createFileRoute("/invoices/invoice-details")({
-  validateSearch: (search: Record<string, unknown>): { id?: string } => ({
-    id: typeof search.id === "string" ? search.id : undefined,
-  }),
-  component: InvoiceDetailsPage,
-});
-
 export default function InvoiceDetailsPage() {
-  const { id } = Route.useSearch();
+  const [searchParams] = useSearchParams();
+  const id = searchParams.get("id") || undefined;
   const { data: selectedInvoice } = useInvoice(id || "");
   const { data: listData } = useInvoices(1, 1);
 

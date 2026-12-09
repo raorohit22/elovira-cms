@@ -16,7 +16,7 @@ import {
   TooltipContent,
   TooltipTrigger,
   TooltipProvider,
-} from "@/components/ui/tooltip";
+} from "@elovira/ui";
 
 /**
  * GlobalTooltip Component

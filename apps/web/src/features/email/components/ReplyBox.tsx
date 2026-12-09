@@ -1,7 +1,6 @@
 import React from "react";
 import { Paperclip, Image as ImageIcon, Send } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button, Textarea } from "@elovira/ui";
 
 export interface ReplyBoxProps {
   replyText: string;

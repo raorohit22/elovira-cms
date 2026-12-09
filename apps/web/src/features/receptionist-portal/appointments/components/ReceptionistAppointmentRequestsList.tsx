@@ -7,9 +7,12 @@
 
 import React, { useState } from "react";
 import { Search, Check, X, Phone, Globe, User } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import {
+  Card,
+  CardContent,
+  Button,
+  Input,
+} from "@elovira/ui";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 

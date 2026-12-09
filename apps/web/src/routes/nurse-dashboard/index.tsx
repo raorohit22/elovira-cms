@@ -5,17 +5,13 @@
  * @module routes/nurse-dashboard/index
  */
 
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { Plus, ListOrdered } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { NurseDashboard } from "@/features/nurse-dashboard/components/NurseDashboard";
 
-export const Route = createFileRoute("/nurse-dashboard/")({
-  component: NurseDashboardPage,
-});
-
-function NurseDashboardPage() {
+export default function NurseDashboardPage() {
   return (
     <div className="space-y-6">
       {/* Page Header */}

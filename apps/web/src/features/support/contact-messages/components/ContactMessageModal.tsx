@@ -15,11 +15,11 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+  Button,
+  Input,
+  Label,
+  Textarea,
+} from "@elovira/ui";
 import user01 from "@/assets/img/users/user-01.jpg";
 import type {
   ContactMessageItem,

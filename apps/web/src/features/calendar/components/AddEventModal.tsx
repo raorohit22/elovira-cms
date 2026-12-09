@@ -13,11 +13,13 @@
  */
 
 import React, { useState, useEffect } from "react";
-import { Modal } from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { DatePicker } from "@/components/ui/date-picker";
-import { TimePicker } from "@/components/ui/time-picker";
+import {
+  Modal,
+  Button,
+  Input,
+  DatePicker,
+  TimePicker,
+} from "@elovira/ui";
 import type { NewEventPayload } from "../types/calendar";
 
 export interface AddEventModalProps {

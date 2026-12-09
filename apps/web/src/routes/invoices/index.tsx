@@ -7,22 +7,19 @@
  * @module routes/invoices/index
  */
 
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router";
+import { withSearch } from "@/router/navigation";
 import { useMemo } from "react";
 import { Plus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { downloadProtectedFile } from "@/lib/api-client";
 
 import { InvoiceStatsCards } from "@/features/invoices/components/InvoiceStatsCards";
 import { InvoiceTableView } from "@/features/invoices/components/InvoiceTableView";
 import type { Invoice } from "@/features/invoices/types/invoice";
 import { useInvoices } from "@/lib/hooks/use-billing";
-
-export const Route = createFileRoute("/invoices/")(  {
-  component: InvoicesPage,
-});
 
 /**
  * Adapts the API invoice shape to the presentational Invoice type.
@@ -72,14 +69,14 @@ function InvoicesPage() {
   }, [apiData]);
 
   const handleView = (invoice: Invoice) => {
-    navigate({ to: "/invoices/invoice-details", search: { id: invoice.id } as never });
+    navigate(withSearch("/invoices/invoice-details", { id: invoice.id }));
   };
 
   const handleEdit = (invoice: Invoice) => {
-    navigate({ to: "/invoices/edit-invoice", search: { id: invoice.id } as never });
+    navigate(withSearch("/invoices/edit-invoice", { id: invoice.id }));
   };
 
-  const handleDelete = (_invoice: Invoice) => {
+  const handleDelete = () => {
     // API delete handled via mutation in production
   };
 
@@ -108,7 +105,7 @@ function InvoicesPage() {
           <Button
             size="sm"
             className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs text-xs font-medium"
-            onClick={() => navigate({ to: "/invoices/add-invoice" })}
+            onClick={() => navigate("/invoices/add-invoice")}
           >
             <Plus className="w-4 h-4 mr-1.5" />
             New Invoices

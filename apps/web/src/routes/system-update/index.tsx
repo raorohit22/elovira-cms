@@ -10,15 +10,10 @@
  * @module routes/system-update/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { SettingsLayout } from "@/features/settings/components/layout/SettingsLayout";
 import { SystemUpdateView } from "@/features/settings/components/system-update/SystemUpdateView";
 
-export const Route = createFileRoute("/system-update/")({
-  component: SystemUpdatePage,
-});
-
-function SystemUpdatePage() {
+export default function SystemUpdatePage() {
   return (
     <SettingsLayout title="System Update">
       <SystemUpdateView />

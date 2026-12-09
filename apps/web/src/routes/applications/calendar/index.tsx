@@ -10,17 +10,16 @@
  * @module routes/applications/calendar/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { format } from "date-fns";
 import { ChevronDown, Download, FileText, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { PageHeader } from "@/components/common/PageHeader";
 import { INITIAL_EVENTS } from "@/config/constants";
 import { AddEventModal } from "@/features/calendar/components/AddEventModal";
@@ -30,10 +29,6 @@ import type {
   CalendarEvent,
   NewEventPayload,
 } from "@/features/calendar/types/calendar";
-
-export const Route = createFileRoute("/applications/calendar/")({
-  component: CalendarApplication,
-});
 
 /**
  * CalendarApplication Page

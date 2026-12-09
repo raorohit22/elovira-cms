@@ -10,15 +10,10 @@
  * @module routes/under-maintenance/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common/PageHeader";
 import { UnderMaintenanceView } from "@/features/under-maintenance/components/UnderMaintenanceView";
 
-export const Route = createFileRoute("/under-maintenance/")({
-  component: UnderMaintenancePage,
-});
-
-function UnderMaintenancePage() {
+export default function UnderMaintenancePage() {
   return (
     <div className="space-y-4">
       {/* Clean PageHeader with Breadcrumbs */}

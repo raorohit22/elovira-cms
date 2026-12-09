@@ -5,13 +5,17 @@
  */
 
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Calendar, Check, ChevronDown, Download, FileSpreadsheet, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@elovira/ui";
 import { ProfitLossStatsCards } from "@/features/administration/reports/components/ProfitLossStatsCards";
 import { ProfitLossTableView } from "@/features/administration/reports/components/ProfitLossTableView";
 import type {
@@ -19,10 +23,6 @@ import type {
   ProfitLossStatementRow,
 } from "@/features/administration/reports/types/profit-loss";
 import { apiClient, downloadProtectedFile } from "@/lib/api-client";
-
-export const Route = createFileRoute("/profit-and-loss/")({
-  component: ProfitAndLossPage,
-});
 
 function ProfitAndLossPage() {
   const [selectedYear, setSelectedYear] = useState("2026");

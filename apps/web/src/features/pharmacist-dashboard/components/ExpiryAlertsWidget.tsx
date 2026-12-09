@@ -5,10 +5,15 @@
  */
 
 import React from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { CalendarClock, Loader2 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Badge,
+} from "@elovira/ui";
 import { usePharmacistTelemetry } from "@/lib/hooks/use-dashboard-stats";
 
 export const ExpiryAlertsWidget: React.FC = () => {

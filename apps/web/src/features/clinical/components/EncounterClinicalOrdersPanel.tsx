@@ -9,8 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Activity, FilePlus, FlaskConical, Pill } from "lucide-react";
 
 import { apiClient } from "@/lib/api-client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button, Input } from "@elovira/ui";
 import { useRecordVitals } from "@/lib/hooks/use-vitals";
 import {
   useAddEncounterDiagnosis,

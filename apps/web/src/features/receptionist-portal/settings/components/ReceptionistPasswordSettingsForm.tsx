@@ -7,8 +7,7 @@
 
 import React, { useState } from "react";
 import { Lock, Eye, EyeOff, ShieldCheck } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button, Input } from "@elovira/ui";
 import { toast } from "sonner";
 
 export const ReceptionistPasswordSettingsForm: React.FC = () => {

@@ -13,9 +13,7 @@
  */
 
 import React from "react";
-import { Modal } from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Modal, Button, Badge } from "@elovira/ui";
 import { ShoppingCart, Edit, Package, Layers } from "lucide-react";
 import type { Medicine } from "../types/medicine";
 

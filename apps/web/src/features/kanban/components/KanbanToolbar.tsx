@@ -12,13 +12,13 @@
 
 import React from "react";
 import { ChevronDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 
 export interface KanbanToolbarProps {
   onPriorityFilter: (val: string) => void;

@@ -17,17 +17,16 @@ import {
   stockFeatures,
   type SortingState,
   type ColumnFiltersState,
-} from "@/components/ui/data-table";
-import { MoreVertical, Edit, Trash2, Shield } from "lucide-react";
-import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
+  DataTable,
+  DataTableColumnHeader,
+  Badge,
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
+import { MoreVertical, Edit, Trash2, Shield } from "lucide-react";
 import type { RoleItem, RoleStatus } from "../types/role";
 
 export interface RolesTableViewProps {

@@ -7,17 +7,19 @@
  */
 
 import React, { useState } from "react";
-import { Modal } from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
+  Modal,
+  Button,
+  Input,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+  Avatar,
+  AvatarImage,
+  AvatarFallback,
+} from "@elovira/ui";
 import { CLINICAL_PATIENTS, CLINICAL_DOCTORS } from "../data/mock-clinical";
 import type { LabTestPriority, OrderLabTestFormData } from "../types/clinical";
 

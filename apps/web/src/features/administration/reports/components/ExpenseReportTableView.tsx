@@ -16,9 +16,10 @@ import {
   stockFeatures,
   type SortingState,
   type ColumnFiltersState,
-} from "@/components/ui/data-table";
-import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
-import { Badge } from "@/components/ui/badge";
+  DataTable,
+  DataTableColumnHeader,
+  Badge,
+} from "@elovira/ui";
 import type {
   ExpenseReportItem,
   ExpenseReportStatus,

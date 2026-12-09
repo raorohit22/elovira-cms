@@ -6,9 +6,9 @@
  */
 
 import React from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { Trash2, Edit2, Calendar } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@elovira/ui";
 import type { BlogPost } from "../../types/blog";
 
 interface BlogCardProps {

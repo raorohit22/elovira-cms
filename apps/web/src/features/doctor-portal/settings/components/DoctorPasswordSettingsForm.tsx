@@ -7,8 +7,7 @@
 
 import React, { useState } from "react";
 import { Save } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button, Input } from "@elovira/ui";
 import { toast } from "sonner";
 
 export const DoctorPasswordSettingsForm: React.FC = () => {

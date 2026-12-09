@@ -14,17 +14,17 @@
  */
 
 import React, { useState, useEffect } from "react";
-import { Modal } from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
+  Modal,
+  Button,
+  Input,
+  Textarea,
   Select,
   SelectTrigger,
   SelectValue,
   SelectContent,
   SelectItem,
-} from "@/components/ui/select";
+} from "@elovira/ui";
 import type { Note, NotePriority, NoteTag } from "../types/note";
 import avatar01 from "@/assets/img/profiles/avatar-01.jpg";
 

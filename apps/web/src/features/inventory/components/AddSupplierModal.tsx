@@ -15,18 +15,18 @@
 
 import React, { useState } from "react";
 import { format } from "date-fns";
-import { Modal } from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { DatePicker } from "@/components/ui/date-picker";
 import {
+  Modal,
+  Button,
+  Input,
+  Textarea,
+  DatePicker,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@elovira/ui";
 import type { SupplierFormData, SupplierStatus } from "../types/inventory";
 
 export interface AddSupplierModalProps {

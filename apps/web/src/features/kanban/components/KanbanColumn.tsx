@@ -12,13 +12,13 @@
 
 import React from "react";
 import { Plus, MoreVertical, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { KanbanCard } from "./KanbanCard";
 import type { KanbanTask, KanbanColumnConfig } from "../types/kanban";
 

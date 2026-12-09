@@ -8,13 +8,13 @@
 import React, { useState } from "react";
 import ReactECharts from "echarts-for-react";
 import { ChevronDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { useLayoutStore } from "@/store/layout";
 
 export const DepartmentConsultationChart: React.FC = () => {

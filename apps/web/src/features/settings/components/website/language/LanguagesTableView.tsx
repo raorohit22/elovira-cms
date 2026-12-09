@@ -12,13 +12,14 @@ import {
   stockFeatures,
   type SortingState,
   type ColumnFiltersState,
-} from "@/components/ui/data-table";
+  Button,
+  Badge,
+  Input,
+  Switch,
+  DataTable,
+  DataTableColumnHeader,
+} from "@elovira/ui";
 import { Plus, Trash2, Globe, BookOpen, Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { apiClient } from "@/lib/api-client";
 import { useEnterpriseContext } from "@/store/enterprise-context";

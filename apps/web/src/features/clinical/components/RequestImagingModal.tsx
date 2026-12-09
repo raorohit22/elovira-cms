@@ -5,10 +5,16 @@
  */
 
 import React, { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Modal } from "@/components/ui/modal";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Button,
+  Input,
+  Modal,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@elovira/ui";
 import { useDoctors } from "@/lib/hooks/use-doctors";
 import { usePatients } from "@/lib/hooks/use-patients";
 import type { ImagingModality, LabTestPriority } from "../types/clinical";

@@ -5,15 +5,10 @@
  * @module routes/pharmacist-prescription-preferences/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { PharmacistPrescriptionPreferencesForm } from "@/features/pharmacist-portal/settings/components/PharmacistPrescriptionPreferencesForm";
 import { PharmacistSettingsLayout } from "@/features/pharmacist-portal/settings/components/PharmacistSettingsLayout";
 
-export const Route = createFileRoute("/pharmacist-prescription-preferences/")({
-  component: PharmacistPrescriptionPreferencesPage,
-});
-
-function PharmacistPrescriptionPreferencesPage() {
+export default function PharmacistPrescriptionPreferencesPage() {
   return (
     <PharmacistSettingsLayout>
       <PharmacistPrescriptionPreferencesForm />

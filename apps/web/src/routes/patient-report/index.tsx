@@ -5,23 +5,23 @@
  */
 
 import { useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { ChevronDown, Download, FileSpreadsheet, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@elovira/ui";
 import { PatientReportFilterCard } from "@/features/administration/reports/components/PatientReportFilterCard";
 import { PatientReportStatsCards } from "@/features/administration/reports/components/PatientReportStatsCards";
 import { PatientReportTableView } from "@/features/administration/reports/components/PatientReportTableView";
 import type { PatientReportFilter, PatientReportItem, PatientReportKPICardData } from "@/features/administration/reports/types/patient-report";
 import { apiClient, downloadProtectedFile } from "@/lib/api-client";
-
-export const Route = createFileRoute("/patient-report/")({
-  component: PatientReportPage,
-});
 
 interface ApiPatientReportRow {
   id: string;

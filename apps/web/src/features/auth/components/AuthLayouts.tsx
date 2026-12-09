@@ -11,7 +11,7 @@
  */
 
 import React from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import logo from "@/assets/img/logo.svg";
 import logoWhite from "@/assets/img/logo-white.svg";
 import coverImg1 from "@/assets/img/auth/cover-imgs-1.png";

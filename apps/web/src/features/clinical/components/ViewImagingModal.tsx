@@ -7,9 +7,7 @@
 import React, { useEffect, useState } from "react";
 import { Download, FileCheck } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Modal } from "@/components/ui/modal";
+import { Badge, Button, Modal } from "@elovira/ui";
 import { apiClient } from "@/lib/api-client";
 import type { ImagingStudy } from "../types/clinical";
 import { DicomCanvasViewer } from "./DicomCanvasViewer";

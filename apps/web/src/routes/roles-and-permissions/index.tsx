@@ -11,11 +11,12 @@
  * @module routes/roles-and-permissions/index
  */
 
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router";
+import { withSearch } from "@/router/navigation";
 import { useState, useMemo } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { RolesTableView } from "@/features/administration/roles-permissions/components/RolesTableView";
 import { AddRoleModal } from "@/features/administration/roles-permissions/components/AddRoleModal";
 import { EditRoleModal } from "@/features/administration/roles-permissions/components/EditRoleModal";
@@ -27,10 +28,6 @@ import type {
   RoleItem,
   RoleFormData,
 } from "@/features/administration/roles-permissions/types/role";
-
-export const Route = createFileRoute("/roles-and-permissions/")({
-  component: RolesAndPermissionsPage,
-});
 
 /**
  * Adapts backend IAM role entity to the presentational RoleItem.
@@ -148,10 +145,7 @@ function RolesAndPermissionsPage() {
           setIsDeleteOpen(true);
         }}
         onViewPermissions={(role) => {
-          navigate({
-            to: "/permissions",
-            search: { role: role.name },
-          });
+          navigate(withSearch("/permissions", { role: role.name }));
         }}
       />
 

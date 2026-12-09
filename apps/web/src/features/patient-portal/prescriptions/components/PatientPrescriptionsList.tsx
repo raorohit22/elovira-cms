@@ -7,8 +7,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { Search, Eye, Download, RefreshCw, FileText, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button, Input } from "@elovira/ui";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
 import {

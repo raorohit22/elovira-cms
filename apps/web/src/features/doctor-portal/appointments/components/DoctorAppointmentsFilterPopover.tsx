@@ -7,12 +7,12 @@
 
 import React from "react";
 import { Filter, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "@elovira/ui";
 
 interface FilterPopoverProps {
   open: boolean;

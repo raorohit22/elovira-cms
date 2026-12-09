@@ -11,7 +11,7 @@
  * @module routes/pharmacy/expiry-alerts/index
  */
 
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
@@ -24,16 +24,12 @@ import {
 } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 
 import { ExpiryAlertsTableView } from "@/features/inventory/components/ExpiryAlertsTableView";
 import { WriteOffModal } from "@/features/inventory/components/WriteOffModal";
 import { INITIAL_EXPIRY_ITEMS } from "@/features/inventory/data/mock-inventory";
 import type { ExpiryAlertItem, ExpiryStatus } from "@/features/inventory/types/inventory";
-
-export const Route = createFileRoute("/pharmacy/inventory/expiry-alerts/")({
-  component: ExpiryAlertsPage,
-});
 
 function adaptApiExpiryAlert(r: Record<string, unknown>): ExpiryAlertItem {
   const days = Number(r.daysRemaining ?? 30);
@@ -112,7 +108,7 @@ function ExpiryAlertsPage() {
   };
 
   const handleReorder = (_item: ExpiryAlertItem) => {
-    navigate({ to: "/pharmacy/inventory/purchase-orders" });
+    navigate("/pharmacy/inventory/purchase-orders");
   };
 
   return (
@@ -129,7 +125,7 @@ function ExpiryAlertsPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => navigate({ to: "/pharmacy/inventory/stock-management" })}
+            onClick={() => navigate("/pharmacy/inventory/stock-management")}
             className="rounded-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 text-xs font-medium"
           >
             <Package className="w-3.5 h-3.5 mr-1.5 text-primary" />

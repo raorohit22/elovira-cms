@@ -6,7 +6,7 @@
  */
 
 import React from "react";
-import { Modal } from "@/components/ui/modal";
+import { Modal } from "@elovira/ui";
 import type { InvoiceTemplateItem } from "../../../types/settings";
 
 interface InvoiceTemplateViewModalProps {

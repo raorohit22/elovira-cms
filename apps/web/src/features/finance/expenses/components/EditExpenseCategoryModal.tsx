@@ -10,16 +10,16 @@
  */
 
 import React, { useEffect, useState } from "react";
-import { Modal } from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
+  Modal,
+  Button,
+  Input,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@elovira/ui";
 import type { CategoryStatus, ExpenseCategory } from "../types/expense";
 
 export interface EditExpenseCategoryModalProps {

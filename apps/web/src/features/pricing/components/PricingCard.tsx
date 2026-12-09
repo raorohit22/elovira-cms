@@ -7,8 +7,7 @@
 
 import React from "react";
 import { Check, X, ShoppingCart } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Button, Badge } from "@elovira/ui";
 import type { PricingPlan, BillingCycle } from "../types/pricing";
 
 interface PricingCardProps {

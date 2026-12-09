@@ -7,9 +7,13 @@
 import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Mail, Send, Settings } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardFooter,
+} from "@elovira/ui";
 import { apiClient } from "@/lib/api-client";
 import { EmailProviderModal } from "./EmailProviderModal";
 import { TestMailModal } from "./TestMailModal";

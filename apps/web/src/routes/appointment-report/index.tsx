@@ -5,14 +5,18 @@
  */
 
 import { useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { ChevronDown, Download, FileSpreadsheet, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@elovira/ui";
 import { AppointmentReportFilterCard } from "@/features/administration/reports/components/AppointmentReportFilterCard";
 import { AppointmentReportStatsCards } from "@/features/administration/reports/components/AppointmentReportStatsCards";
 import { AppointmentReportTableView } from "@/features/administration/reports/components/AppointmentReportTableView";
@@ -23,10 +27,6 @@ import type {
   AppointmentReportStatus,
 } from "@/features/administration/reports/types/appointment-report";
 import { apiClient, downloadProtectedFile } from "@/lib/api-client";
-
-export const Route = createFileRoute("/appointment-report/")({
-  component: AppointmentReportPage,
-});
 
 interface ApiApptReportRow {
   id: string;

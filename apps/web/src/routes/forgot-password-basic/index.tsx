@@ -5,15 +5,10 @@
  * @module routes/forgot-password-basic/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { AuthBasicLayout } from "@/features/auth/components/AuthLayouts";
 import { ForgotPasswordForm } from "@/features/auth/components/ForgotPasswordForm";
 
-export const Route = createFileRoute("/forgot-password-basic/")({
-  component: ForgotPasswordBasicPage,
-});
-
-function ForgotPasswordBasicPage() {
+export default function ForgotPasswordBasicPage() {
   return (
     <AuthBasicLayout>
       <ForgotPasswordForm

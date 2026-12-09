@@ -5,10 +5,16 @@
  */
 
 import React, { useEffect, useState } from "react";
-import { Modal } from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Modal,
+  Button,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@elovira/ui";
 import type { ExpenseCategory, ExpenseFormData, ExpenseStatus, PaymentMethod } from "../types/expense";
 
 export interface StaffOption {

@@ -6,7 +6,7 @@
 
 import React from "react";
 import { Loader2, CreditCard } from "lucide-react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { useAdminDashboardTelemetry } from "@/lib/hooks/use-dashboard-stats";
 
 export const RecentTransactionsWidget: React.FC = () => {

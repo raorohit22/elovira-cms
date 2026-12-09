@@ -11,8 +11,12 @@
 
 import React from "react";
 import { Search } from "lucide-react";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Input } from "@/components/ui/input";
+import {
+  Avatar,
+  AvatarImage,
+  AvatarFallback,
+  Input,
+} from "@elovira/ui";
 import { AVATAR_MAP } from "../services/kanbanData";
 
 export interface KanbanHeaderProps {

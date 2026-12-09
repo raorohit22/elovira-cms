@@ -6,8 +6,13 @@
 
 import React from "react";
 import { Loader2, Pill } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Badge,
+} from "@elovira/ui";
 import { useNurseTelemetry } from "@/lib/hooks/use-dashboard-stats";
 
 export const NurseMedicationScheduleWidget: React.FC = () => {

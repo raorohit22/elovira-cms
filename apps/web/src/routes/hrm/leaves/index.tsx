@@ -13,7 +13,6 @@
  * @module routes/hrm/leaves/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
@@ -21,7 +20,7 @@ import { apiClient } from "@/lib/api-client";
 import { Plus } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 
 import { LeaveStatCards } from "@/features/hrm/leaves/components/LeaveStatCards";
@@ -36,10 +35,6 @@ import type {
   LeaveRequest,
   LeaveFormData,
 } from "@/features/hrm/leaves/types/leave";
-
-export const Route = createFileRoute("/hrm/leaves/")({
-  component: LeavesPage,
-});
 
 function adaptApiLeave(l: any): LeaveRequest {
   const start = l.start_date ? new Date(l.start_date) : new Date();

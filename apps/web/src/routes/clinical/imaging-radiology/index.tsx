@@ -4,24 +4,26 @@
  * @module routes/clinical/imaging-radiology/index
  */
 
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Button,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@elovira/ui";
 import { ImagingGrid } from "@/features/clinical/components/ImagingGrid";
 import { RequestImagingModal, type CreateRadiologyOrderInput } from "@/features/clinical/components/RequestImagingModal";
 import { ViewImagingModal, type ExtendedImagingStudy } from "@/features/clinical/components/ViewImagingModal";
 import type { ImagingModality, ImagingStatus } from "@/features/clinical/types/clinical";
 import { apiClient, downloadProtectedFile } from "@/lib/api-client";
-
-export const Route = createFileRoute("/clinical/imaging-radiology/")({
-  component: ImagingRadiologyPage,
-});
 
 function adaptApiRadiologyStudy(r: Record<string, unknown>): ExtendedImagingStudy {
   const patientRaw = (r.patient as Record<string, unknown>) || {};
@@ -129,7 +131,7 @@ function ImagingRadiologyPage() {
         ]}
         actions={
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => navigate({ to: "/clinical/lab-reports" })} className="text-xs gap-1.5">
+            <Button variant="outline" size="sm" onClick={() => navigate("/clinical/lab-reports")} className="text-xs gap-1.5">
               <FileText className="w-3.5 h-3.5" /> View Reports
             </Button>
             <Button size="sm" onClick={() => setIsRequestModalOpen(true)} className="bg-primary text-white text-xs gap-1.5">

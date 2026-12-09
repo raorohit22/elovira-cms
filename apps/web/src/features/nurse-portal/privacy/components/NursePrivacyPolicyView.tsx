@@ -7,7 +7,12 @@
 
 import React from "react";
 import { ShieldCheck, Lock, CheckCircle2 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+} from "@elovira/ui";
 import { PageHeader } from "@/components/common/PageHeader";
 
 export const NursePrivacyPolicyView: React.FC = () => {

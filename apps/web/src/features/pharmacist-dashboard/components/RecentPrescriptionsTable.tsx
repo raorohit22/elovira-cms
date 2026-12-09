@@ -5,11 +5,16 @@
  */
 
 import React from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import {
+  Button,
+  Badge,
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+} from "@elovira/ui";
 import { usePharmacistTelemetry } from "@/lib/hooks/use-dashboard-stats";
 
 export const RecentPrescriptionsTable: React.FC = () => {

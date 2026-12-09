@@ -11,7 +11,6 @@
  * @module routes/gallery/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { GalleryGrid } from "@/features/gallery/components/GalleryGrid";
@@ -19,11 +18,7 @@ import { GalleryLightboxModal } from "@/features/gallery/components/GalleryLight
 import { INITIAL_GALLERY_ITEMS } from "@/features/gallery/data/mock-gallery";
 import type { GalleryItem } from "@/features/gallery/types/gallery";
 
-export const Route = createFileRoute("/gallery/")({
-  component: GalleryPage,
-});
-
-function GalleryPage() {
+export default function GalleryPage() {
   const [items] = useState<GalleryItem[]>(INITIAL_GALLERY_ITEMS);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);

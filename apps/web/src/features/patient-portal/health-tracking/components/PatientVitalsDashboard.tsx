@@ -13,16 +13,16 @@
 import React, { useEffect, useState, useCallback } from "react";
 import ReactECharts from "echarts-for-react";
 import { Plus, Heart, Activity, Wind, Weight, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
+  Button,
+  Input,
+  Label,
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from "@/components/ui/dialog";
+} from "@elovira/ui";
 import { toast } from "sonner";
 import { useLayoutStore } from "@/store/layout";
 import { apiClient } from "@/lib/api-client";

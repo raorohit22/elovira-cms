@@ -5,24 +5,19 @@
  * @module routes/doctors-prescriptions/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { Download } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { DoctorPrescriptionsList } from "@/features/doctor-portal/prescriptions/components/DoctorPrescriptionsList";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/doctors-prescriptions/")({
-  component: DoctorPrescriptionsPage,
-});
-
-function DoctorPrescriptionsPage() {
+export default function DoctorPrescriptionsPage() {
   const handleExport = (format: string) => {
     toast.success(`Exporting prescriptions as ${format}...`);
   };

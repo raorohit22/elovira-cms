@@ -6,9 +6,12 @@
 
 import React from "react";
 import { Printer, Download } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  Badge,
+  Button,
+} from "@elovira/ui";
 import type { Invoice } from "@/lib/hooks/use-billing";
 import logo from "@/assets/img/logo.svg";
 import logoWhite from "@/assets/img/logo-white.svg";

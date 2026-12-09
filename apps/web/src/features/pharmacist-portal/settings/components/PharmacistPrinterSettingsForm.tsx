@@ -7,16 +7,16 @@
 
 import React, { useState } from "react";
 import { Printer } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import {
+  Button,
+  Label,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
+  Switch,
+} from "@elovira/ui";
 import { toast } from "sonner";
 
 export const PharmacistPrinterSettingsForm: React.FC = () => {

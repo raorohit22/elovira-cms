@@ -5,16 +5,11 @@
  * @module routes/edit-blog/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common/PageHeader";
 import { BlogFormView } from "@/features/blogs/components/form/BlogFormView";
 import { INITIAL_BLOG_POSTS } from "@/features/blogs/data/mock-blogs";
 
-export const Route = createFileRoute("/edit-blog/")({
-  component: EditBlogPage,
-});
-
-function EditBlogPage() {
+export default function EditBlogPage() {
   return (
     <div className="space-y-4">
       {/* Clean PageHeader with Breadcrumbs */}

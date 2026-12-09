@@ -13,7 +13,7 @@
 
 import React, { useState } from "react";
 import { RefreshCw, CheckCircle2, Database, Layers, FileCode2, Route } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 
 interface CacheCategory {
   id: string;

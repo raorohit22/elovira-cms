@@ -13,11 +13,10 @@
  * @module routes/contact-messages/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { ContactMessagesTableView } from "@/features/support/contact-messages/components/ContactMessagesTableView";
 import { ContactMessageModal } from "@/features/support/contact-messages/components/ContactMessageModal";
 import { DeleteContactMessageModal } from "@/features/support/contact-messages/components/DeleteContactMessageModal";
@@ -27,11 +26,7 @@ import type {
   ContactMessageFormData,
 } from "@/features/support/contact-messages/types/contact-message";
 
-export const Route = createFileRoute("/contact-messages/")({
-  component: ContactMessagesPage,
-});
-
-function ContactMessagesPage() {
+export default function ContactMessagesPage() {
   const [messages, setMessages] = useState<ContactMessageItem[]>(
     INITIAL_CONTACT_MESSAGES
   );

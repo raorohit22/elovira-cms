@@ -3,7 +3,7 @@
  * @description Currency configuration table and management view matching currencies-settings.html.
  *
  * Implements:
- * - Enterprise TanStack Data Table via @/components/ui/data-table primitives
+ * - Enterprise TanStack Data Table via @elovira/ui primitives
  * - Columns: Currency (with Default badge indicator), Code, Symbol, Exchange Rate, Status, Actions
  * - Add, Edit, and Delete modal workflows
  * - Standardized enterprise styling tokens (rounded-xs, shadow-xs)
@@ -17,17 +17,16 @@ import {
   stockFeatures,
   type SortingState,
   type ColumnFiltersState,
-} from "@/components/ui/data-table";
-import { Plus, MoreVertical, Edit2, Trash2, Coins } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
-import {
+  Button,
+  Badge,
+  DataTable,
+  DataTableColumnHeader,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
+import { Plus, MoreVertical, Edit2, Trash2, Coins } from "lucide-react";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { CurrencyModal } from "./CurrencyModal";
 import { INITIAL_CURRENCIES } from "../../../data/mock-settings-data";

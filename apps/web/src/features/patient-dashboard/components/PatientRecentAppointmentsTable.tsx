@@ -13,27 +13,25 @@
  */
 
 import React, { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import {
   CalendarPlus,
   MoreVertical,
   Trash2,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
   DialogFooter,
-} from "@/components/ui/dialog";
+} from "@elovira/ui";
 import { toast } from "sonner";
 import { usePatientDashboardData } from "../context/PatientDashboardContext";
 import doctor01 from "@/assets/img/doctors/doctor-01.jpg";

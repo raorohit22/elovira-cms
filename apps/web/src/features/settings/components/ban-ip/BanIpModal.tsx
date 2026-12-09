@@ -11,10 +11,12 @@
  */
 
 import React, { useState, useEffect } from "react";
-import { Modal } from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import {
+  Modal,
+  Button,
+  Input,
+  Label,
+} from "@elovira/ui";
 import type { BanIpItem } from "../../types/settings";
 
 interface BanIpModalProps {

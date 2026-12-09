@@ -3,22 +3,11 @@
  * @module routes/clinic/patients/create-patient
  */
 
-import { createFileRoute } from "@tanstack/react-router";
+import { useSearchParams } from "react-router";
 import { PatientRegistrationForm } from "@/features/patients/components/PatientRegistrationForm";
 
-interface CreatePatientSearch {
-  id?: string;
-}
-
-export const Route = createFileRoute("/clinic/patients/create-patient")({
-  validateSearch: (search: Record<string, unknown>): CreatePatientSearch => ({
-    id: typeof search.id === "string" && search.id ? search.id : undefined,
-  }),
-  component: CreatePatientPage,
-});
-
-function CreatePatientPage() {
-  const { id } = Route.useSearch();
+export default function CreatePatientPage() {
+  const [searchParams] = useSearchParams();
+  const id = searchParams.get("id") || undefined;
   return <PatientRegistrationForm patientId={id} backTo="/clinic/patients" />;
 }
-export default CreatePatientPage;

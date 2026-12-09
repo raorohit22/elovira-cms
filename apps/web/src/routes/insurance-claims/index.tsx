@@ -13,12 +13,11 @@
  * @module routes/insurance-claims/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { InsuranceClaimsStatsCards } from "@/features/finance/insurance-claims/components/InsuranceClaimsStatsCards";
 import { ClaimsTrendChart } from "@/features/finance/insurance-claims/components/ClaimsTrendChart";
 import { ClaimsByInsurerChart } from "@/features/finance/insurance-claims/components/ClaimsByInsurerChart";
@@ -36,10 +35,6 @@ import type {
 } from "@/features/finance/insurance-claims/types/claim";
 import avatar06 from "@/assets/img/profiles/avatar-06.jpg";
 import { apiClient } from "@/lib/api-client";
-
-export const Route = createFileRoute("/insurance-claims/")({
-  component: InsuranceClaimsPage,
-});
 
 function InsuranceClaimsPage() {
   const { data: apiData } = useQuery<{ items: InsuranceClaim[]; overview: InsuranceClaimsOverviewStats }>({

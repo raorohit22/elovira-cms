@@ -9,10 +9,9 @@
  * @module routes/applications/todo/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { Plus, LayoutGrid, ListTree, Loader2 } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 
 import { useTodoManager } from "@/features/todo/hooks/useTodoManager";
@@ -23,10 +22,6 @@ import { AddTodoModal } from "@/features/todo/components/AddTodoModal";
 import { EditTodoModal } from "@/features/todo/components/EditTodoModal";
 import { ViewTodoModal } from "@/features/todo/components/ViewTodoModal";
 
-export const Route = createFileRoute("/applications/todo/")({
-  component: TodoPage,
-});
-
 /**
  * TodoPage Component
  *
@@ -34,7 +29,7 @@ export const Route = createFileRoute("/applications/todo/")({
  * Integrates priority-based accordion view, list tree table view, real-time filtering,
  * interactive completion & star toggles, and full CRUD modal operations.
  */
-export function TodoPage() {
+function TodoPage() {
   const {
     todos,
     groupedTodos,

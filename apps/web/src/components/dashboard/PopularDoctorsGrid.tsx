@@ -4,7 +4,8 @@
  * @module components/dashboard/PopularDoctorsGrid
  */
 
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
+import { withSearch } from "@/router/navigation";
 import { Loader2 } from "lucide-react";
 import { useAdminDashboardTelemetry } from "@/lib/hooks/use-dashboard-stats";
 import defaultDocAvatar from "@/assets/img/doctors/doctor-01.jpg";
@@ -33,7 +34,7 @@ export function PopularDoctorsGrid() {
             {doctors.slice(0, 6).map((doctor) => (
               <div key={doctor.id} className="border border-[var(--color-border)] shadow-xs p-3 rounded-sm bg-transparent">
                 <div className="flex items-center mb-3">
-                  <Link to="/clinic/doctors/doctor-details" search={{ id: doctor.id }} className="relative flex-shrink-0 mr-2 h-[40px] w-[40px]">
+                  <Link to={withSearch("/clinic/doctors/doctor-details", { id: doctor.id })} className="relative flex-shrink-0 mr-2 h-[40px] w-[40px]">
                     {doctor.online && (
                       <span className="absolute bottom-0 right-0 pr-1 flex items-center justify-center">
                         <span className="h-3 w-3 rounded-full border border-white bg-success" />
@@ -43,7 +44,7 @@ export function PopularDoctorsGrid() {
                   </Link>
                   <div className="overflow-hidden">
                     <h6 className="text-[14px] mb-1 truncate">
-                      <Link to="/clinic/doctors/doctor-details" search={{ id: doctor.id }} className="font-semibold text-[var(--color-foreground)] hover:text-primary">
+                      <Link to={withSearch("/clinic/doctors/doctor-details", { id: doctor.id })} className="font-semibold text-[var(--color-foreground)] hover:text-primary">
                         {doctor.name}
                       </Link>
                     </h6>

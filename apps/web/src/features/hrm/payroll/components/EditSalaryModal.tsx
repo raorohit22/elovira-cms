@@ -12,9 +12,7 @@
  */
 
 import React, { useEffect, useState } from "react";
-import { Modal } from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Modal, Button, Input } from "@elovira/ui";
 import type { PayrollRecord } from "../types/payroll";
 
 export interface EditSalaryModalProps {

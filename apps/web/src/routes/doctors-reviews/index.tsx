@@ -5,24 +5,19 @@
  * @module routes/doctors-reviews/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { Download } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { DoctorReviewsView } from "@/features/doctor-portal/reviews/components/DoctorReviewsView";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/doctors-reviews/")({
-  component: DoctorReviewsPage,
-});
-
-function DoctorReviewsPage() {
+export default function DoctorReviewsPage() {
   const handleExport = (format: string) => {
     toast.success(`Exporting reviews as ${format}...`);
   };

@@ -3,27 +3,17 @@
  * @module routes/clinic/doctors/edit-doctor
  */
 
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { ChevronLeft, Loader2, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
+import { withSearch } from "@/router/navigation";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { DoctorForm } from "@/features/doctors/components/DoctorForm";
 import type { Doctor } from "@/features/doctors/types/doctor";
 import { useDoctor, useDoctors, useUpdateDoctor } from "@/lib/hooks/use-doctors";
 import type { ApiError } from "@/lib/api-client";
 import defaultDocAvatar from "@/assets/img/doctors/doctor-01.jpg";
-
-interface EditDoctorSearchParams {
-  id?: string;
-}
-
-export const Route = createFileRoute("/clinic/doctors/edit-doctor")({
-  validateSearch: (search: Record<string, unknown>): EditDoctorSearchParams => ({
-    id: typeof search.id === "string" && search.id ? search.id : undefined,
-  }),
-  component: EditDoctorPage,
-});
 
 function splitDoctorName(rawName: string): { firstName: string; lastName: string } {
   const clean = rawName.replace(/^Dr\.?\s+/i, "").trim();
@@ -36,7 +26,8 @@ function splitDoctorName(rawName: string): { firstName: string; lastName: string
 
 function EditDoctorPage() {
   const navigate = useNavigate();
-  const { id } = Route.useSearch();
+  const [searchParams] = useSearchParams();
+  const id = searchParams.get("id") || undefined;
   const { data: fallbackDocs = [] } = useDoctors(1, 1);
   const resolvedId = id || fallbackDocs[0]?.id || "";
 
@@ -88,7 +79,7 @@ function EditDoctorPage() {
         consultationFee: Number(values.consultationFee ?? apiDoc.consultationFee),
       });
       toast.success(`Dr. ${firstName} ${lastName} updated successfully`);
-      navigate({ to: "/clinic/doctors/doctor-details", search: { id: resolvedId } });
+      navigate(withSearch("/clinic/doctors/doctor-details", { id: resolvedId }));
     } catch (err) {
       const apiErr = err as ApiError;
       const msg = Array.isArray(apiErr?.message) ? apiErr.message.join(", ") : apiErr?.message;
@@ -100,7 +91,7 @@ function EditDoctorPage() {
     <div className="w-full space-y-4 max-w-5xl mx-auto">
       <div>
         <Button asChild variant="ghost" size="sm" className="h-8 px-2 text-xs font-semibold text-slate-500">
-          <Link to="/clinic/doctors/doctor-details" search={{ id: resolvedId }}>
+          <Link to={withSearch("/clinic/doctors/doctor-details", { id: resolvedId })}>
             <ChevronLeft className="w-4 h-4 mr-1" />
             Back to Doctor Profile
           </Link>
@@ -111,7 +102,7 @@ function EditDoctorPage() {
         initialDoctor={initialDoctor}
         mode="edit"
         onSubmit={handleUpdateDoctor}
-        onCancel={() => navigate({ to: "/clinic/doctors/doctor-details", search: { id: resolvedId } })}
+        onCancel={() => navigate(withSearch("/clinic/doctors/doctor-details", { id: resolvedId }))}
       />
     </div>
   );

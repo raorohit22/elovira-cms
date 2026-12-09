@@ -5,13 +5,8 @@
  * @module routes/receptionist-messages/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { ReceptionistMessagesView } from "@/features/receptionist-portal/messages/components/ReceptionistMessagesView";
 
-export const Route = createFileRoute("/receptionist-messages/")({
-  component: ReceptionistMessagesPage,
-});
-
-function ReceptionistMessagesPage() {
+export default function ReceptionistMessagesPage() {
   return <ReceptionistMessagesView />;
 }

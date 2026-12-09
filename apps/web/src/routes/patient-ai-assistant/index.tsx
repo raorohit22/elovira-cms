@@ -5,17 +5,13 @@
  * @module routes/patient-ai-assistant/index
  */
 
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { Lightbulb } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { PatientAiAssistantChat } from "@/features/patient-portal/ai-assistant/components/PatientAiAssistantChat";
 
-export const Route = createFileRoute("/patient-ai-assistant/")({
-  component: PatientAiAssistantPage,
-});
-
-function PatientAiAssistantPage() {
+export default function PatientAiAssistantPage() {
   return (
     <div className="space-y-6">
       <PageHeader

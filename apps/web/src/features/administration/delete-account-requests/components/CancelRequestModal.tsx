@@ -12,11 +12,7 @@
 
 import React from "react";
 import { X } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, Button } from "@elovira/ui";
 import type { DeleteAccountRequestItem } from "../types/delete-request";
 import deleteModalBg01 from "@/assets/img/bg/delete-modal-bg-01.png";
 import deleteModalBg02 from "@/assets/img/bg/delete-modal-bg-02.png";

@@ -19,13 +19,16 @@
  */
 
 import React, { useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "react-router";
 import { User, Mail, Lock, Eye, EyeOff } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Card,
+  CardContent,
+  Input,
+  Label,
+  Button,
+  Checkbox,
+} from "@elovira/ui";
 import { useAuthStore } from "@/store/auth";
 import facebookIcon from "@/assets/img/icons/facebook-logo.svg";
 import googleIcon from "@/assets/img/icons/google-logo.svg";
@@ -80,7 +83,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
     setIsLoading(true);
     try {
       await register({ email, password, fullName, tenantId: "system" });
-      navigate({ to: redirectTo });
+      navigate(redirectTo);
     } catch {
       // Error is captured in authError via the store
     } finally {

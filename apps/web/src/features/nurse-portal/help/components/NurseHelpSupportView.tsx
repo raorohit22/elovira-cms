@@ -7,7 +7,12 @@
 
 import React from "react";
 import { HelpCircle, PhoneCall, Mail, BookOpen } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+} from "@elovira/ui";
 import { PageHeader } from "@/components/common/PageHeader";
 
 export const NurseHelpSupportView: React.FC = () => {

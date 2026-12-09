@@ -16,9 +16,9 @@
  */
 
 import React, { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { ChevronLeft, RefreshCw, Wrench, ShieldAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import logo from "@/assets/img/logo.svg";
 import logoWhite from "@/assets/img/logo-white.svg";
 import underMaintenanceImg from "@/assets/img/bg/under-maintanence.svg";

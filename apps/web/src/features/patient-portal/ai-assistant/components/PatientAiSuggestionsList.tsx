@@ -6,7 +6,7 @@
  */
 
 import React, { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import {
   Heart,
   Pill,
@@ -16,7 +16,7 @@ import {
   Moon,
   X,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { toast } from "sonner";
 import { PatientNewAppointmentModal } from "@/features/patient-dashboard/components/PatientNewAppointmentModal";
 

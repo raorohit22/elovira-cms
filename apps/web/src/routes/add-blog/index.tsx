@@ -5,15 +5,10 @@
  * @module routes/add-blog/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common/PageHeader";
 import { BlogFormView } from "@/features/blogs/components/form/BlogFormView";
 
-export const Route = createFileRoute("/add-blog/")({
-  component: AddBlogPage,
-});
-
-function AddBlogPage() {
+export default function AddBlogPage() {
   return (
     <div className="space-y-4">
       {/* Clean PageHeader with Breadcrumbs */}

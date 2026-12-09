@@ -9,19 +9,14 @@
  * @module routes/applications/contacts/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import React, { useState } from "react";
 import { Plus } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { ContactTableView } from "@/features/contacts/components/ContactTableView";
 import { AddContactModal } from "@/features/contacts/components/AddContactModal";
 import { type Contact, INITIAL_CONTACTS } from "@/config/constants";
-
-export const Route = createFileRoute("/applications/contacts/")({
-  component: ContactsPage,
-});
 
 /**
  * ContactsPage Component

@@ -12,8 +12,7 @@
 
 import React from "react";
 import { Calendar, User } from "lucide-react";
-import { Modal } from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
+import { Modal, Button } from "@elovira/ui";
 import type { Note } from "../types/note";
 
 export interface NoteViewDialogProps {

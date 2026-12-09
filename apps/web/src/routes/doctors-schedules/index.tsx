@@ -5,24 +5,19 @@
  * @module routes/doctors-schedules/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { Download } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { DoctorSchedulePlanner } from "@/features/doctor-portal/schedule/components/DoctorSchedulePlanner";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/doctors-schedules/")({
-  component: DoctorSchedulesPage,
-});
-
-function DoctorSchedulesPage() {
+export default function DoctorSchedulesPage() {
   const handleExport = (fmt: string) => {
     toast.success(`Exporting schedule as ${fmt}...`);
   };

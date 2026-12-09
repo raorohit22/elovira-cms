@@ -14,17 +14,17 @@
  */
 
 import React, { useState } from "react";
-import { Modal } from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { DatePicker } from "@/components/ui/date-picker";
 import {
+  Modal,
+  Button,
+  Input,
+  DatePicker,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@elovira/ui";
 import {
   PREDEFINED_ROLES,
   PREDEFINED_DESIGNATIONS,

@@ -8,13 +8,13 @@ import React, { useMemo, useState } from "react";
 import { ChevronDown, Loader2 } from "lucide-react";
 import ReactECharts from "echarts-for-react";
 import type { DashboardPeriod } from "@elovira/contracts";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { useLayoutStore } from "@/store/layout";
 import { useAdminDashboardTelemetry } from "@/lib/hooks/use-dashboard-stats";
 

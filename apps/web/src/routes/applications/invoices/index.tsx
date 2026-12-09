@@ -9,20 +9,17 @@
  * @module routes/applications/invoices/index
  */
 
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router";
+import { withSearch } from "@/router/navigation";
 import { useMemo } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 
 import { InvoiceStatsCards } from "@/features/invoices/components/InvoiceStatsCards";
 import { InvoiceTableView } from "@/features/invoices/components/InvoiceTableView";
 import { useInvoices, type Invoice as BillingInvoice } from "@/lib/hooks/use-billing";
 import type { Invoice } from "@/features/invoices/types/invoice";
-
-export const Route = createFileRoute("/applications/invoices/")({
-  component: InvoicePage,
-});
 
 /**
  * InvoicePage Component
@@ -61,11 +58,11 @@ function InvoicePage() {
   }, [apiInvoices]);
 
   const handleView = (invoice: Invoice) => {
-    navigate({ to: "/applications/invoices/invoice-details", search: { id: invoice.id } as never });
+    navigate(withSearch("/applications/invoices/invoice-details", { id: invoice.id }));
   };
 
   const handleEdit = (invoice: Invoice) => {
-    navigate({ to: "/applications/invoices/edit-invoice", search: { id: invoice.id } as never });
+    navigate(withSearch("/applications/invoices/edit-invoice", { id: invoice.id }));
   };
 
   const handleDelete = (_invoice: Invoice) => {
@@ -85,7 +82,7 @@ function InvoicePage() {
           <Button
             size="sm"
             className="p-2! bg-primary hover:bg-primary-hover text-white"
-            onClick={() => navigate({ to: "/applications/invoices/add-invoice" })}
+            onClick={() => navigate("/applications/invoices/add-invoice")}
           >
             <Plus className="w-4 h-4" />
             New Invoices

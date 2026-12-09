@@ -6,16 +6,16 @@
  */
 
 import React, { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { Pill, Eye, Download } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from "@/components/ui/dialog";
+} from "@elovira/ui";
 import { toast } from "sonner";
 import { usePatientDashboardData } from "../context/PatientDashboardContext";
 

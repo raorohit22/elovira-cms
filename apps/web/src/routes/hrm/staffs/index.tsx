@@ -14,7 +14,6 @@
  * @module routes/hrm/staffs/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -28,7 +27,7 @@ import {
 } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 
 import { StaffsTableView } from "@/features/hrm/staffs/components/StaffsTableView";
@@ -40,10 +39,6 @@ import type {
   Staff,
   StaffFormData,
 } from "@/features/hrm/staffs/types/staff";
-
-export const Route = createFileRoute("/hrm/staffs/")({
-  component: StaffsPage,
-});
 
 function adaptApiStaff(e: any): Staff {
   const joining = e.joining_date ? new Date(e.joining_date) : new Date();

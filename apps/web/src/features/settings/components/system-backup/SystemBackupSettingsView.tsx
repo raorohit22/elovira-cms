@@ -3,7 +3,7 @@
  * @description System backup management table view matching system-backup-settings.html.
  *
  * Implements:
- * - Enterprise TanStack Data Table via @/components/ui/data-table primitives
+ * - Enterprise TanStack Data Table via @elovira/ui primitives
  * - Sorting across backup names, sizes, and creation dates
  * - Generate backup workflow with confirmation modal and simulated generation
  * - Download and delete actions via dropdown menus
@@ -18,16 +18,15 @@ import {
   stockFeatures,
   type SortingState,
   type ColumnFiltersState,
-} from "@/components/ui/data-table";
-import { Plus, MoreVertical, Download, Trash2, Archive, CheckCircle2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
-import {
+  Button,
+  DataTable,
+  DataTableColumnHeader,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
+import { Plus, MoreVertical, Download, Trash2, Archive, CheckCircle2 } from "lucide-react";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { GenerateBackupModal } from "./GenerateBackupModal";
 import { INITIAL_SYSTEM_BACKUPS } from "../../data/mock-settings-data";

@@ -13,8 +13,7 @@
  */
 
 import React from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge, Button } from "@elovira/ui";
 import { Eye, FileText, Image as ImageIcon } from "lucide-react";
 import type { UploadedReport } from "../types/clinical";
 

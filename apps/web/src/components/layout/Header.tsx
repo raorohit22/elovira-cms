@@ -33,9 +33,8 @@ import {
   Globe,
   MapPin,
 } from "lucide-react";
-import { Link } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Link } from "react-router";
+import { Button, Input } from "@elovira/ui";
 import { cn } from "@/lib/utils";
 import { ProfileDropdown } from "@/components/common/ProfileDropdown";
 import { NotificationDropdown } from "@/components/common/NotificationDropdown";

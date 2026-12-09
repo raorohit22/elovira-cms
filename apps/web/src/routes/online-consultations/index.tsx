@@ -5,24 +5,19 @@
  * @module routes/online-consultations/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { Download } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { OnlineConsultationsView } from "@/features/doctor-portal/consultations/components/OnlineConsultationsView";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/online-consultations/")({
-  component: OnlineConsultationsPage,
-});
-
-function OnlineConsultationsPage() {
+export default function OnlineConsultationsPage() {
   const handleExport = (format: string) => {
     toast.success(`Exporting consultation report as ${format}...`);
   };

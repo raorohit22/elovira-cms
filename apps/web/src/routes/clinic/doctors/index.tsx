@@ -3,30 +3,20 @@
  * @module routes/clinic/doctors/index
  */
 
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { withSearch } from "@/router/navigation";
 import { useState, useMemo } from "react";
 import { Plus, LayoutGrid, List as ListIcon, Loader2, AlertCircle, RefreshCw, Stethoscope } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { DoctorCard } from "@/features/doctors/components/DoctorCard";
 import { DoctorTableView } from "@/features/doctors/components/DoctorTableView";
 import type { Doctor } from "@/features/doctors/types/doctor";
 import { useDoctors, useDeleteDoctor, type Doctor as ApiDoctor } from "@/lib/hooks/use-doctors";
 import defaultDocAvatar from "@/assets/img/doctors/doctor-01.jpg";
-
-interface DoctorsSearchParams {
-  view?: "grid" | "list";
-}
-
-export const Route = createFileRoute("/clinic/doctors/")({
-  validateSearch: (search: Record<string, unknown>): DoctorsSearchParams => ({
-    view: search.view === "list" ? "list" : "grid",
-  }),
-  component: DoctorsPage,
-});
 
 function adaptApiDoctor(apiDoc: ApiDoctor): Doctor {
   return {
@@ -53,10 +43,11 @@ function adaptApiDoctor(apiDoc: ApiDoctor): Doctor {
   };
 }
 
-function DoctorsPage() {
+export default function DoctorsPage() {
   const navigate = useNavigate();
-  const { view: initialView } = Route.useSearch();
-  const [viewMode, setViewMode] = useState<"grid" | "list">(initialView || "grid");
+  const [searchParams] = useSearchParams();
+  const initialView = searchParams.get("view") === "list" ? "list" : "grid";
+  const [viewMode, setViewMode] = useState<"grid" | "list">(initialView);
   const [doctorToDelete, setDoctorToDelete] = useState<Doctor | null>(null);
 
   const { data: apiData = [], isLoading, isError, refetch } = useDoctors(1, 100);
@@ -65,7 +56,7 @@ function DoctorsPage() {
   const doctorsList = useMemo<Doctor[]>(() => apiData.map(adaptApiDoctor), [apiData]);
 
   const handleEditDoctor = (doctor: Doctor) => {
-    navigate({ to: "/clinic/doctors/edit-doctor", search: { id: doctor.id } });
+    navigate(withSearch("/clinic/doctors/edit-doctor", { id: doctor.id }));
   };
 
   const handleConfirmDelete = async () => {
@@ -167,4 +158,3 @@ function DoctorsPage() {
     </div>
   );
 }
-export default DoctorsPage;

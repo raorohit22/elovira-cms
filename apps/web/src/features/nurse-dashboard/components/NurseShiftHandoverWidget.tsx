@@ -6,7 +6,12 @@
 
 import React from "react";
 import { Loader2, FileText } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+} from "@elovira/ui";
 import { useNurseTelemetry } from "@/lib/hooks/use-dashboard-stats";
 
 export const NurseShiftHandoverWidget: React.FC = () => {

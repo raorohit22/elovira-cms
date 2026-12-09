@@ -10,22 +10,18 @@
  * @module routes/clinical/lab-reports/index
  */
 
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router";
 import { useState, useMemo } from "react";
 import { FlaskConical, Upload } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 
 import { LabReportTableView } from "@/features/clinical/components/LabReportTableView";
 import { ViewReportModal } from "@/features/clinical/components/ViewReportModal";
 import { useLabOrders } from "@/lib/hooks/use-laboratory";
 import type { LabReport, ReportResult } from "@/features/clinical/types/clinical";
 import defaultPatAvatar from "@/assets/img/users/user-08.jpg";
-
-export const Route = createFileRoute("/clinical/lab-reports/")({
-  component: LabReportsPage,
-});
 
 function adaptApiLabReport(order: Record<string, unknown>): LabReport {
   const tests = Array.isArray(order.tests) ? order.tests : [];
@@ -115,7 +111,7 @@ function LabReportsPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => navigate({ to: "/clinical/lab-tests" })}
+              onClick={() => navigate("/clinical/lab-tests")}
               className="rounded-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 text-xs font-medium"
             >
               <FlaskConical className="w-3.5 h-3.5 mr-1.5" />
@@ -123,7 +119,7 @@ function LabReportsPage() {
             </Button>
             <Button
               size="sm"
-              onClick={() => navigate({ to: "/clinical/upload-reports" })}
+              onClick={() => navigate("/clinical/upload-reports")}
               className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs text-xs font-medium"
             >
               <Upload className="w-4 h-4 mr-1.5" />

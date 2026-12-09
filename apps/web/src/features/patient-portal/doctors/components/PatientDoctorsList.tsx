@@ -7,8 +7,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Search, Star, Calendar, MapPin, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button, Input } from "@elovira/ui";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
 import { PatientNewAppointmentModal } from "@/features/patient-dashboard/components/PatientNewAppointmentModal";

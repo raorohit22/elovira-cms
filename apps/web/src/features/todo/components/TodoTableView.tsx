@@ -18,7 +18,16 @@ import {
   type SortingState,
   type ColumnFiltersState,
   stockFeatures,
-} from "@/components/ui/data-table";
+  DataTable,
+  DataTableColumnHeader,
+  Checkbox,
+  Badge,
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@elovira/ui";
 import {
   Star,
   Square,
@@ -27,16 +36,6 @@ import {
   Trash2,
   Eye,
 } from "lucide-react";
-import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { AvatarGroup } from "@/components/common/AvatarGroup";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import type { TodoItem } from "../types/todo";

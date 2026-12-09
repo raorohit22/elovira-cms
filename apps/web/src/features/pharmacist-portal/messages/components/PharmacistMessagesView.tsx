@@ -16,14 +16,14 @@ import {
   Send,
   Video,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+  Input,
+} from "@elovira/ui";
 import { toast } from "sonner";
 
 interface Conversation {

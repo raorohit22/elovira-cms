@@ -4,16 +4,14 @@
  */
 
 import React, { useEffect } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ChevronLeft, Loader2, Save, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Button, Input, Textarea } from "@elovira/ui";
 import {
   useCreatePatient,
   usePatient,
@@ -121,7 +119,7 @@ export const PatientRegistrationForm: React.FC<PatientRegistrationFormProps> = (
         const created = await createMutation.mutateAsync(cleanPayload);
         toast.success(`Patient ${created.firstName} ${created.lastName} registered (${created.mrn})`);
       }
-      navigate({ to: backTo });
+      navigate(backTo);
     } catch (err) {
       toast.error(getApiErrorMessage(err, "Failed to save patient record"));
     }

@@ -5,15 +5,10 @@
  * @module routes/receptionist-appointment-preferences/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { ReceptionistSettingsLayout } from "@/features/receptionist-portal/settings/components/ReceptionistSettingsLayout";
 import { ReceptionistAppointmentPreferencesForm } from "@/features/receptionist-portal/settings/components/ReceptionistAppointmentPreferencesForm";
 
-export const Route = createFileRoute("/receptionist-appointment-preferences/")({
-  component: ReceptionistAppointmentPreferencesPage,
-});
-
-function ReceptionistAppointmentPreferencesPage() {
+export default function ReceptionistAppointmentPreferencesPage() {
   return (
     <ReceptionistSettingsLayout>
       <ReceptionistAppointmentPreferencesForm />

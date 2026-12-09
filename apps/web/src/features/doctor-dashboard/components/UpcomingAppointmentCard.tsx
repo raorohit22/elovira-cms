@@ -18,13 +18,13 @@ import {
   Video,
   UserCheck,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { useDoctorDashboard, useUpdateDoctorAppointmentStatus, type DoctorDashboardData } from "@/lib/hooks/use-doctor-portal";
 import doctor01 from "@/assets/img/doctors/doctor-01.jpg";
 import { toast } from "sonner";

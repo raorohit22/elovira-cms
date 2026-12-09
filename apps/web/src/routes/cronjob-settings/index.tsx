@@ -10,15 +10,10 @@
  * @module routes/cronjob-settings/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { SettingsLayout } from "@/features/settings/components/layout/SettingsLayout";
 import { CronjobSettingsView } from "@/features/settings/components/cronjob/CronjobSettingsView";
 
-export const Route = createFileRoute("/cronjob-settings/")({
-  component: CronjobSettingsPage,
-});
-
-function CronjobSettingsPage() {
+export default function CronjobSettingsPage() {
   return (
     <SettingsLayout title="Cronjob">
       <CronjobSettingsView />

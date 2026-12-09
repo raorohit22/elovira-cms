@@ -13,8 +13,7 @@
 
 import React from "react";
 import { Search, Plus, Check, CheckCheck } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button, Input } from "@elovira/ui";
 import avatar02 from "@/assets/img/profiles/avatar-02.jpg";
 import type { ChatUser } from "../types/chat";
 

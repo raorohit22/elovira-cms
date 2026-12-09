@@ -18,13 +18,16 @@
  */
 
 import React, { useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "react-router";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Card,
+  CardContent,
+  Input,
+  Label,
+  Button,
+  Checkbox,
+} from "@elovira/ui";
 import { useAuthStore } from "@/store/auth";
 import { resolveDefaultLandingRoute } from "@/config/route-permissions";
 import facebookIcon from "@/assets/img/icons/facebook-logo.svg";
@@ -64,7 +67,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
     setIsLoading(true);
     try {
       const signedInUser = await login({ email, password });
-      navigate({ to: redirectTo || resolveDefaultLandingRoute(signedInUser) });
+      navigate(redirectTo || resolveDefaultLandingRoute(signedInUser));
     } catch {
       // Error is captured in authError via the store
     } finally {

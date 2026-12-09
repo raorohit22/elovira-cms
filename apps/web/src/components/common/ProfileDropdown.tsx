@@ -1,13 +1,15 @@
-import { useLocation, Link } from "@tanstack/react-router";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { useLocation, Link } from "react-router";
 import {
+  Avatar,
+  AvatarImage,
+  AvatarFallback,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Switch } from "@/components/ui/switch";
+  Switch,
+} from "@elovira/ui";
 import {
   UserCircle,
   Settings,
@@ -108,14 +110,14 @@ export function ProfileDropdown() {
         </div>
 
         <DropdownMenuItem asChild className="cursor-pointer py-2 focus:bg-[var(--color-muted)] focus:text-[var(--color-foreground)]">
-          <Link to={currentUser.profilePath as any} className="flex items-center gap-2 w-full">
+          <Link to={currentUser.profilePath} className="flex items-center gap-2 w-full">
             <UserCircle className="h-4 w-4" />
             <span>Profile Settings</span>
           </Link>
         </DropdownMenuItem>
 
         <DropdownMenuItem asChild className="cursor-pointer py-2 focus:bg-[var(--color-muted)] focus:text-[var(--color-foreground)]">
-          <Link to={"/profile-settings" as any} className="flex items-center gap-2 w-full">
+          <Link to="/profile-settings" className="flex items-center gap-2 w-full">
             <Settings className="h-4 w-4" />
             <span>Account Settings</span>
           </Link>

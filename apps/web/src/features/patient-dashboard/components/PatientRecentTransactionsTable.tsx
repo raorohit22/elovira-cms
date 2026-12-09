@@ -6,15 +6,15 @@
  */
 
 import React, { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { ChevronDown, Receipt } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { usePatientDashboardData } from "../context/PatientDashboardContext";
 
 export const PatientRecentTransactionsTable: React.FC = () => {

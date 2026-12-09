@@ -1,8 +1,12 @@
 import React from "react";
 import type { LucideIcon } from "lucide-react";
 import { CornerUpLeft, ChevronsLeft, Printer } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  Button,
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@elovira/ui";
 import type { Email } from "../types/email";
 
 /* ─── Types & Config ───────────────────────────────────── */

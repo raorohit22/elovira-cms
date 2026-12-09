@@ -13,17 +13,17 @@
  */
 
 import React, { useState } from "react";
-import { Modal } from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
+  Modal,
+  Button,
+  Input,
+  Textarea,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@elovira/ui";
 import type { LeaveTypeFormData, LeaveTypeStatus } from "../types/leave";
 
 export interface AddLeaveTypeModalProps {

@@ -7,9 +7,7 @@
 
 import React, { useState } from "react";
 import { Search, Send, Paperclip } from "lucide-react";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Card, Button, Input } from "@elovira/ui";
 import { cn } from "@/lib/utils";
 import avatar01 from "@/assets/img/profiles/avatar-01.jpg";
 import avatar04 from "@/assets/img/profiles/avatar-04.jpg";

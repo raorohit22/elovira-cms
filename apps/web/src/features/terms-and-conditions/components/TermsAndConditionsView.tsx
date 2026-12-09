@@ -21,7 +21,7 @@ import {
   Clock,
   Scale,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 
 interface TermsSection {
   id: string;

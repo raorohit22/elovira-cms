@@ -12,8 +12,7 @@
 
 import React from "react";
 import { Search } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { DateRangePicker } from "@/components/ui/date-picker";
+import { Input, DateRangePicker } from "@elovira/ui";
 import { AttendanceLegend } from "./AttendanceLegend";
 
 export interface AttendanceToolbarProps {

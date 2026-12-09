@@ -14,11 +14,10 @@
  * @module routes/patient-dashboard/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import {
   PatientDashboardProvider,
   usePatientDashboardData,
@@ -32,10 +31,6 @@ import { DepartmentConsultationChart } from "@/features/patient-dashboard/compon
 import { PatientRecentTransactionsTable } from "@/features/patient-dashboard/components/PatientRecentTransactionsTable";
 import { PatientRecentAppointmentsTable } from "@/features/patient-dashboard/components/PatientRecentAppointmentsTable";
 import { PatientNewAppointmentModal } from "@/features/patient-dashboard/components/PatientNewAppointmentModal";
-
-export const Route = createFileRoute("/patient-dashboard/")({
-  component: PatientDashboardPage,
-});
 
 function PatientDashboardContent() {
   const [newAppointmentOpen, setNewAppointmentOpen] = useState(false);
@@ -89,7 +84,7 @@ function PatientDashboardContent() {
   );
 }
 
-function PatientDashboardPage() {
+export default function PatientDashboardPage() {
   return (
     <PatientDashboardProvider>
       <PatientDashboardContent />

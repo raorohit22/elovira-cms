@@ -15,7 +15,7 @@
  * @module components/layout/AppLayout
  */
 
-import { Outlet, Link, useLocation } from "@tanstack/react-router";
+import { Outlet, Link, useLocation } from "react-router";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import { HorizontalNav } from "./HorizontalNav";
@@ -24,7 +24,16 @@ import { ProtectedRoute } from "@/components/common/ProtectedRoute";
 import { useLayoutStore } from "@/store/layout";
 import { useEnterpriseContext } from "@/store/enterprise-context";
 import { cn } from "@/lib/utils";
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
+import { Loader2 } from "lucide-react";
+
+function RouteSuspenseFallback() {
+  return (
+    <div className="flex min-h-[240px] w-full items-center justify-center text-muted-foreground">
+      <Loader2 className="h-6 w-6 animate-spin text-primary" />
+    </div>
+  );
+}
 
 /**
  * Shell layout container wrapping all sub-route views.
@@ -86,7 +95,9 @@ export function AppLayout() {
           themeMode === "dark" ? "dark" : ""
         )}
       >
-        <Outlet />
+        <Suspense fallback={<RouteSuspenseFallback />}>
+          <Outlet />
+        </Suspense>
         <ThemeCustomizer />
       </div>
     );
@@ -122,7 +133,9 @@ export function AppLayout() {
         {isHorizontal && <HorizontalNav />}
         <main className="flex-1 p-4 bg-[var(--color-muted)]">
           <ProtectedRoute>
-            <Outlet />
+            <Suspense fallback={<RouteSuspenseFallback />}>
+              <Outlet />
+            </Suspense>
           </ProtectedRoute>
         </main>
 

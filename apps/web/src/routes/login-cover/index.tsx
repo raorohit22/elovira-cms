@@ -10,13 +10,8 @@
  * @module routes/login-cover/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { LoginCoverView } from "@/features/auth/components/LoginCoverView";
 
-export const Route = createFileRoute("/login-cover/")({
-  component: LoginCoverPage,
-});
-
-function LoginCoverPage() {
+export default function LoginCoverPage() {
   return <LoginCoverView />;
 }

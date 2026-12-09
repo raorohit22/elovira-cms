@@ -20,18 +20,17 @@ import {
   stockFeatures,
   type SortingState,
   type ColumnFiltersState,
-} from "@/components/ui/data-table";
-import { MoreVertical, Edit, Trash2 } from "lucide-react";
-import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
+  DataTable,
+  DataTableColumnHeader,
+  Button,
+  Badge,
+  Checkbox,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
+import { MoreVertical, Edit, Trash2 } from "lucide-react";
 import type { Service } from "../types/service";
 
 export interface ServiceTableViewProps {

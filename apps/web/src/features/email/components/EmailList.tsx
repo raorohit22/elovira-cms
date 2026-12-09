@@ -20,10 +20,14 @@ import {
   Star,
   Paperclip,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  Button,
+  Input,
+  Checkbox,
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@elovira/ui";
 import type { Email } from "../types/email";
 
 /* ─── Props ────────────────────────────────────────────── */

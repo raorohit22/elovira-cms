@@ -19,8 +19,13 @@ import defaultLayoutImg from '@/assets/img/theme/default.svg';
 import miniLayoutImg from '@/assets/img/theme/mini.svg';
 import fullwidthLayoutImg from '@/assets/img/theme/full-width.svg';
 import horizontalLayoutImg from '@/assets/img/theme/horizontal.svg';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Button } from '@/components/ui/button';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+  Button,
+} from "@elovira/ui";
 
 const SOLID_SIDEBAR_COLORS = [
   { value: 'light', class: 'bg-white' },

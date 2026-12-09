@@ -6,10 +6,12 @@
  */
 
 import React, { useState } from "react";
-import { Modal } from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import {
+  Modal,
+  Button,
+  Input,
+  Label,
+} from "@elovira/ui";
 import { CreditCard, ShieldCheck, Check } from "lucide-react";
 import type { PricingPlan, BillingCycle } from "../types/pricing";
 

@@ -12,9 +12,8 @@
  */
 
 import React, { useState, useRef } from "react";
-import { useNavigate } from "@tanstack/react-router";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { useNavigate } from "react-router";
+import { Card, CardContent, Button } from "@elovira/ui";
 
 export interface TwoStepVerificationFormProps {
   /** Target route upon completing OTP verification, defaults to "/" */
@@ -61,7 +60,7 @@ export const TwoStepVerificationForm: React.FC<TwoStepVerificationFormProps> = (
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    navigate({ to: nextPath });
+    navigate(nextPath);
   };
 
   return (

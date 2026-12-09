@@ -13,12 +13,11 @@
  * @module routes/delete-account-request/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { DeleteAccountRequestsTableView } from "@/features/administration/delete-account-requests/components/DeleteAccountRequestsTableView";
 import { CancelRequestModal } from "@/features/administration/delete-account-requests/components/CancelRequestModal";
 import { DeleteRequestModal } from "@/features/administration/delete-account-requests/components/DeleteRequestModal";
@@ -30,10 +29,6 @@ import type {
 } from "@/features/administration/delete-account-requests/types/delete-request";
 import defaultUserAvatar from "@/assets/img/users/user-01.jpg";
 import { apiClient } from "@/lib/api-client";
-
-export const Route = createFileRoute("/delete-account-request/")({
-  component: DeleteAccountRequestPage,
-});
 
 function DeleteAccountRequestPage() {
   const { data: apiRequests } = useQuery<DeleteAccountRequestItem[]>({

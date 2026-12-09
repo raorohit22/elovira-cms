@@ -14,8 +14,7 @@
 
 import React, { useState } from "react";
 import { ZoomIn } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Card, CardContent, Button } from "@elovira/ui";
 import {
   GALLERY_CATEGORIES,
   type GalleryCategory,

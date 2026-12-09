@@ -10,15 +10,10 @@
  * @module routes/terms-and-conditions/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common/PageHeader";
 import { TermsAndConditionsView } from "@/features/terms-and-conditions/components/TermsAndConditionsView";
 
-export const Route = createFileRoute("/terms-and-conditions/")({
-  component: TermsAndConditionsPage,
-});
-
-function TermsAndConditionsPage() {
+export default function TermsAndConditionsPage() {
   return (
     <div className="space-y-4">
       {/* Clean PageHeader with Breadcrumbs */}

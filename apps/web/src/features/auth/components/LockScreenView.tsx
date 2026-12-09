@@ -13,12 +13,15 @@
  */
 
 import React, { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router";
 import { Lock, Eye, EyeOff } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  Input,
+  Label,
+  Button,
+} from "@elovira/ui";
 import { AuthBasicLayout } from "./AuthLayouts";
 import user01 from "@/assets/img/users/user-01.jpg";
 
@@ -35,7 +38,7 @@ export const LockScreenView: React.FC = () => {
     setIsLoading(true);
     setTimeout(() => {
       setIsLoading(false);
-      navigate({ to: "/" });
+      navigate("/");
     }, 400);
   };
 

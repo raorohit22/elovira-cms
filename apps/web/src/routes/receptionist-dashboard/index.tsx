@@ -5,17 +5,13 @@
  * @module routes/receptionist-dashboard/index
  */
 
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { Plus, UserPlus } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { ReceptionistDashboard } from "@/features/receptionist-dashboard/components/ReceptionistDashboard";
 
-export const Route = createFileRoute("/receptionist-dashboard/")({
-  component: ReceptionistDashboardPage,
-});
-
-function ReceptionistDashboardPage() {
+export default function ReceptionistDashboardPage() {
   return (
     <div className="space-y-6">
       {/* Page Header */}

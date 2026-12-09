@@ -13,8 +13,7 @@
 
 import React, { useState } from "react";
 import { Settings, Trash2, Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
+import { Button, Switch } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { IntegrationConfigModal } from "./IntegrationConfigModal";
 import { INITIAL_INTEGRATIONS } from "../../../data/mock-settings-data";

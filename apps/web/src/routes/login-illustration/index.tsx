@@ -10,13 +10,8 @@
  * @module routes/login-illustration/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { LoginIllustrationView } from "@/features/auth/components/LoginIllustrationView";
 
-export const Route = createFileRoute("/login-illustration/")({
-  component: LoginIllustrationPage,
-});
-
-function LoginIllustrationPage() {
+export default function LoginIllustrationPage() {
   return <LoginIllustrationView />;
 }

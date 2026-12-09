@@ -5,12 +5,12 @@
  */
 
 import { useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, FlaskConical } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { RecentlyUploadedTableView } from "@/features/clinical/components/RecentlyUploadedTableView";
 import { UploadReportForm } from "@/features/clinical/components/UploadReportForm";
 import { ViewReportModal } from "@/features/clinical/components/ViewReportModal";
@@ -36,10 +36,6 @@ interface ClinicDocumentRecord {
   uploadedBy: string;
   createdAt: string;
 }
-
-export const Route = createFileRoute("/clinical/upload-reports/")({
-  component: UploadReportsPage,
-});
 
 function UploadReportsPage() {
   const navigate = useNavigate();
@@ -173,7 +169,7 @@ function UploadReportsPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => navigate({ to: "/clinical/lab-tests" })}
+              onClick={() => navigate("/clinical/lab-tests")}
               className="rounded-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 text-xs font-medium"
             >
               <FlaskConical className="w-3.5 h-3.5 mr-1.5" />
@@ -182,7 +178,7 @@ function UploadReportsPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => navigate({ to: "/clinical/lab-reports" })}
+              onClick={() => navigate("/clinical/lab-reports")}
               className="rounded-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 text-xs font-medium"
             >
               <FileText className="w-3.5 h-3.5 mr-1.5" />

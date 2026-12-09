@@ -5,9 +5,15 @@
  */
 
 import React from "react";
-import { Link } from "@tanstack/react-router";
+import { withSearch } from "@/router/navigation";
+import { Link } from "react-router";
 import { Loader2 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+} from "@elovira/ui";
 import { cn } from "@/lib/utils";
 import { useNurseTelemetry } from "@/lib/hooks/use-dashboard-stats";
 
@@ -54,7 +60,7 @@ export const NurseLiveVitalsTable: React.FC = () => {
                 {rows.map((v) => (
                   <tr key={v.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50">
                     <td className="px-4 py-3 font-semibold">
-                      <Link to="/clinic/patients/patient-details" search={{ id: v.patientId }} className="hover:text-primary">
+                      <Link to={withSearch("/clinic/patients/patient-details", { id: v.patientId })} className="hover:text-primary">
                         {v.patientName}
                       </Link>
                     </td>

@@ -23,15 +23,15 @@ import {
   Trash2,
   Eye,
 } from "lucide-react";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
+  Checkbox,
+  Badge,
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { AvatarGroup } from "@/components/common/AvatarGroup";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import type { TodoItem, TodoTag } from "../types/todo";

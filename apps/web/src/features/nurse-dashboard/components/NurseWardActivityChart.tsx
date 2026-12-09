@@ -7,7 +7,12 @@
 import React from "react";
 import ReactECharts from "echarts-for-react";
 import { Loader2 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+} from "@elovira/ui";
 import { useNurseTelemetry } from "@/lib/hooks/use-dashboard-stats";
 
 export const NurseWardActivityChart: React.FC = () => {

@@ -12,7 +12,7 @@
  */
 
 import React from "react";
-import { Modal } from "@/components/ui/modal";
+import { Modal } from "@elovira/ui";
 import { Calendar, Clock, MapPin, FileText } from "lucide-react";
 import type { CalendarEvent } from "../types/calendar";
 

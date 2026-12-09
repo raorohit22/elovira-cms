@@ -10,15 +10,10 @@
  * @module routes/ban-ip-address-settings/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { SettingsLayout } from "@/features/settings/components/layout/SettingsLayout";
 import { BanIpAddressSettingsView } from "@/features/settings/components/ban-ip/BanIpAddressSettingsView";
 
-export const Route = createFileRoute("/ban-ip-address-settings/")({
-  component: BanIpAddressSettingsPage,
-});
-
-function BanIpAddressSettingsPage() {
+export default function BanIpAddressSettingsPage() {
   return (
     <SettingsLayout title="Ban IP Address">
       <BanIpAddressSettingsView />

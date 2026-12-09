@@ -5,15 +5,10 @@
  * @module routes/appointment-settings/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { SettingsLayout } from "@/features/settings/components/layout/SettingsLayout";
 import { AppointmentSettingsView } from "@/features/settings/components/clinic/appointment/AppointmentSettingsView";
 
-export const Route = createFileRoute("/appointment-settings/")({
-  component: AppointmentSettingsPage,
-});
-
-function AppointmentSettingsPage() {
+export default function AppointmentSettingsPage() {
   return (
     <SettingsLayout title="Appointment Settings">
       <AppointmentSettingsView />

@@ -4,7 +4,7 @@
  */
 
 import { type ReactNode, useEffect } from 'react';
-import { useLocation, useNavigate } from '@tanstack/react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { useAuthStore } from '@/store/auth';
 import {
   getRequiredPermissionsForPath,
@@ -35,7 +35,7 @@ export function ProtectedRoute({
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      navigate({ to: '/login' as string });
+      navigate('/login');
     }
   }, [isLoading, isAuthenticated, navigate]);
 

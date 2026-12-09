@@ -20,12 +20,13 @@ import {
   stockFeatures,
   type SortingState,
   type ColumnFiltersState,
-} from "@/components/ui/data-table";
+  DataTable,
+  DataTableColumnHeader,
+  Button,
+  Badge,
+  Checkbox,
+} from "@elovira/ui";
 import { Eye, Edit, Trash2, Truck } from "lucide-react";
-import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
 import type { Supplier } from "../types/inventory";
 
 export interface SuppliersTableViewProps {

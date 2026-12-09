@@ -13,7 +13,6 @@
  * @module routes/hrm/departments/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
@@ -21,7 +20,7 @@ import { apiClient } from "@/lib/api-client";
 import { Plus } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 
 import { DepartmentsTableView } from "@/features/hrm/departments/components/DepartmentsTableView";
@@ -32,10 +31,6 @@ import type {
   Department,
   DepartmentFormData,
 } from "@/features/hrm/departments/types/department";
-
-export const Route = createFileRoute("/hrm/departments/")({
-  component: DepartmentsPage,
-});
 
 function adaptApiDepartment(d: any): Department {
   return {

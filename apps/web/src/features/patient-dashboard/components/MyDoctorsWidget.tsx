@@ -6,7 +6,7 @@
  */
 
 import React from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { usePatientDashboardData } from "../context/PatientDashboardContext";
 import doctor01 from "@/assets/img/doctors/doctor-01.jpg";
 import doctor02 from "@/assets/img/doctors/doctor-02.jpg";

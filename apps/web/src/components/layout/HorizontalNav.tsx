@@ -15,7 +15,7 @@
  */
 
 import { useState, useRef, useEffect, useLayoutEffect, useMemo } from "react";
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation } from "react-router";
 import {
   ChevronDown,
   ChevronRight,

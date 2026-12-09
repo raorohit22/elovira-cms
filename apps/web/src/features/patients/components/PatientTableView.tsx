@@ -14,13 +14,26 @@
  */
 
 import React, { useMemo, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { withSearch } from "@/router/navigation";
+import { Link } from "react-router";
 import {
   createColumnHelper,
   stockFeatures,
   type SortingState,
   type ColumnFiltersState,
-} from "@/components/ui/data-table";
+  DataTable,
+  DataTableColumnHeader,
+  Avatar,
+  AvatarImage,
+  AvatarFallback,
+  Button,
+  Badge,
+  Checkbox,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@elovira/ui";
 import {
   MoreVertical,
   Edit,
@@ -30,17 +43,6 @@ import {
   Phone,
   MapPin,
 } from "lucide-react";
-import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import type { Patient } from "../types/patient";
 
 export interface PatientTableViewProps {
@@ -108,10 +110,10 @@ export const PatientTableView: React.FC<PatientTableViewProps> = ({
           return (
             <div className="flex items-center gap-3">
               <Link
-                to="/clinic/patients/patient-details"
-                search={{ id: patient.id }}
-                className="shrink-0"
-              >
+ to={withSearch("/clinic/patients/patient-details", { id: patient.id })}
+ 
+ className="shrink-0"
+ >
                 <Avatar className="w-10 h-10 rounded-full shrink-0 border border-slate-200 dark:border-slate-700">
                   <AvatarImage
                     src={patient.avatar}
@@ -125,10 +127,10 @@ export const PatientTableView: React.FC<PatientTableViewProps> = ({
               </Link>
               <div className="min-w-0">
                 <Link
-                  to="/clinic/patients/patient-details"
-                  search={{ id: patient.id }}
-                  className="font-medium text-sm text-slate-900 dark:text-slate-100 hover:text-primary transition-colors block truncate"
-                >
+ to={withSearch("/clinic/patients/patient-details", { id: patient.id })}
+ 
+ className="font-medium text-sm text-slate-900 dark:text-slate-100 hover:text-primary transition-colors block truncate"
+ >
                   {patient.name}
                 </Link>
                 <span className="text-xs text-slate-500 dark:text-slate-400 block truncate">
@@ -164,10 +166,10 @@ export const PatientTableView: React.FC<PatientTableViewProps> = ({
           return (
             <div className="flex items-center gap-2.5">
               <Link
-                to="/clinic/doctors/doctor-details"
-                search={{ id: doctor.id }}
-                className="shrink-0"
-              >
+ to={withSearch("/clinic/doctors/doctor-details", { id: doctor.id })}
+ 
+ className="shrink-0"
+ >
                 <Avatar className="w-8 h-8 rounded-full shrink-0 border border-slate-200 dark:border-slate-700">
                   <AvatarImage
                     src={doctor.avatar}
@@ -181,10 +183,10 @@ export const PatientTableView: React.FC<PatientTableViewProps> = ({
               </Link>
               <div className="min-w-0">
                 <Link
-                  to="/clinic/doctors/doctor-details"
-                  search={{ id: doctor.id }}
-                  className="font-medium text-xs text-slate-900 dark:text-slate-100 hover:text-primary transition-colors block truncate"
-                >
+ to={withSearch("/clinic/doctors/doctor-details", { id: doctor.id })}
+ 
+ className="font-medium text-xs text-slate-900 dark:text-slate-100 hover:text-primary transition-colors block truncate"
+ >
                   {doctor.name}
                 </Link>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">
@@ -296,9 +298,9 @@ export const PatientTableView: React.FC<PatientTableViewProps> = ({
                     asChild
                   >
                     <Link
-                      to="/clinic/patients/patient-details"
-                      search={{ id: patient.id }}
-                    >
+ to={withSearch("/clinic/patients/patient-details", { id: patient.id })}
+ 
+ >
                       <Eye className="w-3.5 h-3.5 mr-2 text-slate-500" />
                       View
                     </Link>

@@ -10,7 +10,6 @@
  * @module routes/applications/notes/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { NotesSidebar } from "@/features/notes/components/NotesSidebar";
@@ -28,10 +27,6 @@ import type {
   BulkAction,
 } from "@/features/notes/types/note";
 import avatar01 from "@/assets/img/profiles/avatar-01.jpg";
-
-export const Route = createFileRoute("/applications/notes/")({
-  component: NotesPage,
-});
 
 /**
  * NotesPage Orchestrator

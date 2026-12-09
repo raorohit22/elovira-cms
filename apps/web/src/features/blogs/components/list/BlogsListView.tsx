@@ -6,9 +6,9 @@
  */
 
 import React, { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { Plus, Loader2, Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { BlogCard } from "./BlogCard";
 import { INITIAL_BLOG_POSTS } from "../../data/mock-blogs";

@@ -11,8 +11,7 @@
 
 import React from "react";
 import { ChevronDown, ChevronRight, Square, ArrowRight } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge, Button } from "@elovira/ui";
 import { TodoItemCard } from "./TodoItemCard";
 import type { TodoItem, TodoPriority } from "../types/todo";
 import { cn } from "@/lib/utils";

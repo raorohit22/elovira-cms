@@ -12,7 +12,7 @@
  * @module routes/clinical/lab-tests/index
  */
 
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router";
 import { useState, useMemo } from "react";
 import {
   Plus,
@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 
 import { LabTestTableView } from "@/features/clinical/components/LabTestTableView";
 import { OrderLabTestModal } from "@/features/clinical/components/OrderLabTestModal";
@@ -37,10 +37,6 @@ import type {
   LabTestStatus,
   OrderLabTestFormData,
 } from "@/features/clinical/types/clinical";
-
-export const Route = createFileRoute("/clinical/lab-tests/")({
-  component: LabTestsPage,
-});
 
 function adaptApiLabTest(order: Record<string, unknown>): LabTest {
   const tests = Array.isArray(order.tests) ? order.tests : [];
@@ -149,7 +145,7 @@ function LabTestsPage() {
 
   // Handle Upload Result Navigation
   const handleUploadResult = (_test: LabTest) => {
-    navigate({ to: "/clinical/upload-reports" });
+    navigate("/clinical/upload-reports");
   };
 
   return (
@@ -167,7 +163,7 @@ function LabTestsPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => navigate({ to: "/clinical/lab-reports" })}
+              onClick={() => navigate("/clinical/lab-reports")}
               className="rounded-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 text-xs font-medium"
             >
               <FileText className="w-3.5 h-3.5 mr-1.5" />

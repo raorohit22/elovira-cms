@@ -10,15 +10,10 @@
  * @module routes/clear-cache-settings/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { SettingsLayout } from "@/features/settings/components/layout/SettingsLayout";
 import { ClearCacheSettingsView } from "@/features/settings/components/clear-cache/ClearCacheSettingsView";
 
-export const Route = createFileRoute("/clear-cache-settings/")({
-  component: ClearCacheSettingsPage,
-});
-
-function ClearCacheSettingsPage() {
+export default function ClearCacheSettingsPage() {
   return (
     <SettingsLayout title="Clear Cache">
       <ClearCacheSettingsView />

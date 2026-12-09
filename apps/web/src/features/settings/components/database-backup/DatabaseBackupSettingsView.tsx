@@ -23,14 +23,12 @@ import {
   stockFeatures,
   type ColumnFiltersState,
   type SortingState,
-} from "@/components/ui/data-table";
-import { Button } from "@/components/ui/button";
-import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { apiClient, downloadProtectedFile } from "@/lib/api-client";
 import type { BackupItem } from "../../types/settings";

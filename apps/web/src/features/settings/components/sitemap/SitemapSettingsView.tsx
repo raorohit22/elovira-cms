@@ -3,7 +3,7 @@
  * @description Sitemap configuration table and management view matching sitemap-settings.html.
  *
  * Implements:
- * - Enterprise TanStack Data Table via @/components/ui/data-table primitives
+ * - Enterprise TanStack Data Table via @elovira/ui primitives
  * - Full multi-column sorting, global text filtering, and pagination controls
  * - Contextual dropdown actions for editing and deleting sitemaps
  * - Interactive generation and deletion modals with instant state synchronization
@@ -18,16 +18,15 @@ import {
   stockFeatures,
   type SortingState,
   type ColumnFiltersState,
-} from "@/components/ui/data-table";
-import { Plus, MoreVertical, Edit2, Trash2, Globe, FileCode } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
-import {
+  Button,
+  DataTable,
+  DataTableColumnHeader,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
+import { Plus, MoreVertical, Edit2, Trash2, Globe, FileCode } from "lucide-react";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { GenerateSitemapModal } from "./GenerateSitemapModal";
 import { INITIAL_SITEMAPS } from "../../data/mock-settings-data";

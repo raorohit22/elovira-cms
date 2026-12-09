@@ -10,15 +10,10 @@
  * @module routes/blogs/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common/PageHeader";
 import { BlogsListView } from "@/features/blogs/components/list/BlogsListView";
 
-export const Route = createFileRoute("/blogs/")({
-  component: BlogsPage,
-});
-
-function BlogsPage() {
+export default function BlogsPage() {
   return (
     <div className="space-y-4">
       {/* Clean PageHeader with Breadcrumbs */}

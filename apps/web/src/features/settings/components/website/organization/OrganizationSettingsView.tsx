@@ -8,9 +8,7 @@
 import React, { useEffect, useState } from "react";
 import { Palette, RotateCcw, Save } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button, Input, Label } from "@elovira/ui";
 import { apiClient } from "@/lib/api-client";
 import { useEnterpriseContext } from "@/store/enterprise-context";
 

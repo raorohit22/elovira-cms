@@ -5,7 +5,7 @@
  */
 
 import React, { useMemo, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { format } from "date-fns";
 import {
   Clock,
@@ -21,9 +21,12 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import {
+  Card,
+  CardContent,
+  Button,
+  Input,
+} from "@elovira/ui";
 import { cn } from "@/lib/utils";
 import {
   useCallNextPatient,

@@ -5,13 +5,8 @@
  * @module routes/nurse-messages/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { NurseMessagesView } from "@/features/nurse-portal/messages/components/NurseMessagesView";
 
-export const Route = createFileRoute("/nurse-messages/")({
-  component: NurseMessagesPage,
-});
-
-function NurseMessagesPage() {
+export default function NurseMessagesPage() {
   return <NurseMessagesView />;
 }

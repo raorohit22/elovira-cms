@@ -5,13 +5,8 @@
  * @module routes/receptionist-appointments/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { ReceptionistAppointmentsList } from "@/features/receptionist-portal/appointments/components/ReceptionistAppointmentsList";
 
-export const Route = createFileRoute("/receptionist-appointments/")({
-  component: ReceptionistAppointmentsPage,
-});
-
-function ReceptionistAppointmentsPage() {
+export default function ReceptionistAppointmentsPage() {
   return <ReceptionistAppointmentsList />;
 }

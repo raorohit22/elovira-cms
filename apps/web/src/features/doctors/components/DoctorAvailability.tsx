@@ -12,9 +12,14 @@
 
 import React, { useState } from "react";
 import { Clock } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Badge,
+  Button,
+} from "@elovira/ui";
 import type { WeeklySchedule } from "../types/doctor";
 
 export interface DoctorAvailabilityProps {

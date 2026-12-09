@@ -6,7 +6,7 @@
  */
 
 import React from "react";
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation } from "react-router";
 import {
   Bell,
   Lock,

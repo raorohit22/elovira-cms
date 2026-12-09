@@ -4,13 +4,12 @@
  * @module routes/pharmacy/purchase-orders/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Clock, DollarSign, Plus, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { NewPurchaseOrderModal } from "@/features/inventory/components/NewPurchaseOrderModal";
 import { PurchaseOrderTableView } from "@/features/inventory/components/PurchaseOrderTableView";
 import { ViewPurchaseOrderModal } from "@/features/inventory/components/ViewPurchaseOrderModal";
@@ -20,10 +19,6 @@ import type {
   PurchaseOrderStatus,
 } from "@/features/inventory/types/inventory";
 import { apiClient } from "@/lib/api-client";
-
-export const Route = createFileRoute("/pharmacy/inventory/purchase-orders/")({
-  component: PurchaseOrdersPage,
-});
 
 function adaptApiPurchaseOrder(r: Record<string, unknown>): PurchaseOrder {
   const statusRaw = String(r.status ?? "Pending Approval");

@@ -6,16 +6,16 @@
  */
 
 import React, { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import {
+  Button,
+  Input,
+  Switch,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@elovira/ui";
 import { toast } from "sonner";
 
 export const ReceptionistQueuePreferencesForm: React.FC = () => {

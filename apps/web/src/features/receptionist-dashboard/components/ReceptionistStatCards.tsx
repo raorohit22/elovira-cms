@@ -6,7 +6,7 @@
 
 import React from "react";
 import { CalendarHeart, UserCheck, ListOrdered, Wallet } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@elovira/ui";
 import { cn } from "@/lib/utils";
 import { useReceptionistTelemetry } from "@/lib/hooks/use-dashboard-stats";
 

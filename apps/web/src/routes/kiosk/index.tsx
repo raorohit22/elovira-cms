@@ -4,24 +4,21 @@
  * @module routes/kiosk/index
  */
 
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { useEffect, useState } from "react";
 import { CheckCircle2, Monitor, Printer, Ticket } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import {
+  Button,
+  Card,
+  CardContent,
+  Input,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-
-export const Route = createFileRoute("/kiosk/")({
-  component: SelfCheckInKioskPage,
-});
+} from "@elovira/ui";
 
 const API_BASE =
   (import.meta.env.VITE_API_URL as string | undefined) || "http://localhost:3000";
@@ -36,7 +33,7 @@ interface KioskTicket {
   estimatedWaitMinutes: number;
 }
 
-function SelfCheckInKioskPage() {
+export default function SelfCheckInKioskPage() {
   const [branches, setBranches] = useState<Array<{ id: string; name: string }>>([]);
   const [branchId, setBranchId] = useState("branch_main");
   const [mrnOrPhone, setMrnOrPhone] = useState("");

@@ -5,15 +5,10 @@
  * @module routes/maintenance-mode-settings/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { SettingsLayout } from "@/features/settings/components/layout/SettingsLayout";
 import { MaintenanceModeSettingsView } from "@/features/settings/components/website/maintenance/MaintenanceModeSettingsView";
 
-export const Route = createFileRoute("/maintenance-mode-settings/")({
-  component: MaintenanceModeSettingsPage,
-});
-
-function MaintenanceModeSettingsPage() {
+export default function MaintenanceModeSettingsPage() {
   return (
     <SettingsLayout title="Maintenance Mode">
       <MaintenanceModeSettingsView />

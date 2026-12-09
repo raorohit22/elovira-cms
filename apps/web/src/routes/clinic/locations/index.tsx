@@ -5,24 +5,19 @@
  * @module routes/clinic/locations/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 
 import { apiClient } from "@/lib/api-client";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { LocationTableView } from "@/features/locations/components/LocationTableView";
 import { AddLocationModal } from "@/features/locations/components/AddLocationModal";
 import { EditLocationModal } from "@/features/locations/components/EditLocationModal";
 import { GeofencingPanel } from "@/features/locations/components/GeofencingPanel";
 import type { Location, LocationFormData, LocationType } from "@/features/locations/types";
-
-export const Route = createFileRoute("/clinic/locations/")({
-  component: LocationsPage,
-});
 
 interface BranchApiRow {
   id: string;
@@ -59,7 +54,7 @@ function adaptApiLocation(b: BranchApiRow): Location {
   };
 }
 
-function LocationsPage() {
+export default function LocationsPage() {
   const queryClient = useQueryClient();
   const { data: apiLocations = [] } = useQuery<BranchApiRow[]>({
     queryKey: ["clinic-locations"],

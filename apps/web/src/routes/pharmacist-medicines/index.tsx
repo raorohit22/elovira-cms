@@ -5,24 +5,19 @@
  * @module routes/pharmacist-medicines/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { Download } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { PharmacistMedicinesList } from "@/features/pharmacist-portal/medicines/components/PharmacistMedicinesList";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/pharmacist-medicines/")({
-  component: PharmacistMedicinesPage,
-});
-
-function PharmacistMedicinesPage() {
+export default function PharmacistMedicinesPage() {
   const handleExport = (format: string) => {
     toast.success(`Exporting medicines catalog as ${format}...`);
   };

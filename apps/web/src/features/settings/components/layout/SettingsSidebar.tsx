@@ -12,7 +12,7 @@
  */
 
 import React, { useState } from "react";
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation } from "react-router";
 import {
   UserCog,
   Globe,

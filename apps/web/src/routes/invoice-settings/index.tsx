@@ -5,15 +5,10 @@
  * @module routes/invoice-settings/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { SettingsLayout } from "@/features/settings/components/layout/SettingsLayout";
 import { InvoiceSettingsView } from "@/features/settings/components/app/invoice-settings/InvoiceSettingsView";
 
-export const Route = createFileRoute("/invoice-settings/")({
-  component: InvoiceSettingsPage,
-});
-
-function InvoiceSettingsPage() {
+export default function InvoiceSettingsPage() {
   return (
     <SettingsLayout title="Invoice Settings">
       <InvoiceSettingsView />

@@ -13,7 +13,6 @@
  * @module routes/pharmacy/stock-management/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
 import {
   ArrowRightLeft,
@@ -25,7 +24,7 @@ import {
 } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 
 import { StockLevelsChart } from "@/features/inventory/components/StockLevelsChart";
 import { StockTableView } from "@/features/inventory/components/StockTableView";
@@ -39,10 +38,6 @@ import type {
   AdjustStockFormData,
   NewTransferFormData,
 } from "@/features/inventory/types/inventory";
-
-export const Route = createFileRoute("/pharmacy/inventory/stock-management/")({
-  component: StockManagementPage,
-});
 
 /**
  * Adapts API stock/inventory item to the presentational StockItem.

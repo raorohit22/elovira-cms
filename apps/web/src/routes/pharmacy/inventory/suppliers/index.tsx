@@ -4,24 +4,20 @@
  * @module routes/pharmacy/suppliers/index
  */
 
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Plus, ShoppingBag, Truck, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { AddSupplierModal } from "@/features/inventory/components/AddSupplierModal";
 import { EditSupplierModal } from "@/features/inventory/components/EditSupplierModal";
 import { SuppliersTableView } from "@/features/inventory/components/SuppliersTableView";
 import { ViewSupplierModal } from "@/features/inventory/components/ViewSupplierModal";
 import type { Supplier, SupplierFormData, SupplierStatus } from "@/features/inventory/types/inventory";
 import { apiClient } from "@/lib/api-client";
-
-export const Route = createFileRoute("/pharmacy/inventory/suppliers/")({
-  component: SuppliersPage,
-});
 
 function adaptApiSupplier(r: Record<string, unknown>): Supplier {
   const statusRaw = String(r.status ?? "Active");
@@ -153,7 +149,7 @@ function SuppliersPage() {
 
       <AddSupplierModal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} onAdd={(d) => createMutation.mutate(d)} />
       <EditSupplierModal isOpen={isEditOpen} supplier={selectedSupplier} onClose={() => { setIsEditOpen(false); setSelectedSupplier(null); }} onSave={(s) => updateMutation.mutate(s)} />
-      <ViewSupplierModal isOpen={isViewOpen} supplier={selectedSupplier} onClose={() => { setIsViewOpen(false); setSelectedSupplier(null); }} onCreatePO={() => navigate({ to: "/pharmacy/inventory/purchase-orders" })} />
+      <ViewSupplierModal isOpen={isViewOpen} supplier={selectedSupplier} onClose={() => { setIsViewOpen(false); setSelectedSupplier(null); }} onCreatePO={() => navigate("/pharmacy/inventory/purchase-orders")} />
       <DeleteConfirmModal
         isOpen={isDeleteOpen}
         onClose={() => { setIsDeleteOpen(false); setSelectedSupplier(null); }}

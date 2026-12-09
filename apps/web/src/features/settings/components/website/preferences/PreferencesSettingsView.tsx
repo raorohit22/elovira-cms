@@ -6,9 +6,12 @@
  */
 
 import React, { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
+import {
+  Button,
+  Card,
+  CardContent,
+  Switch,
+} from "@elovira/ui";
 import { INITIAL_PREFERENCES } from "../../../data/mock-settings-data";
 import type { PreferenceItem } from "../../../types/settings";
 

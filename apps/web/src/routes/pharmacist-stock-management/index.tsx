@@ -5,24 +5,19 @@
  * @module routes/pharmacist-stock-management/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { Download } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { PharmacistStockManagement } from "@/features/pharmacist-portal/inventory/components/PharmacistStockManagement";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/pharmacist-stock-management/")({
-  component: PharmacistStockManagementPage,
-});
-
-function PharmacistStockManagementPage() {
+export default function PharmacistStockManagementPage() {
   const handleExport = (format: string) => {
     toast.success(`Exporting stock inventory sheet as ${format}...`);
   };

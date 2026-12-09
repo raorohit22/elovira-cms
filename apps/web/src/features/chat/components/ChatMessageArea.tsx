@@ -38,14 +38,14 @@ import {
   MicOff,
   CheckCheck,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
+  Button,
+  Input,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 
 import avatar01 from "@/assets/img/profiles/avatar-01.jpg";
 import avatar02 from "@/assets/img/profiles/avatar-02.jpg";

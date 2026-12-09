@@ -11,15 +11,15 @@
  */
 
 import React, { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { ChevronDown, Clock } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import type { DayAvailability } from "../types";
 import { useDoctorDashboard, type DoctorDashboardData } from "@/lib/hooks/use-doctor-portal";
 

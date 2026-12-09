@@ -18,11 +18,12 @@ import {
   stockFeatures,
   type SortingState,
   type ColumnFiltersState,
-} from "@/components/ui/data-table";
+  DataTable,
+  DataTableColumnHeader,
+  Badge,
+  Button,
+} from "@elovira/ui";
 import { Eye } from "lucide-react";
-import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import type { InsuranceClaim, ClaimStatus } from "../types/claim";
 
 export interface InsuranceClaimsTableViewProps {

@@ -3,19 +3,15 @@
  * @module routes/clinic/doctors/add-doctor
  */
 
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "react-router";
 import { ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { DoctorForm } from "@/features/doctors/components/DoctorForm";
 import type { Doctor } from "@/features/doctors/types/doctor";
 import { useCreateDoctor } from "@/lib/hooks/use-doctors";
 import type { ApiError } from "@/lib/api-client";
-
-export const Route = createFileRoute("/clinic/doctors/add-doctor")({
-  component: AddDoctorPage,
-});
 
 function splitDoctorName(rawName: string): { firstName: string; lastName: string } {
   const clean = rawName.replace(/^Dr\.?\s+/i, "").trim();
@@ -48,7 +44,7 @@ function AddDoctorPage() {
         consultationFee: Number(values.consultationFee || 100),
       });
       toast.success(`Dr. ${firstName} ${lastName} onboarded successfully`);
-      navigate({ to: "/clinic/doctors" });
+      navigate("/clinic/doctors");
     } catch (err) {
       const apiErr = err as ApiError;
       const msg = Array.isArray(apiErr?.message) ? apiErr.message.join(", ") : apiErr?.message;
@@ -70,7 +66,7 @@ function AddDoctorPage() {
       <DoctorForm
         mode="create"
         onSubmit={handleCreateDoctor}
-        onCancel={() => navigate({ to: "/clinic/doctors" })}
+        onCancel={() => navigate("/clinic/doctors")}
       />
     </div>
   );

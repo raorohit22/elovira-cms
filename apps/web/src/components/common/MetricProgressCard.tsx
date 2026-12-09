@@ -1,16 +1,13 @@
 /**
  * Executive KPI Progress Card Presentation Component
  *
- * Standardized metric KPI card:
- * - Headline title and prominent numerical value.
- * - Horizontal slim progress bar (clamped 0 - 100%) with custom hex/token color.
- * - Percentage trend pill (`~ +32.4% from last month`) with positive/negative coloring.
+ * Displays a summary metric, bounded linear progress bar, and semantic trend indicator.
  *
  * @module components/common/MetricProgressCard
  */
 
 import React from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@elovira/ui";
 
 export interface MetricProgressCardProps {
   /** Metric title */
@@ -19,11 +16,11 @@ export interface MetricProgressCardProps {
   value: string | number;
   /** Progress percentage between 0 and 100 */
   progress: number;
-  /** Hex or Tailwind color for the progress bar */
+  /** CSS color token or hex value for the progress bar fill */
   progressColor?: string;
   /** Trend indicator text e.g. "+32.40%" or "-4.40%" */
   trendText?: string;
-  /** Trend nature determining green / red text coloring */
+  /** Trend nature determining semantic status coloring */
   trendType?: "positive" | "negative" | "neutral";
   /** Subtext after trend e.g. "from last month" */
   trendSubtext?: string;
@@ -31,46 +28,43 @@ export interface MetricProgressCardProps {
   className?: string;
 }
 
+const TREND_CLASSES: Record<
+  NonNullable<MetricProgressCardProps["trendType"]>,
+  string
+> = {
+  positive: "text-success",
+  negative: "text-danger",
+  neutral: "text-muted-foreground",
+};
+
 /**
- * MetricProgressCard Component
- *
- * Enterprise reusable metric card featured across Invoices, Dashboard, and Analytics.
- * Displays value, 5px progress bar with customizable brand color, and trend indicators.
+ * Reusable metric card styled with semantic card, border, and status design tokens.
  */
 export const MetricProgressCard: React.FC<MetricProgressCardProps> = ({
   title,
   value,
   progress,
-  progressColor = "#3b82f6",
+  progressColor = "var(--color-primary)",
   trendText,
   trendType = "positive",
   trendSubtext = "from last month",
   className,
 }) => {
-  const trendColorClass = {
-    positive: "text-[#10b981]",
-    negative: "text-[#ef4444]",
-    neutral: "text-slate-500",
-  }[trendType];
-
   return (
     <div
       className={cn(
-        "bg-white dark:bg-slate-900 rounded-sm p-6 shadow-xs flex flex-col justify-between border border-slate-100 dark:border-slate-800",
+        "flex flex-col justify-between rounded-sm border border-border bg-card p-6 text-card-foreground shadow-xs",
         className
       )}
     >
       <div>
-        <p className="text-slate-500 dark:text-slate-400 text-[14px] font-medium mb-1">
+        <p className="mb-1 text-[14px] font-medium text-muted-foreground">
           {title}
         </p>
-        <h4 className="text-[24px] font-bold text-slate-900 dark:text-white mb-6">
-          {value}
-        </h4>
+        <h4 className="mb-6 text-[24px] font-bold text-foreground">{value}</h4>
       </div>
       <div>
-        {/* 5px rounded progress bar container */}
-        <div className="w-full bg-slate-100 dark:bg-slate-800 h-[5px] rounded-full mb-2">
+        <div className="mb-2 h-[5px] w-full rounded-full bg-muted">
           <div
             className="h-[5px] rounded-full transition-all duration-300"
             style={{
@@ -80,9 +74,9 @@ export const MetricProgressCard: React.FC<MetricProgressCardProps> = ({
           />
         </div>
         {trendText && (
-          <p className={cn("text-[13px] font-medium m-0", trendColorClass)}>
+          <p className={cn("m-0 text-[13px] font-medium", TREND_CLASSES[trendType])}>
             ~ {trendText}{" "}
-            <span className="text-slate-400 dark:text-slate-500 font-normal">
+            <span className="font-normal text-muted-foreground">
               {trendSubtext}
             </span>
           </p>

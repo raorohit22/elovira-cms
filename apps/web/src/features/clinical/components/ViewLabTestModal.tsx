@@ -7,18 +7,20 @@
  */
 
 import React from "react";
-import { useNavigate } from "@tanstack/react-router";
-import { Modal } from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { useNavigate } from "react-router";
 import {
+  Modal,
+  Button,
+  Badge,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+  Avatar,
+  AvatarImage,
+  AvatarFallback,
+} from "@elovira/ui";
 import { Upload } from "lucide-react";
 import type { LabTest, LabTestStatus } from "../types/clinical";
 
@@ -132,7 +134,7 @@ export const ViewLabTestModal: React.FC<ViewLabTestModalProps> = ({
         <Button
           onClick={() => {
             onClose();
-            navigate({ to: "/clinical/upload-reports" });
+            navigate("/clinical/upload-reports");
           }}
           className="w-full rounded-sm bg-primary hover:bg-primary-hover text-white text-xs font-medium flex items-center justify-center gap-1.5"
         >

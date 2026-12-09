@@ -12,7 +12,6 @@
  * @module routes/hrm/designation/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
@@ -20,7 +19,7 @@ import { apiClient } from "@/lib/api-client";
 import { Plus } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 
 import { DesignationsTableView } from "@/features/hrm/designation/components/DesignationsTableView";
@@ -31,10 +30,6 @@ import type {
   Designation,
   DesignationFormData,
 } from "@/features/hrm/designation/types/designation";
-
-export const Route = createFileRoute("/hrm/designation/")({
-  component: DesignationPage,
-});
 
 function adaptApiDesignation(d: any, idx: number): Designation {
   const isDoctor = d.name?.includes("Doctor") || d.name?.includes("Consultant") || d.name?.includes("Physician") || d.name?.includes("Cardiologist");

@@ -13,14 +13,13 @@
  * @module routes/hrm/payroll/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 import { Plus } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 
 import { PayrollTableView } from "@/features/hrm/payroll/components/PayrollTableView";
@@ -35,10 +34,6 @@ import type {
   PayrollRecord,
   PayrollFormData,
 } from "@/features/hrm/payroll/types/payroll";
-
-export const Route = createFileRoute("/hrm/payroll/")({
-  component: PayrollPage,
-});
 
 function adaptApiPayroll(p: any): PayrollRecord {
   const base = Number(p.base_salary || 5000);

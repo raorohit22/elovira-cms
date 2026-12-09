@@ -5,15 +5,10 @@
  * @module routes/forgot-password-cover/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { AuthCoverLayout } from "@/features/auth/components/AuthLayouts";
 import { ForgotPasswordForm } from "@/features/auth/components/ForgotPasswordForm";
 
-export const Route = createFileRoute("/forgot-password-cover/")({
-  component: ForgotPasswordCoverPage,
-});
-
-function ForgotPasswordCoverPage() {
+export default function ForgotPasswordCoverPage() {
   return (
     <AuthCoverLayout>
       <ForgotPasswordForm

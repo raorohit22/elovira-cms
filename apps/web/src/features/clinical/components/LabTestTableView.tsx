@@ -18,13 +18,16 @@ import {
   stockFeatures,
   type SortingState,
   type ColumnFiltersState,
-} from "@/components/ui/data-table";
+  DataTable,
+  DataTableColumnHeader,
+  Button,
+  Badge,
+  Checkbox,
+  Avatar,
+  AvatarImage,
+  AvatarFallback,
+} from "@elovira/ui";
 import { Eye, Upload } from "lucide-react";
-import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import type { LabTest } from "../types/clinical";
 
 export interface LabTestTableViewProps {

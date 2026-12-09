@@ -6,7 +6,7 @@
 
 import React from "react";
 import { Users, AlertTriangle, Pill, Activity } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@elovira/ui";
 import { cn } from "@/lib/utils";
 import { useNurseTelemetry } from "@/lib/hooks/use-dashboard-stats";
 

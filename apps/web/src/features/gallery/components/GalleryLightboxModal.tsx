@@ -14,8 +14,7 @@
 
 import React, { useEffect, useCallback } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, Button } from "@elovira/ui";
 import type { GalleryItem } from "../types/gallery";
 
 export interface GalleryLightboxModalProps {

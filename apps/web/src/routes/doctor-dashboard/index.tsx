@@ -14,17 +14,17 @@
  * @module routes/doctor-dashboard/index
  */
 
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { useState } from "react";
 import { Plus, CalendarClock, MoreVertical } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { DoctorStatCards } from "@/features/doctor-dashboard/components/DoctorStatCards";
 import { UpcomingAppointmentCard } from "@/features/doctor-dashboard/components/UpcomingAppointmentCard";
 import { DoctorAppointmentsChart } from "@/features/doctor-dashboard/components/DoctorAppointmentsChart";
@@ -35,11 +35,7 @@ import { DoctorAppointmentStatsDonut } from "@/features/doctor-dashboard/compone
 import { DoctorTopPatientsWidget } from "@/features/doctor-dashboard/components/DoctorTopPatientsWidget";
 import { NewAppointmentModal } from "@/features/doctor-dashboard/components/NewAppointmentModal";
 
-export const Route = createFileRoute("/doctor-dashboard/")({
-  component: DoctorDashboardPage,
-});
-
-function DoctorDashboardPage() {
+export default function DoctorDashboardPage() {
   const [newAppointmentOpen, setNewAppointmentOpen] = useState(false);
 
   return (

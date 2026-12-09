@@ -5,22 +5,23 @@
  */
 
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Package, Plus, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Badge,
+  Button,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@elovira/ui";
 import { CreatePackageModal } from "@/features/packages/CreatePackageModal";
 import { apiClient } from "@/lib/api-client";
 import { useServicePackages } from "@/lib/hooks/use-billing";
 import { usePatients } from "@/lib/hooks/use-patients";
-
-export const Route = createFileRoute("/clinic/packages/")({
-  component: ServicePackagesPage,
-});
 
 interface PackageEnrollmentRow {
   id: string;

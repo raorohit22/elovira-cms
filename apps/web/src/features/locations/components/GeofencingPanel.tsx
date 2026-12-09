@@ -8,9 +8,7 @@
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MapPin, Navigation, ShieldAlert, Trash2, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { Button, Input, Badge } from "@elovira/ui";
 import { apiClient } from "@/lib/api-client";
 
 interface GeoZoneRecord {

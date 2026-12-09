@@ -17,7 +17,7 @@ import { useLayoutStore } from "@/store/layout";
 import { useAuthStore, type AuthUser } from "@/store/auth";
 import { getRequiredPermissionsForPath, hasUserPermission } from "@/config/route-permissions";
 import { cn } from "@/lib/utils";
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation } from "react-router";
 import logo from "@/assets/img/logo.svg";
 import logoSmall from "@/assets/img/logo-small.svg";
 import logoWhite from "@/assets/img/logo-white.svg";
@@ -32,11 +32,7 @@ import {
   X,
   ArrowUpDown,
 } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent } from "@elovira/ui";
 import {
   SIDEBAR_NAVIGATION,
   DOCTOR_SIDEBAR_NAVIGATION,
@@ -52,7 +48,7 @@ import {
   type NavItem,
 } from "@/config/navigation";
 import sidebarIcon from "@/assets/img/icons/sidebar-icon.svg";
-import { Button } from "../ui/button";
+import { Button } from "@elovira/ui";
 
 const normalizePath = (p?: string) => (p ? p.replace(/\/+$/, "") || "/" : "");
 

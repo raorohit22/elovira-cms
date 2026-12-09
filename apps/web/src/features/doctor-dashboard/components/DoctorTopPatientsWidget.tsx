@@ -11,13 +11,13 @@
 
 import React, { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import type { TopPatientItem } from "../types";
 import { useDoctorDashboard, type DoctorDashboardData } from "@/lib/hooks/use-doctor-portal";
 import avatar06 from "@/assets/img/profiles/avatar-06.jpg";

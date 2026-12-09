@@ -10,15 +10,10 @@
  * @module routes/storage-settings/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { SettingsLayout } from "@/features/settings/components/layout/SettingsLayout";
 import { StorageSettingsView } from "@/features/settings/components/storage/StorageSettingsView";
 
-export const Route = createFileRoute("/storage-settings/")({
-  component: StorageSettingsPage,
-});
-
-function StorageSettingsPage() {
+export default function StorageSettingsPage() {
   return (
     <SettingsLayout title="Storage">
       <StorageSettingsView />

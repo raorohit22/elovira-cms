@@ -3,7 +3,7 @@
  * @description Bank accounts configuration table and management view matching bank-accounts-settings.html.
  *
  * Implements:
- * - Enterprise TanStack Data Table via @/components/ui/data-table primitives
+ * - Enterprise TanStack Data Table via @elovira/ui primitives
  * - Columns: Account Holder Name, Bank, Branch, Account Number, ABA Number, Status, Actions
  * - Sorting, global search filter, pagination controls, and action dropdown
  * - Add, Edit, and Delete modal workflows
@@ -17,17 +17,16 @@ import {
   stockFeatures,
   type SortingState,
   type ColumnFiltersState,
-} from "@/components/ui/data-table";
-import { Plus, MoreVertical, Edit2, Trash2, Landmark } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
-import {
+  Button,
+  Badge,
+  DataTable,
+  DataTableColumnHeader,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
+import { Plus, MoreVertical, Edit2, Trash2, Landmark } from "lucide-react";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { BankAccountModal } from "./BankAccountModal";
 import { INITIAL_BANK_ACCOUNTS } from "../../../data/mock-settings-data";

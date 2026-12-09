@@ -26,9 +26,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+  Badge,
+  Button,
+} from "@elovira/ui";
 import type { InsuranceClaim, ClaimStatus } from "../types/claim";
 
 export interface ClaimDetailsModalProps {

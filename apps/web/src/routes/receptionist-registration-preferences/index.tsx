@@ -5,15 +5,10 @@
  * @module routes/receptionist-registration-preferences/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { ReceptionistSettingsLayout } from "@/features/receptionist-portal/settings/components/ReceptionistSettingsLayout";
 import { ReceptionistRegistrationPreferencesForm } from "@/features/receptionist-portal/settings/components/ReceptionistRegistrationPreferencesForm";
 
-export const Route = createFileRoute("/receptionist-registration-preferences/")({
-  component: ReceptionistRegistrationPreferencesPage,
-});
-
-function ReceptionistRegistrationPreferencesPage() {
+export default function ReceptionistRegistrationPreferencesPage() {
   return (
     <ReceptionistSettingsLayout>
       <ReceptionistRegistrationPreferencesForm />

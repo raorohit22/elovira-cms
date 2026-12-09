@@ -8,22 +8,20 @@ import React, { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Edit2, MoreVertical, Percent, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
+  Badge,
+  Button,
   createColumnHelper,
   DataTable,
   DataTableColumnHeader,
   stockFeatures,
   type ColumnFiltersState,
   type SortingState,
-} from "@/components/ui/data-table";
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { apiClient } from "@/lib/api-client";
 import { useTaxRules, type RegionalTaxRule } from "@/lib/hooks/use-billing";

@@ -7,8 +7,7 @@
 
 import React, { useState } from "react";
 import { Bell, Mail, Smartphone } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
+import { Button, Switch } from "@elovira/ui";
 import { toast } from "sonner";
 
 export const ReceptionistNotificationSettingsForm: React.FC = () => {

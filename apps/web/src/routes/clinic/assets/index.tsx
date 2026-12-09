@@ -13,7 +13,6 @@
  * @module routes/clinic/assets/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -21,7 +20,7 @@ import { apiClient } from "@/lib/api-client";
 import { Plus } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 
 import { AssetTableView } from "@/features/assets/components/AssetTableView";
@@ -29,10 +28,6 @@ import { AddAssetModal } from "@/features/assets/components/AddAssetModal";
 import { EditAssetModal } from "@/features/assets/components/EditAssetModal";
 import { INITIAL_ASSETS, PREDEFINED_ASSET_USERS } from "@/features/assets/data/mock-assets";
 import type { Asset, AssetFormData } from "@/features/assets/types/asset";
-
-export const Route = createFileRoute("/clinic/assets/")({
-  component: AssetsPage,
-});
 
 function adaptApiAsset(a: any): Asset {
   const years = Math.max(1, Math.round((a.useful_life_months || 36) / 12));

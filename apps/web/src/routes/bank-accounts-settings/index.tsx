@@ -10,15 +10,10 @@
  * @module routes/bank-accounts-settings/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { SettingsLayout } from "@/features/settings/components/layout/SettingsLayout";
 import { BankAccountsTableView } from "@/features/settings/components/finance/bank-accounts/BankAccountsTableView";
 
-export const Route = createFileRoute("/bank-accounts-settings/")({
-  component: BankAccountsSettingsPage,
-});
-
-function BankAccountsSettingsPage() {
+export default function BankAccountsSettingsPage() {
   return (
     <SettingsLayout title="Bank Accounts">
       <BankAccountsTableView />

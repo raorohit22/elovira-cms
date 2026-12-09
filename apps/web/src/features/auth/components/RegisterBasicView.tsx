@@ -12,7 +12,7 @@
  */
 
 import React from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { RegisterForm } from "./RegisterForm";
 import logo from "@/assets/img/logo.svg";
 import logoWhite from "@/assets/img/logo-white.svg";

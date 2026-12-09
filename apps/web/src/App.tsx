@@ -1,37 +1,20 @@
 /**
- * Primary Application Component & TanStack Router Provider
+ * Primary Application Component & React Router Provider
  *
- * Configures and mounts the client-side router instance using the generated route tree.
- * Declares TypeScript module augmentation for `@tanstack/react-router` to guarantee
- * full compile-time type safety across all navigational hooks (`useNavigate`, `useRouter`, `Link`).
+ * Mounts the React Router `RouterProvider` backed by the code-split `router`
+ * configured in `@/router`.
  *
  * @module App
  */
 
-import { RouterProvider, createRouter } from '@tanstack/react-router';
-import { routeTree } from './routeTree.gen';
-
-/**
- * Global TanStack Router instance initialized with the compiled route hierarchy.
- */
-const router = createRouter({ routeTree });
-
-/**
- * Type-safe module augmentation registering the router instance with the TanStack Router framework.
- */
-declare module '@tanstack/react-router' {
-  interface Register {
-    router: typeof router;
-  }
-}
+import { RouterProvider } from "react-router/dom";
+import { router } from "./router";
 
 /**
  * Root React application component rendering the active route view within the shell.
  */
 function App() {
-  return (
-    <RouterProvider router={router} />
-  );
+  return <RouterProvider router={router} />;
 }
 
 export default App;

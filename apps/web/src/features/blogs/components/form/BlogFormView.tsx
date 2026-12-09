@@ -14,19 +14,19 @@
  */
 
 import React, { useState, useRef } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "react-router";
 import { ChevronLeft, X, Upload, Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
+  Button,
+  Input,
+  Label,
+  Textarea,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@elovira/ui";
 import { INITIAL_BLOG_POSTS, INITIAL_BLOG_CATEGORIES } from "../../data/mock-blogs";
 import type { BlogPost } from "../../types/blog";
 
@@ -98,7 +98,7 @@ export const BlogFormView: React.FC<BlogFormViewProps> = ({
           : "Blog post updated successfully!"
       );
       setTimeout(() => {
-        navigate({ to: "/blogs" });
+        navigate("/blogs");
       }, 1200);
     }, 500);
   };

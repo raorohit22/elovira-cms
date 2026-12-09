@@ -3,7 +3,7 @@
  * @module routes/clinic/patients/patient-details
  */
 
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link, useSearchParams } from "react-router";
 import { useState } from "react";
 import {
   AlertCircle,
@@ -18,9 +18,13 @@ import {
   Stethoscope,
 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  Button,
+  Badge,
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@elovira/ui";
 import {
   usePatient,
   usePatientEhr,
@@ -29,17 +33,6 @@ import {
 import { useMedicalHistory, usePatientEncounters, type Encounter } from "@/lib/hooks/use-ehr";
 import { EncounterWorkspace } from "@/features/clinical/components/EncounterWorkspace";
 import defaultAvatar from "@/assets/img/users/user-08.jpg";
-
-interface PatientDetailsSearchParams {
-  id?: string;
-}
-
-export const Route = createFileRoute("/clinic/patients/patient-details")({
-  validateSearch: (search: Record<string, unknown>): PatientDetailsSearchParams => ({
-    id: typeof search.id === "string" && search.id ? search.id : undefined,
-  }),
-  component: PatientDetailsPage,
-});
 
 interface EhrSummaryView {
   encountersCount: number;
@@ -55,8 +48,9 @@ interface EhrSummaryView {
   billingSummary?: { invoicesCount: number; outstandingBalance: number };
 }
 
-function PatientDetailsPage() {
-  const { id } = Route.useSearch();
+export default function PatientDetailsPage() {
+  const [searchParams] = useSearchParams();
+  const id = searchParams.get("id") || undefined;
   const { data: fallbackList = [] } = usePatients(1, 1);
   const resolvedId = id || fallbackList[0]?.id || "";
 
@@ -231,5 +225,3 @@ function PatientDetailsPage() {
     </div>
   );
 }
-
-export default PatientDetailsPage;

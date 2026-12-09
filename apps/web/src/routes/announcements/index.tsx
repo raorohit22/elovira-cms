@@ -13,11 +13,10 @@
  * @module routes/announcements/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { AnnouncementsTableView } from "@/features/support/announcements/components/AnnouncementsTableView";
 import { AnnouncementModal } from "@/features/support/announcements/components/AnnouncementModal";
 import { DeleteAnnouncementModal } from "@/features/support/announcements/components/DeleteAnnouncementModal";
@@ -27,11 +26,7 @@ import type {
   AnnouncementFormData,
 } from "@/features/support/announcements/types/announcement";
 
-export const Route = createFileRoute("/announcements/")({
-  component: AnnouncementsPage,
-});
-
-function AnnouncementsPage() {
+export default function AnnouncementsPage() {
   const [announcements, setAnnouncements] =
     useState<AnnouncementItem[]>(INITIAL_ANNOUNCEMENTS);
 

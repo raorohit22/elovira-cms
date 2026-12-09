@@ -13,22 +13,17 @@
  * @module routes/faq/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { FaqTableView } from "@/features/content/faq/components/FaqTableView";
 import { FaqModal } from "@/features/content/faq/components/FaqModal";
 import { DeleteFaqModal } from "@/features/content/faq/components/DeleteFaqModal";
 import { INITIAL_FAQS } from "@/features/content/faq/data/mock-faq";
 import type { FaqItem, FaqFormData } from "@/features/content/faq/types/faq";
 
-export const Route = createFileRoute("/faq/")({
-  component: FaqPage,
-});
-
-function FaqPage() {
+export default function FaqPage() {
   const [faqs, setFaqs] = useState<FaqItem[]>(INITIAL_FAQS);
 
   // Modal visibility states

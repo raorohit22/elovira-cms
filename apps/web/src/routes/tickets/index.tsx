@@ -13,11 +13,10 @@
  * @module routes/tickets/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { TicketsTableView } from "@/features/support/tickets/components/TicketsTableView";
 import { TicketModal } from "@/features/support/tickets/components/TicketModal";
 import { DeleteTicketModal } from "@/features/support/tickets/components/DeleteTicketModal";
@@ -27,11 +26,7 @@ import type {
   TicketFormData,
 } from "@/features/support/tickets/types/ticket";
 
-export const Route = createFileRoute("/tickets/")({
-  component: TicketsPage,
-});
-
-function TicketsPage() {
+export default function TicketsPage() {
   const [tickets, setTickets] = useState<TicketItem[]>(INITIAL_TICKETS);
 
   // Modal visibility states

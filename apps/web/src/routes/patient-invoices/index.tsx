@@ -5,24 +5,19 @@
  * @module routes/patient-invoices/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { Download } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { PatientInvoicesList } from "@/features/patient-portal/invoices/components/PatientInvoicesList";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/patient-invoices/")({
-  component: PatientInvoicesPage,
-});
-
-function PatientInvoicesPage() {
+export default function PatientInvoicesPage() {
   const handleExport = (format: string) => {
     toast.success(`Exporting invoices as ${format}...`);
   };

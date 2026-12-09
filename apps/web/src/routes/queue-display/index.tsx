@@ -4,13 +4,8 @@
  * @module routes/queue-display/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Clock, Monitor, Users } from "lucide-react";
-
-export const Route = createFileRoute("/queue-display/")({
-  component: PublicQueueDisplayPage,
-});
 
 const API_BASE =
   (import.meta.env.VITE_API_URL as string | undefined) || "http://localhost:3000";
@@ -33,7 +28,7 @@ interface PublicDisplayPayload {
   updatedAt: string;
 }
 
-function PublicQueueDisplayPage() {
+export default function PublicQueueDisplayPage() {
   const [board, setBoard] = useState<PublicDisplayPayload | null>(null);
 
   useEffect(() => {

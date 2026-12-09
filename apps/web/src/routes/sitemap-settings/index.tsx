@@ -10,15 +10,10 @@
  * @module routes/sitemap-settings/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { SettingsLayout } from "@/features/settings/components/layout/SettingsLayout";
 import { SitemapSettingsView } from "@/features/settings/components/sitemap/SitemapSettingsView";
 
-export const Route = createFileRoute("/sitemap-settings/")({
-  component: SitemapSettingsPage,
-});
-
-function SitemapSettingsPage() {
+export default function SitemapSettingsPage() {
   return (
     <SettingsLayout title="Sitemap">
       <SitemapSettingsView />

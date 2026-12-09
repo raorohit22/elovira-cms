@@ -13,14 +13,16 @@
 
 import React from "react";
 import { MoreVertical, MessageCircle, Paperclip, Trash2 } from "lucide-react";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import {
+  Avatar,
+  AvatarImage,
+  AvatarFallback,
+  Button,
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import type { KanbanTask, KanbanPriority } from "../types/kanban";
 import { AVATAR_MAP } from "../services/kanbanData";
 

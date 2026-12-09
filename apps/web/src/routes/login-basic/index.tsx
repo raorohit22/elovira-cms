@@ -9,13 +9,8 @@
  * @module routes/login-basic/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { LoginBasicView } from "@/features/auth/components/LoginBasicView";
 
-export const Route = createFileRoute("/login-basic/")({
-  component: LoginBasicPage,
-});
-
-function LoginBasicPage() {
+export default function LoginBasicPage() {
   return <LoginBasicView />;
 }

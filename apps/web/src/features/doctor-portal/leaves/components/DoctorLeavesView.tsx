@@ -12,7 +12,7 @@
 
 import React, { useState } from "react";
 import { Plus, Clock, CheckCircle, XCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import {
   useDoctorLeaves,
   type DoctorLeaveRecord,

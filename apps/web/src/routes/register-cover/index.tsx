@@ -10,13 +10,8 @@
  * @module routes/register-cover/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { RegisterCoverView } from "@/features/auth/components/RegisterCoverView";
 
-export const Route = createFileRoute("/register-cover/")({
-  component: RegisterCoverPage,
-});
-
-function RegisterCoverPage() {
+export default function RegisterCoverPage() {
   return <RegisterCoverView />;
 }

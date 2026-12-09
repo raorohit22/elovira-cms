@@ -5,15 +5,10 @@
  * @module routes/blog-comments/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common/PageHeader";
 import { BlogCommentsTableView } from "@/features/blogs/components/comments/BlogCommentsTableView";
 
-export const Route = createFileRoute("/blog-comments/")({
-  component: BlogCommentsPage,
-});
-
-function BlogCommentsPage() {
+export default function BlogCommentsPage() {
   return (
     <div className="space-y-4">
       {/* Clean PageHeader with Breadcrumbs */}

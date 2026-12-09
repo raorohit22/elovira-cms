@@ -6,15 +6,15 @@
  */
 
 import React, { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { Clock, ChevronDown, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { useAppointments } from "@/lib/hooks/use-appointments";
 
 import avatar26 from "@/assets/img/profiles/avatar-26.jpg";

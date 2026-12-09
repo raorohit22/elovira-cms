@@ -12,14 +12,13 @@
  * @module routes/hrm/attendance/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 import { Download } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 
 import { AttendanceToolbar } from "@/features/hrm/attendance/components/AttendanceToolbar";
 import { AttendanceMatrixTable } from "@/features/hrm/attendance/components/AttendanceMatrixTable";
@@ -31,10 +30,6 @@ import type {
   StaffAttendance,
   AttendanceStatus,
 } from "@/features/hrm/attendance/types/attendance";
-
-export const Route = createFileRoute("/hrm/attendance/")({
-  component: AttendancePage,
-});
 
 const MONTH_NAMES = [
   "January",

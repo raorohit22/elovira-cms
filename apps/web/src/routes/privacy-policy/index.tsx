@@ -10,15 +10,10 @@
  * @module routes/privacy-policy/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common/PageHeader";
 import { PrivacyPolicyView } from "@/features/privacy-policy/components/PrivacyPolicyView";
 
-export const Route = createFileRoute("/privacy-policy/")({
-  component: PrivacyPolicyPage,
-});
-
-function PrivacyPolicyPage() {
+export default function PrivacyPolicyPage() {
   return (
     <div className="space-y-4">
       {/* Clean PageHeader with Breadcrumbs */}

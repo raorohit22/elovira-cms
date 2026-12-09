@@ -7,8 +7,7 @@
 
 import React, { useState } from "react";
 import { Upload, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button, Input } from "@elovira/ui";
 import { toast } from "sonner";
 import user11 from "@/assets/img/users/user-11.jpg";
 

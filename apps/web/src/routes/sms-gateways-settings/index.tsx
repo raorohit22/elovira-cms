@@ -5,15 +5,10 @@
  * @module routes/sms-gateways-settings/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { SettingsLayout } from "@/features/settings/components/layout/SettingsLayout";
 import { SmsGatewaysView } from "@/features/settings/components/system/sms-gateways/SmsGatewaysView";
 
-export const Route = createFileRoute("/sms-gateways-settings/")({
-  component: SmsGatewaysSettingsPage,
-});
-
-function SmsGatewaysSettingsPage() {
+export default function SmsGatewaysSettingsPage() {
   return (
     <SettingsLayout title="SMS Gateways">
       <SmsGatewaysView />

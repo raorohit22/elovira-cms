@@ -19,22 +19,21 @@ import {
   CheckCircle,
   XCircle,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
   DialogFooter,
-} from "@/components/ui/dialog";
+} from "@elovira/ui";
 import { toast } from "sonner";
+import { StatusBadge } from "@elovira/ui";
 import type { DoctorAppointmentItem, AppointmentStatus } from "../types";
 import {
   useDoctorDashboard,
@@ -170,7 +169,11 @@ export const DoctorRecentAppointmentsTable: React.FC<DoctorRecentAppointmentsTab
                     {item.mode}
                   </td>
                   <td className="py-3 px-4 whitespace-nowrap">
-                    <StatusBadge status={item.status} />
+                    <StatusBadge
+                      status={item.status}
+                      showDot={false}
+                      className="rounded-sm px-2 py-0.5 text-[11px] font-semibold"
+                    />
                   </td>
                   <td className="py-3 px-4 font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                     ${item.fee}
@@ -271,32 +274,3 @@ export const DoctorRecentAppointmentsTable: React.FC<DoctorRecentAppointmentsTab
     </div>
   );
 };
-
-function StatusBadge({ status }: { status: AppointmentStatus }) {
-  switch (status) {
-    case "Checked Out":
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-          Checked Out
-        </span>
-      );
-    case "Checked in":
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
-          Checked in
-        </span>
-      );
-    case "Cancelled":
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800">
-          Cancelled
-        </span>
-      );
-    default:
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800">
-          Schedule
-        </span>
-      );
-  }
-}

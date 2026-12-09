@@ -5,26 +5,21 @@
  * @module routes/doctors-appointments/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Plus, Download } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { DoctorAppointmentsList } from "@/features/doctor-portal/appointments/components/DoctorAppointmentsList";
 import { NewAppointmentModal } from "@/features/doctor-dashboard/components/NewAppointmentModal";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/doctors-appointments/")({
-  component: DoctorAppointmentsPage,
-});
-
-function DoctorAppointmentsPage() {
+export default function DoctorAppointmentsPage() {
   const [modalOpen, setModalOpen] = useState(false);
 
   const handleExport = (type: string) => {

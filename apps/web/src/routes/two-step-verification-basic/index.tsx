@@ -5,15 +5,10 @@
  * @module routes/two-step-verification-basic/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { AuthBasicLayout } from "@/features/auth/components/AuthLayouts";
 import { TwoStepVerificationForm } from "@/features/auth/components/TwoStepVerificationForm";
 
-export const Route = createFileRoute("/two-step-verification-basic/")({
-  component: TwoStepVerificationBasicPage,
-});
-
-function TwoStepVerificationBasicPage() {
+export default function TwoStepVerificationBasicPage() {
   return (
     <AuthBasicLayout>
       <TwoStepVerificationForm nextPath="/reset-password-basic" />

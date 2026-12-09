@@ -5,22 +5,17 @@
  */
 
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { AddServiceModal } from "@/features/services/components/AddServiceModal";
 import { EditServiceModal } from "@/features/services/components/EditServiceModal";
 import { ServiceTableView } from "@/features/services/components/ServiceTableView";
 import type { Service, ServiceFormData } from "@/features/services/types/service";
 import { apiClient } from "@/lib/api-client";
-
-export const Route = createFileRoute("/clinic/services/")({
-  component: ServicesPage,
-});
 
 interface ApiTariffRow {
   id: string;

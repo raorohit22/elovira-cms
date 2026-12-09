@@ -9,17 +9,12 @@
  * @module routes/applications/chat/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ChatSidebar } from "@/features/chat/components/ChatSidebar";
 import { ChatMessageArea } from "@/features/chat/components/ChatMessageArea";
 import { MOCK_USERS, INITIAL_MESSAGES } from "@/features/chat/services/chatData";
 import type { ChatUser, ChatMessage } from "@/features/chat/types/chat";
-
-export const Route = createFileRoute("/applications/chat/")({
-  component: ChatApplication,
-});
 
 /**
  * ChatApplication Page

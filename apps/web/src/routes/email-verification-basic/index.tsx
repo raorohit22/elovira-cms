@@ -5,15 +5,10 @@
  * @module routes/email-verification-basic/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { AuthBasicLayout } from "@/features/auth/components/AuthLayouts";
 import { EmailVerificationCard } from "@/features/auth/components/EmailVerificationCard";
 
-export const Route = createFileRoute("/email-verification-basic/")({
-  component: EmailVerificationBasicPage,
-});
-
-function EmailVerificationBasicPage() {
+export default function EmailVerificationBasicPage() {
   return (
     <AuthBasicLayout>
       <EmailVerificationCard

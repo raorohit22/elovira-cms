@@ -13,10 +13,9 @@
  */
 
 import React from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { ChevronLeft, Calendar, Clock, Share2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge, Button } from "@elovira/ui";
 
 import detailsHero from "@/assets/img/blogs/blog-details-img-01.svg";
 import user02 from "@/assets/img/users/user-02.jpg";

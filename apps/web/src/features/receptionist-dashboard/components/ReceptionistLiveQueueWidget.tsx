@@ -6,9 +6,14 @@
  */
 
 import React from "react";
-import { Link } from "@tanstack/react-router";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Link } from "react-router";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Button,
+} from "@elovira/ui";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useQueue } from "@/lib/hooks/use-queue";

@@ -8,13 +8,9 @@
  * @module routes/applications/invoices/add-invoice
  */
 
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "react-router";
 import { ChevronLeft } from "lucide-react";
 import { InvoiceForm } from "@/features/invoices/components/InvoiceForm";
-
-export const Route = createFileRoute("/applications/invoices/add-invoice")({
-  component: AddInvoicePage,
-});
 
 /**
  * AddInvoicePage Component
@@ -25,11 +21,11 @@ export default function AddInvoicePage() {
   const navigate = useNavigate();
 
   const handleCancel = () => {
-    navigate({ to: "/applications/invoices" });
+    navigate("/applications/invoices");
   };
 
   const handleSave = () => {
-    navigate({ to: "/applications/invoices" });
+    navigate("/applications/invoices");
   };
 
   return (

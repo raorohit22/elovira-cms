@@ -5,21 +5,15 @@
  */
 
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, Download, FileSpreadsheet, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge, Button } from "@elovira/ui";
 import { TransactionsTableView } from "@/features/finance/transactions/components/TransactionsTableView";
 import type { TransactionItem } from "@/features/finance/transactions/types/transaction";
 import { apiClient, downloadProtectedFile } from "@/lib/api-client";
 import { useAccountingTrialBalance, useJournalEntries } from "@/lib/hooks/use-billing";
-
-export const Route = createFileRoute("/finance-accounts/transactions/")({
-  component: TransactionsPage,
-});
 
 function TransactionsPage() {
   const [activeTab, setActiveTab] = useState<"transactions" | "ledger">("transactions");

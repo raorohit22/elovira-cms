@@ -20,8 +20,7 @@ import {
   AlertOctagon,
   Check,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
+import { Button, Switch } from "@elovira/ui";
 import { INITIAL_ACCOUNT_NOTIFICATIONS } from "../../../data/mock-settings-data";
 import type { AccountNotificationItem } from "../../../types/settings";
 

@@ -7,9 +7,13 @@
 
 import React, { useState } from "react";
 import { Settings, Trash2, ShieldCheck } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
+import {
+  Button,
+  Card,
+  CardContent,
+  CardFooter,
+  Switch,
+} from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { SocialProviderModal } from "./SocialProviderModal";
 import { INITIAL_SOCIAL_AUTH_PROVIDERS } from "../../../data/mock-settings-data";

@@ -5,17 +5,13 @@
  * @module routes/pharmacist-expiry-alerts/index
  */
 
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { Package } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { PharmacistExpiryAlerts } from "@/features/pharmacist-portal/inventory/components/PharmacistExpiryAlerts";
 
-export const Route = createFileRoute("/pharmacist-expiry-alerts/")({
-  component: PharmacistExpiryAlertsPage,
-});
-
-function PharmacistExpiryAlertsPage() {
+export default function PharmacistExpiryAlertsPage() {
   return (
     <div className="space-y-6">
       <PageHeader

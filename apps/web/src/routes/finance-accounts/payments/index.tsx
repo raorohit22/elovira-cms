@@ -5,23 +5,18 @@
  */
 
 import { useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { PaymentModal } from "@/features/payments/components/PaymentModal";
 import { PaymentStatsCards } from "@/features/payments/components/PaymentStatsCards";
 import { PaymentTableView } from "@/features/payments/components/PaymentTableView";
 import type { Payment, PaymentFormData } from "@/features/payments/types/payment";
 import { apiClient, downloadProtectedFile } from "@/lib/api-client";
 import { useInvoices, useRecordPayment } from "@/lib/hooks/use-billing";
-
-export const Route = createFileRoute("/finance-accounts/payments/")({
-  component: PaymentsPage,
-});
 
 const DEFAULT_FORM: PaymentFormData & { otherInfo?: string } = {
   invoiceId: "",

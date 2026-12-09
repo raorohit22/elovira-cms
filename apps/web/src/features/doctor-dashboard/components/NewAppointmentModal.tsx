@@ -18,9 +18,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+  Button,
+  Input,
+} from "@elovira/ui";
 import { toast } from "sonner";
 
 interface NewAppointmentModalProps {

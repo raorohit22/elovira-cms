@@ -13,11 +13,10 @@
  * @module routes/newsletters/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { NewslettersTableView } from "@/features/support/newsletters/components/NewslettersTableView";
 import { NewsletterModal } from "@/features/support/newsletters/components/NewsletterModal";
 import { DeleteNewsletterModal } from "@/features/support/newsletters/components/DeleteNewsletterModal";
@@ -27,11 +26,7 @@ import type {
   NewsletterFormData,
 } from "@/features/support/newsletters/types/newsletter";
 
-export const Route = createFileRoute("/newsletters/")({
-  component: NewslettersPage,
-});
-
-function NewslettersPage() {
+export default function NewslettersPage() {
   const [newsletters, setNewsletters] =
     useState<NewsletterItem[]>(INITIAL_NEWSLETTERS);
 

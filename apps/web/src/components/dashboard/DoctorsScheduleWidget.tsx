@@ -5,9 +5,10 @@
  */
 
 import React from "react";
-import { Link } from "@tanstack/react-router";
+import { withSearch } from "@/router/navigation";
+import { Link } from "react-router";
 import { Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { useAdminDashboardTelemetry } from "@/lib/hooks/use-dashboard-stats";
 import defaultDocAvatar from "@/assets/img/doctors/doctor-02.jpg";
 
@@ -51,12 +52,12 @@ export const DoctorsScheduleWidget: React.FC = () => {
             {schedule.doctors.map((doc) => (
               <div key={doc.id} className="flex items-center justify-between gap-3 p-1">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <Link to="/clinic/doctors/doctor-details" search={{ id: doc.id }}>
+                  <Link to={withSearch("/clinic/doctors/doctor-details", { id: doc.id })} >
                     <img src={defaultDocAvatar} alt={doc.name} className="w-9 h-9 rounded-full object-cover shrink-0 border" />
                   </Link>
                   <div className="min-w-0">
                     <h6 className="text-xs font-semibold truncate">
-                      <Link to="/clinic/doctors/doctor-details" search={{ id: doc.id }} className="hover:text-primary">
+                      <Link to={withSearch("/clinic/doctors/doctor-details", { id: doc.id })} className="hover:text-primary">
                         {doc.name}
                       </Link>
                     </h6>

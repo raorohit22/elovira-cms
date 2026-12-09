@@ -16,16 +16,15 @@ import {
   stockFeatures,
   type SortingState,
   type ColumnFiltersState,
-} from "@/components/ui/data-table";
-import { MoreVertical, Pencil, Trash2 } from "lucide-react";
-import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
-import { Button } from "@/components/ui/button";
-import {
+  DataTable,
+  DataTableColumnHeader,
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
+import { MoreVertical, Pencil, Trash2 } from "lucide-react";
 import type { ContactMessageItem } from "../types/contact-message";
 
 export interface ContactMessagesTableViewProps {

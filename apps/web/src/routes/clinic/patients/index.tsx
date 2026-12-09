@@ -3,13 +3,14 @@
  * @module routes/clinic/patients/index
  */
 
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "react-router";
+import { withSearch } from "@/router/navigation";
 import { useState, useMemo } from "react";
 import { Plus, Loader2, RefreshCw, AlertCircle, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { PatientTableView } from "@/features/patients/components/PatientTableView";
 import type { Patient } from "@/features/patients/types/patient";
@@ -20,10 +21,6 @@ import {
 } from "@/lib/hooks/use-patients";
 import userAvatar from "@/assets/img/users/user-08.jpg";
 import docAvatar from "@/assets/img/doctors/doctor-01.jpg";
-
-export const Route = createFileRoute("/clinic/patients/")({
-  component: PatientsPage,
-});
 
 function adaptApiPatient(p: ApiPatient): Patient {
   const dobTime = p.dateOfBirth ? new Date(p.dateOfBirth).getTime() : NaN;
@@ -70,7 +67,7 @@ function PatientsPage() {
   );
 
   const handleEditPatient = (patient: Patient) => {
-    navigate({ to: "/clinic/patients/create-patient", search: { id: patient.id } });
+    navigate(withSearch("/clinic/patients/create-patient", { id: patient.id }));
   };
 
   const handleConfirmDelete = async () => {

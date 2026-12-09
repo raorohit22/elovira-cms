@@ -13,22 +13,20 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import { Search, CalendarPlus, MoreVertical, Trash2, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
+  Button,
+  Input,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
   DialogFooter,
-} from "@/components/ui/dialog";
+} from "@elovira/ui";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
 import doctor01 from "@/assets/img/doctors/doctor-01.jpg";

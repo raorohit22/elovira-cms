@@ -11,20 +11,18 @@
 
 import React from "react";
 import { Download, Plus, ChevronDown, FileSpreadsheet, FileText } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-} from "@/components/ui/dropdown-menu";
-import {
   Select,
   SelectTrigger,
   SelectValue,
   SelectContent,
   SelectItem,
-} from "@/components/ui/select";
+} from "@elovira/ui";
 import type { BulkAction } from "../types/note";
 
 export interface NotesToolbarProps {

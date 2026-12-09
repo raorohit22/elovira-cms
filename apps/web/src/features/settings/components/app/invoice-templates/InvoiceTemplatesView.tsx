@@ -8,8 +8,7 @@
 
 import React, { useState } from "react";
 import { Eye, Star } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Card, CardContent, Button } from "@elovira/ui";
 import { InvoiceTemplateViewModal } from "./InvoiceTemplateViewModal";
 import { INITIAL_INVOICE_TEMPLATES } from "../../../data/mock-settings-data";
 import type { InvoiceTemplateItem } from "../../../types/settings";

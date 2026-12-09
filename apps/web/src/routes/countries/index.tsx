@@ -12,11 +12,10 @@
  * @module routes/countries/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { CountriesTableView } from "@/features/locations/components/CountriesTableView";
 import { CountryModal } from "@/features/locations/components/CountryModal";
 import { GeographicDeleteModal } from "@/features/locations/components/GeographicDeleteModal";
@@ -26,11 +25,7 @@ import {
 } from "@/features/locations/data/mock-geographic";
 import type { CountryItem, CountryFormData } from "@/features/locations/types/geographic";
 
-export const Route = createFileRoute("/countries/")({
-  component: CountriesPage,
-});
-
-function CountriesPage() {
+export default function CountriesPage() {
   const [countries, setCountries] = useState<CountryItem[]>(INITIAL_COUNTRIES);
 
   // Modals state

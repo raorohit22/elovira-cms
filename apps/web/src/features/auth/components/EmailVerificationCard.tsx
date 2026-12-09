@@ -13,10 +13,9 @@
  */
 
 import React from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "react-router";
 import { CheckCircle2 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Card, CardContent, Button } from "@elovira/ui";
 
 export interface EmailVerificationCardProps {
   /** Target route path for resetting password */
@@ -54,7 +53,7 @@ export const EmailVerificationCard: React.FC<EmailVerificationCardProps> = ({
         {/* Action Button */}
         <Button
           type="button"
-          onClick={() => navigate({ to: resetPath })}
+          onClick={() => navigate(resetPath)}
           className="w-full h-10 text-xs font-medium bg-primary hover:bg-primary-hover text-white rounded-sm shadow-xs transition-colors mb-4"
         >
           Reset Password

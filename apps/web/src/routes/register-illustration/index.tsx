@@ -10,13 +10,8 @@
  * @module routes/register-illustration/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { RegisterIllustrationView } from "@/features/auth/components/RegisterIllustrationView";
 
-export const Route = createFileRoute("/register-illustration/")({
-  component: RegisterIllustrationPage,
-});
-
-function RegisterIllustrationPage() {
+export default function RegisterIllustrationPage() {
   return <RegisterIllustrationView />;
 }

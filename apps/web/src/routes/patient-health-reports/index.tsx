@@ -5,17 +5,13 @@
  * @module routes/patient-health-reports/index
  */
 
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { Activity } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { PatientHealthReports } from "@/features/patient-portal/health-tracking/components/PatientHealthReports";
 
-export const Route = createFileRoute("/patient-health-reports/")({
-  component: PatientHealthReportsPage,
-});
-
-function PatientHealthReportsPage() {
+export default function PatientHealthReportsPage() {
   return (
     <div className="space-y-6">
       <PageHeader

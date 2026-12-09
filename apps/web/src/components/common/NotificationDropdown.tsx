@@ -10,16 +10,18 @@
  * @module components/common/NotificationDropdown
  */
 
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import {
+  Avatar,
+  AvatarImage,
+  AvatarFallback,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
+  Button,
+} from "@elovira/ui";
 import { Bell, Clock, X } from "lucide-react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 
 // Mock Data
 import doctor01 from "@/assets/img/doctors/doctor-01.jpg";

@@ -10,15 +10,10 @@
  * @module routes/pricing/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common/PageHeader";
 import { PricingView } from "@/features/pricing/components/PricingView";
 
-export const Route = createFileRoute("/pricing/")({
-  component: PricingPage,
-});
-
-function PricingPage() {
+export default function PricingPage() {
   return (
     <div className="space-y-4">
       {/* Clean PageHeader with Breadcrumbs */}

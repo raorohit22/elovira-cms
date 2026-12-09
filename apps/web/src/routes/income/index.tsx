@@ -4,20 +4,17 @@
  * @module routes/income/index
  */
 
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router";
+import { withSearch } from "@/router/navigation";
 import { useMemo } from "react";
 import { format } from "date-fns";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { IncomeTableView } from "@/features/finance/income/components/IncomeTableView";
 import type { IncomeItem } from "@/features/finance/income/types/income";
 import { useInvoices, type Invoice } from "@/lib/hooks/use-billing";
-
-export const Route = createFileRoute("/income/")({
-  component: IncomePage,
-});
 
 function IncomePage() {
   const navigate = useNavigate();
@@ -46,7 +43,7 @@ function IncomePage() {
   }, [invoiceResp]);
 
   const handleViewInvoice = (income: IncomeItem) => {
-    navigate({ to: "/invoices/invoice-details", search: { id: income.id } as never });
+    navigate(withSearch("/invoices/invoice-details", { id: income.id }));
   };
 
   return (
@@ -60,7 +57,7 @@ function IncomePage() {
         actions={
           <Button
             size="sm"
-            onClick={() => navigate({ to: "/invoices/add-invoice" })}
+            onClick={() => navigate("/invoices/add-invoice")}
             className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs text-xs font-medium"
           >
             <Plus className="w-4 h-4 mr-1.5" />

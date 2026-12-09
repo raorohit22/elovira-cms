@@ -21,7 +21,7 @@ import {
   Calendar,
   CheckCircle2,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 
 interface SectionContent {
   id: string;

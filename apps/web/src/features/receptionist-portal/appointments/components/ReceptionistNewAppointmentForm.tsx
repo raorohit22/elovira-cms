@@ -5,16 +5,19 @@
  */
 
 import React, { useEffect } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ArrowLeft, CalendarPlus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import {
+  Card,
+  CardContent,
+  Button,
+  Input,
+} from "@elovira/ui";
 import { usePatients } from "@/lib/hooks/use-patients";
 import { useDoctors } from "@/lib/hooks/use-doctors";
 import { useCreateAppointment } from "@/lib/hooks/use-appointments";
@@ -84,7 +87,7 @@ export const ReceptionistNewAppointmentForm: React.FC = () => {
         reason: values.reason?.trim() || undefined,
       });
       toast.success(`Appointment ${created.appointmentNumber} booked successfully`);
-      navigate({ to: "/receptionist-appointments" });
+      navigate("/receptionist-appointments");
     } catch (err) {
       const apiErr = err as ApiError;
       const msg = Array.isArray(apiErr?.message) ? apiErr.message.join(", ") : apiErr?.message;

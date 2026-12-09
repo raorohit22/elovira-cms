@@ -4,13 +4,12 @@
  * @module routes/pharmacy/transfers/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftRight, Building2, CheckCircle2, Clock, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { TransferStockModal } from "@/features/inventory/components/TransferStockModal";
 import { TransfersTableView } from "@/features/inventory/components/TransfersTableView";
 import { ViewTransferModal } from "@/features/inventory/components/ViewTransferModal";
@@ -21,10 +20,6 @@ import type {
   TransferStatus,
 } from "@/features/inventory/types/inventory";
 import { apiClient } from "@/lib/api-client";
-
-export const Route = createFileRoute("/pharmacy/inventory/transfers/")({
-  component: TransfersPage,
-});
 
 function adaptApiTransfer(r: Record<string, unknown>): StockTransfer {
   const locMap: Record<string, StockLocation> = {

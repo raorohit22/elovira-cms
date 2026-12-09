@@ -13,28 +13,23 @@
  * @module routes/pages/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Download, ChevronDown, FileSpreadsheet, FileText, Plus } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { PagesTableView } from "@/features/content/pages/components/PagesTableView";
 import { PageModal } from "@/features/content/pages/components/PageModal";
 import { DeletePageModal } from "@/features/content/pages/components/DeletePageModal";
 import { INITIAL_PAGE_ITEMS } from "@/features/content/pages/data/mock-pages";
 import type { PageItem, PageFormData } from "@/features/content/pages/types/page";
 
-export const Route = createFileRoute("/pages/")({
-  component: PagesPage,
-});
-
-function PagesPage() {
+export default function PagesPage() {
   const [pages, setPages] = useState<PageItem[]>(INITIAL_PAGE_ITEMS);
 
   // Modal visibility states

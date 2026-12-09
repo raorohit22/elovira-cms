@@ -5,15 +5,10 @@
  * @module routes/nurse-notification-settings/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { NurseSettingsLayout } from "@/features/nurse-portal/settings/components/NurseSettingsLayout";
 import { NurseNotificationSettingsForm } from "@/features/nurse-portal/settings/components/NurseNotificationSettingsForm";
 
-export const Route = createFileRoute("/nurse-notification-settings/")({
-  component: NurseNotificationSettingsPage,
-});
-
-function NurseNotificationSettingsPage() {
+export default function NurseNotificationSettingsPage() {
   return (
     <NurseSettingsLayout>
       <NurseNotificationSettingsForm />

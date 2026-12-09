@@ -4,14 +4,13 @@
  * @module routes/pharmacy/medicines/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Pill, Plus, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { AddMedicineModal } from "@/features/pharmacy/components/AddMedicineModal";
 import { EditMedicineModal } from "@/features/pharmacy/components/EditMedicineModal";
 import { MedicineTableView } from "@/features/pharmacy/components/MedicineTableView";
@@ -24,10 +23,6 @@ import type {
 } from "@/features/pharmacy/types/medicine";
 import { apiClient } from "@/lib/api-client";
 import { usePharmacyInventory } from "@/lib/hooks/use-pharmacy";
-
-export const Route = createFileRoute("/pharmacy/medicines/")({
-  component: MedicinesPage,
-});
 
 function adaptApiPharmacyStock(item: Record<string, unknown>): Medicine {
   const stock = Number(item.currentStock ?? item.stock ?? item.quantity ?? 0);

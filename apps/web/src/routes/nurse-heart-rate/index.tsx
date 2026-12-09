@@ -5,13 +5,8 @@
  * @module routes/nurse-heart-rate/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { NurseHeartRateView } from "@/features/nurse-portal/vitals/components/NurseHeartRateView";
 
-export const Route = createFileRoute("/nurse-heart-rate/")({
-  component: NurseHeartRatePage,
-});
-
-function NurseHeartRatePage() {
+export default function NurseHeartRatePage() {
   return <NurseHeartRateView />;
 }

@@ -6,11 +6,16 @@
  */
 
 import React from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { Activity, CheckCircle2, TrendingUp, AlertTriangle } from "lucide-react";
 import ReactECharts from "echarts-for-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Button,
+} from "@elovira/ui";
 import { useLayoutStore } from "@/store/layout";
 import { cn } from "@/lib/utils";
 import avatar06 from "@/assets/img/profiles/avatar-06.jpg";

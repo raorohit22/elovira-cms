@@ -5,24 +5,19 @@
  * @module routes/doctors-leaves/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { Download } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { DoctorLeavesView } from "@/features/doctor-portal/leaves/components/DoctorLeavesView";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/doctors-leaves/")({
-  component: DoctorLeavesPage,
-});
-
-function DoctorLeavesPage() {
+export default function DoctorLeavesPage() {
   const handleExport = (format: string) => {
     toast.success(`Exporting leave records as ${format}...`);
   };

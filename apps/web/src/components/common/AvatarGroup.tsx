@@ -1,17 +1,21 @@
 /**
- * Stacked Avatar Group Presentation Primitive Component
+ * Stacked Avatar Group Presentation Component
  *
- * Renders an overlapping avatar stack for assigned personnel:
- * - Configurable maximum visible threshold (`max`, default 3).
- * - Overflow badge pill (`+N`).
- * - Size variants (`sm`, `md`, `lg`).
- * - Image error fallback to dynamic SVG avatar URL.
+ * Composes `@elovira/ui` Avatar primitives with overflow count pill and offline-safe
+ * initials fallback (`AvatarFallback`) so stacked team indicators stay theme-consistent.
  *
  * @module components/common/AvatarGroup
  */
 
 import React from "react";
-import { cn } from "@/lib/utils";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarGroup as UiAvatarGroup,
+  AvatarGroupCount,
+  AvatarImage,
+  cn,
+} from "@elovira/ui";
 
 export interface AvatarItem {
   name: string;
@@ -23,17 +27,24 @@ export interface AvatarGroupProps {
   avatars: AvatarItem[];
   /** Maximum number of avatars to display before showing +N counter */
   max?: number;
-  /** Custom size for avatars in pixels or tailwind class (default 28px) */
+  /** Size preset matching design-system Avatar scale */
   size?: "sm" | "md" | "lg";
   /** Optional class names for outer wrapper */
   className?: string;
 }
 
+function getInitials(name: string): string {
+  const cleaned = name
+    .trim()
+    .replace(/^(?:dr|mr|mrs|ms|prof)\.?\s+/i, "");
+  const parts = cleaned.split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 /**
- * AvatarGroup Component
- *
- * Enterprise-grade stacked avatar group primitive that gracefully handles
- * image fallbacks using UI-Avatars and displays an overflow counter when avatars exceed max count.
+ * Displays an overlapping stack of user avatars backed by Radix Avatar primitives.
  */
 export const AvatarGroup: React.FC<AvatarGroupProps> = ({
   avatars,
@@ -43,44 +54,36 @@ export const AvatarGroup: React.FC<AvatarGroupProps> = ({
 }) => {
   const visibleAvatars = avatars.slice(0, max);
   const remainingCount = avatars.length - max;
-
-  const sizeClasses = {
-    sm: "w-6 h-6 text-[10px]",
-    md: "w-8 h-8 text-xs",
-    lg: "w-10 h-10 text-sm",
-  }[size];
+  const avatarSize = size === "md" ? "default" : size;
 
   return (
-    <div className={cn("flex items-center -space-x-1.5", className)}>
+    <UiAvatarGroup className={cn("items-center -space-x-1.5", className)}>
       {visibleAvatars.map((item, index) => (
-        <img
-          key={index}
-          src={item.avatar}
-          alt={item.name}
+        <Avatar
+          key={`${item.name}-${index}`}
+          size={avatarSize}
           title={item.name}
-          className={cn(
-            "rounded-full object-cover border-2 border-white dark:border-slate-900 shrink-0 shadow-xs",
-            sizeClasses
-          )}
-          onError={(e) => {
-            // Graceful fallback to initial-based avatar
-            (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-              item.name
-            )}&background=e2e8f0&color=475569`;
-          }}
-        />
+          className="border-2 border-background shadow-xs"
+        >
+          <AvatarImage src={item.avatar} alt={item.name} />
+          <AvatarFallback className="text-[10px] font-semibold">
+            {getInitials(item.name)}
+          </AvatarFallback>
+        </Avatar>
       ))}
       {remainingCount > 0 && (
-        <span
+        <AvatarGroupCount
           className={cn(
-            "flex items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold border-2 border-white dark:border-slate-900 shrink-0 shadow-xs",
-            sizeClasses
+            "border-2 border-background text-[10px] font-semibold shadow-xs",
+            size === "sm" && "size-6",
+            size === "md" && "size-8 text-xs",
+            size === "lg" && "size-10 text-sm"
           )}
           title={`${remainingCount} more assignees`}
         >
           +{remainingCount}
-        </span>
+        </AvatarGroupCount>
       )}
-    </div>
+    </UiAvatarGroup>
   );
 };

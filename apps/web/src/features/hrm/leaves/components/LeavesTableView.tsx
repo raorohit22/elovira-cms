@@ -21,19 +21,18 @@ import {
   stockFeatures,
   type SortingState,
   type ColumnFiltersState,
-} from "@/components/ui/data-table";
-import { Edit, Trash2, MoreVertical } from "lucide-react";
-import { parse } from "date-fns";
-import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
+  DataTable,
+  DataTableColumnHeader,
+  Button,
+  Badge,
+  Checkbox,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
+import { Edit, Trash2, MoreVertical } from "lucide-react";
+import { parse } from "date-fns";
 import type { LeaveRequest } from "../types/leave";
 
 export interface LeavesTableViewProps {

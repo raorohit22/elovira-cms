@@ -10,7 +10,6 @@
  * @module routes/profile/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ProfileForm } from "@/features/profile/components/ProfileForm";
@@ -20,11 +19,7 @@ import type {
   PasswordChangeData,
 } from "@/features/profile/types/profile";
 
-export const Route = createFileRoute("/profile/")({
-  component: ProfilePage,
-});
-
-function ProfilePage() {
+export default function ProfilePage() {
   const [userProfile, setUserProfile] =
     useState<UserProfile>(INITIAL_USER_PROFILE);
 

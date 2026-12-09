@@ -11,7 +11,6 @@
  * @module routes/applications/email/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { EmailSidebar } from "@/features/email/components/EmailSidebar";
@@ -19,10 +18,6 @@ import { EmailList } from "@/features/email/components/EmailList";
 import { EmailDetailView } from "@/features/email/components/EmailDetailView";
 import { INITIAL_EMAILS } from "@/features/email/services/emailData";
 import type { Email, EmailFolder } from "@/features/email/types/email";
-
-export const Route = createFileRoute("/applications/email/")({
-  component: EmailPage,
-});
 
 /**
  * EmailPage Orchestrator

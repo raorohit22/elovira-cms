@@ -7,7 +7,7 @@
 
 import React from "react";
 import { Calendar, Check, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import type { DoctorAppointmentRequestItem } from "@/lib/hooks/use-doctor-portal";
 import user01 from "@/assets/img/users/user-01.jpg";
 

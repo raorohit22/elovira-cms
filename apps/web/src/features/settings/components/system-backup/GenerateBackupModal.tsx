@@ -11,8 +11,7 @@
  */
 
 import React from "react";
-import { Modal } from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
+import { Modal, Button } from "@elovira/ui";
 import { FolderArchive } from "lucide-react";
 
 interface GenerateBackupModalProps {

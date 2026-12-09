@@ -12,11 +12,11 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
+  Button,
+  Input,
+  Textarea,
+  Badge,
+} from "@elovira/ui";
 import { useDoctors } from "@/lib/hooks/use-doctors";
 import {
   useCreateEncounter,

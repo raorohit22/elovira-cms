@@ -4,17 +4,17 @@
  * @module routes/index
  */
 
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
-import { Plus, CalendarClock, MoreVertical, CalendarHeart, AlertCircle, RefreshCw } from "lucide-react";
-import { useDashboardStats } from "@/lib/hooks/use-dashboard-stats";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
+import { Plus, CalendarClock, MoreVertical, CalendarHeart, AlertCircle, RefreshCw } from "lucide-react";
+import { useDashboardStats } from "@/lib/hooks/use-dashboard-stats";
 import { StatSummaryCard } from "@/components/dashboard/StatSummaryCard";
 import { AppointmentStatsChart } from "@/components/dashboard/AppointmentStatsChart";
 import { PopularDoctorsGrid } from "@/components/dashboard/PopularDoctorsGrid";
@@ -32,11 +32,7 @@ import bg02 from "@/assets/img/bg/bg-02.svg";
 import bg03 from "@/assets/img/bg/bg-03.svg";
 import bg04 from "@/assets/img/bg/bg-04.svg";
 
-export const Route = createFileRoute("/")({
-  component: Dashboard,
-});
-
-function Dashboard() {
+export default function Dashboard() {
   const { data: stats, isLoading, isError, refetch } = useDashboardStats();
 
   const formatMetric = (value: number | undefined, prefix = ""): string => {

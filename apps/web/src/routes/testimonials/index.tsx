@@ -13,11 +13,10 @@
  * @module routes/testimonials/index
  */
 
-import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@elovira/ui";
 import { TestimonialsTableView } from "@/features/content/testimonials/components/TestimonialsTableView";
 import { TestimonialModal } from "@/features/content/testimonials/components/TestimonialModal";
 import { DeleteTestimonialModal } from "@/features/content/testimonials/components/DeleteTestimonialModal";
@@ -27,11 +26,7 @@ import type {
   TestimonialFormData,
 } from "@/features/content/testimonials/types/testimonial";
 
-export const Route = createFileRoute("/testimonials/")({
-  component: TestimonialsPage,
-});
-
-function TestimonialsPage() {
+export default function TestimonialsPage() {
   const [testimonials, setTestimonials] =
     useState<TestimonialItem[]>(INITIAL_TESTIMONIALS);
 

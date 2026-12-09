@@ -14,17 +14,21 @@
  */
 
 import React from "react";
-import { Link } from "@tanstack/react-router";
+import { withSearch } from "@/router/navigation";
+import { Link } from "react-router";
 import { MoreVertical, CalendarCog, Edit, Trash2 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import {
+  Card,
+  CardContent,
+  Avatar,
+  AvatarImage,
+  AvatarFallback,
+  Button,
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import type { Doctor } from "../types/doctor";
 
 export interface DoctorCardProps {
@@ -49,10 +53,10 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
       <CardContent className="p-4 flex items-center gap-3 flex-wrap sm:flex-nowrap">
         {/* Doctor Avatar */}
         <Link
-          to="/clinic/doctors/doctor-details"
-          search={{ id: doctor.id }}
-          className="shrink-0"
-        >
+ to={withSearch("/clinic/doctors/doctor-details", { id: doctor.id })}
+ 
+ className="shrink-0"
+ >
           <Avatar className="w-[80px] h-[80px] rounded-sm shrink-0 border border-slate-200 dark:border-slate-700">
             <AvatarImage
               src={doctor.avatar}
@@ -71,10 +75,10 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
           <div className="flex items-center justify-between mb-1">
             <h6 className="text-sm font-semibold text-slate-900 dark:text-slate-100 m-0 truncate">
               <Link
-                to="/clinic/doctors/doctor-details"
-                search={{ id: doctor.id }}
-                className="hover:text-primary transition-colors"
-              >
+ to={withSearch("/clinic/doctors/doctor-details", { id: doctor.id })}
+ 
+ className="hover:text-primary transition-colors"
+ >
                 {doctor.name}
               </Link>
             </h6>

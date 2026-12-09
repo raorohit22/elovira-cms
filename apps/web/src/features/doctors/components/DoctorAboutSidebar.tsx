@@ -26,8 +26,14 @@ import {
   Briefcase,
   User,
 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Avatar,
+  AvatarFallback,
+} from "@elovira/ui";
 import type { Doctor } from "../types/doctor";
 
 export interface DoctorAboutSidebarProps {

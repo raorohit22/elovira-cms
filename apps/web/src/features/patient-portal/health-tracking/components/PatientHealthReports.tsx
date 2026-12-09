@@ -8,14 +8,14 @@
 import React, { useState, useEffect, useCallback } from "react";
 import ReactECharts from "echarts-for-react";
 import { Search, Eye, Download, FileSpreadsheet, ChevronDown, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
+  Button,
+  Input,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@elovira/ui";
 import { toast } from "sonner";
 import { apiClient, downloadProtectedFile } from "@/lib/api-client";
 import { useLayoutStore } from "@/store/layout";

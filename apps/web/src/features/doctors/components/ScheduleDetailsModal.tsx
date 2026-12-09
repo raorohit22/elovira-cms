@@ -14,21 +14,23 @@
 
 import React, { useState, useEffect } from "react";
 import { Clock, Calendar, Save, X } from "lucide-react";
-import { Modal } from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { DatePicker } from "@/components/ui/date-picker";
-import { TimePicker } from "@/components/ui/time-picker";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import {
+  Modal,
+  Button,
+  Input,
+  Label,
+  DatePicker,
+  TimePicker,
+  Avatar,
+  AvatarImage,
+  AvatarFallback,
+  Badge,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@elovira/ui";
 import type { Doctor } from "../types/doctor";
 
 export interface ScheduleDetailsModalProps {
