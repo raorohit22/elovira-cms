@@ -13,7 +13,7 @@
  * @module features/hrm/leaves/components/EditLeaveModal
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { parse, format, differenceInCalendarDays, isValid } from "date-fns";
 import {
   Modal,
@@ -27,13 +27,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
+import { useClinicLeaveTypes, useClinicStaffList } from "@/lib/hooks/use-hrm";
 import type {
   LeaveRequest,
   LeaveCategory,
   LeaveDuration,
   LeaveStatus,
 } from "../types/leave";
-import { MOCK_EMPLOYEES, LEAVE_CATEGORIES } from "../data/mock-leaves";
 
 export interface EditLeaveModalProps {
   isOpen: boolean;
@@ -48,6 +48,21 @@ export const EditLeaveModal: React.FC<EditLeaveModalProps> = ({
   onClose,
   onSave,
 }) => {
+  const { data: staffRows = [] } = useClinicStaffList();
+  const { data: leaveTypeRows = [] } = useClinicLeaveTypes();
+
+  const employees = useMemo(
+    () =>
+      staffRows.map((s) => ({
+        id: s.id,
+        name: `${s.first_name} ${s.last_name}`.trim() || s.employee_number,
+      })),
+    [staffRows],
+  );
+  const leaveCategories = useMemo<string[]>(
+    () => leaveTypeRows.map((t) => t.leave_type_name || t.name || "").filter(Boolean),
+    [leaveTypeRows],
+  );
   const [employeeName, setEmployeeName] = useState("");
   const [leaveType, setLeaveType] = useState<LeaveCategory>("Sick Leave");
   const [fromDate, setFromDate] = useState<Date | undefined>(new Date());
@@ -105,12 +120,10 @@ export const EditLeaveModal: React.FC<EditLeaveModalProps> = ({
     e.preventDefault();
     if (!leave || !fromDate || !toDate) return;
 
-    const matchedEmp = MOCK_EMPLOYEES.find((e) => e.name === employeeName);
-
     onSave({
       ...leave,
       employeeName,
-      employeeAvatar: matchedEmp?.avatar || leave.employeeAvatar,
+      employeeAvatar: leave.employeeAvatar,
       leaveType,
       fromDate: format(fromDate, "dd MMM yyyy"),
       toDate: format(toDate, "dd MMM yyyy"),
@@ -142,14 +155,12 @@ export const EditLeaveModal: React.FC<EditLeaveModalProps> = ({
               <SelectValue placeholder="Select Employee" />
             </SelectTrigger>
             <SelectContent>
-              {MOCK_EMPLOYEES.map((emp) => (
+              {employees.map((emp) => (
                 <SelectItem key={emp.id} value={emp.name} className="text-xs">
                   <div className="flex items-center gap-2">
-                    <img
-                      src={emp.avatar}
-                      alt={emp.name}
-                      className="w-5 h-5 rounded-full object-cover"
-                    />
+                    <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[10px] font-bold flex items-center justify-center shrink-0">
+                      {emp.name.slice(0, 2).toUpperCase()}
+                    </span>
                     <span>{emp.name}</span>
                   </div>
                 </SelectItem>
@@ -171,7 +182,7 @@ export const EditLeaveModal: React.FC<EditLeaveModalProps> = ({
               <SelectValue placeholder="Select Leave Type" />
             </SelectTrigger>
             <SelectContent>
-              {LEAVE_CATEGORIES.map((cat) => (
+              {leaveCategories.map((cat) => (
                 <SelectItem key={cat} value={cat} className="text-xs">
                   {cat}
                 </SelectItem>

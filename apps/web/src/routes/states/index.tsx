@@ -1,99 +1,89 @@
 /**
  * @file index.tsx
- * @description Location - States route orchestrator matching states.html.
- *
- * Implements:
- * - PageHeader with breadcrumbs "Location / States"
- * - Total States counter badge and "+ Add New State" action trigger
- * - Enterprise TanStack DataTable with sorting, search, and pagination
- * - Add, Edit, and Delete state interactive modal flows
- * - Standardized design tokens: rounded-xs tables/modals, rounded-sm buttons, shadow-xs
- *
+ * @description Location - States route wired cleanly to `/clinic/geographic/states`.
  * @module routes/states/index
  */
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@elovira/ui";
 import { StatesTableView } from "@/features/locations/components/StatesTableView";
 import { StateModal } from "@/features/locations/components/StateModal";
 import { GeographicDeleteModal } from "@/features/locations/components/GeographicDeleteModal";
+import { getCountryFlagUrl } from "@/features/locations/utils/country-flags";
+import type { StateFormData, StateItem } from "@/features/locations/types/geographic";
 import {
-  INITIAL_STATES,
-  COUNTRY_FLAG_MAP,
-} from "@/features/locations/data/mock-geographic";
-import type { StateItem, StateFormData } from "@/features/locations/types/geographic";
+  useGeographicCountries,
+  useGeographicMutations,
+  useGeographicStates,
+} from "@/lib/hooks/use-geographic";
 
 export default function StatesPage() {
-  const [states, setStates] = useState<StateItem[]>(INITIAL_STATES);
+  const { data: apiStates = [] } = useGeographicStates();
+  const { data: countries = [] } = useGeographicCountries();
+  const { createState, updateState, deleteState } = useGeographicMutations();
 
-  // Modals state
+  const countryNameByCode = useMemo(
+    () => new Map(countries.map((c) => [c.code, c.name])),
+    [countries],
+  );
+
+  const states = useMemo<StateItem[]>(
+    () =>
+      apiStates.map((s) => ({
+        id: s.id,
+        countryCode: s.countryCode,
+        countryName: s.countryName || countryNameByCode.get(s.countryCode) || s.countryCode,
+        flag: getCountryFlagUrl(s.flagCode || s.countryCode),
+        name: s.name,
+        status: s.status === "Inactive" ? "Inactive" : "Active",
+      })),
+    [apiStates, countryNameByCode],
+  );
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingState, setEditingState] = useState<StateItem | null>(null);
   const [deletingState, setDeletingState] = useState<StateItem | null>(null);
 
-  const handleAddNew = () => {
-    setEditingState(null);
-    setIsModalOpen(true);
-  };
-
-  const handleEdit = (state: StateItem) => {
-    setEditingState(state);
-    setIsModalOpen(true);
-  };
-
-  const handleDelete = (state: StateItem) => {
-    setDeletingState(state);
-  };
-
-  const handleSave = (data: StateFormData, id?: string) => {
-    const flag = COUNTRY_FLAG_MAP[data.countryCode] || COUNTRY_FLAG_MAP.US;
-
-    if (id) {
-      setStates((prev) =>
-        prev.map((item) =>
-          item.id === id
-            ? {
-                ...item,
-                countryCode: data.countryCode,
-                countryName: data.countryName,
-                flag,
-                name: data.name,
-                status: data.status,
-              }
-            : item
-        )
-      );
-    } else {
-      const newState: StateItem = {
-        id: `s-${Date.now()}`,
-        countryCode: data.countryCode,
-        countryName: data.countryName,
-        flag,
-        name: data.name,
-        status: data.status,
-      };
-      setStates((prev) => [newState, ...prev]);
+  const handleSave = async (data: StateFormData, id?: string) => {
+    try {
+      if (id) {
+        await updateState.mutateAsync({ id, countryCode: data.countryCode, name: data.name, status: data.status });
+        toast.success("State updated");
+      } else {
+        await createState.mutateAsync({ countryCode: data.countryCode, name: data.name, status: data.status });
+        toast.success("State added");
+      }
+    } catch {
+      toast.error("Failed to save state");
     }
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!deletingState) return;
-    setStates((prev) => prev.filter((item) => item.id !== deletingState.id));
-    setDeletingState(null);
+    try {
+      await deleteState.mutateAsync(deletingState.id);
+      toast.success("State deleted");
+      setDeletingState(null);
+    } catch {
+      toast.error("Failed to delete state");
+    }
   };
 
   return (
     <div className="space-y-4">
-      {/* Header with Title and Add Action at right end */}
       <PageHeader
         title="States"
         breadcrumb={[{ title: "Location" }, { title: "States" }]}
         actions={
           <Button
             size="sm"
-            onClick={handleAddNew}
+            onClick={() => {
+              setEditingState(null);
+              setIsModalOpen(true);
+            }}
             className="text-xs h-8 px-3 rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs font-medium gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -102,22 +92,17 @@ export default function StatesPage() {
         }
       />
 
-      {/* States Data Table */}
       <StatesTableView
         data={states}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
+        onEdit={(state) => {
+          setEditingState(state);
+          setIsModalOpen(true);
+        }}
+        onDelete={setDeletingState}
       />
 
-      {/* Add / Edit State Modal */}
-      <StateModal
-        open={isModalOpen}
-        onOpenChange={setIsModalOpen}
-        state={editingState}
-        onSave={handleSave}
-      />
+      <StateModal open={isModalOpen} onOpenChange={setIsModalOpen} state={editingState} onSave={handleSave} />
 
-      {/* Delete Confirmation Modal */}
       <GeographicDeleteModal
         open={Boolean(deletingState)}
         onOpenChange={(open) => !open && setDeletingState(null)}

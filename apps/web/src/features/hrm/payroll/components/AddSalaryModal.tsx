@@ -12,7 +12,7 @@
  * @module features/hrm/payroll/components/AddSalaryModal
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Modal,
   Button,
@@ -23,8 +23,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
+import { useClinicStaffList } from "@/lib/hooks/use-hrm";
 import type { PayrollFormData } from "../types/payroll";
-import { MOCK_STAFF_LIST } from "../data/mock-payroll";
 
 export interface AddSalaryModalProps {
   isOpen: boolean;
@@ -37,7 +37,18 @@ export const AddSalaryModal: React.FC<AddSalaryModalProps> = ({
   onClose,
   onAdd,
 }) => {
-  const [employeeName, setEmployeeName] = useState(MOCK_STAFF_LIST[0]?.name || "");
+  const { data: staffRows = [] } = useClinicStaffList();
+  const staffOptions = useMemo(
+    () =>
+      staffRows.map((s) => ({
+        id: s.id,
+        name: `${s.first_name} ${s.last_name}`.trim() || s.employee_number,
+        role: s.designation || s.role_name || "Staff",
+      })),
+    [staffRows],
+  );
+
+  const [employeeName, setEmployeeName] = useState("");
   const [basicSalary, setBasicSalary] = useState(1200);
   const [da, setDa] = useState(480);
   const [hra, setHra] = useState(180);
@@ -52,6 +63,12 @@ export const AddSalaryModal: React.FC<AddSalaryModalProps> = ({
   const [labourWelfare, setLabourWelfare] = useState(20);
   const [otherDeductions, setOtherDeductions] = useState(0);
 
+  useEffect(() => {
+    if (!employeeName && staffOptions[0]?.name) {
+      setEmployeeName(staffOptions[0].name);
+    }
+  }, [staffOptions, employeeName]);
+
   const totalEarnings =
     basicSalary + da + hra + conveyance + medicalAllowance + otherEarnings;
   const totalDeductions =
@@ -59,7 +76,7 @@ export const AddSalaryModal: React.FC<AddSalaryModalProps> = ({
   const netSalary = Math.max(0, totalEarnings - totalDeductions);
 
   const resetForm = () => {
-    setEmployeeName(MOCK_STAFF_LIST[0]?.name || "");
+    setEmployeeName(staffOptions[0]?.name || "");
     setBasicSalary(1200);
     setDa(480);
     setHra(180);
@@ -126,14 +143,12 @@ export const AddSalaryModal: React.FC<AddSalaryModalProps> = ({
                 <SelectValue placeholder="Select Staff" />
               </SelectTrigger>
               <SelectContent>
-                {MOCK_STAFF_LIST.map((staff) => (
+                {staffOptions.map((staff) => (
                   <SelectItem key={staff.id} value={staff.name} className="text-xs">
                     <div className="flex items-center gap-2">
-                      <img
-                        src={staff.avatar}
-                        alt={staff.name}
-                        className="w-5 h-5 rounded-full object-cover"
-                      />
+                      <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[10px] font-bold flex items-center justify-center shrink-0">
+                        {staff.name.slice(0, 2).toUpperCase()}
+                      </span>
                       <span>{staff.name}</span>
                       <span className="text-slate-400 text-[11px]">({staff.role})</span>
                     </div>

@@ -1,18 +1,12 @@
 /**
- * Clinical Appointment Calendar Route Orchestrator
- *
- * Route endpoint (`/applications/calendar/`):
- * - Manages appointment schedule collection in memory.
- * - Handles interactive date click triggers to schedule appointments.
- * - Handles event click triggers to view appointment details.
- * - Bridges `CalendarBoard`, `AddEventModal`, and `ViewEventModal`.
- *
+ * Clinical Appointment Calendar Route Orchestrator wired cleanly to `/clinic/workspace/calendar`.
  * @module routes/applications/calendar/index
  */
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { ChevronDown, Download, FileText, Plus } from "lucide-react";
+import { toast } from "sonner";
 import {
   Button,
   DropdownMenu,
@@ -21,61 +15,72 @@ import {
   DropdownMenuTrigger,
 } from "@elovira/ui";
 import { PageHeader } from "@/components/common/PageHeader";
-import { INITIAL_EVENTS } from "@/config/constants";
 import { AddEventModal } from "@/features/calendar/components/AddEventModal";
 import { ViewEventModal } from "@/features/calendar/components/ViewEventModal";
 import { CalendarBoard } from "@/features/calendar/components/CalendarBoard";
-import type {
-  CalendarEvent,
-  NewEventPayload,
-} from "@/features/calendar/types/calendar";
+import type { CalendarEvent, NewEventPayload } from "@/features/calendar/types/calendar";
+import { useCalendarEventMutations, useCalendarEvents } from "@/lib/hooks/use-workspace";
 
-/**
- * CalendarApplication Page
- *
- * Enterprise orchestrator for calendar scheduling.
- * Manages event list state, modal visibility, event creation lifecycle,
- * and view inspections with reusable modular components.
- */
 function CalendarApplication() {
-  const [events, setEvents] = useState<CalendarEvent[]>(INITIAL_EVENTS as CalendarEvent[]);
+  const { data: apiEvents = [] } = useCalendarEvents();
+  const { createEvent } = useCalendarEventMutations();
+
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
+
+  const events = useMemo<CalendarEvent[]>(
+    () =>
+      apiEvents.map((e) => ({
+        id: e.id,
+        title: e.title,
+        start: e.start,
+        end: e.end || undefined,
+        backgroundColor: e.color || "transparent",
+        className: "border-0 shadow-none hover:bg-transparent",
+        extendedProps: {
+          avatars: Array.isArray(e.avatars) ? e.avatars : [],
+          location: e.category || "Clinic",
+          description: e.description || "",
+        },
+      })),
+    [apiEvents],
+  );
 
   const handleDateClick = (arg: { dateStr: string }) => {
     setSelectedDate(new Date(arg.dateStr));
     setIsAddModalOpen(true);
   };
 
-  const handleEventClick = (arg: { event: any }) => {
+  const handleEventClick = (arg: { event: CalendarEvent }) => {
     setSelectedEvent(arg.event);
     setIsViewModalOpen(true);
   };
 
-  const handleAddEvent = (payload: NewEventPayload) => {
+  const handleAddEvent = async (payload: NewEventPayload) => {
     const formattedDate = format(payload.date, "yyyy-MM-dd");
-    const newEvent: CalendarEvent = {
-      id: String(Date.now()),
-      title: payload.name,
-      start: formattedDate + (payload.startTime ? `T${payload.startTime}:00` : ""),
-      end: formattedDate + (payload.endTime ? `T${payload.endTime}:00` : ""),
-      backgroundColor: "transparent",
-      className: "border-0 shadow-none hover:bg-transparent",
-      extendedProps: {
-        avatars: ["/src/assets/img/profiles/avatar-13.jpg"],
-        location: payload.location,
-        description: payload.description,
-      },
-    };
-
-    setEvents((prev) => [...prev, newEvent]);
+    const start = formattedDate + (payload.startTime ? `T${payload.startTime}:00` : "");
+    const end = payload.endTime ? `${formattedDate}T${payload.endTime}:00` : undefined;
+    try {
+      await createEvent.mutateAsync({
+        title: payload.name,
+        description: payload.description || "",
+        start,
+        end,
+        allDay: !payload.startTime,
+        category: payload.location || "clinical",
+        color: "#3b82f6",
+        avatars: [],
+      });
+      toast.success("Calendar event scheduled");
+    } catch {
+      toast.error("Failed to create calendar event");
+    }
   };
 
   return (
     <div className="w-full">
-      {/* Page Header */}
       <PageHeader
         title="Calendar"
         breadcrumb={[
@@ -98,11 +103,8 @@ function CalendarApplication() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-48 p-1.5 rounded-sm">
-              <DropdownMenuItem className="rounded-sm cursor-pointer">
-                <FileText className="w-4 h-4 mr-2 text-slate-400" /> Export as PDF
-              </DropdownMenuItem>
-              <DropdownMenuItem className="rounded-sm cursor-pointer">
-                <FileText className="w-4 h-4 mr-2 text-slate-400" /> Export as Excel
+              <DropdownMenuItem onClick={() => window.print()} className="rounded-sm cursor-pointer">
+                <FileText className="w-4 h-4 mr-2 text-slate-400" /> Export / Print
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -120,14 +122,12 @@ function CalendarApplication() {
         </div>
       </PageHeader>
 
-      {/* Main Calendar Grid Canvas */}
       <CalendarBoard
         events={events}
         onDateClick={handleDateClick}
         onEventClick={handleEventClick}
       />
 
-      {/* Add Event Dialog Modal */}
       <AddEventModal
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
@@ -135,7 +135,6 @@ function CalendarApplication() {
         initialDate={selectedDate}
       />
 
-      {/* Event Details View Modal */}
       <ViewEventModal
         isOpen={isViewModalOpen}
         onClose={() => setIsViewModalOpen(false)}

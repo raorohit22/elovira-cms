@@ -12,7 +12,7 @@
  * @module features/assets/components/AddAssetModal
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Modal,
   Button,
@@ -27,7 +27,7 @@ import {
   AvatarImage,
   AvatarFallback,
 } from "@elovira/ui";
-import { PREDEFINED_ASSET_USERS } from "../data/mock-assets";
+import { useClinicStaffList } from "@/lib/hooks/use-hrm";
 import type { AssetCondition, AssetFormData, AssetStatus } from "../types/asset";
 
 export interface AddAssetModalProps {
@@ -41,33 +41,47 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
   onClose,
   onAdd,
 }) => {
+  const { data: staffRows = [] } = useClinicStaffList();
+  const assetUsers = useMemo(
+    () =>
+      staffRows.map((s) => ({
+        id: s.id,
+        name: `${s.first_name} ${s.last_name}`.trim() || s.employee_number,
+        avatar: s.avatar_url || "",
+        email: s.email,
+      })),
+    [staffRows],
+  );
+
   const [assetName, setAssetName] = useState("");
-  const [userId, setUserId] = useState(PREDEFINED_ASSET_USERS[0]?.id || "");
-  const [purchaseDate, setPurchaseDate] = useState(() => {
-    const today = new Date();
-    return `${today.getDate()} ${today.toLocaleString("en-US", { month: "short" })} ${today.getFullYear()}`;
-  });
+  const [userId, setUserId] = useState("");
+  const [purchaseDate, setPurchaseDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [purchaseFrom, setPurchaseFrom] = useState("");
   const [manufacturer, setManufacturer] = useState("");
   const [model, setModel] = useState("");
   const [serialNumber, setSerialNumber] = useState("");
-  const [supplier, setSupplier] = useState("New one");
+  const [supplier, setSupplier] = useState("Medical Equipment Vendor");
   const [condition, setCondition] = useState<AssetCondition>("Good one");
   const [warranty, setWarranty] = useState("3 Years");
   const [amount, setAmount] = useState<number | string>(1000);
   const [status, setStatus] = useState<AssetStatus>("Approved");
   const [description, setDescription] = useState("");
 
+  useEffect(() => {
+    if (!userId && assetUsers[0]?.id) {
+      setUserId(assetUsers[0].id);
+    }
+  }, [assetUsers, userId]);
+
   const resetForm = () => {
     setAssetName("");
-    setUserId(PREDEFINED_ASSET_USERS[0]?.id || "");
-    const today = new Date();
-    setPurchaseDate(`${today.getDate()} ${today.toLocaleString("en-US", { month: "short" })} ${today.getFullYear()}`);
+    setUserId(assetUsers[0]?.id || "");
+    setPurchaseDate(new Date().toISOString().slice(0, 10));
     setPurchaseFrom("");
     setManufacturer("");
     setModel("");
     setSerialNumber("");
-    setSupplier("New one");
+    setSupplier("Medical Equipment Vendor");
     setCondition("Good one");
     setWarranty("3 Years");
     setAmount(1000);
@@ -77,13 +91,13 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!assetName.trim() || !userId) return;
+    if (!assetName.trim()) return;
 
-    const selectedUser = PREDEFINED_ASSET_USERS.find((u) => u.id === userId);
+    const selectedUser = assetUsers.find((u) => u.id === userId);
 
     onAdd({
       assetName: assetName.trim(),
-      userId,
+      userId: userId || assetUsers[0]?.id || "staff_system",
       userName: selectedUser?.name || "Clinic Staff",
       userAvatar: selectedUser?.avatar,
       purchaseDate,
@@ -141,7 +155,7 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
                   <SelectValue placeholder="Select User" />
                 </SelectTrigger>
                 <SelectContent className="z-[1100]">
-                  {PREDEFINED_ASSET_USERS.map((user) => (
+                  {assetUsers.map((user) => (
                     <SelectItem key={user.id} value={user.id}>
                       <div className="flex items-center gap-2">
                         <Avatar className="w-5 h-5 rounded-full shrink-0">

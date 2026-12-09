@@ -38,8 +38,8 @@ const ICON_BTN_CLASS =
 export const EmailHeaderCard: React.FC<EmailHeaderCardProps> = ({ email }) => {
   const metaFields = [
     { label: "From", value: email.from || email.sender },
-    { label: "To", value: email.to || "James Hong" },
-    { label: "Cc", value: email.cc || "Justin Lapointe" },
+    { label: "To", value: email.to || "Clinic Mailbox" },
+    ...(email.cc ? [{ label: "Cc", value: email.cc }] : []),
   ];
 
   return (

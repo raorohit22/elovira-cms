@@ -89,11 +89,23 @@ function AppointmentReportPage() {
     const cancelled = filteredItems.filter((i) => i.status === "Cancelled").length;
     const scheduled = filteredItems.filter((i) => i.status === "Schedule" || i.status === "Checked In").length;
 
+    const bucketSeries = (predicate: (i: AppointmentReportItem) => boolean): number[] => {
+      if (total === 0) return [0, 0, 0, 0, 0];
+      const buckets = [0, 0, 0, 0, 0];
+      filteredItems.forEach((item, idx) => {
+        if (predicate(item)) {
+          buckets[Math.min(4, Math.floor((idx * 5) / total))] += 1;
+        }
+      });
+      const maxBucket = Math.max(...buckets, 1);
+      return buckets.map((count) => Math.round((count / maxBucket) * 100));
+    };
+
     return [
-      { title: "Total Appointments", value: String(total), trendPercentage: "Live", isPositive: true, colorScheme: "primary", chartData: [40, 50, 70, 90, 100] },
-      { title: "Completed", value: String(completed), trendPercentage: `${total ? Math.round((completed / total) * 100) : 0}%`, isPositive: true, colorScheme: "success", chartData: [30, 60, 80, 90, 100] },
-      { title: "Cancelled", value: String(cancelled), trendPercentage: `${total ? Math.round((cancelled / total) * 100) : 0}%`, isPositive: false, colorScheme: "warning", chartData: [20, 30, 15, 10, 5] },
-      { title: "Scheduled", value: String(scheduled), trendPercentage: `${total ? Math.round((scheduled / total) * 100) : 0}%`, isPositive: true, colorScheme: "danger", chartData: [45, 55, 65, 75, 85] },
+      { title: "Total Appointments", value: String(total), trendPercentage: "Live", isPositive: true, colorScheme: "primary", chartData: bucketSeries(() => true) },
+      { title: "Completed", value: String(completed), trendPercentage: `${total ? Math.round((completed / total) * 100) : 0}%`, isPositive: true, colorScheme: "success", chartData: bucketSeries((i) => i.status === "Checked Out" || i.status === "Confirmed") },
+      { title: "Cancelled", value: String(cancelled), trendPercentage: `${total ? Math.round((cancelled / total) * 100) : 0}%`, isPositive: false, colorScheme: "warning", chartData: bucketSeries((i) => i.status === "Cancelled") },
+      { title: "Scheduled", value: String(scheduled), trendPercentage: `${total ? Math.round((scheduled / total) * 100) : 0}%`, isPositive: true, colorScheme: "danger", chartData: bucketSeries((i) => i.status === "Schedule" || i.status === "Checked In") },
     ];
   }, [filteredItems]);
 

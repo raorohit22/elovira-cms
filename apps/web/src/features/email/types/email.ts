@@ -11,37 +11,22 @@
  * Domain entity representing an individual email message or communication thread.
  */
 export interface Email {
-  /** Unique message identifier */
-  id: number;
-  /** Full sender display name */
+  id: string;
+  folder?: string;
   sender: string;
-  /** Subject line headline */
   subject: string;
-  /** Snippet preview of message body */
   preview: string;
-  /** Received timestamp string (e.g., "11:45 AM") */
   time: string;
-  /** Formal date received string */
   date: string;
-  /** Unread notification status flag */
   unread: boolean;
-  /** Optional profile avatar asset path */
   avatar?: string;
-  /** Color token for initials avatar badge */
   color: string;
-  /** Initials fallback for avatar placeholder */
   initials: string;
-  /** Boolean bookmark flag for starred messages */
   starred: boolean;
-  /** Boolean flag indicating presence of file attachments */
   attachments: boolean;
-  /** Full HTML or plain-text body content of the email */
   body?: string;
-  /** Sender address RFC formatted string */
   from?: string;
-  /** Recipient address RFC formatted string */
   to?: string;
-  /** Carbon copy (CC) recipients */
   cc?: string;
 }
 

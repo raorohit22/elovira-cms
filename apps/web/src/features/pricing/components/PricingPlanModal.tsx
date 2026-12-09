@@ -30,10 +30,10 @@ export const PricingPlanModal: React.FC<PricingPlanModalProps> = ({
   onClose,
   onSuccess,
 }) => {
-  const [cardName, setCardName] = useState("Brian Johnson");
-  const [cardNumber, setCardNumber] = useState("•••• •••• •••• 4242");
-  const [expiry, setExpiry] = useState("12/28");
-  const [cvv, setCvv] = useState("123");
+  const [cardName, setCardName] = useState("");
+  const [cardNumber, setCardNumber] = useState("");
+  const [expiry, setExpiry] = useState("");
+  const [cvv, setCvv] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!plan) return null;

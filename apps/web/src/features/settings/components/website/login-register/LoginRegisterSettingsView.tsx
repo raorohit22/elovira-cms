@@ -1,53 +1,59 @@
 /**
  * @file LoginRegisterSettingsView.tsx
- * @description Social OAuth authentication and Single Sign-On (SSO) providers card view matching login-and-register-settings.html.
+ * @description Social OAuth and SSO provider settings persisted via `/settings/website.social_auth`.
  *
  * @module features/settings/components/website/login-register/LoginRegisterSettingsView
  */
 
 import React, { useState } from "react";
-import { Settings, Trash2, ShieldCheck } from "lucide-react";
-import {
-  Button,
-  Card,
-  CardContent,
-  CardFooter,
-  Switch,
-} from "@elovira/ui";
+import { Settings, ShieldCheck, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button, Card, CardContent, CardFooter, Switch } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
-import { SocialProviderModal } from "./SocialProviderModal";
-import { INITIAL_SOCIAL_AUTH_PROVIDERS } from "../../../data/mock-settings-data";
+import { useTenantSetting } from "@/lib/hooks/use-settings";
 import type { SocialAuthProviderItem } from "../../../types/settings";
+import { SocialProviderModal } from "./SocialProviderModal";
 
 export const LoginRegisterSettingsView: React.FC = () => {
-  const [providers, setProviders] = useState<SocialAuthProviderItem[]>(INITIAL_SOCIAL_AUTH_PROVIDERS);
+  const { data: providers, isLoading, save } = useTenantSetting<SocialAuthProviderItem[]>(
+    "website.social_auth",
+    [],
+  );
   const [configProvider, setConfigProvider] = useState<SocialAuthProviderItem | null>(null);
   const [deletingProvider, setDeletingProvider] = useState<SocialAuthProviderItem | null>(null);
 
-  /** Toggle enabled status */
-  const handleToggle = (id: string, isEnabled: boolean) => {
-    setProviders((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, isEnabled } : p))
-    );
-  };
-
-  /** Save modal credentials */
-  const handleSaveCredentials = (
-    data: { clientId: string; clientSecret: string; callbackUrl: string },
-    id: string
-  ) => {
-    setProviders((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, ...data } : p))
-    );
-  };
-
-  /** Confirm deletion */
-  const handleConfirmDelete = () => {
-    if (deletingProvider) {
-      setProviders((prev) => prev.filter((p) => p.id !== deletingProvider.id));
-      setDeletingProvider(null);
+  const persist = async (next: SocialAuthProviderItem[], msg: string) => {
+    try {
+      await save(next);
+      toast.success(msg);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to update authentication provider");
     }
   };
+
+  const handleToggle = (id: string, isEnabled: boolean) => {
+    const next = providers.map((p) => (p.id === id ? { ...p, isEnabled } : p));
+    void persist(next, `Provider ${isEnabled ? "enabled" : "disabled"}`);
+  };
+
+  const handleSaveCredentials = (
+    data: { clientId: string; clientSecret: string; callbackUrl: string },
+    id: string,
+  ) => {
+    const next = providers.map((p) => (p.id === id ? { ...p, ...data } : p));
+    void persist(next, "Identity provider credentials updated");
+  };
+
+  const handleConfirmDelete = () => {
+    if (!deletingProvider) return;
+    const next = providers.filter((p) => p.id !== deletingProvider.id);
+    setDeletingProvider(null);
+    void persist(next, "Authentication provider removed");
+  };
+
+  if (isLoading && providers.length === 0) {
+    return <p className="text-xs text-slate-500 py-4">Loading identity providers...</p>;
+  }
 
   return (
     <div className="space-y-4">
@@ -102,7 +108,6 @@ export const LoginRegisterSettingsView: React.FC = () => {
         ))}
       </div>
 
-      {/* Config Modal */}
       <SocialProviderModal
         isOpen={Boolean(configProvider)}
         onClose={() => setConfigProvider(null)}
@@ -110,7 +115,6 @@ export const LoginRegisterSettingsView: React.FC = () => {
         onSave={handleSaveCredentials}
       />
 
-      {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
         isOpen={Boolean(deletingProvider)}
         onClose={() => setDeletingProvider(null)}

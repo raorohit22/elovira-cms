@@ -1,40 +1,40 @@
 /**
  * @file BlogDetailsView.tsx
- * @description Detailed reader view for a single blog article matching blog-details.html.
- *
- * Supports:
- * - High-resolution hero illustration
- * - Rich article typography
- * - Author & publication metadata
- * - Tag exploration badges
- * - Return navigation to /blogs
- *
+ * @description Detailed reader view for a single blog article wired to `/clinic/cms/blogs/:id`.
  * @module features/blogs/components/details/BlogDetailsView
  */
 
 import React from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { ChevronLeft, Calendar, Clock, Share2 } from "lucide-react";
 import { Badge, Button } from "@elovira/ui";
-
-import detailsHero from "@/assets/img/blogs/blog-details-img-01.svg";
-import user02 from "@/assets/img/users/user-02.jpg";
+import { toast } from "sonner";
+import { useCmsBlog } from "@/lib/hooks/use-cms-support";
 
 export const BlogDetailsView: React.FC = () => {
-  const tags = [
-    "Wellness",
-    "Patient Guide",
-    "Health Tips",
-    "Diagnostics",
-    "Immunization",
-    "Travel Health",
-    "Recovery",
-    "Preventive Care",
-  ];
+  const [searchParams] = useSearchParams();
+  const blogId = searchParams.get("id") || undefined;
+  const { data: blog, isLoading } = useCmsBlog(blogId);
+
+  if (isLoading || !blog) {
+    return (
+      <div className="max-w-4xl mx-auto py-12 text-center text-xs text-slate-500">
+        {isLoading ? "Loading article..." : "No blog article selected."}
+      </div>
+    );
+  }
+
+  const readMinutes = Math.max(2, Math.ceil((blog.content || blog.excerpt || "").split(/\s+/).length / 180));
+  const initials =
+    blog.author?.name
+      ?.split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() || "")
+      .join("") || "ED";
 
   return (
     <div className="max-w-4xl mx-auto space-y-5">
-      {/* Back to Blogs */}
       <div className="flex items-center justify-between">
         <Link
           to="/blogs"
@@ -42,45 +42,49 @@ export const BlogDetailsView: React.FC = () => {
         >
           <ChevronLeft className="w-4 h-4 mr-0.5" /> Back to Blogs
         </Link>
-        <Link to="/edit-blog">
+        <Link to={`/edit-blog?id=${encodeURIComponent(blog.id)}`}>
           <Button variant="outline" size="sm" className="rounded-sm text-xs shadow-xs">
             Edit Article
           </Button>
         </Link>
       </div>
 
-      {/* Article Header & Title */}
       <div className="space-y-3">
         <Badge
           variant="outline"
           className="text-xs font-medium border-primary/40 text-primary bg-primary/5 rounded-xs px-2.5 py-0.5"
         >
-          Self-Care & Mindfulness
+          {blog.category}
         </Badge>
         <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight leading-tight">
-          Mindful Moments, Meaningful Life
+          {blog.title}
         </h2>
 
-        {/* Metadata Row */}
         <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400 pt-1 pb-2 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2">
-            <img
-              src={user02}
-              alt="Author"
-              className="w-6 h-6 rounded-full object-cover"
-            />
+            {blog.author?.avatar ? (
+              <img src={blog.author.avatar} alt={blog.author.name} className="w-6 h-6 rounded-full object-cover" />
+            ) : (
+              <span className="w-6 h-6 rounded-full bg-primary/10 text-primary text-[10px] font-bold flex items-center justify-center">
+                {initials}
+              </span>
+            )}
             <span className="font-semibold text-slate-800 dark:text-slate-200">
-              Dr. Mick Thompson
+              {blog.author?.name || "Clinical Editorial Team"}
             </span>
           </div>
           <span className="flex items-center gap-1">
-            <Calendar className="w-3.5 h-3.5" /> 01 Apr 2025
+            <Calendar className="w-3.5 h-3.5" /> {blog.createdOn}
           </span>
           <span className="flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5" /> 5 min read
+            <Clock className="w-3.5 h-3.5" /> {readMinutes} min read
           </span>
           <button
             type="button"
+            onClick={() => {
+              navigator.clipboard?.writeText(window.location.href);
+              toast.success("Article link copied");
+            }}
             className="ml-auto inline-flex items-center gap-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
             title="Share article"
           >
@@ -89,58 +93,38 @@ export const BlogDetailsView: React.FC = () => {
         </div>
       </div>
 
-      {/* Hero Illustration */}
-      <div className="rounded-xs overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 shadow-xs">
-        <img
-          src={detailsHero}
-          alt="Mindful Moments illustration"
-          className="w-full h-auto max-h-[380px] object-cover"
-        />
-      </div>
+      {blog.featureImage && (
+        <div className="rounded-xs overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 shadow-xs">
+          <img
+            src={blog.featureImage}
+            alt={blog.title}
+            className="w-full h-auto max-h-[380px] object-cover"
+          />
+        </div>
+      )}
 
-      {/* Article Body Card */}
       <div className="border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900 shadow-xs p-6 md:p-8 space-y-6">
-        <div className="prose dark:prose-invert max-w-none space-y-4 text-slate-700 dark:text-slate-300 text-sm leading-relaxed">
-          <p>
-            Mindful moments are the pauses — the seconds in between tasks, the deep
-            breaths before speaking, the awareness of a bird outside your window or the
-            warmth of a cup of tea in your hands. They&apos;re not grand or dramatic.
-            They&apos;re simple, subtle, and yet profound. Mindfulness invites us to live
-            with our experiences, not just through them. It&apos;s about being awake to
-            what&apos;s happening — within us and around us — without judgment. Whether
-            it&apos;s joy or discomfort, stillness or chaos, mindfulness teaches us to stay,
-            observe, and respond with compassion.
-          </p>
-          <p>
-            &quot;Mindful Moments, Meaningful Life&quot; is a gentle reminder that the path
-            to a fulfilling life begins with presence. Through simple practices,
-            reflections, and daily awareness, this concept encourages you to slow down,
-            savor the now, and reconnect with what truly matters. It&apos;s about finding
-            depth in the small things, peace in the chaos, and purpose in every breath.
-          </p>
-          <p>
-            Clinical studies show that committing as little as 10 minutes a day to
-            mindfulness can significantly decrease cortisol levels, stabilize resting heart
-            rate, and improve immunological responses against chronic inflammation.
-          </p>
+        <div className="prose dark:prose-invert max-w-none space-y-4 text-slate-700 dark:text-slate-300 text-sm leading-relaxed whitespace-pre-line">
+          {blog.content || blog.excerpt}
         </div>
 
-        {/* Latest Tags Section */}
-        <div className="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-3">
-          <h6 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wide">
-            Latest Tags
-          </h6>
-          <div className="flex flex-wrap items-center gap-2">
-            {tags.map((tag) => (
-              <span
-                key={tag}
-                className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium px-2.5 py-1 rounded-xs"
-              >
-                {tag}
-              </span>
-            ))}
+        {(blog.tags || []).length > 0 && (
+          <div className="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-3">
+            <h6 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wide">
+              Tags
+            </h6>
+            <div className="flex flex-wrap items-center gap-2">
+              {blog.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium px-2.5 py-1 rounded-xs"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

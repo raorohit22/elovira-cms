@@ -65,7 +65,7 @@ export const NurseHelpSupportView: React.FC = () => {
             </div>
             <div>
               <h4 className="text-xs font-bold text-foreground">Nursing Operations</h4>
-              <p className="text-[11px] text-muted-foreground m-0">nursing-admin@preclinic.com</p>
+              <p className="text-[11px] text-muted-foreground m-0">nursing-support@elovira.dev</p>
             </div>
           </CardContent>
         </Card>

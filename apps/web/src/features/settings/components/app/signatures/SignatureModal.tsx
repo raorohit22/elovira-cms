@@ -62,7 +62,7 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
     onSave(
       {
         name: name.trim(),
-        image: item ? item.image : "/assets/img/icons/signature-01.svg",
+        image: item ? item.image : "",
         isDefault,
         status: isActive ? "Active" : "Inactive",
       },
@@ -91,7 +91,7 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
               setName(e.target.value);
               if (error) setError("");
             }}
-            placeholder="e.g. Dr. Samuel Donatte"
+            placeholder="e.g. Dr. Marcus Smith"
             className="h-9 text-xs rounded-xs"
             autoFocus
           />

@@ -35,25 +35,11 @@ interface ChartDataSet {
   maxVal: number;
 }
 
-const DEFAULT_APPOINTMENTS_DATA: Record<TimelineFilter, ChartDataSet> = {
-  Monthly: {
-    categories: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-    total: [360, 280, 290, 270, 340, 220, 230, 180, 260, 200, 350, 400],
-    completed: [200, 195, 190, 185, 200, 160, 170, 165, 210, 215, 225, 230],
-    maxVal: 450,
-  },
-  Weekly: {
-    categories: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-    total: [45, 52, 60, 48, 70, 55, 30],
-    completed: [35, 42, 48, 38, 55, 40, 22],
-    maxVal: 80,
-  },
-  Yearly: {
-    categories: ["2020", "2021", "2022", "2023", "2024", "2025"],
-    total: [2800, 3200, 3900, 4100, 4800, 5200],
-    completed: [2100, 2500, 3100, 3300, 3900, 4300],
-    maxVal: 6000,
-  },
+const EMPTY_CHART_DATA: ChartDataSet = {
+  categories: [],
+  total: [],
+  completed: [],
+  maxVal: 10,
 };
 
 interface DoctorAppointmentsChartProps {
@@ -68,7 +54,7 @@ export const DoctorAppointmentsChart: React.FC<DoctorAppointmentsChartProps> = (
   const isDark = themeMode === "dark";
 
   const { data: dashboardData } = useDoctorDashboard();
-  const activeDataset = (propChartData ?? dashboardData?.chartData)?.[period] ?? DEFAULT_APPOINTMENTS_DATA[period];
+  const activeDataset = (propChartData ?? dashboardData?.chartData)?.[period] ?? EMPTY_CHART_DATA;
 
   const chartOptions = useMemo(() => {
     const textColor = isDark ? "#94a3b8" : "#64748b";

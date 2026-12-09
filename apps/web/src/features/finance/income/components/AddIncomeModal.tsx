@@ -11,7 +11,7 @@
  * @module features/finance/income/components/AddIncomeModal
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Modal,
   Button,
@@ -22,12 +22,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
+import { usePatients } from "@/lib/hooks/use-patients";
 import type {
   IncomeFormData,
   IncomePaymentMethod,
   IncomeStatus,
 } from "../types/income";
-import { MOCK_INCOME_PAYERS } from "../data/mock-income";
 
 export interface AddIncomeModalProps {
   isOpen: boolean;
@@ -35,26 +35,49 @@ export interface AddIncomeModalProps {
   onAdd: (data: IncomeFormData) => void;
 }
 
+const getInitials = (name: string) =>
+  name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || "")
+    .join("") || "PT";
+
 export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
   isOpen,
   onClose,
   onAdd,
 }) => {
+  const { data: patients = [] } = usePatients(1, 100);
+  const payers = useMemo(
+    () =>
+      patients.map((p) => ({
+        id: p.id,
+        name: `${p.firstName} ${p.lastName}`.trim() || p.mrn,
+        role: p.mrn || "Patient",
+      })),
+    [patients],
+  );
+
   const [incomeName, setIncomeName] = useState("");
   const [amount, setAmount] = useState<number | "">("");
-  const [date, setDate] = useState("2025-05-01");
-  const [receivedFromId, setReceivedFromId] = useState(
-    MOCK_INCOME_PAYERS[0]?.id || "payer-01"
-  );
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [receivedFromId, setReceivedFromId] = useState("");
   const [paymentMethod, setPaymentMethod] =
     useState<IncomePaymentMethod>("PayPal");
   const [status, setStatus] = useState<IncomeStatus>("Received");
 
+  useEffect(() => {
+    if (!receivedFromId && payers[0]?.id) {
+      setReceivedFromId(payers[0].id);
+    }
+  }, [payers, receivedFromId]);
+
   const resetForm = () => {
     setIncomeName("");
     setAmount("");
-    setDate("2025-05-01");
-    setReceivedFromId(MOCK_INCOME_PAYERS[0]?.id || "payer-01");
+    setDate(new Date().toISOString().slice(0, 10));
+    setReceivedFromId(payers[0]?.id || "");
     setPaymentMethod("PayPal");
     setStatus("Received");
   };
@@ -147,14 +170,12 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
               <SelectValue placeholder="Select Patient / Client" />
             </SelectTrigger>
             <SelectContent>
-              {MOCK_INCOME_PAYERS.map((payer) => (
+              {payers.map((payer) => (
                 <SelectItem key={payer.id} value={payer.id} className="text-xs">
                   <div className="flex items-center gap-2">
-                    <img
-                      src={payer.avatar}
-                      alt={payer.name}
-                      className="w-5 h-5 rounded-full object-cover"
-                    />
+                    <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[10px] font-bold flex items-center justify-center shrink-0">
+                      {getInitials(payer.name)}
+                    </span>
                     <span>{payer.name}</span>
                     <span className="text-slate-400 text-[11px]">
                       ({payer.role})

@@ -13,7 +13,7 @@
  * @module features/todo/components/AddTodoModal
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Modal,
   Button,
@@ -25,11 +25,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
-import {
-  AVAILABLE_ASSIGNEES,
-  AVAILABLE_TAGS,
-} from "../services/todoData";
-import type { TodoItem, TodoPriority, TodoStatus, TodoTag } from "../types/todo";
+import { useChatContacts } from "@/lib/hooks/use-workspace";
+import { TODO_TAGS, type TodoItem, type TodoPriority, type TodoStatus, type TodoTag } from "../types/todo";
 
 export interface AddTodoModalProps {
   isOpen: boolean;
@@ -37,43 +34,41 @@ export interface AddTodoModalProps {
   onAdd: (todo: Omit<TodoItem, "id" | "createdDate">) => void;
 }
 
-/**
- * AddTodoModal Component
- *
- * Modal dialog for creating new tasks matching #add_todo in todo.html.
- */
 export const AddTodoModal: React.FC<AddTodoModalProps> = ({
   isOpen,
   onClose,
   onAdd,
 }) => {
+  const { data: contacts = [] } = useChatContacts();
   const [title, setTitle] = useState("");
   const [tag, setTag] = useState<TodoTag>("Projects");
   const [priority, setPriority] = useState<TodoPriority>("Medium");
   const [description, setDescription] = useState("");
-  const [assigneeId, setAssigneeId] = useState(AVAILABLE_ASSIGNEES[0].id);
+  const [assigneeId, setAssigneeId] = useState("");
   const [status, setStatus] = useState<TodoStatus>("Pending");
-  const [dueDate, setDueDate] = useState("Tomorrow");
+  const [dueDate, setDueDate] = useState(() => new Date().toISOString().slice(0, 10));
+
+  useEffect(() => {
+    if (!assigneeId && contacts[0]?.id) {
+      setAssigneeId(contacts[0].id);
+    }
+  }, [contacts, assigneeId]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
 
-    const selectedAssignee =
-      AVAILABLE_ASSIGNEES.find((a) => a.id === assigneeId) ||
-      AVAILABLE_ASSIGNEES[0];
-
+    const selected = contacts.find((a) => a.id === assigneeId) || contacts[0];
     onAdd({
       title: title.trim(),
       description: description.trim(),
       priority,
       status,
       tags: [tag],
-      assignees: [selectedAssignee],
+      assignees: selected ? [{ id: selected.id, name: selected.name, avatar: selected.avatar }] : [],
       dueDate,
     });
 
-    // Reset form
     setTitle("");
     setDescription("");
   };
@@ -106,7 +101,7 @@ export const AddTodoModal: React.FC<AddTodoModalProps> = ({
                 <SelectValue placeholder="Select Tag" />
               </SelectTrigger>
               <SelectContent>
-                {AVAILABLE_TAGS.filter((t) => t !== "All Tags").map((t) => (
+                {TODO_TAGS.filter((t) => t !== "All Tags").map((t) => (
                   <SelectItem key={t} value={t}>
                     {t}
                   </SelectItem>
@@ -173,7 +168,7 @@ export const AddTodoModal: React.FC<AddTodoModalProps> = ({
                 <SelectValue placeholder="Select Assignee" />
               </SelectTrigger>
               <SelectContent>
-                {AVAILABLE_ASSIGNEES.map((a) => (
+                {contacts.map((a) => (
                   <SelectItem key={a.id} value={a.id}>
                     {a.name}
                   </SelectItem>

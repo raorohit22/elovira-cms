@@ -21,11 +21,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
-import {
-  AVAILABLE_ASSIGNEES,
-  AVAILABLE_TAGS,
-} from "../services/todoData";
-import type { TodoItem, TodoPriority, TodoStatus, TodoTag } from "../types/todo";
+import { useChatContacts } from "@/lib/hooks/use-workspace";
+import { TODO_TAGS, type TodoItem, type TodoPriority, type TodoStatus, type TodoTag } from "../types/todo";
 
 export interface EditTodoModalProps {
   isOpen: boolean;
@@ -34,22 +31,18 @@ export interface EditTodoModalProps {
   onSave: (todo: TodoItem) => void;
 }
 
-/**
- * EditTodoModal Component
- *
- * Modal dialog for editing existing tasks matching #edit_todo in todo.html.
- */
 export const EditTodoModal: React.FC<EditTodoModalProps> = ({
   isOpen,
   onClose,
   todo,
   onSave,
 }) => {
+  const { data: contacts = [] } = useChatContacts();
   const [title, setTitle] = useState("");
   const [tag, setTag] = useState<TodoTag>("Projects");
   const [priority, setPriority] = useState<TodoPriority>("Medium");
   const [description, setDescription] = useState("");
-  const [assigneeId, setAssigneeId] = useState(AVAILABLE_ASSIGNEES[0].id);
+  const [assigneeId, setAssigneeId] = useState("");
   const [status, setStatus] = useState<TodoStatus>("Pending");
   const [dueDate, setDueDate] = useState("");
 
@@ -59,11 +52,11 @@ export const EditTodoModal: React.FC<EditTodoModalProps> = ({
       setTag(todo.tags[0] || "Projects");
       setPriority(todo.priority);
       setDescription(todo.description || "");
-      setAssigneeId(todo.assignees[0]?.id || AVAILABLE_ASSIGNEES[0].id);
+      setAssigneeId(todo.assignees[0]?.id || contacts[0]?.id || "");
       setStatus(todo.status);
       setDueDate(todo.dueDate);
     }
-  }, [todo]);
+  }, [todo, contacts]);
 
   if (!todo) return null;
 
@@ -71,10 +64,7 @@ export const EditTodoModal: React.FC<EditTodoModalProps> = ({
     e.preventDefault();
     if (!title.trim()) return;
 
-    const selectedAssignee =
-      AVAILABLE_ASSIGNEES.find((a) => a.id === assigneeId) ||
-      AVAILABLE_ASSIGNEES[0];
-
+    const selected = contacts.find((a) => a.id === assigneeId) || contacts[0];
     onSave({
       ...todo,
       title: title.trim(),
@@ -82,7 +72,7 @@ export const EditTodoModal: React.FC<EditTodoModalProps> = ({
       priority,
       status,
       tags: [tag],
-      assignees: [selectedAssignee],
+      assignees: selected ? [{ id: selected.id, name: selected.name, avatar: selected.avatar }] : todo.assignees,
       dueDate,
       isCompleted: status === "Completed",
       progress: status === "Completed" ? 100 : todo.progress ?? 30,
@@ -117,7 +107,7 @@ export const EditTodoModal: React.FC<EditTodoModalProps> = ({
                 <SelectValue placeholder="Select Tag" />
               </SelectTrigger>
               <SelectContent>
-                {AVAILABLE_TAGS.filter((t) => t !== "All Tags").map((t) => (
+                {TODO_TAGS.filter((t) => t !== "All Tags").map((t) => (
                   <SelectItem key={t} value={t}>
                     {t}
                   </SelectItem>
@@ -183,7 +173,7 @@ export const EditTodoModal: React.FC<EditTodoModalProps> = ({
                 <SelectValue placeholder="Select Assignee" />
               </SelectTrigger>
               <SelectContent>
-                {AVAILABLE_ASSIGNEES.map((a) => (
+                {contacts.map((a) => (
                   <SelectItem key={a.id} value={a.id}>
                     {a.name}
                   </SelectItem>

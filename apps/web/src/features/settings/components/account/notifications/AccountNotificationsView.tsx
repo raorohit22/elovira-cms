@@ -1,147 +1,127 @@
 /**
  * @file AccountNotificationsView.tsx
- * @description Account notifications preferences manager matching notifications-settings.html.
- *
- * Supports:
- * - Multi-channel alerts (Email, SMS, In-App notifications)
- * - Granular toggles per notification type (Appointments, Cancellations, Lab Reports, Reminders, Billing, System)
- * - Responsive layout with accessible switches and enterprise feedback states
+ * @description User notification preference matrix loaded from PostgreSQL `account.notifications` & `/iam/me`.
  *
  * @module features/settings/components/account/notifications/AccountNotificationsView
  */
 
-import React, { useState } from "react";
-import {
-  Calendar,
-  CalendarX,
-  FileText,
-  Activity,
-  Receipt,
-  AlertOctagon,
-  Check,
-} from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Bell, CalendarClock, CalendarX, FileText, HeartPulse, CircleDollarSign, AlertOctagon, Check } from "lucide-react";
+import { toast } from "sonner";
 import { Button, Switch } from "@elovira/ui";
-import { INITIAL_ACCOUNT_NOTIFICATIONS } from "../../../data/mock-settings-data";
+import { useProfilePreference } from "@/lib/hooks/use-iam-profile";
+import { useTenantSetting } from "@/lib/hooks/use-settings";
 import type { AccountNotificationItem } from "../../../types/settings";
 
+const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+  "calendar-time": CalendarClock,
+  "calendar-x": CalendarX,
+  "file-text": FileText,
+  "activity-heartbeat": HeartPulse,
+  "file-dollar": CircleDollarSign,
+  "alert-octagon": AlertOctagon,
+};
+
+type MatrixOverride = Record<string, { email: boolean; sms: boolean; inApp: boolean }>;
+
 export const AccountNotificationsView: React.FC = () => {
-  const [notifications, setNotifications] = useState<AccountNotificationItem[]>(
-    INITIAL_ACCOUNT_NOTIFICATIONS
+  const { data: tenantMatrix, isLoading: loadingCatalog } = useTenantSetting<AccountNotificationItem[]>(
+    "account.notifications",
+    [],
   );
+  const { value: userOverrides, isLoading: loadingUser, isSaving, save } =
+    useProfilePreference<MatrixOverride>("notificationMatrix", {});
+
+  const [notifications, setNotifications] = useState<AccountNotificationItem[]>([]);
   const [isSaved, setIsSaved] = useState(false);
 
-  /** Updates channel toggle for a specific notification item */
-  const toggleChannel = (
-    id: string,
-    channel: "email" | "sms" | "inApp",
-    checked: boolean
-  ) => {
+  useEffect(() => {
+    const merged = (tenantMatrix || []).map((item) => {
+      const override = userOverrides[item.id];
+      return override ? { ...item, ...override } : item;
+    });
+    setNotifications(merged);
+  }, [tenantMatrix, userOverrides]);
+
+  const toggleChannel = (id: string, channel: "email" | "sms" | "inApp", val: boolean) => {
     setNotifications((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, [channel]: checked } : item
-      )
+      prev.map((item) => (item.id === id ? { ...item, [channel]: val } : item)),
     );
-    setIsSaved(false);
   };
 
-  /** Resets notification preferences to default */
-  const handleCancel = () => {
-    setNotifications(INITIAL_ACCOUNT_NOTIFICATIONS);
-    setIsSaved(false);
-  };
-
-  /** Persists notification preferences */
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 3000);
-  };
-
-  /** Helper to render semantic Lucide icons matching original template */
-  const renderIcon = (iconName: string) => {
-    switch (iconName) {
-      case "calendar-time":
-        return <Calendar className="w-5 h-5 text-slate-700 dark:text-slate-300" />;
-      case "calendar-x":
-        return <CalendarX className="w-5 h-5 text-slate-700 dark:text-slate-300" />;
-      case "file-text":
-        return <FileText className="w-5 h-5 text-slate-700 dark:text-slate-300" />;
-      case "activity-heartbeat":
-        return <Activity className="w-5 h-5 text-slate-700 dark:text-slate-300" />;
-      case "file-dollar":
-        return <Receipt className="w-5 h-5 text-slate-700 dark:text-slate-300" />;
-      case "alert-octagon":
-      default:
-        return <AlertOctagon className="w-5 h-5 text-slate-700 dark:text-slate-300" />;
+    const matrix: MatrixOverride = {};
+    for (const item of notifications) {
+      matrix[item.id] = { email: item.email, sms: item.sms, inApp: item.inApp };
+    }
+    try {
+      await save(matrix);
+      setIsSaved(true);
+      toast.success("Notification preferences saved");
+      setTimeout(() => setIsSaved(false), 3000);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to save notification preferences");
     }
   };
+
+  const handleCancel = () => {
+    const reset = (tenantMatrix || []).map((item) => {
+      const override = userOverrides[item.id];
+      return override ? { ...item, ...override } : item;
+    });
+    setNotifications(reset);
+    setIsSaved(false);
+  };
+
+  if ((loadingCatalog || loadingUser) && notifications.length === 0) {
+    return <p className="text-xs text-slate-500 py-4">Loading notification preferences...</p>;
+  }
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
       <div className="space-y-3">
-        {notifications.map((item) => (
-          <div
-            key={item.id}
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900 transition-colors"
-          >
-            {/* Notification Info */}
-            <div className="flex items-center gap-3">
-              <span className="w-10 h-10 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 flex items-center justify-center shrink-0">
-                {renderIcon(item.icon)}
-              </span>
-              <div>
-                <h5 className="text-xs font-semibold text-slate-800 dark:text-slate-100 mb-0.5">
-                  {item.title}
-                </h5>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {item.description}
-                </p>
+        {notifications.map((item) => {
+          const IconComponent = ICON_MAP[item.icon] || Bell;
+          return (
+            <div
+              key={item.id}
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900"
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-xs bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-primary shrink-0">
+                  <IconComponent className="w-4 h-4" />
+                </div>
+                <div>
+                  <h6 className="text-sm font-semibold text-slate-800 dark:text-slate-100">{item.title}</h6>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{item.description}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-6 sm:gap-8 self-end sm:self-center">
+                {(["email", "sms", "inApp"] as const).map((channel) => (
+                  <div key={channel} className="text-center space-y-1">
+                    <span className="text-[11px] font-medium text-slate-700 dark:text-slate-300 block capitalize">
+                      {channel === "inApp" ? "In App" : channel.toUpperCase()}
+                    </span>
+                    <Switch
+                      checked={item[channel]}
+                      onCheckedChange={(checked) => toggleChannel(item.id, channel, checked)}
+                      aria-label={`Toggle ${channel} notifications for ${item.title}`}
+                    />
+                  </div>
+                ))}
               </div>
             </div>
-
-            {/* Notification Channels (Email, SMS, In App) */}
-            <div className="flex items-center gap-6 sm:gap-8 self-end sm:self-center">
-              {/* Email */}
-              <div className="text-center space-y-1">
-                <span className="text-[11px] font-medium text-slate-700 dark:text-slate-300 block">
-                  Email
-                </span>
-                <Switch
-                  checked={item.email}
-                  onCheckedChange={(checked) => toggleChannel(item.id, "email", checked)}
-                  aria-label={`Toggle email notifications for ${item.title}`}
-                />
-              </div>
-
-              {/* SMS */}
-              <div className="text-center space-y-1">
-                <span className="text-[11px] font-medium text-slate-700 dark:text-slate-300 block">
-                  SMS
-                </span>
-                <Switch
-                  checked={item.sms}
-                  onCheckedChange={(checked) => toggleChannel(item.id, "sms", checked)}
-                  aria-label={`Toggle SMS notifications for ${item.title}`}
-                />
-              </div>
-
-              {/* In App */}
-              <div className="text-center space-y-1">
-                <span className="text-[11px] font-medium text-slate-700 dark:text-slate-300 block">
-                  In App
-                </span>
-                <Switch
-                  checked={item.inApp}
-                  onCheckedChange={(checked) => toggleChannel(item.id, "inApp", checked)}
-                  aria-label={`Toggle in-app notifications for ${item.title}`}
-                />
-              </div>
-            </div>
-          </div>
-        ))}
+          );
+        })}
+        {notifications.length === 0 && (
+          <p className="text-xs text-slate-500 p-4 border border-dashed border-slate-200 dark:border-slate-800 rounded-xs text-center">
+            No notification categories configured for this tenant.
+          </p>
+        )}
       </div>
 
-      {/* Form Action Controls */}
       <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
         {isSaved ? (
           <span className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
@@ -151,17 +131,11 @@ export const AccountNotificationsView: React.FC = () => {
           <span />
         )}
         <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleCancel}
-            className="rounded-sm"
-          >
+          <Button type="button" variant="outline" size="sm" onClick={handleCancel} className="rounded-sm">
             Cancel
           </Button>
-          <Button type="submit" size="sm" className="rounded-sm bg-primary text-white">
-            Save Changes
+          <Button type="submit" size="sm" disabled={isSaving} className="rounded-sm bg-primary text-white">
+            {isSaving ? "Saving..." : "Save Changes"}
           </Button>
         </div>
       </div>

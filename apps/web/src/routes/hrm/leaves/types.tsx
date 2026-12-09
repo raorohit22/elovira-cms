@@ -1,84 +1,90 @@
 /**
  * @file types.tsx
- * @description HRM - Leave Types route component matching leave-type.html.
- *
- * Implements:
- * - Enterprise PageHeader with breadcrumb navigation and "+ New Leave Type" action button
- * - TanStack DataTable view with multi-select checkboxes, search, and row action menus
- * - AddLeaveTypeModal dialog (replaces #add_leave_type)
- * - EditLeaveTypeModal dialog (replaces #edit_leave_type)
- * - DeleteConfirmModal dialog (replaces #delete_leave_type)
- *
+ * @description HRM - Leave Types route wired cleanly to `/clinic/hrm/leave-types`.
  * @module routes/hrm/leaves/types
  */
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { Plus } from "lucide-react";
-
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
-
 import { LeaveTypesTableView } from "@/features/hrm/leaves/components/LeaveTypesTableView";
 import { AddLeaveTypeModal } from "@/features/hrm/leaves/components/AddLeaveTypeModal";
 import { EditLeaveTypeModal } from "@/features/hrm/leaves/components/EditLeaveTypeModal";
-import { INITIAL_LEAVE_TYPES } from "@/features/hrm/leaves/data/mock-leaves";
-import type {
-  LeaveTypeItem,
-  LeaveTypeFormData,
-} from "@/features/hrm/leaves/types/leave";
+import type { LeaveTypeFormData, LeaveTypeItem } from "@/features/hrm/leaves/types/leave";
+import {
+  useClinicLeaveTypes,
+  useLeaveTypeMutations,
+  type ApiLeaveTypeRow,
+} from "@/lib/hooks/use-hrm";
+
+function adaptApiLeaveType(lt: ApiLeaveTypeRow): LeaveTypeItem {
+  return {
+    id: lt.id,
+    name: lt.leave_type_name || lt.name || "Leave",
+    quota: Number(lt.max_days_per_year ?? 12),
+    createdOn: lt.created_at ? format(new Date(lt.created_at), "dd MMM yyyy") : "—",
+    status: lt.status === "Inactive" ? "Inactive" : "Active",
+    description: lt.description || undefined,
+  };
+}
 
 function LeaveTypesPage() {
-  const [leaveTypes, setLeaveTypes] = useState<LeaveTypeItem[]>(INITIAL_LEAVE_TYPES);
+  const { data: apiTypes = [] } = useClinicLeaveTypes();
+  const { create, update, remove } = useLeaveTypeMutations();
+  const leaveTypes = useMemo(() => apiTypes.map(adaptApiLeaveType), [apiTypes]);
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<LeaveTypeItem | null>(null);
 
-  // Handle Add Leave Type
-  const handleAddLeaveType = (data: LeaveTypeFormData) => {
-    const newType: LeaveTypeItem = {
-      id: `lt-${Date.now()}`,
-      name: data.name,
-      quota: data.quota,
-      createdOn: format(new Date(), "dd MMM yyyy"),
-      status: data.status,
-      description: data.description,
-    };
-
-    setLeaveTypes((prev) => [newType, ...prev]);
+  const handleAddLeaveType = async (data: LeaveTypeFormData) => {
+    try {
+      await create.mutateAsync({
+        name: data.name,
+        maxDaysPerYear: data.quota,
+        description: data.description,
+        status: data.status,
+      });
+      toast.success("Leave type added");
+    } catch {
+      toast.error("Failed to create leave type");
+    }
   };
 
-  // Handle Edit Leave Type
-  const handleSaveLeaveType = (updated: LeaveTypeItem) => {
-    setLeaveTypes((prev) =>
-      prev.map((t) => (t.id === updated.id ? updated : t))
-    );
+  const handleSaveLeaveType = async (updated: LeaveTypeItem) => {
+    try {
+      await update.mutateAsync({
+        id: updated.id,
+        name: updated.name,
+        maxDaysPerYear: updated.quota,
+        description: updated.description,
+        status: updated.status,
+      });
+      toast.success("Leave type updated");
+    } catch {
+      toast.error("Failed to update leave type");
+    }
   };
 
-  // Handle Delete Leave Type
-  const handleDeleteLeaveType = () => {
+  const handleDeleteLeaveType = async () => {
     if (!selectedType) return;
-    setLeaveTypes((prev) => prev.filter((t) => t.id !== selectedType.id));
-    setIsDeleteOpen(false);
-    setSelectedType(null);
-  };
-
-  const handleTriggerEdit = (type: LeaveTypeItem) => {
-    setSelectedType(type);
-    setIsEditOpen(true);
-  };
-
-  const handleTriggerDelete = (type: LeaveTypeItem) => {
-    setSelectedType(type);
-    setIsDeleteOpen(true);
+    try {
+      await remove.mutateAsync(selectedType.id);
+      toast.success("Leave type deleted");
+      setIsDeleteOpen(false);
+      setSelectedType(null);
+    } catch {
+      toast.error("Failed to delete leave type");
+    }
   };
 
   return (
     <div className="w-full space-y-4">
-      {/* Page Header */}
       <PageHeader
         title=""
         breadcrumb={[
@@ -98,21 +104,19 @@ function LeaveTypesPage() {
         }
       />
 
-      {/* TanStack Data Table */}
       <LeaveTypesTableView
         leaveTypes={leaveTypes}
-        onEdit={handleTriggerEdit}
-        onDelete={handleTriggerDelete}
+        onEdit={(type) => {
+          setSelectedType(type);
+          setIsEditOpen(true);
+        }}
+        onDelete={(type) => {
+          setSelectedType(type);
+          setIsDeleteOpen(true);
+        }}
       />
 
-      {/* Add Leave Type Modal */}
-      <AddLeaveTypeModal
-        isOpen={isAddOpen}
-        onClose={() => setIsAddOpen(false)}
-        onAdd={handleAddLeaveType}
-      />
-
-      {/* Edit Leave Type Modal */}
+      <AddLeaveTypeModal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} onAdd={handleAddLeaveType} />
       <EditLeaveTypeModal
         isOpen={isEditOpen}
         leaveType={selectedType}
@@ -122,8 +126,6 @@ function LeaveTypesPage() {
         }}
         onSave={handleSaveLeaveType}
       />
-
-      {/* Delete Leave Type Confirmation Modal */}
       <DeleteConfirmModal
         isOpen={isDeleteOpen}
         title="Delete Leave Type"

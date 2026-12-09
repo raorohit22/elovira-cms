@@ -14,8 +14,44 @@
 
 import React, { useMemo } from "react";
 import ReactECharts from "echarts-for-react";
+import type { InsuranceClaim } from "../types/claim";
 
-export const ClaimsTrendChart: React.FC = () => {
+export interface ClaimsTrendChartProps {
+  claims: InsuranceClaim[];
+}
+
+const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+export const ClaimsTrendChart: React.FC<ClaimsTrendChartProps> = ({ claims }) => {
+  const { categories, approvedSeries, rejectedSeries } = useMemo(() => {
+    const now = new Date();
+    const buckets: Array<{ key: string; label: string; approved: number; rejected: number }> = [];
+    for (let i = 5; i >= 0; i -= 1) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      buckets.push({ key, label: MONTH_LABELS[d.getMonth()], approved: 0, rejected: 0 });
+    }
+    const map = new Map(buckets.map((b) => [b.key, b]));
+
+    for (const claim of claims) {
+      const parsed = Date.parse(claim.submittedOn);
+      const d = Number.isNaN(parsed) ? now : new Date(parsed);
+      const bucket = map.get(`${d.getFullYear()}-${d.getMonth()}`);
+      if (!bucket) continue;
+      if (claim.status === "Rejected") {
+        bucket.rejected += 1;
+      } else {
+        bucket.approved += 1;
+      }
+    }
+
+    return {
+      categories: buckets.map((b) => b.label),
+      approvedSeries: buckets.map((b) => b.approved),
+      rejectedSeries: buckets.map((b) => b.rejected),
+    };
+  }, [claims]);
+
   const chartOptions = useMemo(
     () => ({
       tooltip: {
@@ -39,7 +75,7 @@ export const ClaimsTrendChart: React.FC = () => {
       },
       xAxis: {
         type: "category",
-        data: ["Dec", "Jan", "Feb", "Mar", "Apr", "May"],
+        data: categories,
         axisLine: { show: false },
         axisTick: { show: false },
         axisLabel: {
@@ -50,6 +86,7 @@ export const ClaimsTrendChart: React.FC = () => {
       },
       yAxis: {
         type: "value",
+        minInterval: 1,
         axisLine: { show: false },
         axisTick: { show: false },
         splitLine: {
@@ -65,9 +102,9 @@ export const ClaimsTrendChart: React.FC = () => {
       },
       series: [
         {
-          name: "Approved",
+          name: "Submitted / Approved",
           type: "bar",
-          data: [12, 15, 11, 18, 21, 19],
+          data: approvedSeries,
           barWidth: 16,
           itemStyle: {
             color: "#0E9384",
@@ -77,7 +114,7 @@ export const ClaimsTrendChart: React.FC = () => {
         {
           name: "Rejected",
           type: "bar",
-          data: [2, 1, 3, 1, 2, 1],
+          data: rejectedSeries,
           barWidth: 16,
           itemStyle: {
             color: "#E70D0D",
@@ -86,7 +123,7 @@ export const ClaimsTrendChart: React.FC = () => {
         },
       ],
     }),
-    []
+    [categories, approvedSeries, rejectedSeries]
   );
 
   return (

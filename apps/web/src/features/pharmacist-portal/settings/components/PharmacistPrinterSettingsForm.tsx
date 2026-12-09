@@ -1,172 +1,75 @@
 /**
  * @file PharmacistPrinterSettingsForm.tsx
- * @description Pharmacist label and prescription printer configuration matching pharmacist-printer-settings.html.
+ * @description Pharmacist printer hardware settings wired cleanly to `/iam/me`.
  *
  * @module features/pharmacist-portal/settings/components/PharmacistPrinterSettingsForm
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Printer } from "lucide-react";
-import {
-  Button,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Switch,
-} from "@elovira/ui";
+import { Button, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch } from "@elovira/ui";
 import { toast } from "sonner";
+import { useProfilePreference } from "@/lib/hooks/use-iam-profile";
+
+const DEFAULTS = {
+  prescriptionPrinter: "System Default Printer",
+  labelPrinter: "Thermal Label Printer",
+  paperSize: "A4",
+  printPreview: true,
+};
 
 export const PharmacistPrinterSettingsForm: React.FC = () => {
-  const [prescriptionPrinter, setPrescriptionPrinter] = useState("HP LaserJet Pro");
-  const [labelPrinter, setLabelPrinter] = useState("Zebra ZD220");
-  const [paperSize, setPaperSize] = useState("A4");
-  const [printPreview, setPrintPreview] = useState(true);
+  const { value, save, isSaving } = useProfilePreference("pharmacistPrinter", DEFAULTS);
+  const [form, setForm] = useState(DEFAULTS);
 
-  const handleTestPrint = () => {
-    toast.success(`Sent test diagnostic page to "${labelPrinter}".`);
-  };
+  useEffect(() => {
+    setForm({ ...DEFAULTS, ...value });
+  }, [value]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success("Pharmacy printer configurations saved.");
+    try {
+      await save(form);
+      toast.success("Printer configuration saved");
+    } catch {
+      toast.error("Failed to save printer configuration");
+    }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 text-xs">
-      <div>
-        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 pb-3 border-b border-slate-100 dark:border-slate-800">
-          Printer Settings
-        </h2>
-      </div>
-
+      <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 pb-3 border-b border-slate-100 dark:border-slate-800">
+        Printer Settings
+      </h2>
       <div className="space-y-4 pb-4 border-b border-slate-100 dark:border-slate-800">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-          <div>
-            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              Prescription Printer
-            </Label>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Primary hardware for receipts and multi-page scripts
-            </p>
-          </div>
-          <div>
-            <Select value={prescriptionPrinter} onValueChange={setPrescriptionPrinter}>
-              <SelectTrigger className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="rounded-xs">
-                <SelectItem value="HP LaserJet Pro" className="text-xs">
-                  HP LaserJet Pro
-                </SelectItem>
-                <SelectItem value="Epson L3150" className="text-xs">
-                  Epson L3150
-                </SelectItem>
-                <SelectItem value="Brother HL-L2350DW" className="text-xs">
-                  Brother HL-L2350DW
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          <div><Label>Prescription Printer</Label></div>
+          <Input value={form.prescriptionPrinter} onChange={(e) => setForm((p) => ({ ...p, prescriptionPrinter: e.target.value }))} className="h-8 text-xs rounded-xs" />
         </div>
-
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-          <div>
-            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              Label Printer
-            </Label>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Thermal printer for medication vial adhesive labels
-            </p>
-          </div>
-          <div>
-            <Select value={labelPrinter} onValueChange={setLabelPrinter}>
-              <SelectTrigger className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="rounded-xs">
-                <SelectItem value="Zebra ZD220" className="text-xs">
-                  Zebra ZD220
-                </SelectItem>
-                <SelectItem value="Dymo LabelWriter 450" className="text-xs">
-                  Dymo LabelWriter 450
-                </SelectItem>
-                <SelectItem value="Brother QL-800" className="text-xs">
-                  Brother QL-800
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          <div><Label>Label Printer</Label></div>
+          <Input value={form.labelPrinter} onChange={(e) => setForm((p) => ({ ...p, labelPrinter: e.target.value }))} className="h-8 text-xs rounded-xs" />
         </div>
-
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-          <div>
-            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              Default Paper Size
-            </Label>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Target paper standard for prescriptions
-            </p>
-          </div>
-          <div>
-            <Select value={paperSize} onValueChange={setPaperSize}>
-              <SelectTrigger className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="rounded-xs">
-                <SelectItem value="A4" className="text-xs">A4</SelectItem>
-                <SelectItem value="A5" className="text-xs">A5</SelectItem>
-                <SelectItem value="Thermal 4x6" className="text-xs">Thermal 4x6</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          <div><Label>Paper Size</Label></div>
+          <Select value={form.paperSize} onValueChange={(paperSize) => setForm((p) => ({ ...p, paperSize }))}>
+            <SelectTrigger className="h-8 text-xs rounded-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {["A4", "A5", "Letter", "Thermal 50x25mm"].map((s) => (<SelectItem key={s} value={s}>{s}</SelectItem>))}
+            </SelectContent>
+          </Select>
         </div>
-
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-          <div>
-            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              Print Preview
-            </Label>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Always display interactive preview modal before printing
-            </p>
-          </div>
-          <div className="flex justify-start md:justify-end">
-            <Switch checked={printPreview} onCheckedChange={setPrintPreview} />
-          </div>
-        </div>
-
-        <div className="pt-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleTestPrint}
-            className="text-xs h-8 rounded-sm border-slate-200 dark:border-slate-800"
-          >
-            <Printer className="w-3.5 h-3.5 mr-1" />
-            Test Print
-          </Button>
+          <div><Label>Show Print Preview</Label></div>
+          <div className="flex md:justify-end"><Switch checked={Boolean(form.printPreview)} onCheckedChange={(printPreview) => setForm((p) => ({ ...p, printPreview }))} /></div>
         </div>
       </div>
-
-      <div className="flex justify-end gap-2 pt-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="text-xs h-8 rounded-sm border-slate-200 dark:border-slate-800"
-        >
-          Cancel
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={() => window.print()} className="h-8 text-xs rounded-xs">
+          <Printer className="w-3.5 h-3.5 mr-1" /> Print Test
         </Button>
-        <Button
-          type="submit"
-          size="sm"
-          className="text-xs h-8 rounded-sm bg-primary text-white hover:bg-primary/90"
-        >
-          Save Changes
+        <Button type="submit" size="sm" disabled={isSaving} className="h-8 text-xs rounded-xs bg-primary text-white">
+          {isSaving ? "Saving..." : "Save Configuration"}
         </Button>
       </div>
     </form>

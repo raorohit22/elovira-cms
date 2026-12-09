@@ -91,7 +91,7 @@ export const EmailVerificationModal: React.FC<EmailVerificationModalProps> = ({
             </div>
             <Input
               type="email"
-              placeholder="new.email@example.com"
+              placeholder="name@domain.com"
               value={newEmail}
               onChange={(e) => setNewEmail(e.target.value)}
               className="pl-9 h-9 text-xs rounded-xs"

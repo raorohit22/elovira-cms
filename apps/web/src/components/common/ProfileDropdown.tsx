@@ -1,4 +1,12 @@
-import { useLocation, Link } from "react-router";
+/**
+ * @file ProfileDropdown.tsx
+ * @description Authenticated user profile menu rendered in the global application header.
+ *
+ * Reads live identity from `/iam/me` and `useAuthStore`, adapts profile route by active portal,
+ * and triggers session revocation on logout.
+ */
+
+import { useLocation, useNavigate, Link } from "react-router";
 import {
   Avatar,
   AvatarImage,
@@ -8,109 +16,88 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  Switch,
 } from "@elovira/ui";
+import { UserCircle, Settings, ArrowRightLeft, LogOut } from "lucide-react";
 import {
-  UserCircle,
-  Settings,
-  Bell,
-  ArrowRightLeft,
-  LogOut,
-} from "lucide-react";
-import avatar01 from "@/assets/img/profiles/avatar-01.jpg";
-import doctor01 from "@/assets/img/doctors/doctor-01.jpg";
-import user02 from "@/assets/img/users/user-02.jpg";
-import user08 from "@/assets/img/users/user-08.jpg";
-import { isDoctorRoute, isPatientRoute, isPharmacistRoute } from "@/config/navigation";
+  isDoctorRoute,
+  isNurseRoute,
+  isPatientRoute,
+  isPharmacistRoute,
+  isReceptionistRoute,
+} from "@/config/navigation";
+import { useMyProfile } from "@/lib/hooks/use-iam-profile";
+import { useAuthStore } from "@/store/auth";
 
-/**
- * @file ProfileDropdown.tsx
- * @description Enterprise user profile avatar menu rendered in the global application header.
- * 
- * Provides access to administrator profile settings, account configurations, notification
- * preferences toggles, transaction logs, and authentication logout triggers.
- *
- * Architecture Notes:
- * - Employs Radix UI DropdownMenu primitives for full WCAG-compliant keyboard navigation and focus management.
- * - Integrates inline Switch component for immediate client-side notification preference toggling.
- * - Adheres to CSS variable tokens for topbar boundaries, borders, and muted surfaces across themes.
- */
+function getInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .map((p) => p[0] || "")
+    .join("")
+    .slice(0, 2)
+    .toUpperCase() || "U";
+}
 
-/**
- * ProfileDropdown Component
- *
- * Renders user avatar trigger with online status badge and multi-tier management menu.
- *
- * @returns {JSX.Element} Interactive profile menu dropdown container
- */
+function getProfilePath(pathname: string): string {
+  if (isDoctorRoute(pathname)) return "/doctors-profile-settings";
+  if (isPatientRoute(pathname)) return "/patient-profile-settings";
+  if (isPharmacistRoute(pathname)) return "/pharmacist-profile-settings";
+  if (isNurseRoute(pathname)) return "/nurse-profile-settings";
+  if (isReceptionistRoute(pathname)) return "/receptionist-profile-settings";
+  return "/profile-settings";
+}
+
 export function ProfileDropdown() {
   const location = useLocation();
-  const isDoctor = isDoctorRoute(location.pathname);
-  const isPatient = isPatientRoute(location.pathname);
-  const isPharmacist = isPharmacistRoute(location.pathname);
+  const navigate = useNavigate();
+  const authUser = useAuthStore((s) => s.user);
+  const logout = useAuthStore((s) => s.logout);
+  const { data: me } = useMyProfile();
 
-  const currentUser = isDoctor
-    ? {
-        name: "Dr. Michael Smith",
-        role: "Cardiologist",
-        avatar: doctor01,
-        initials: "MS",
-        profilePath: "/doctors-profile-settings",
-      }
-    : isPatient
-      ? {
-          name: "Carol Lam",
-          role: "Patient",
-          avatar: user02,
-          initials: "CL",
-          profilePath: "/patient-profile-settings",
-        }
-      : isPharmacist
-        ? {
-            name: "Sarah Mills",
-            role: "Pharmacist",
-            avatar: user08,
-            initials: "SM",
-            profilePath: "/pharmacist-profile-settings",
-          }
-        : {
-            name: "Jimmy Anderson",
-            role: "Administrator",
-            avatar: avatar01,
-            initials: "JA",
-            profilePath: "/profile-settings",
-          };
+  const user = me || authUser;
+  const displayName = user?.fullName || user?.email || "Clinic User";
+  const displayRole = (me?.profile?.specialty as string) || user?.roles?.[0] || "Staff";
+  const avatarUrl = (me?.profile?.avatar as string) || "";
+  const initials = getInitials(displayName);
+  const profilePath = getProfilePath(location.pathname);
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login-basic");
+  };
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <div data-title="Profile" className="ml-2 flex items-center cursor-pointer relative">
           <Avatar className="h-8 w-8 border border-[var(--topbar-border)]">
-            <AvatarImage src={currentUser.avatar} alt={currentUser.name} />
+            {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
             <AvatarFallback className="bg-primary text-primary-foreground text-xs">
-              {currentUser.initials}
+              {initials}
             </AvatarFallback>
           </Avatar>
-          <span className="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full bg-success ring-2 ring-[var(--topbar-bg)]"></span>
+          <span className="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full bg-success ring-2 ring-[var(--topbar-bg)]" />
         </div>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="end" className="w-60 p-2 bg-[var(--color-card)] border-[var(--color-border)] text-[var(--color-foreground)]">
+      <DropdownMenuContent
+        align="end"
+        className="w-60 p-2 bg-[var(--color-card)] border-[var(--color-border)] text-[var(--color-foreground)]"
+      >
         <div className="flex items-center gap-2 rounded-md bg-[var(--color-muted)] p-2 mb-2">
           <Avatar className="h-10 w-10">
-            <AvatarImage src={currentUser.avatar} alt={currentUser.name} />
-            <AvatarFallback>{currentUser.initials}</AvatarFallback>
+            {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
+            <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
-          <div>
-            <p className="text-sm font-medium leading-none mb-1 text-[var(--color-foreground)]">
-              {currentUser.name}
+          <div className="min-w-0">
+            <p className="text-sm font-medium leading-none mb-1 text-[var(--color-foreground)] truncate">
+              {displayName}
             </p>
-            <p className="text-xs text-[var(--color-muted-foreground)]">{currentUser.role}</p>
+            <p className="text-xs text-[var(--color-muted-foreground)] truncate">{displayRole}</p>
           </div>
         </div>
 
         <DropdownMenuItem asChild className="cursor-pointer py-2 focus:bg-[var(--color-muted)] focus:text-[var(--color-foreground)]">
-          <Link to={currentUser.profilePath} className="flex items-center gap-2 w-full">
+          <Link to={profilePath} className="flex items-center gap-2 w-full">
             <UserCircle className="h-4 w-4" />
             <span>Profile Settings</span>
           </Link>
@@ -123,25 +110,19 @@ export function ProfileDropdown() {
           </Link>
         </DropdownMenuItem>
 
-        <DropdownMenuItem
-          className="cursor-pointer py-2 flex items-center justify-between focus:bg-[var(--color-muted)] focus:text-[var(--color-foreground)]"
-          onSelect={(e) => e.preventDefault()}
-        >
-          <div className="flex items-center gap-2">
-            <Bell className="h-4 w-4" />
-            <span>Notifications</span>
-          </div>
-          <Switch id="notify" size="sm" />
-        </DropdownMenuItem>
-
-        <DropdownMenuItem className="cursor-pointer py-2 focus:bg-[var(--color-muted)] focus:text-[var(--color-foreground)]">
-          <ArrowRightLeft className="h-4 w-4" />
-          <span>Transactions</span>
+        <DropdownMenuItem asChild className="cursor-pointer py-2 focus:bg-[var(--color-muted)] focus:text-[var(--color-foreground)]">
+          <Link to="/finance-accounts/transactions" className="flex items-center gap-2 w-full">
+            <ArrowRightLeft className="h-4 w-4" />
+            <span>Transactions</span>
+          </Link>
         </DropdownMenuItem>
 
         <DropdownMenuSeparator className="my-1" />
 
-        <DropdownMenuItem className="cursor-pointer py-2 text-danger focus:text-danger focus:bg-danger/10">
+        <DropdownMenuItem
+          onSelect={handleLogout}
+          className="cursor-pointer py-2 text-danger focus:text-danger focus:bg-danger/10"
+        >
           <LogOut className="h-4 w-4" />
           <span>Log Out</span>
         </DropdownMenuItem>

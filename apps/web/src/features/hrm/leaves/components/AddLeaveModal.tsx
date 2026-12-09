@@ -14,7 +14,7 @@
  * @module features/hrm/leaves/components/AddLeaveModal
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { differenceInCalendarDays } from "date-fns";
 import {
   Modal,
@@ -28,12 +28,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
+import { useClinicLeaveTypes, useClinicStaffList } from "@/lib/hooks/use-hrm";
 import type {
   LeaveFormData,
   LeaveCategory,
   LeaveDuration,
 } from "../types/leave";
-import { MOCK_EMPLOYEES, LEAVE_CATEGORIES } from "../data/mock-leaves";
 
 export interface AddLeaveModalProps {
   isOpen: boolean;
@@ -46,7 +46,23 @@ export const AddLeaveModal: React.FC<AddLeaveModalProps> = ({
   onClose,
   onAdd,
 }) => {
-  const [employeeName, setEmployeeName] = useState(MOCK_EMPLOYEES[0]?.name || "");
+  const { data: staffRows = [] } = useClinicStaffList();
+  const { data: leaveTypeRows = [] } = useClinicLeaveTypes();
+
+  const employees = useMemo(
+    () =>
+      staffRows.map((s) => ({
+        id: s.id,
+        name: `${s.first_name} ${s.last_name}`.trim() || s.employee_number,
+      })),
+    [staffRows],
+  );
+  const leaveCategories = useMemo<string[]>(
+    () => leaveTypeRows.map((t) => t.leave_type_name || t.name || "").filter(Boolean),
+    [leaveTypeRows],
+  );
+
+  const [employeeName, setEmployeeName] = useState("");
   const [leaveType, setLeaveType] = useState<LeaveCategory>("Sick Leave");
   const [fromDate, setFromDate] = useState<Date | undefined>(new Date());
   const [toDate, setToDate] = useState<Date | undefined>(new Date());
@@ -54,8 +70,14 @@ export const AddLeaveModal: React.FC<AddLeaveModalProps> = ({
   const [duration, setDuration] = useState<LeaveDuration>("Full Day");
   const [reason, setReason] = useState("");
 
+  useEffect(() => {
+    if (!employeeName && employees[0]?.name) {
+      setEmployeeName(employees[0].name);
+    }
+  }, [employees, employeeName]);
+
   const resetForm = () => {
-    setEmployeeName(MOCK_EMPLOYEES[0]?.name || "");
+    setEmployeeName(employees[0]?.name || "");
     setLeaveType("Sick Leave");
     setFromDate(new Date());
     setToDate(new Date());
@@ -121,14 +143,12 @@ export const AddLeaveModal: React.FC<AddLeaveModalProps> = ({
               <SelectValue placeholder="Select Employee" />
             </SelectTrigger>
             <SelectContent>
-              {MOCK_EMPLOYEES.map((emp) => (
+              {employees.map((emp) => (
                 <SelectItem key={emp.id} value={emp.name} className="text-xs">
                   <div className="flex items-center gap-2">
-                    <img
-                      src={emp.avatar}
-                      alt={emp.name}
-                      className="w-5 h-5 rounded-full object-cover"
-                    />
+                    <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[10px] font-bold flex items-center justify-center shrink-0">
+                      {emp.name.slice(0, 2).toUpperCase()}
+                    </span>
                     <span>{emp.name}</span>
                   </div>
                 </SelectItem>
@@ -150,7 +170,7 @@ export const AddLeaveModal: React.FC<AddLeaveModalProps> = ({
               <SelectValue placeholder="Select Leave Type" />
             </SelectTrigger>
             <SelectContent>
-              {LEAVE_CATEGORIES.map((cat) => (
+              {leaveCategories.map((cat) => (
                 <SelectItem key={cat} value={cat} className="text-xs">
                   {cat}
                 </SelectItem>

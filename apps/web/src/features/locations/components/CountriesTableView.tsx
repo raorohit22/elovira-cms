@@ -70,11 +70,17 @@ export const CountriesTableView: React.FC<CountriesTableViewProps> = ({
         ),
         cell: ({ row }) => (
           <div className="flex items-center gap-2.5">
-            <img
-              src={row.original.flag}
-              alt={row.original.name}
-              className="w-5 h-5 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700 shadow-2xs"
-            />
+            {row.original.flag ? (
+              <img
+                src={row.original.flag}
+                alt={row.original.name}
+                className="w-5 h-5 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700 shadow-2xs"
+              />
+            ) : (
+              <span className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-800 text-[9px] font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700">
+                {row.original.code.slice(0, 2)}
+              </span>
+            )}
             <span className="font-semibold text-slate-900 dark:text-white text-xs">
               {row.original.name}
             </span>

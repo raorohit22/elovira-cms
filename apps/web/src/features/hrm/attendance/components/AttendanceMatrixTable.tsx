@@ -14,18 +14,19 @@
 import React from "react";
 import { Badge } from "@elovira/ui";
 import type { StaffAttendance, AttendanceStatus } from "../types/attendance";
-import { HOLIDAY_DAYS } from "../data/mock-attendance";
 
 export interface AttendanceMatrixTableProps {
   staffList: StaffAttendance[];
   onToggleStatus: (staffId: string, day: number) => void;
   daysCount?: number;
+  holidayDays?: number[];
 }
 
 export const AttendanceMatrixTable: React.FC<AttendanceMatrixTableProps> = ({
   staffList,
   onToggleStatus,
   daysCount = 30,
+  holidayDays = [7, 14, 21, 28],
 }) => {
   const days = Array.from({ length: daysCount }, (_, i) => i + 1);
 
@@ -95,7 +96,7 @@ export const AttendanceMatrixTable: React.FC<AttendanceMatrixTableProps> = ({
 
               {/* Day Headers 01 - 30 */}
               {days.map((day) => {
-                const isHoliday = HOLIDAY_DAYS.includes(day);
+                const isHoliday = holidayDays.includes(day);
                 const dayLabel = day < 10 ? `0${day}` : `${day}`;
                 return (
                   <th
@@ -165,7 +166,7 @@ export const AttendanceMatrixTable: React.FC<AttendanceMatrixTableProps> = ({
                   {/* Day Status Cells */}
                   {days.map((day) => {
                     const status = staff.records[day] || "holiday";
-                    const isHoliday = HOLIDAY_DAYS.includes(day);
+                    const isHoliday = holidayDays.includes(day);
                     return (
                       <td
                         key={day}

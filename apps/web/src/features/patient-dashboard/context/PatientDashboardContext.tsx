@@ -70,6 +70,7 @@ export interface PatientDashboardState {
 interface PatientDashboardContextValue {
   data: PatientDashboardState | null;
   loading: boolean;
+  error: string | null;
   refetch: () => Promise<void>;
 }
 
@@ -78,66 +79,17 @@ const PatientDashboardContext = createContext<PatientDashboardContextValue | nul
 export const PatientDashboardProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [data, setData] = useState<PatientDashboardState | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchDashboard = useCallback(async () => {
     try {
       setLoading(true);
+      setError(null);
       const res = await apiClient.get<PatientDashboardState>("/clinic/patient-portal/dashboard");
       setData(res);
-    } catch {
-      // Graceful baseline
-      setData({
-        stats: {
-          totalAppointments: 5,
-          onlineConsultations: 2,
-          bloodPressure: { value: "120/80", status: "Normal", trend: "+2% in last 7 Days" },
-          heartRate: { value: "78 bpm", status: "Optimal", trend: "-1 bpm in last 7 Days" },
-        },
-        myDoctors: [
-          { id: "doc-1", name: "Dr. Marcus Smith", specialty: "Cardiology", consultationFee: 150, status: "Available" },
-          { id: "doc-2", name: "Dr. Sarah Chen", specialty: "Internal Medicine", consultationFee: 120, status: "Available" },
-          { id: "doc-3", name: "Dr. Rajesh Patel", specialty: "Pediatrics", consultationFee: 130, status: "Available" },
-          { id: "doc-4", name: "Dr. Emily Williams", specialty: "Dermatology", consultationFee: 140, status: "Available" },
-        ],
-        prescriptions: [
-          { id: "rx-1", medicationName: "Atorvastatin 20mg", dosage: "20mg", frequency: "Once daily at bedtime", status: "DISPENSED", durationDays: 90 },
-          { id: "rx-2", medicationName: "Lisinopril 10mg", dosage: "10mg", frequency: "Once daily in morning", status: "DISPENSED", durationDays: 90 },
-        ],
-        recentActivity: [
-          { id: "act-1", type: "Vitals", title: "Daily vitals logged (BP & Pulse)", timestamp: "2 hours ago" },
-          { id: "act-2", type: "Appointment", title: "Cardiology follow-up completed", timestamp: "Yesterday" },
-          { id: "act-3", type: "Prescription", title: "Prescription dispensed at Central Pharmacy", timestamp: "3 days ago" },
-        ],
-        vitals: {
-          weightKg: 62.5,
-          heightCm: 165.0,
-          bmi: 22.96,
-          pulseRate: 72,
-          spo2Percent: 99.0,
-          temperatureCelsius: 36.8,
-        },
-        departmentConsultations: [
-          { department: "Cardiology", count: 4 },
-          { department: "Internal Medicine", count: 2 },
-          { department: "Dermatology", count: 1 },
-          { department: "Pediatrics", count: 1 },
-        ],
-        recentTransactions: [
-          { id: "inv-1", invoiceNumber: "INV-2026-0001", amount: 195, status: "PAID", date: "Nov 15, 2026" },
-        ],
-        recentAppointments: [
-          {
-            id: "apt-1",
-            appointmentNumber: "APT-2026-0001",
-            doctorName: "Dr. Marcus Smith",
-            specialty: "Cardiology",
-            dateTime: "14 Nov 2026, 09:30 AM",
-            mode: "Online",
-            status: "Checked Out",
-            fee: 150,
-          },
-        ],
-      });
+    } catch (err) {
+      setData(null);
+      setError(err instanceof Error ? err.message : "Failed to load patient dashboard telemetry");
     } finally {
       setLoading(false);
     }
@@ -148,7 +100,7 @@ export const PatientDashboardProvider: React.FC<{ children: React.ReactNode }> =
   }, [fetchDashboard]);
 
   return (
-    <PatientDashboardContext.Provider value={{ data, loading, refetch: fetchDashboard }}>
+    <PatientDashboardContext.Provider value={{ data, loading, error, refetch: fetchDashboard }}>
       {children}
     </PatientDashboardContext.Provider>
   );

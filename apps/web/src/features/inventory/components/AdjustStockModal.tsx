@@ -28,7 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
-import { PREDEFINED_LOCATIONS } from "../data/mock-inventory";
+import { PHARMACY_LOCATIONS, usePharmacyInventory } from "@/lib/hooks/use-pharmacy";
 import type {
   StockItem,
   StockLocation,
@@ -47,30 +47,23 @@ export interface AdjustStockModalProps {
 export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
   isOpen,
   stockItem,
-  availableMedicines = [
-    "Paracetamol 500mg",
-    "Amoxicillin 250mg",
-    "Cough Syrup 100ml",
-    "Insulin Vials",
-    "Ibuprofen 400mg",
-    "Metformin 500mg",
-    "Azithromycin 500mg",
-    "Hydrocortisone 1% Cream",
-  ],
+  availableMedicines: propMedicines,
   onClose,
   onAdjust,
 }) => {
+  const { data: inventory = [] } = usePharmacyInventory();
+  const availableMedicines = propMedicines ?? inventory.map((m) => m.name);
   const [medicineName, setMedicineName] = useState(
-    stockItem?.medicineName || availableMedicines[0]
+    stockItem?.medicineName || availableMedicines[0] || ""
   );
   const [location, setLocation] = useState<StockLocation>(
-    stockItem?.location || PREDEFINED_LOCATIONS[0]
+    stockItem?.location || PHARMACY_LOCATIONS[0]
   );
   const [adjustmentType, setAdjustmentType] =
     useState<AdjustmentType>("Stock In");
   const [quantity, setQuantity] = useState<number | string>("");
   const [adjustmentDate, setAdjustmentDate] = useState<Date | undefined>(new Date());
-  const [batchNumber, setBatchNumber] = useState("BATCH-2025-01");
+  const [batchNumber, setBatchNumber] = useState("");
   const [notes, setNotes] = useState("");
 
   useEffect(() => {
@@ -78,10 +71,15 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
       setMedicineName(stockItem.medicineName);
       setLocation(stockItem.location);
       if (stockItem.sku) setBatchNumber(stockItem.sku);
+    } else if (!medicineName && availableMedicines[0]) {
+      setMedicineName(availableMedicines[0]);
     }
-  }, [stockItem]);
+  }, [stockItem, availableMedicines, medicineName]);
 
-  const currentAvailable = stockItem?.availableQty ?? 100;
+  const currentAvailable =
+    stockItem?.availableQty ??
+    inventory.find((i) => i.name === medicineName)?.stock ??
+    0;
   const numQty = Number(quantity) || 0;
   let resultingStock = currentAvailable;
   if (adjustmentType === "Stock In") {
@@ -91,12 +89,12 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
   }
 
   const resetForm = () => {
-    setMedicineName(stockItem?.medicineName || availableMedicines[0]);
-    setLocation(stockItem?.location || PREDEFINED_LOCATIONS[0]);
+    setMedicineName(stockItem?.medicineName || availableMedicines[0] || "");
+    setLocation(stockItem?.location || PHARMACY_LOCATIONS[0]);
     setAdjustmentType("Stock In");
     setQuantity("");
     setAdjustmentDate(new Date());
-    setBatchNumber("BATCH-2025-01");
+    setBatchNumber("");
     setNotes("");
   };
 
@@ -168,7 +166,7 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
                 <SelectValue placeholder="Select Location" />
               </SelectTrigger>
               <SelectContent className="z-[1100]">
-                {PREDEFINED_LOCATIONS.map((loc) => (
+                {PHARMACY_LOCATIONS.map((loc) => (
                   <SelectItem key={loc} value={loc}>
                     {loc}
                   </SelectItem>

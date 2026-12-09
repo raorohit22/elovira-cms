@@ -21,7 +21,6 @@ import { LabReportTableView } from "@/features/clinical/components/LabReportTabl
 import { ViewReportModal } from "@/features/clinical/components/ViewReportModal";
 import { useLabOrders } from "@/lib/hooks/use-laboratory";
 import type { LabReport, ReportResult } from "@/features/clinical/types/clinical";
-import defaultPatAvatar from "@/assets/img/users/user-08.jpg";
 
 function adaptApiLabReport(order: Record<string, unknown>): LabReport {
   const tests = Array.isArray(order.tests) ? order.tests : [];
@@ -48,14 +47,12 @@ function adaptApiLabReport(order: Record<string, unknown>): LabReport {
     id: String(order.id ?? `lr-${Math.random()}`),
     reportId,
     patient: {
-      id: String(order.patientId ?? "p-1"),
+      id: String(order.patientId ?? ""),
       name: String(order.patientName ?? "Patient"),
-      avatar: defaultPatAvatar,
-      gender: "Male",
-      age: 38,
+      avatar: "",
     },
     testName,
-    reviewedBy: String(order.verifiedBy ?? order.doctorName ?? "Dr. Patrick Clark"),
+    reviewedBy: String(order.verifiedBy ?? order.doctorName ?? "Lab Reviewer"),
     date,
     result,
     status: isReviewed ? "Reviewed" : "Pending Review",

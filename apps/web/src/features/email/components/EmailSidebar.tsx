@@ -31,18 +31,16 @@ import {
   Badge,
   Avatar,
   AvatarFallback,
-  AvatarImage,
 } from "@elovira/ui";
-import avatar02 from "@/assets/img/profiles/avatar-02.jpg";
-import type { EmailFolder } from "../types/email";
-
-/* ─── Types & Models ───────────────────────────────────── */
+import { useAuthStore } from "@/store/auth";
+import type { Email, EmailFolder } from "../types/email";
 
 export interface EmailSidebarProps {
   currentFolder?: EmailFolder;
   onSelectFolder?: (folder: EmailFolder) => void;
   onCompose?: () => void;
   unreadCount?: number;
+  emails?: Email[];
 }
 
 interface NavItem {
@@ -66,17 +64,17 @@ interface FolderItem {
 /* ─── Data Configurations (Same to Same as Original) ───── */
 
 const PRIMARY_EMAILS: NavItem[] = [
-  { key: "inbox", label: "Inbox", icon: Inbox, count: 56, isBadge: true },
-  { key: "starred", label: "Starred", icon: Star, count: 46 },
-  { key: "sent", label: "Sent", icon: Send, count: 14 },
-  { key: "drafts", label: "Drafts", icon: FileText, count: 12 },
-  { key: "deleted", label: "Deleted", icon: Trash2, count: 8 },
+  { key: "inbox", label: "Inbox", icon: Inbox, count: 0, isBadge: true },
+  { key: "starred", label: "Starred", icon: Star, count: 0 },
+  { key: "sent", label: "Sent", icon: Send, count: 0 },
+  { key: "drafts", label: "Drafts", icon: FileText, count: 0 },
+  { key: "deleted", label: "Deleted", icon: Trash2, count: 0 },
   { key: "spam", label: "Spam", icon: AlertOctagon, count: 0 },
 ];
 
 const MORE_EMAILS: NavItem[] = [
-  { key: "important", label: "Important", icon: Bookmark, count: 12 },
-  { key: "all", label: "All Emails", icon: Mail, count: 34 },
+  { key: "important", label: "Important", icon: Bookmark, count: 0 },
+  { key: "all", label: "All Emails", icon: Mail, count: 0 },
 ];
 
 const PRIMARY_LABELS: LabelItem[] = [
@@ -117,8 +115,20 @@ export const EmailSidebar: React.FC<EmailSidebarProps> = ({
   currentFolder = "inbox",
   onSelectFolder,
   onCompose,
-  unreadCount = 56,
+  unreadCount = 0,
+  emails = [],
 }) => {
+  const user = useAuthStore((s) => s.user);
+  const displayName = user?.fullName || "Clinic Staff";
+  const displayEmail = user?.email || "";
+  const initials = displayName.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase() || "").join("") || "CS";
+
+  const folderCount = (folderKey: EmailFolder): number => {
+    if (folderKey === "inbox") return unreadCount;
+    if (folderKey === "starred") return emails.filter((e) => e.starred).length;
+    if (folderKey === "all") return emails.length;
+    return emails.filter((e) => (e.folder || "inbox").toLowerCase() === folderKey).length;
+  };
   const [showMoreEmails, setShowMoreEmails] = useState(false);
   const [showMoreLabels, setShowMoreLabels] = useState(false);
   const [showMoreFolders, setShowMoreFolders] = useState(false);
@@ -143,15 +153,16 @@ export const EmailSidebar: React.FC<EmailSidebarProps> = ({
           <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 rounded-sm p-2.5 mb-3 shadow-xs">
             <div className="flex items-center gap-2.5">
               <Avatar className="w-10 h-10 shrink-0">
-                <AvatarImage src={avatar02} alt="James Hong" />
-                <AvatarFallback>JH</AvatarFallback>
+                <AvatarFallback className="bg-primary/10 text-primary font-semibold text-xs">
+                  {initials}
+                </AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1">
                 <h6 className="mb-0 text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
-                  James Hong
+                  {displayName}
                 </h6>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mb-0 truncate">
-                  james@example.com
+                  {displayEmail}
                 </p>
               </div>
             </div>
@@ -175,7 +186,7 @@ export const EmailSidebar: React.FC<EmailSidebarProps> = ({
               {displayedEmails.map((item) => {
                 const isActive = currentFolder === item.key;
                 const Icon = item.icon;
-                const count = item.key === "inbox" ? unreadCount : item.count;
+                const count = folderCount(item.key);
 
                 return (
                   <button

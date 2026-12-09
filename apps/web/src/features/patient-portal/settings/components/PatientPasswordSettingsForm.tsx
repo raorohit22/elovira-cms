@@ -9,22 +9,29 @@ import React, { useState } from "react";
 import { KeyRound, CheckCircle2, Save } from "lucide-react";
 import { Button, Input, Label } from "@elovira/ui";
 import { toast } from "sonner";
+import { useChangePassword } from "@/lib/hooks/use-iam-profile";
 
 export const PatientPasswordSettingsForm: React.FC = () => {
+  const changePassword = useChangePassword();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPassword !== confirmPassword) {
       toast.error("New password and confirmation do not match!");
       return;
     }
-    toast.success("Password changed successfully!");
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
+    try {
+      await changePassword.mutateAsync({ currentPassword, newPassword });
+      toast.success("Password changed successfully!");
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch {
+      toast.error("Failed to change password. Verify your current password.");
+    }
   };
 
   return (
@@ -97,9 +104,11 @@ export const PatientPasswordSettingsForm: React.FC = () => {
       <div className="flex justify-start pt-2">
         <Button
           type="submit"
+          disabled={changePassword.isPending}
           className="h-8 text-xs font-semibold rounded-xs bg-primary text-white"
         >
-          <Save className="w-3.5 h-3.5 mr-1" /> Update Password
+          <Save className="w-3.5 h-3.5 mr-1" />{" "}
+          {changePassword.isPending ? "Updating..." : "Update Password"}
         </Button>
       </div>
     </form>

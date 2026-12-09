@@ -10,7 +10,8 @@
  * @module features/administration/reports/components/ExpenseReportFilterCard
  */
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Calendar, Play, RotateCcw } from "lucide-react";
 import {
   Button,
@@ -22,12 +23,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
-import {
-  EXPENSE_CATEGORIES,
-  EXPENSE_PURCHASERS,
-  EXPENSE_STATUSES,
-} from "../data/mock-expense-report";
+import { apiClient } from "@/lib/api-client";
+import { useExpenseCategories } from "@/lib/hooks/use-finance";
 import type { ExpenseReportFilter } from "../types/expense-report";
+
+const EXPENSE_STATUS_OPTIONS = ["All", "Approved", "Pending", "Rejected"];
 
 export interface ExpenseReportFilterCardProps {
   onApplyFilter: (filters: ExpenseReportFilter) => void;
@@ -38,7 +38,31 @@ export const ExpenseReportFilterCard: React.FC<ExpenseReportFilterCardProps> = (
   onApplyFilter,
   onReset,
 }) => {
-  const [dateRange, setDateRange] = useState("01/01/2025 - 30/04/2025");
+  const { data: categories = [] } = useExpenseCategories();
+  const { data: staffList = [] } = useQuery<Array<{ id: string; first_name?: string; last_name?: string; firstName?: string; lastName?: string }>>({
+    queryKey: ["clinic-staff"],
+    queryFn: () => apiClient.get("/clinic/staff"),
+  });
+
+  const categoryOptions = useMemo(
+    () => ["All", ...Array.from(new Set(categories.map((c) => c.name).filter(Boolean)))],
+    [categories],
+  );
+  const purchaserOptions = useMemo(
+    () => [
+      "All",
+      ...Array.from(
+        new Set(
+          staffList
+            .map((s) => `${s.first_name || s.firstName || ""} ${s.last_name || s.lastName || ""}`.trim())
+            .filter(Boolean),
+        ),
+      ),
+    ],
+    [staffList],
+  );
+
+  const [dateRange, setDateRange] = useState("");
   const [category, setCategory] = useState("All");
   const [purchasedBy, setPurchasedBy] = useState("All");
   const [status, setStatus] = useState("All");
@@ -91,7 +115,7 @@ export const ExpenseReportFilterCard: React.FC<ExpenseReportFilterCardProps> = (
                 <SelectValue placeholder="Select Category" />
               </SelectTrigger>
               <SelectContent className="text-xs rounded-xs">
-                {EXPENSE_CATEGORIES.map((cat) => (
+                {categoryOptions.map((cat) => (
                   <SelectItem key={cat} value={cat}>
                     {cat}
                   </SelectItem>
@@ -110,7 +134,7 @@ export const ExpenseReportFilterCard: React.FC<ExpenseReportFilterCardProps> = (
                 <SelectValue placeholder="Select Purchaser" />
               </SelectTrigger>
               <SelectContent className="text-xs rounded-xs">
-                {EXPENSE_PURCHASERS.map((purchaser) => (
+                {purchaserOptions.map((purchaser) => (
                   <SelectItem key={purchaser} value={purchaser}>
                     {purchaser}
                   </SelectItem>
@@ -129,7 +153,7 @@ export const ExpenseReportFilterCard: React.FC<ExpenseReportFilterCardProps> = (
                 <SelectValue placeholder="Select Status" />
               </SelectTrigger>
               <SelectContent className="text-xs rounded-xs">
-                {EXPENSE_STATUSES.map((st) => (
+                {EXPENSE_STATUS_OPTIONS.map((st) => (
                   <SelectItem key={st} value={st}>
                     {st}
                   </SelectItem>

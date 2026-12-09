@@ -35,7 +35,7 @@ export const NursePrivacyPolicyView: React.FC = () => {
         </CardHeader>
         <CardContent className="pt-4 space-y-4 text-xs text-muted-foreground leading-relaxed">
           <p>
-            As a registered healthcare professional operating within the Preclinic Telemetry and EHR Network, you are entrusted with Protected Health Information (PHI). Every vitals reading, clinical observation note, and medication administration log is strictly safeguarded under HIPAA and GDPR regulatory frameworks.
+            As a registered healthcare professional operating within the Elovira Clinical Telemetry and EHR Network, you are entrusted with Protected Health Information (PHI). Every vitals reading, clinical observation note, and medication administration log is strictly safeguarded under HIPAA and GDPR regulatory frameworks.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">

@@ -1,191 +1,107 @@
 /**
  * @file ReceptionistSecuritySettingsForm.tsx
- * @description Receptionist Security Settings form matching receptionist-security-settings.html.
+ * @description Receptionist Security Settings wired to `/iam/me` & `/iam/me/sessions`.
  *
  * @module features/receptionist-portal/settings/components/ReceptionistSecuritySettingsForm
  */
 
-import React, { useState } from "react";
-import { Shield, Monitor, Smartphone, LogOut } from "lucide-react";
-import {
-  Button,
-  Switch,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@elovira/ui";
+import React, { useEffect, useState } from "react";
+import { Shield, Monitor, LogOut } from "lucide-react";
+import { Button, Switch, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@elovira/ui";
 import { toast } from "sonner";
+import {
+  useLogoutAllSessions,
+  useMySessions,
+  useProfilePreference,
+  useRevokeMySession,
+} from "@/lib/hooks/use-iam-profile";
+
+const DEFAULTS = {
+  twoFactorAuth: true,
+  sessionTimeout: "30",
+  ipWhitelisting: false,
+  autoLockTerminal: true,
+};
 
 export const ReceptionistSecuritySettingsForm: React.FC = () => {
-  const [twoFactorAuth, setTwoFactorAuth] = useState(true);
-  const [sessionTimeout, setSessionTimeout] = useState("30");
-  const [ipWhitelisting, setIpWhitelisting] = useState(false);
-  const [autoLockTerminal, setAutoLockTerminal] = useState(true);
+  const { value, save, isSaving } = useProfilePreference("receptionistSecurity", DEFAULTS);
+  const { data: sessions = [] } = useMySessions();
+  const revokeSession = useRevokeMySession();
+  const logoutAll = useLogoutAllSessions();
+  const [form, setForm] = useState(DEFAULTS);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    setForm({ ...DEFAULTS, ...value });
+  }, [value]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success("Security settings updated successfully!");
-  };
-
-  const handleTerminateSessions = () => {
-    toast.info("All other active device sessions have been terminated.");
+    try {
+      await save(form);
+      toast.success("Security settings saved");
+    } catch {
+      toast.error("Failed to save security settings");
+    }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="pb-4 border-b border-slate-200 dark:border-slate-800">
         <h2 className="text-base font-bold text-foreground">Security Settings</h2>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          Manage terminal session locks, multi-factor authentication, and connected devices.
-        </p>
+        <p className="text-xs text-muted-foreground mt-0.5">Manage terminal session locks, multi-factor authentication, and connected sessions.</p>
       </div>
 
-      <div className="space-y-5">
-        {/* Two-Factor Authentication */}
+      <div className="space-y-4">
         <div className="p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xs flex items-center justify-between">
           <div className="flex items-start gap-3">
-            <div className="p-2 rounded-xs bg-primary/10 text-primary mt-0.5">
-              <Shield className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-foreground">Two-Factor Authentication (2FA)</p>
-              <p className="text-[11px] text-muted-foreground max-w-md">
-                Enforce OTP verification via SMS or Authenticator app every time you log into the receptionist terminal.
-              </p>
-            </div>
+            <Shield className="h-5 w-5 text-primary mt-0.5" />
+            <div><p className="text-xs font-bold">Two-Factor Authentication (2FA)</p><p className="text-[11px] text-muted-foreground">Enforce OTP verification for terminal access</p></div>
           </div>
-          <Switch checked={twoFactorAuth} onCheckedChange={setTwoFactorAuth} />
+          <Switch checked={Boolean(form.twoFactorAuth)} onCheckedChange={(twoFactorAuth) => setForm((p) => ({ ...p, twoFactorAuth }))} />
         </div>
 
-        {/* Session Timeout */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-4 pb-4 border-b border-slate-100 dark:border-slate-800/60">
-          <div className="sm:col-span-1">
-            <label className="text-xs font-semibold text-foreground block">
-              Auto Lock Inactivity Timeout
-            </label>
-            <span className="text-[11px] text-muted-foreground">
-              Lock terminal if inactive at front desk
-            </span>
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-4">
+          <label className="text-xs font-semibold">Auto Lock Inactivity Timeout</label>
           <div className="sm:col-span-2 max-w-xs">
-            <Select value={sessionTimeout} onValueChange={setSessionTimeout}>
-              <SelectTrigger className="h-9 text-xs rounded-xs">
-                <SelectValue placeholder="Select timeout" />
-              </SelectTrigger>
-              <SelectContent className="text-xs">
+            <Select value={form.sessionTimeout} onValueChange={(sessionTimeout) => setForm((p) => ({ ...p, sessionTimeout }))}>
+              <SelectTrigger className="h-9 text-xs rounded-xs"><SelectValue /></SelectTrigger>
+              <SelectContent>
                 <SelectItem value="15">15 Minutes</SelectItem>
-                <SelectItem value="30">30 Minutes (Recommended)</SelectItem>
+                <SelectItem value="30">30 Minutes</SelectItem>
                 <SelectItem value="60">1 Hour</SelectItem>
-                <SelectItem value="240">4 Hours</SelectItem>
               </SelectContent>
             </Select>
           </div>
         </div>
 
-        {/* Switches */}
-        <div className="space-y-4 pt-1">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold text-foreground">Clinic Network IP Whitelist</p>
-              <p className="text-[11px] text-muted-foreground">
-                Restrict login solely to authorized clinic intranet IP addresses
-              </p>
-            </div>
-            <Switch checked={ipWhitelisting} onCheckedChange={setIpWhitelisting} />
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold text-foreground">Fast PIN Screen Lock</p>
-              <p className="text-[11px] text-muted-foreground">
-                Allow 4-digit quick unlock when stepping away from the front desk
-              </p>
-            </div>
-            <Switch checked={autoLockTerminal} onCheckedChange={setAutoLockTerminal} />
-          </div>
-        </div>
-
-        {/* Active Sessions */}
-        <div className="space-y-3 pt-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">
-              Active Terminal Sessions
-            </h3>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleTerminateSessions}
-              className="h-7 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xs"
-            >
-              <LogOut className="h-3 w-3 mr-1" />
-              Terminate Others
-            </Button>
-          </div>
-
-          <div className="space-y-2">
-            <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xs flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Monitor className="h-4 w-4 text-primary" />
-                <div>
-                  <p className="text-xs font-semibold text-foreground">
-                    Front Desk Reception PC (Current Session)
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    Chrome 126 • Windows 11 • IP: 192.168.1.102
-                  </p>
-                </div>
-              </div>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400">
-                Active Now
-              </span>
-            </div>
-
-            <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xs flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Smartphone className="h-4 w-4 text-muted-foreground" />
-                <div>
-                  <p className="text-xs font-semibold text-foreground">
-                    Reception Floor Tablet
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    Mobile Safari • iPadOS 17 • Last active 2 hours ago
-                  </p>
-                </div>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => toast.info("Revoked session on iPad")}
-                className="h-7 text-xs text-muted-foreground hover:text-rose-600"
-              >
-                Revoke
-              </Button>
-            </div>
-          </div>
+        <div className="flex items-center justify-between">
+          <div><p className="text-xs font-semibold">Auto Lock Terminal</p><p className="text-[11px] text-muted-foreground">Require PIN unlock when returning from idle</p></div>
+          <Switch checked={Boolean(form.autoLockTerminal)} onCheckedChange={(autoLockTerminal) => setForm((p) => ({ ...p, autoLockTerminal }))} />
         </div>
       </div>
 
-      {/* Actions */}
-      <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-8 text-xs rounded-xs"
-          onClick={() => toast.info("Security preferences reset")}
-        >
-          Cancel
-        </Button>
-        <Button
-          type="submit"
-          size="sm"
-          className="h-8 text-xs font-semibold rounded-xs bg-primary hover:bg-primary/95 text-white"
-        >
-          Save Security Settings
+      <div className="p-4 border border-slate-200 dark:border-slate-800 rounded-xs space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-bold">Active Sessions ({sessions.length})</h3>
+          <Button type="button" size="sm" variant="outline" onClick={() => logoutAll.mutate()} className="h-7 text-xs">
+            <LogOut className="h-3.5 w-3.5 mr-1" /> Sign Out All Others
+          </Button>
+        </div>
+        {sessions.map((s) => (
+          <div key={s.id} className="flex items-center justify-between text-xs py-1.5 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex items-center gap-2"><Monitor className="h-4 w-4 text-muted-foreground" /><span>{s.device} ({s.location})</span></div>
+            {!s.isCurrent && (
+              <Button type="button" variant="ghost" size="icon-xs" className="text-rose-500" onClick={() => revokeSession.mutate(s.id)}>
+                <LogOut className="h-3.5 w-3.5" />
+              </Button>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <div className="flex justify-end">
+        <Button type="submit" size="sm" disabled={isSaving} className="h-8 text-xs rounded-xs bg-primary text-white">
+          {isSaving ? "Saving..." : "Save Security Settings"}
         </Button>
       </div>
     </form>

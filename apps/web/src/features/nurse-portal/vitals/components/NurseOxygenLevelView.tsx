@@ -1,91 +1,69 @@
 /**
  * @file NurseOxygenLevelView.tsx
- * @description Pulse Oximetry and SpO2 monitoring view matching oxygen-level.html.
+ * @description Pulse Oximetry and SpO2 monitoring view wired to PostgreSQL nurse telemetry.
  *
  * @module features/nurse-portal/vitals/components/NurseOxygenLevelView
  */
 
-import React from "react";
+import React, { useMemo } from "react";
 import { Link } from "react-router";
 import { Activity, CheckCircle2, TrendingDown, AlertTriangle } from "lucide-react";
 import ReactECharts from "echarts-for-react";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  Button,
-} from "@elovira/ui";
+import { Card, CardHeader, CardTitle, CardContent, Button } from "@elovira/ui";
 import { useLayoutStore } from "@/store/layout";
+import { useNurseTelemetry } from "@/lib/hooks/use-dashboard-stats";
 import { cn } from "@/lib/utils";
-import avatar06 from "@/assets/img/profiles/avatar-06.jpg";
-import avatar08 from "@/assets/img/profiles/avatar-08.jpg";
-import avatar12 from "@/assets/img/profiles/avatar-12.jpg";
-import avatar22 from "@/assets/img/profiles/avatar-22.jpg";
 
-interface O2Reading {
-  id: string;
-  patientName: string;
-  avatar: string;
-  bed: string;
-  spo2: string;
-  spo2Class: string;
-  category: "Critical" | "Low Saturation" | "Normal";
-  updated: string;
-  badgeClass: string;
+function classifyO2(spo2: number) {
+  if (spo2 < 92) {
+    return {
+      category: "Critical" as const,
+      spo2Class: "text-rose-600 font-semibold",
+      badgeClass: "bg-rose-500/10 text-rose-600 border border-rose-500/20",
+    };
+  }
+  if (spo2 < 95) {
+    return {
+      category: "Low Saturation" as const,
+      spo2Class: "text-amber-600 font-semibold",
+      badgeClass: "bg-amber-500/10 text-amber-600 border border-amber-500/20",
+    };
+  }
+  return {
+    category: "Normal" as const,
+    spo2Class: "text-foreground font-semibold",
+    badgeClass: "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20",
+  };
 }
-
-const mockO2: O2Reading[] = [
-  {
-    id: "1",
-    patientName: "Alberto Ripley",
-    avatar: avatar06,
-    bed: "12A",
-    spo2: "89%",
-    spo2Class: "text-rose-600 font-semibold",
-    category: "Critical",
-    updated: "1 min ago",
-    badgeClass: "bg-rose-500/10 text-rose-600 border border-rose-500/20",
-  },
-  {
-    id: "2",
-    patientName: "Carol Lam",
-    avatar: avatar08,
-    bed: "02C",
-    spo2: "93%",
-    spo2Class: "text-amber-600 font-semibold",
-    category: "Low Saturation",
-    updated: "4 min ago",
-    badgeClass: "bg-amber-500/10 text-amber-600 border border-amber-500/20",
-  },
-  {
-    id: "3",
-    patientName: "Susan Babin",
-    avatar: avatar12,
-    bed: "05B",
-    spo2: "98%",
-    spo2Class: "text-foreground font-semibold",
-    category: "Normal",
-    updated: "6 min ago",
-    badgeClass: "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20",
-  },
-  {
-    id: "4",
-    patientName: "Marsha Noland",
-    avatar: avatar22,
-    bed: "07D",
-    spo2: "99%",
-    spo2Class: "text-foreground font-semibold",
-    category: "Normal",
-    updated: "8 min ago",
-    badgeClass: "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20",
-  },
-];
 
 export const NurseOxygenLevelView: React.FC = () => {
   const { themeMode } = useLayoutStore();
   const isDark = themeMode === "dark";
+  const { data: telemetry, isLoading } = useNurseTelemetry();
 
+  const readings = useMemo(
+    () =>
+      (telemetry?.liveVitals ?? [])
+        .filter((v) => typeof v.spo2Percent === "number")
+        .map((v) => ({
+          id: v.id,
+          patientName: v.patientName,
+          spo2Val: v.spo2Percent ?? 0,
+          spo2: `${v.spo2Percent}%`,
+          updated: new Date(v.recordedAt).toLocaleString(),
+          ...classifyO2(v.spo2Percent ?? 0),
+        })),
+    [telemetry],
+  );
+
+  const avgO2 = readings.length
+    ? Math.round((readings.reduce((s, r) => s + r.spo2Val, 0) / readings.length) * 10) / 10
+    : 0;
+  const normalCount = readings.filter((r) => r.category === "Normal").length;
+  const lowCount = readings.filter((r) => r.category === "Low Saturation").length;
+  const criticalCount = readings.filter((r) => r.category === "Critical").length;
+
+  const trend = telemetry?.vitalsTrend ?? [];
   const chartOption = {
     tooltip: {
       trigger: "axis",
@@ -96,7 +74,7 @@ export const NurseOxygenLevelView: React.FC = () => {
     grid: { left: "3%", right: "3%", bottom: "3%", top: "8%", containLabel: true },
     xAxis: {
       type: "category",
-      data: ["8PM", "9PM", "10PM", "11PM", "12AM", "1AM", "2AM", "3AM", "4AM", "5AM", "6AM", "7AM"],
+      data: trend.map((t) => t.label),
       axisLine: { lineStyle: { color: isDark ? "#334155" : "#e2e8f0" } },
       axisLabel: { color: isDark ? "#94a3b8" : "#64748b", fontSize: 11 },
     },
@@ -112,21 +90,8 @@ export const NurseOxygenLevelView: React.FC = () => {
         name: "Avg SpO2",
         type: "line",
         smooth: true,
-        data: [97, 97, 96, 95, 93, 91, 89, 92, 94, 96, 97, 97],
+        data: trend.map((t) => t.avgSpo2),
         lineStyle: { width: 2, color: "#3550DC" },
-        areaStyle: {
-          color: {
-            type: "linear",
-            x: 0,
-            y: 0,
-            x2: 0,
-            y2: 1,
-            colorStops: [
-              { offset: 0, color: "rgba(53, 80, 220, 0.4)" },
-              { offset: 1, color: "rgba(53, 80, 220, 0.05)" },
-            ],
-          },
-        },
         itemStyle: { color: "#3550DC" },
       },
     ],
@@ -134,7 +99,6 @@ export const NurseOxygenLevelView: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
         <div>
           <h1 className="text-lg font-bold text-foreground">Oxygen Level Monitoring</h1>
@@ -155,14 +119,14 @@ export const NurseOxygenLevelView: React.FC = () => {
         </Button>
       </div>
 
-      {/* KPI Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <Card className="border-slate-200 dark:border-slate-800 shadow-xs rounded-xs">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
               <p className="text-xs text-muted-foreground mb-1">Avg SpO2</p>
               <h2 className="text-xl font-bold text-foreground">
-                96<span className="text-sm font-normal text-muted-foreground">%</span>
+                {avgO2}
+                <span className="text-sm font-normal text-muted-foreground">%</span>
               </h2>
             </div>
             <div className="h-9 w-9 rounded-xs border border-primary/30 text-primary flex items-center justify-center">
@@ -174,7 +138,7 @@ export const NurseOxygenLevelView: React.FC = () => {
           <CardContent className="p-4 flex items-center justify-between">
             <div>
               <p className="text-xs text-muted-foreground mb-1">Normal Range</p>
-              <h2 className="text-xl font-bold text-foreground">36</h2>
+              <h2 className="text-xl font-bold text-foreground">{normalCount}</h2>
             </div>
             <div className="h-9 w-9 rounded-xs border border-emerald-500/30 text-emerald-600 flex items-center justify-center">
               <CheckCircle2 className="h-5 w-5" />
@@ -185,7 +149,7 @@ export const NurseOxygenLevelView: React.FC = () => {
           <CardContent className="p-4 flex items-center justify-between">
             <div>
               <p className="text-xs text-muted-foreground mb-1">Low Saturation</p>
-              <h2 className="text-xl font-bold text-foreground">5</h2>
+              <h2 className="text-xl font-bold text-foreground">{lowCount}</h2>
             </div>
             <div className="h-9 w-9 rounded-xs border border-amber-500/30 text-amber-600 flex items-center justify-center">
               <TrendingDown className="h-5 w-5" />
@@ -196,7 +160,7 @@ export const NurseOxygenLevelView: React.FC = () => {
           <CardContent className="p-4 flex items-center justify-between">
             <div>
               <p className="text-xs text-muted-foreground mb-1">Critical</p>
-              <h2 className="text-xl font-bold text-foreground">1</h2>
+              <h2 className="text-xl font-bold text-foreground">{criticalCount}</h2>
             </div>
             <div className="h-9 w-9 rounded-xs border border-rose-500/30 text-rose-600 flex items-center justify-center">
               <AlertTriangle className="h-5 w-5" />
@@ -205,11 +169,10 @@ export const NurseOxygenLevelView: React.FC = () => {
         </Card>
       </div>
 
-      {/* Chart */}
       <Card className="border-slate-200 dark:border-slate-800 shadow-xs rounded-xs">
         <CardHeader className="flex flex-row items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
           <CardTitle className="text-sm font-semibold text-foreground">
-            Ward Average Oxygen Saturation (Last 12 Hours)
+            Ward Average Oxygen Saturation (7 Days)
           </CardTitle>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-blue-500/10 text-blue-600 border border-blue-500/30">
             <span className="h-1.5 w-1.5 rounded-full bg-blue-600 animate-pulse" />
@@ -221,7 +184,6 @@ export const NurseOxygenLevelView: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Table */}
       <Card className="border-slate-200 dark:border-slate-800 shadow-xs rounded-xs overflow-hidden">
         <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-800">
           <CardTitle className="text-sm font-semibold text-foreground">
@@ -234,31 +196,32 @@ export const NurseOxygenLevelView: React.FC = () => {
               <thead className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Patient</th>
-                  <th className="px-4 py-3 font-semibold">Bed</th>
                   <th className="px-4 py-3 font-semibold">SpO2 Level</th>
-                  <th className="px-4 py-3 font-semibold">Last Updated</th>
+                  <th className="px-4 py-3 font-semibold">Recorded At</th>
                   <th className="px-4 py-3 font-semibold text-right">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {mockO2.map((r) => (
-                  <tr key={r.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50 transition-colors">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2.5">
-                        <img src={r.avatar} alt={r.patientName} className="h-8 w-8 rounded-full object-cover flex-shrink-0" />
-                        <span className="font-semibold text-foreground">{r.patientName}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground font-medium">{r.bed}</td>
-                    <td className={cn("px-4 py-3", r.spo2Class)}>{r.spo2}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{r.updated}</td>
-                    <td className="px-4 py-3 text-right">
-                      <span className={cn("inline-block px-2 py-0.5 text-[10px] font-semibold rounded-xs", r.badgeClass)}>
-                        {r.category}
-                      </span>
+                {readings.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-6 text-center text-muted-foreground">
+                      {isLoading ? "Loading SpO2 telemetry..." : "No SpO2 observations recorded."}
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  readings.map((r) => (
+                    <tr key={r.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50 transition-colors">
+                      <td className="px-4 py-3 font-semibold text-foreground">{r.patientName}</td>
+                      <td className={cn("px-4 py-3", r.spo2Class)}>{r.spo2}</td>
+                      <td className="px-4 py-3 text-muted-foreground">{r.updated}</td>
+                      <td className="px-4 py-3 text-right">
+                        <span className={cn("inline-block px-2 py-0.5 text-[10px] font-semibold rounded-xs", r.badgeClass)}>
+                          {r.category}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

@@ -25,7 +25,7 @@ import {
   DropdownMenuTrigger,
 } from "@elovira/ui";
 import { MoreVertical, Pencil, Trash2 } from "lucide-react";
-import { COUNTRY_FLAG_MAP } from "@/features/locations/data/mock-geographic";
+import { getCountryFlagUrl } from "@/features/locations/utils/country-flags";
 import type { TestimonialItem } from "../types/testimonial";
 
 export interface TestimonialsTableViewProps {
@@ -53,18 +53,33 @@ export const TestimonialsTableView: React.FC<TestimonialsTableViewProps> = ({
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Customer" />
         ),
-        cell: ({ row }) => (
-          <div className="flex items-center gap-2.5">
-            <img
-              src={row.original.customerAvatar}
-              alt={row.original.customerName}
-              className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700 shadow-2xs"
-            />
-            <span className="font-semibold text-slate-900 dark:text-white text-xs">
-              {row.original.customerName}
-            </span>
-          </div>
-        ),
+        cell: ({ row }) => {
+          const initials =
+            row.original.customerName
+              .split(" ")
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((p) => p[0]?.toUpperCase() || "")
+              .join("") || "PT";
+          return (
+            <div className="flex items-center gap-2.5">
+              {row.original.customerAvatar ? (
+                <img
+                  src={row.original.customerAvatar}
+                  alt={row.original.customerName}
+                  className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700 shadow-2xs"
+                />
+              ) : (
+                <span className="w-8 h-8 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700">
+                  {initials}
+                </span>
+              )}
+              <span className="font-semibold text-slate-900 dark:text-white text-xs">
+                {row.original.customerName}
+              </span>
+            </div>
+          );
+        },
         meta: {
           className: "min-w-[180px] pl-5",
         },
@@ -76,7 +91,7 @@ export const TestimonialsTableView: React.FC<TestimonialsTableViewProps> = ({
           <DataTableColumnHeader column={column} title="Country" />
         ),
         cell: ({ row }) => {
-          const flag = COUNTRY_FLAG_MAP[row.original.countryCode];
+          const flag = getCountryFlagUrl(row.original.countryCode);
           return (
             <div className="flex items-center gap-1.5">
               {flag && (

@@ -6,6 +6,7 @@
  */
 
 import React, { useMemo, useState } from "react";
+import { toast } from "sonner";
 import {
   createColumnHelper,
   stockFeatures,
@@ -20,39 +21,36 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@elovira/ui";
-import { Trash2, ChevronDown, Check } from "lucide-react";
+import { Trash2, ChevronDown } from "lucide-react";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
-import { INITIAL_BLOG_COMMENTS } from "../../data/mock-blogs";
+import { useCmsBlogComments } from "@/lib/hooks/use-cms-support";
 import type { BlogComment } from "../../types/blog";
 
 export const BlogCommentsTableView: React.FC = () => {
-  const [comments, setComments] = useState<BlogComment[]>(INITIAL_BLOG_COMMENTS);
+  const { query, update, remove } = useCmsBlogComments();
+  const comments = query.data ?? [];
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
-
   const [deletingComment, setDeletingComment] = useState<BlogComment | null>(null);
-  const [notification, setNotification] = useState<string | null>(null);
 
-  const showNotification = (msg: string) => {
-    setNotification(msg);
-    setTimeout(() => setNotification(null), 3000);
+  const handleToggleStatus = async (id: string, newStatus: "Publish" | "Unpublish") => {
+    try {
+      await update.mutateAsync({ id, status: newStatus });
+      toast.success(`Comment marked as ${newStatus}`);
+    } catch {
+      toast.error("Failed to update comment status");
+    }
   };
 
-  /** Toggles Publish / Unpublish status */
-  const handleToggleStatus = (id: string, newStatus: "Publish" | "Unpublish") => {
-    setComments((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, status: newStatus } : c))
-    );
-    showNotification(`Comment marked as ${newStatus}`);
-  };
-
-  /** Handles comment deletion */
-  const handleConfirmDelete = () => {
-    if (deletingComment) {
-      setComments((prev) => prev.filter((c) => c.id !== deletingComment.id));
-      showNotification("Comment permanently deleted");
+  const handleConfirmDelete = async () => {
+    if (!deletingComment) return;
+    try {
+      await remove.mutateAsync(deletingComment.id);
+      toast.success("Comment permanently deleted");
       setDeletingComment(null);
+    } catch {
+      toast.error("Failed to delete comment");
     }
   };
 
@@ -66,13 +64,20 @@ export const BlogCommentsTableView: React.FC = () => {
         ),
         cell: (info) => {
           const row = info.row.original;
+          const initials = row.customerName.slice(0, 2).toUpperCase() || "RD";
           return (
             <div className="flex items-center gap-2.5">
-              <img
-                src={row.customerAvatar}
-                alt={row.customerName}
-                className="w-7 h-7 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
-              />
+              {row.customerAvatar ? (
+                <img
+                  src={row.customerAvatar}
+                  alt={row.customerName}
+                  className="w-7 h-7 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                />
+              ) : (
+                <span className="w-7 h-7 rounded-full bg-primary/10 text-primary text-[10px] font-bold flex items-center justify-center border border-slate-200 dark:border-slate-700 shrink-0">
+                  {initials}
+                </span>
+              )}
               <span className="font-semibold text-slate-900 dark:text-slate-100 text-xs">
                 {row.customerName}
               </span>
@@ -177,14 +182,6 @@ export const BlogCommentsTableView: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      {/* Toast Notification */}
-      {notification && (
-        <div className="p-3 text-xs bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 rounded-xs border border-emerald-200 dark:border-emerald-800 flex items-center gap-2">
-          <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-          <span>{notification}</span>
-        </div>
-      )}
-
       {/* Top Header with Total Count Badge */}
       <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-3">

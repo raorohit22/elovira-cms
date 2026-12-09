@@ -87,17 +87,25 @@ export const ContactTableView: React.FC<ContactTableViewProps> = ({
         ),
         cell: (info) => {
           const contact = info.row.original;
+          const initials = contact.name
+            .split(" ")
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((p) => p[0]?.toUpperCase() || "")
+            .join("") || "CT";
           return (
             <div className="flex items-center gap-3">
-              <img
-                src={contact.avatar}
-                alt={contact.name}
-                className="w-8 h-8 rounded-full object-cover shrink-0"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src =
-                    "https://ui-avatars.com/api/?name=" + contact.name;
-                }}
-              />
+              {contact.avatar ? (
+                <img
+                  src={contact.avatar}
+                  alt={contact.name}
+                  className="w-8 h-8 rounded-full object-cover shrink-0"
+                />
+              ) : (
+                <span className="w-8 h-8 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center shrink-0">
+                  {initials}
+                </span>
+              )}
               <span className="font-medium text-slate-800 dark:text-slate-200 text-sm">
                 {contact.name}
               </span>

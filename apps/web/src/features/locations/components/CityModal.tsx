@@ -1,17 +1,10 @@
 /**
  * @file CityModal.tsx
- * @description Dialog modal for creating or editing cities matching cities.html.
- *
- * Implements:
- * - Country and State cascaded selectors and City Name input
- * - Status selection (Active / Inactive)
- * - Standardized design tokens: rounded-xs dialog, rounded-sm buttons, shadow-xs
- * - Downward-anchored dropdowns (position="popper" side="bottom" sideOffset={4})
- *
+ * @description Dialog modal for creating or editing cities using live Countries & States hooks.
  * @module features/locations/components/CityModal
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -26,11 +19,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
-import {
-  COUNTRY_LOOKUP,
-  STATES_BY_COUNTRY_LOOKUP,
-} from "../data/mock-geographic";
-import type { CityItem, CityFormData, GeographicStatus } from "../types/geographic";
+import { useGeographicCountries, useGeographicStates } from "@/lib/hooks/use-geographic";
+import type { CityFormData, CityItem, GeographicStatus } from "../types/geographic";
 
 export interface CityModalProps {
   open: boolean;
@@ -45,16 +35,23 @@ export const CityModal: React.FC<CityModalProps> = ({
   city,
   onSave,
 }) => {
+  const { data: countries = [] } = useGeographicCountries();
+  const { data: allStates = [] } = useGeographicStates();
   const isEditing = Boolean(city);
 
-  const [countryName, setCountryName] = useState("USA");
-  const [countryCode, setCountryCode] = useState("US");
-  const [stateName, setStateName] = useState("California");
+  const [countryName, setCountryName] = useState("");
+  const [countryCode, setCountryCode] = useState("");
+  const [stateName, setStateName] = useState("");
   const [name, setName] = useState("");
   const [status, setStatus] = useState<GeographicStatus>("Active");
 
-  // State options based on selected country
-  const stateOptions = STATES_BY_COUNTRY_LOOKUP[countryName] || ["Other"];
+  const stateOptions = useMemo(
+    () =>
+      allStates
+        .filter((s) => !countryCode || s.countryCode === countryCode)
+        .map((s) => s.name),
+    [allStates, countryCode],
+  );
 
   useEffect(() => {
     if (city) {
@@ -64,38 +61,28 @@ export const CityModal: React.FC<CityModalProps> = ({
       setName(city.name);
       setStatus(city.status);
     } else {
-      setCountryName("USA");
-      setCountryCode("US");
-      setStateName("California");
+      const defCode = countries[0]?.code || "";
+      const defStates = allStates.filter((s) => s.countryCode === defCode);
+      setCountryName(countries[0]?.name || "");
+      setCountryCode(defCode);
+      setStateName(defStates[0]?.name || "");
       setName("");
       setStatus("Active");
     }
-  }, [city, open]);
+  }, [city, open, countries, allStates]);
 
-  const handleCountryChange = (selectedCountryName: string) => {
-    setCountryName(selectedCountryName);
-    const found = COUNTRY_LOOKUP.find((c) => c.name === selectedCountryName);
-    if (found) {
-      setCountryCode(found.code);
-    }
-    const availableStates = STATES_BY_COUNTRY_LOOKUP[selectedCountryName] || [];
-    setStateName(availableStates[0] || "");
+  const handleCountryChange = (selectedCode: string) => {
+    setCountryCode(selectedCode);
+    const found = countries.find((c) => c.code === selectedCode);
+    if (found) setCountryName(found.name);
+    const firstState = allStates.find((s) => s.countryCode === selectedCode);
+    setStateName(firstState?.name || "");
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
-
-    onSave(
-      {
-        countryCode,
-        countryName,
-        stateName,
-        name: name.trim(),
-        status,
-      },
-      city?.id
-    );
+    if (!name.trim() || !countryCode || !stateName.trim()) return;
+    onSave({ countryCode, countryName, stateName: stateName.trim(), name: name.trim(), status }, city?.id);
     onOpenChange(false);
   };
 
@@ -109,23 +96,17 @@ export const CityModal: React.FC<CityModalProps> = ({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
-          {/* Country */}
           <div className="space-y-1.5">
             <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
               Country <span className="text-rose-500">*</span>
             </Label>
-            <Select value={countryName} onValueChange={handleCountryChange}>
+            <Select value={countryCode} onValueChange={handleCountryChange}>
               <SelectTrigger className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs">
                 <SelectValue placeholder="Select Country" />
               </SelectTrigger>
-              <SelectContent
-                position="popper"
-                side="bottom"
-                sideOffset={4}
-                className="text-xs rounded-xs"
-              >
-                {COUNTRY_LOOKUP.map((c) => (
-                  <SelectItem key={c.name} value={c.name}>
+              <SelectContent position="popper" side="bottom" sideOffset={4} className="text-xs rounded-xs">
+                {countries.map((c) => (
+                  <SelectItem key={c.id} value={c.code}>
                     {c.name} ({c.code})
                   </SelectItem>
                 ))}
@@ -133,31 +114,34 @@ export const CityModal: React.FC<CityModalProps> = ({
             </Select>
           </div>
 
-          {/* State */}
           <div className="space-y-1.5">
             <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
               State <span className="text-rose-500">*</span>
             </Label>
-            <Select value={stateName} onValueChange={setStateName}>
-              <SelectTrigger className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs">
-                <SelectValue placeholder="Select State" />
-              </SelectTrigger>
-              <SelectContent
-                position="popper"
-                side="bottom"
-                sideOffset={4}
-                className="text-xs rounded-xs"
-              >
-                {stateOptions.map((st) => (
-                  <SelectItem key={st} value={st}>
-                    {st}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {stateOptions.length > 0 ? (
+              <Select value={stateName} onValueChange={setStateName}>
+                <SelectTrigger className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs">
+                  <SelectValue placeholder="Select State" />
+                </SelectTrigger>
+                <SelectContent position="popper" side="bottom" sideOffset={4} className="text-xs rounded-xs">
+                  {stateOptions.map((st) => (
+                    <SelectItem key={st} value={st}>
+                      {st}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <Input
+                required
+                value={stateName}
+                onChange={(e) => setStateName(e.target.value)}
+                placeholder="Enter State Name"
+                className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs"
+              />
+            )}
           </div>
 
-          {/* City Name */}
           <div className="space-y-1.5">
             <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
               City Name <span className="text-rose-500">*</span>
@@ -171,31 +155,21 @@ export const CityModal: React.FC<CityModalProps> = ({
             />
           </div>
 
-          {/* Status */}
           <div className="space-y-1.5">
             <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
               Status <span className="text-rose-500">*</span>
             </Label>
-            <Select
-              value={status}
-              onValueChange={(val) => setStatus(val as GeographicStatus)}
-            >
+            <Select value={status} onValueChange={(val) => setStatus(val as GeographicStatus)}>
               <SelectTrigger className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs">
                 <SelectValue placeholder="Select Status" />
               </SelectTrigger>
-              <SelectContent
-                position="popper"
-                side="bottom"
-                sideOffset={4}
-                className="text-xs rounded-xs"
-              >
+              <SelectContent position="popper" side="bottom" sideOffset={4} className="text-xs rounded-xs">
                 <SelectItem value="Active">Active</SelectItem>
                 <SelectItem value="Inactive">Inactive</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
-          {/* Action Buttons */}
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
             <Button
               type="button"

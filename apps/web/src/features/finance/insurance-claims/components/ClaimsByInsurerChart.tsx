@@ -14,8 +14,35 @@
 
 import React, { useMemo } from "react";
 import ReactECharts from "echarts-for-react";
+import type { InsuranceClaim } from "../types/claim";
 
-export const ClaimsByInsurerChart: React.FC = () => {
+export interface ClaimsByInsurerChartProps {
+  claims: InsuranceClaim[];
+}
+
+const INSURER_COLORS = ["#3550DC", "#0E9384", "#E2B93B", "#6366F1", "#EC4899"];
+
+export const ClaimsByInsurerChart: React.FC<ClaimsByInsurerChartProps> = ({ claims }) => {
+  const { totalClaims, seriesData } = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const c of claims) {
+      const name = c.insurer || "Other";
+      counts.set(name, (counts.get(name) || 0) + 1);
+    }
+    const entries = Array.from(counts.entries());
+    return {
+      totalClaims: claims.length,
+      seriesData:
+        entries.length > 0
+          ? entries.map(([name, value], idx) => ({
+              value,
+              name,
+              itemStyle: { color: INSURER_COLORS[idx % INSURER_COLORS.length] },
+            }))
+          : [{ value: 0, name: "No Claims", itemStyle: { color: "#cbd5e1" } }],
+    };
+  }, [claims]);
+
   const chartOptions = useMemo(
     () => ({
       tooltip: {
@@ -54,7 +81,7 @@ export const ClaimsByInsurerChart: React.FC = () => {
           label: {
             show: true,
             position: "center",
-            formatter: () => "{val|168}\n{label|Total Claims}",
+            formatter: () => `{val|${totalClaims}}\n{label|Total Claims}`,
             rich: {
               val: {
                 fontSize: 22,
@@ -70,27 +97,11 @@ export const ClaimsByInsurerChart: React.FC = () => {
             },
           },
           labelLine: { show: false },
-          data: [
-            {
-              value: 68,
-              name: "BlueShield Health",
-              itemStyle: { color: "#3550DC" },
-            },
-            {
-              value: 54,
-              name: "MediCare Plus",
-              itemStyle: { color: "#0E9384" },
-            },
-            {
-              value: 46,
-              name: "SecureLife Insurance",
-              itemStyle: { color: "#E2B93B" },
-            },
-          ],
+          data: seriesData,
         },
       ],
     }),
-    []
+    [totalClaims, seriesData]
   );
 
   return (

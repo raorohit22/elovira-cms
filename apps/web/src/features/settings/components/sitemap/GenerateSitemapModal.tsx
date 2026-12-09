@@ -67,7 +67,7 @@ export const GenerateSitemapModal: React.FC<GenerateSitemapModalProps> = ({
           <Input
             id="sitemap-url"
             type="text"
-            placeholder="e.g. https://localhost/Preclinic"
+            placeholder="e.g. https://clinic.elovira.dev"
             value={url}
             onChange={(e) => {
               setUrl(e.target.value);

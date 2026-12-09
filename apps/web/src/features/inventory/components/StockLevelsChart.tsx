@@ -1,24 +1,36 @@
 /**
  * @file StockLevelsChart.tsx
- * @description Enterprise Apache ECharts bar chart for Stock Levels by Category matching stock-management.html.
- *
- * Implements:
- * - Available Qty vs Reorder Level comparative bar chart
- * - Dynamic category grouping: Tablets, Capsules, Syrups, Injectables, Others
- * - High-contrast theme adaptation
+ * @description Enterprise Apache ECharts bar chart for Stock Levels by Category aggregated from live PostgreSQL pharmacy stock.
  *
  * @module features/inventory/components/StockLevelsChart
  */
 
-import React from "react";
+import React, { useMemo } from "react";
 import ReactECharts from "echarts-for-react";
+import { usePharmacyInventory } from "@/lib/hooks/use-pharmacy";
 
 export const StockLevelsChart: React.FC = () => {
+  const { data: items = [] } = usePharmacyInventory();
+
+  const { categories, available, reorder } = useMemo(() => {
+    const groups = new Map<string, { avail: number; reorder: number }>();
+    for (const item of items) {
+      const cat = item.category || "General";
+      const cur = groups.get(cat) ?? { avail: 0, reorder: 0 };
+      cur.avail += Number(item.stock || 0);
+      cur.reorder += Number(item.reorderLevel || 0);
+      groups.set(cat, cur);
+    }
+    const keys = Array.from(groups.keys());
+    return {
+      categories: keys,
+      available: keys.map((k) => groups.get(k)?.avail ?? 0),
+      reorder: keys.map((k) => groups.get(k)?.reorder ?? 0),
+    };
+  }, [items]);
+
   const chartOptions = {
-    tooltip: {
-      trigger: "axis",
-      axisPointer: { type: "shadow" },
-    },
+    tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
     legend: {
       top: 0,
       right: 10,
@@ -28,59 +40,35 @@ export const StockLevelsChart: React.FC = () => {
       textStyle: { color: "var(--color-muted-foreground)", fontSize: 12 },
       data: ["Available Qty", "Reorder Level"],
     },
-    grid: {
-      top: 40,
-      right: 15,
-      bottom: 25,
-      left: 15,
-      containLabel: true,
-    },
+    grid: { top: 40, right: 15, bottom: 25, left: 15, containLabel: true },
     xAxis: {
       type: "category",
-      data: ["Tablets", "Capsules", "Syrups", "Injectables", "Others"],
+      data: categories,
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: {
-        color: "var(--color-muted-foreground)",
-        fontSize: 12,
-        margin: 12,
-      },
+      axisLabel: { color: "var(--color-muted-foreground)", fontSize: 12, margin: 12 },
     },
     yAxis: {
       type: "value",
       axisLine: { show: false },
       axisTick: { show: false },
-      splitLine: {
-        lineStyle: {
-          color: "var(--color-border)",
-          type: "dashed",
-        },
-      },
-      axisLabel: {
-        color: "var(--color-muted-foreground)",
-        fontSize: 12,
-      },
+      splitLine: { lineStyle: { color: "var(--color-border)", type: "dashed" } },
+      axisLabel: { color: "var(--color-muted-foreground)", fontSize: 12 },
     },
     series: [
       {
         name: "Available Qty",
         type: "bar",
-        data: [420, 310, 260, 180, 78],
+        data: available,
         barWidth: 18,
-        itemStyle: {
-          color: "#3550DC",
-          borderRadius: [4, 4, 0, 0],
-        },
+        itemStyle: { color: "#3550DC", borderRadius: [4, 4, 0, 0] },
       },
       {
         name: "Reorder Level",
         type: "bar",
-        data: [200, 150, 100, 90, 40],
+        data: reorder,
         barWidth: 18,
-        itemStyle: {
-          color: "#E70D0D",
-          borderRadius: [4, 4, 0, 0],
-        },
+        itemStyle: { color: "#E70D0D", borderRadius: [4, 4, 0, 0] },
       },
     ],
   };
@@ -93,11 +81,7 @@ export const StockLevelsChart: React.FC = () => {
         </h2>
       </div>
       <div className="w-full h-[280px]">
-        <ReactECharts
-          option={chartOptions}
-          style={{ height: "100%", width: "100%" }}
-          opts={{ renderer: "canvas" }}
-        />
+        <ReactECharts option={chartOptions} style={{ height: "100%", width: "100%" }} opts={{ renderer: "canvas" }} />
       </div>
     </div>
   );

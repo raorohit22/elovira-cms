@@ -32,12 +32,6 @@ interface DonutStats {
   cancelled: number;
 }
 
-const DEFAULT_STATS_BY_PERIOD: Record<Period, DonutStats> = {
-  Monthly: { completed: 260, pending: 21, cancelled: 50 },
-  Weekly: { completed: 62, pending: 6, cancelled: 12 },
-  Yearly: { completed: 3120, pending: 240, cancelled: 480 },
-};
-
 interface DoctorAppointmentStatsDonutProps {
   statusBreakdown?: DoctorDashboardData["statusBreakdown"];
 }
@@ -60,8 +54,8 @@ export const DoctorAppointmentStatsDonut: React.FC<DoctorAppointmentStatsDonutPr
         cancelled: breakdown.cancelled || 0,
       };
     }
-    return DEFAULT_STATS_BY_PERIOD[period];
-  }, [breakdown, period]);
+    return { completed: 0, pending: 0, cancelled: 0 };
+  }, [breakdown]);
 
   const total =
     currentStats.completed + currentStats.pending + currentStats.cancelled;

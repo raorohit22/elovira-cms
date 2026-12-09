@@ -1,39 +1,48 @@
 /**
  * @file PreferencesSettingsView.tsx
- * @description Clinic module preferences and feature toggles matching preferences-settings.html.
+ * @description Portal feature flags persisted via `/settings/website.preferences`.
  *
  * @module features/settings/components/website/preferences/PreferencesSettingsView
  */
 
-import React, { useState } from "react";
-import {
-  Button,
-  Card,
-  CardContent,
-  Switch,
-} from "@elovira/ui";
-import { INITIAL_PREFERENCES } from "../../../data/mock-settings-data";
+import React, { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Button, Card, CardContent, Switch } from "@elovira/ui";
+import { useTenantSetting } from "@/lib/hooks/use-settings";
 import type { PreferenceItem } from "../../../types/settings";
 
 export const PreferencesSettingsView: React.FC = () => {
-  const [preferences, setPreferences] = useState<PreferenceItem[]>(INITIAL_PREFERENCES);
+  const { data: savedPreferences, isLoading, isSaving, save } = useTenantSetting<PreferenceItem[]>(
+    "website.preferences",
+    [],
+  );
+  const [preferences, setPreferences] = useState<PreferenceItem[]>([]);
 
-  /** Toggle a specific preference item */
+  useEffect(() => {
+    setPreferences(Array.isArray(savedPreferences) ? savedPreferences : []);
+  }, [savedPreferences]);
+
   const handleToggle = (id: string, isEnabled: boolean) => {
-    setPreferences((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, isEnabled } : item))
-    );
+    setPreferences((prev) => prev.map((item) => (item.id === id ? { ...item, isEnabled } : item)));
   };
 
-  /** Cancel changes */
   const handleCancel = () => {
-    setPreferences(INITIAL_PREFERENCES);
+    setPreferences(Array.isArray(savedPreferences) ? savedPreferences : []);
   };
 
-  /** Save changes */
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    try {
+      await save(preferences);
+      toast.success("Module preferences saved");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to save preferences");
+    }
   };
+
+  if (isLoading && preferences.length === 0) {
+    return <p className="text-xs text-slate-500 py-4">Loading portal preferences...</p>;
+  }
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
@@ -41,9 +50,7 @@ export const PreferencesSettingsView: React.FC = () => {
         {preferences.map((item) => (
           <Card key={item.id} className="rounded-xs shadow-none border hover:border-slate-300 dark:hover:border-slate-700 transition-colors">
             <CardContent className="p-3.5 flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-800 dark:text-slate-200">
-                {item.title}
-              </span>
+              <span className="text-xs font-medium text-slate-800 dark:text-slate-200">{item.title}</span>
               <Switch
                 checked={item.isEnabled}
                 onCheckedChange={(checked) => handleToggle(item.id, checked)}
@@ -54,23 +61,12 @@ export const PreferencesSettingsView: React.FC = () => {
         ))}
       </div>
 
-      {/* Action Buttons */}
       <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={handleCancel}
-          className="text-xs h-8 px-4 rounded-sm border-slate-200 dark:border-slate-800"
-        >
+        <Button type="button" variant="outline" size="sm" onClick={handleCancel} className="text-xs h-8 px-4 rounded-sm">
           Cancel
         </Button>
-        <Button
-          type="submit"
-          size="sm"
-          className="text-xs h-8 px-4 rounded-sm bg-primary hover:bg-primary-hover text-white font-medium"
-        >
-          Save Changes
+        <Button type="submit" size="sm" disabled={isSaving} className="text-xs h-8 px-4 rounded-sm bg-primary hover:bg-primary-hover text-white font-medium">
+          {isSaving ? "Saving..." : "Save Changes"}
         </Button>
       </div>
     </form>

@@ -13,7 +13,7 @@
  * @module features/finance/insurance-claims/components/NewClaimModal
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { UploadCloud, Send } from "lucide-react";
 import {
   Dialog,
@@ -32,18 +32,26 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
+import { usePatients } from "@/lib/hooks/use-patients";
+import { useInvoices, type Invoice } from "@/lib/hooks/use-billing";
 import type { InsuranceProvider, NewClaimFormData } from "../types/claim";
 
 export interface NewClaimModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (data: NewClaimFormData) => void;
+  onSubmit: (data: NewClaimFormData) => Promise<void> | void;
 }
 
-const DEFAULT_FORM: NewClaimFormData = {
-  patientId: "Alberto Ripley",
-  relatedInvoice: "#INV-5521 - $1,240",
-  insurer: "BlueShield Health",
+const INSURER_OPTIONS = [
+  "BlueShield Health",
+  "MediCare Plus",
+  "SecureLife Insurance",
+];
+
+const EMPTY_FORM: NewClaimFormData = {
+  patientId: "",
+  relatedInvoice: "",
+  insurer: INSURER_OPTIONS[0],
   policyNumber: "",
   amount: "",
   diagnosis: "",
@@ -54,13 +62,44 @@ export const NewClaimModal: React.FC<NewClaimModalProps> = ({
   onOpenChange,
   onSubmit,
 }) => {
-  const [formData, setFormData] = useState<NewClaimFormData>(DEFAULT_FORM);
+  const { data: patients = [] } = usePatients(1, 100);
+  const { data: invoiceResp } = useInvoices(1, 100);
+  const invoices = useMemo<Invoice[]>(
+    () =>
+      Array.isArray(invoiceResp)
+        ? invoiceResp
+        : (invoiceResp as { data?: Invoice[] } | undefined)?.data || [],
+    [invoiceResp],
+  );
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [formData, setFormData] = useState<NewClaimFormData>(EMPTY_FORM);
+
+  useEffect(() => {
+    setFormData((prev) => ({
+      ...prev,
+      patientId: prev.patientId || patients[0]?.id || "",
+      relatedInvoice: prev.relatedInvoice || invoices[0]?.id || "",
+    }));
+  }, [patients, invoices]);
+
+  const filteredInvoices = useMemo(
+    () =>
+      formData.patientId
+        ? invoices.filter((inv) => inv.patientId === formData.patientId)
+        : invoices,
+    [invoices, formData.patientId],
+  );
+  const invoiceChoices = filteredInvoices.length > 0 ? filteredInvoices : invoices;
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit(formData);
+    await onSubmit(formData);
     onOpenChange(false);
-    setFormData(DEFAULT_FORM);
+    setFormData({
+      ...EMPTY_FORM,
+      patientId: patients[0]?.id || "",
+      relatedInvoice: invoices[0]?.id || "",
+    });
   };
 
   return (
@@ -93,11 +132,11 @@ export const NewClaimModal: React.FC<NewClaimModalProps> = ({
                 <SelectValue placeholder="Select Patient" />
               </SelectTrigger>
               <SelectContent className="rounded-xs">
-                <SelectItem value="Alberto Ripley">Alberto Ripley</SelectItem>
-                <SelectItem value="Susan Babin">Susan Babin</SelectItem>
-                <SelectItem value="Carol Lam">Carol Lam</SelectItem>
-                <SelectItem value="Marsha Noland">Marsha Noland</SelectItem>
-                <SelectItem value="John Elsass">John Elsass</SelectItem>
+                {patients.map((pat) => (
+                  <SelectItem key={pat.id} value={pat.id}>
+                    {`${pat.firstName} ${pat.lastName}`.trim() || pat.mrn}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -115,10 +154,11 @@ export const NewClaimModal: React.FC<NewClaimModalProps> = ({
                 <SelectValue placeholder="Select Invoice" />
               </SelectTrigger>
               <SelectContent className="rounded-xs">
-                <SelectItem value="#INV-5521 - $1,240">#INV-5521 - $1,240</SelectItem>
-                <SelectItem value="#INV-5518 - $860">#INV-5518 - $860</SelectItem>
-                <SelectItem value="#INV-5510 - $2,150">#INV-5510 - $2,150</SelectItem>
-                <SelectItem value="#INV-5502 - $540">#INV-5502 - $540</SelectItem>
+                {invoiceChoices.map((inv) => (
+                  <SelectItem key={inv.id} value={inv.id}>
+                    {inv.invoiceNumber} - ${Number(inv.totalAmount || 0).toLocaleString()}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -138,9 +178,11 @@ export const NewClaimModal: React.FC<NewClaimModalProps> = ({
                 <SelectValue placeholder="Select Provider" />
               </SelectTrigger>
               <SelectContent className="rounded-xs">
-                <SelectItem value="BlueShield Health">BlueShield Health</SelectItem>
-                <SelectItem value="MediCare Plus">MediCare Plus</SelectItem>
-                <SelectItem value="SecureLife Insurance">SecureLife Insurance</SelectItem>
+                {INSURER_OPTIONS.map((provider) => (
+                  <SelectItem key={provider} value={provider}>
+                    {provider}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

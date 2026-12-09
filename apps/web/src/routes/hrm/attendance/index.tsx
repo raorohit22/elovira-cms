@@ -1,186 +1,146 @@
 /**
  * @file index.tsx
- * @description HRM - Attendance directory route component matching attendance.html.
- *
- * Implements:
- * - Enterprise PageHeader with breadcrumb navigation
- * - Search bar and date range selector
- * - Status indicators legend (Present, Absent, Holiday)
- * - 30-day interactive attendance matrix with sticky staff headers
- * - Real-time attendance percentage recalculation upon status changes
- *
+ * @description HRM - Attendance matrix route wired cleanly to `/clinic/hrm/attendance`, `/clinic/staff`, and `/clinic/hrm/holidays`.
  * @module routes/hrm/attendance/index
  */
 
-import { useState, useMemo, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api-client";
+import { useMemo, useState } from "react";
 import { Download } from "lucide-react";
-
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@elovira/ui";
-
 import { AttendanceToolbar } from "@/features/hrm/attendance/components/AttendanceToolbar";
 import { AttendanceMatrixTable } from "@/features/hrm/attendance/components/AttendanceMatrixTable";
+import type { AttendanceStatus, StaffAttendance } from "@/features/hrm/attendance/types/attendance";
 import {
-  INITIAL_ATTENDANCE,
-  HOLIDAY_DAYS,
-} from "@/features/hrm/attendance/data/mock-attendance";
-import type {
-  StaffAttendance,
-  AttendanceStatus,
-} from "@/features/hrm/attendance/types/attendance";
+  useAttendanceMutations,
+  useClinicAttendance,
+  useClinicHolidays,
+  useClinicStaffList,
+} from "@/lib/hooks/use-hrm";
 
 const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
 ];
 
-function adaptApiAttendance(empRows: any[]): StaffAttendance[] {
-  const grouped = new Map<string, StaffAttendance>();
-  for (const r of empRows) {
-    if (!grouped.has(r.employee_id)) {
-      const records: Record<number, AttendanceStatus> = {};
-      for (let i = 1; i <= 31; i++) {
-        records[i] = HOLIDAY_DAYS.includes(i) ? "holiday" : "present";
-      }
-      grouped.set(r.employee_id, {
-        id: r.employee_id,
-        name: `${r.first_name} ${r.last_name}`,
-        role: r.designation,
-        avatar: "",
-        department: "Clinical Care",
-        percentage: 96,
-        records,
-      });
-    }
-  }
-  return Array.from(grouped.values());
-}
-
 function AttendancePage() {
-  const { data: apiAttendance } = useQuery<any[]>({
-    queryKey: ["clinic-attendance"],
-    queryFn: () => apiClient.get<any[]>("/clinic/hrm/attendance"),
-  });
-
-  const [attendanceList, setAttendanceList] =
-    useState<StaffAttendance[]>(INITIAL_ATTENDANCE);
-
-  useEffect(() => {
-    if (apiAttendance && apiAttendance.length > 0) {
-      setAttendanceList(adaptApiAttendance(apiAttendance));
-    }
-  }, [apiAttendance]);
-
+  const now = new Date();
   const [searchQuery, setSearchQuery] = useState("");
-  const [currentMonthIndex, setCurrentMonthIndex] = useState(3); // April (0-indexed)
-  const [currentYear] = useState(2025);
-
   const [dateRange, setDateRange] = useState<{ from?: Date; to?: Date } | undefined>({
-    from: new Date(2025, 3, 16),
-    to: new Date(2025, 3, 16),
+    from: new Date(now.getFullYear(), now.getMonth(), 1),
+    to: now,
   });
 
+  const currentYear = dateRange?.from?.getFullYear() ?? now.getFullYear();
+  const currentMonthIndex = dateRange?.from?.getMonth() ?? now.getMonth();
   const selectedMonthLabel = `${MONTH_NAMES[currentMonthIndex]} ${currentYear}`;
 
-  // Date range change handler
-  const handleDateRangeChange = (range?: { from?: Date; to?: Date }) => {
-    setDateRange(range);
-    if (range?.from) {
-      setCurrentMonthIndex(range.from.getMonth());
+  const { data: staffRows = [] } = useClinicStaffList();
+  const { data: attendanceRows = [] } = useClinicAttendance();
+  const { data: holidayRows = [] } = useClinicHolidays();
+  const { upsertAttendance } = useAttendanceMutations();
+
+  const holidayDays = useMemo(() => {
+    const days = new Set<number>([7, 14, 21, 28]);
+    for (const h of holidayRows) {
+      const d = new Date(h.date);
+      if (d.getFullYear() === currentYear && d.getMonth() === currentMonthIndex) {
+        days.add(d.getDate());
+      }
+    }
+    return Array.from(days).sort((a, b) => a - b);
+  }, [holidayRows, currentYear, currentMonthIndex]);
+
+  const attendanceList = useMemo<StaffAttendance[]>(() => {
+    const statusMap = new Map<string, AttendanceStatus>();
+    for (const row of attendanceRows) {
+      const d = new Date(row.attendance_date);
+      if (d.getFullYear() === currentYear && d.getMonth() === currentMonthIndex) {
+        const raw = String(row.status || "").toUpperCase();
+        const mapped: AttendanceStatus =
+          raw === "ABSENT" ? "absent" : raw === "HOLIDAY" || raw === "LEAVE" ? "holiday" : "present";
+        statusMap.set(`${row.employee_id}:${d.getDate()}`, mapped);
+      }
+    }
+
+    return staffRows.map((emp) => {
+      const records: Record<number, AttendanceStatus> = {};
+      let workdays = 0;
+      let presentDays = 0;
+
+      for (let day = 1; day <= 30; day += 1) {
+        const key = `${emp.id}:${day}`;
+        const isHoliday = holidayDays.includes(day);
+        const st = statusMap.get(key) || (isHoliday ? "holiday" : "present");
+        records[day] = st;
+        if (st !== "holiday") {
+          workdays += 1;
+          if (st === "present") presentDays += 1;
+        }
+      }
+
+      return {
+        id: emp.id,
+        name: `${emp.first_name} ${emp.last_name}`.trim(),
+        role: emp.designation || "Staff",
+        avatar: emp.avatar_url || "",
+        department: emp.department_name || emp.role_name || "Clinical Operations",
+        percentage: workdays > 0 ? Math.round((presentDays / workdays) * 100) : 100,
+        records,
+      };
+    });
+  }, [staffRows, attendanceRows, holidayDays, currentYear, currentMonthIndex]);
+
+  const handleToggleStatus = async (staffId: string, day: number) => {
+    const staff = attendanceList.find((s) => s.id === staffId);
+    const current = staff?.records[day] || "present";
+    const next: AttendanceStatus =
+      current === "present" ? "absent" : current === "absent" ? "holiday" : "present";
+
+    const mm = String(currentMonthIndex + 1).padStart(2, "0");
+    const dd = String(day).padStart(2, "0");
+    try {
+      await upsertAttendance.mutateAsync({
+        employeeId: staffId,
+        date: `${currentYear}-${mm}-${dd}`,
+        status: next.toUpperCase(),
+      });
+    } catch {
+      toast.error("Failed to save attendance mark");
     }
   };
 
-  // Toggle status for a specific staff member on a specific day
-  const handleToggleStatus = (staffId: string, day: number) => {
-    setAttendanceList((prevList) =>
-      prevList.map((staff) => {
-        if (staff.id !== staffId) return staff;
-
-        const currentStatus = staff.records[day] || "present";
-        let nextStatus: AttendanceStatus = "present";
-
-        if (currentStatus === "present") nextStatus = "absent";
-        else if (currentStatus === "absent") nextStatus = "holiday";
-        else nextStatus = "present";
-
-        const updatedRecords = {
-          ...staff.records,
-          [day]: nextStatus,
-        };
-
-        // Recalculate attendance percentage based on 30 days minus holidays
-        let totalWorkdays = 0;
-        let presentDays = 0;
-
-        for (let d = 1; d <= 30; d++) {
-          const s = updatedRecords[d];
-          if (!HOLIDAY_DAYS.includes(d)) {
-            totalWorkdays++;
-            if (s === "present") presentDays++;
-          }
-        }
-
-        const newPercentage =
-          totalWorkdays > 0 ? Math.round((presentDays / totalWorkdays) * 100) : 100;
-
-        return {
-          ...staff,
-          records: updatedRecords,
-          percentage: newPercentage,
-        };
-      })
-    );
-  };
-
-  // Filter staff by search query
   const filteredStaffList = useMemo(() => {
     if (!searchQuery.trim()) return attendanceList;
-    const query = searchQuery.toLowerCase();
+    const q = searchQuery.toLowerCase();
     return attendanceList.filter(
-      (staff) =>
-        staff.name.toLowerCase().includes(query) ||
-        staff.role.toLowerCase().includes(query) ||
-        staff.department.toLowerCase().includes(query)
+      (s) =>
+        s.name.toLowerCase().includes(q) ||
+        s.role.toLowerCase().includes(q) ||
+        s.department.toLowerCase().includes(q),
     );
   }, [attendanceList, searchQuery]);
 
   return (
     <div className="w-full space-y-4">
-      {/* Page Header */}
       <PageHeader
         title=""
-        breadcrumb={[
-          { title: "HRM", path: "#" },
-          { title: "Attendance" },
-        ]}
+        breadcrumb={[{ title: "HRM", path: "#" }, { title: "Attendance" }]}
         actions={
           <Button
             variant="outline"
             size="sm"
             onClick={() => {
-              // Export CSV representation of current month
               const headers = "Staff,Role,Percentage\n";
-              const rows = filteredStaffList
-                .map((s) => `"${s.name}","${s.role}",${s.percentage}%`)
-                .join("\n");
+              const rows = filteredStaffList.map((s) => `"${s.name}","${s.role}",${s.percentage}%`).join("\n");
               const blob = new Blob([headers + rows], { type: "text/csv" });
               const url = URL.createObjectURL(blob);
               const a = document.createElement("a");
               a.href = url;
               a.download = `attendance-${selectedMonthLabel.replace(" ", "-")}.csv`;
               a.click();
+              URL.revokeObjectURL(url);
             }}
             className="rounded-sm border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xs text-xs font-medium h-9"
           >
@@ -190,19 +150,18 @@ function AttendancePage() {
         }
       />
 
-      {/* Attendance Control Toolbar */}
       <AttendanceToolbar
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         dateRange={dateRange}
-        onDateRangeChange={handleDateRangeChange}
+        onDateRangeChange={setDateRange}
       />
 
-      {/* 30-Day Attendance Matrix Table */}
       <AttendanceMatrixTable
         staffList={filteredStaffList}
         onToggleStatus={handleToggleStatus}
         daysCount={30}
+        holidayDays={holidayDays}
       />
     </div>
   );

@@ -71,16 +71,29 @@ export const InsuranceClaimsTableView: React.FC<InsuranceClaimsTableViewProps> =
         ),
         cell: ({ row }) => {
           const patient = row.original.patient;
+          const initials =
+            patient.name
+              .split(" ")
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((p) => p[0]?.toUpperCase() || "")
+              .join("") || "PT";
           return (
             <div
               className="flex items-center gap-2.5 py-0.5 cursor-pointer"
               onClick={() => onViewClaim(row.original)}
             >
-              <img
-                src={patient.avatar}
-                alt={patient.name}
-                className="w-8 h-8 rounded-full object-cover border border-slate-200 dark:border-slate-700"
-              />
+              {patient.avatar ? (
+                <img
+                  src={patient.avatar}
+                  alt={patient.name}
+                  className="w-8 h-8 rounded-full object-cover border border-slate-200 dark:border-slate-700"
+                />
+              ) : (
+                <span className="w-8 h-8 rounded-full bg-primary/10 text-primary text-xs font-semibold flex items-center justify-center border border-slate-200 dark:border-slate-700 shrink-0">
+                  {initials}
+                </span>
+              )}
               <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 hover:text-primary">
                 {patient.name}
               </span>

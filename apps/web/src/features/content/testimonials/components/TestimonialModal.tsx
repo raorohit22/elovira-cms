@@ -26,8 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
-import { COUNTRY_LOOKUP } from "@/features/locations/data/mock-geographic";
-import user01 from "@/assets/img/users/user-01.jpg";
+import { useGeographicCountries } from "@/lib/hooks/use-geographic";
 import type { TestimonialItem, TestimonialFormData } from "../types/testimonial";
 
 export interface TestimonialModalProps {
@@ -43,6 +42,7 @@ export const TestimonialModal: React.FC<TestimonialModalProps> = ({
   testimonial,
   onSave,
 }) => {
+  const { data: countries = [] } = useGeographicCountries();
   const isEditing = Boolean(testimonial);
 
   const [customerName, setCustomerName] = useState("");
@@ -59,10 +59,10 @@ export const TestimonialModal: React.FC<TestimonialModalProps> = ({
     } else {
       setCustomerName("");
       setEmail("");
-      setCountryCode("US");
+      setCountryCode(countries[0]?.code || "US");
       setComment("");
     }
-  }, [testimonial, open]);
+  }, [testimonial, open, countries]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,7 +74,7 @@ export const TestimonialModal: React.FC<TestimonialModalProps> = ({
         email: email.trim(),
         countryCode,
         comment: comment.trim(),
-        customerAvatar: testimonial?.customerAvatar || user01,
+        customerAvatar: testimonial?.customerAvatar || "",
       },
       testimonial?.id
     );
@@ -136,7 +136,7 @@ export const TestimonialModal: React.FC<TestimonialModalProps> = ({
                 sideOffset={4}
                 className="text-xs rounded-xs"
               >
-                {COUNTRY_LOOKUP.map((c) => (
+                {countries.map((c) => (
                   <SelectItem key={c.code} value={c.code}>
                     {c.name} ({c.code})
                   </SelectItem>

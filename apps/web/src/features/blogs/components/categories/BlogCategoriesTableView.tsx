@@ -6,6 +6,7 @@
  */
 
 import React, { useMemo, useState } from "react";
+import { toast } from "sonner";
 import {
   createColumnHelper,
   stockFeatures,
@@ -23,11 +24,12 @@ import {
 import { Plus, MoreVertical, Edit2, Trash2 } from "lucide-react";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { BlogCategoryModal } from "./BlogCategoryModal";
-import { INITIAL_BLOG_CATEGORIES } from "../../data/mock-blogs";
+import { useCmsBlogCategories } from "@/lib/hooks/use-cms-support";
 import type { BlogCategory } from "../../types/blog";
 
 export const BlogCategoriesTableView: React.FC = () => {
-  const [categories, setCategories] = useState<BlogCategory[]>(INITIAL_BLOG_CATEGORIES);
+  const { query, create, update, remove } = useCmsBlogCategories();
+  const categories = query.data ?? [];
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
@@ -50,30 +52,28 @@ export const BlogCategoriesTableView: React.FC = () => {
     setDeletingItem(item);
   };
 
-  const handleConfirmDelete = () => {
-    if (deletingItem) {
-      setCategories((prev) => prev.filter((c) => c.id !== deletingItem.id));
+  const handleConfirmDelete = async () => {
+    if (!deletingItem) return;
+    try {
+      await remove.mutateAsync(deletingItem.id);
+      toast.success("Blog category deleted");
       setDeletingItem(null);
+    } catch {
+      toast.error("Failed to delete blog category");
     }
   };
 
-  const handleSave = (data: { name: string; status: "Active" | "Inactive" }) => {
-    if (editingItem) {
-      setCategories((prev) =>
-        prev.map((c) => (c.id === editingItem.id ? { ...c, ...data } : c))
-      );
-    } else {
-      const newCategory: BlogCategory = {
-        id: `cat-${Date.now()}`,
-        name: data.name,
-        createdOn: new Date().toLocaleDateString("en-GB", {
-          day: "2-digit",
-          month: "short",
-          year: "numeric",
-        }),
-        status: data.status,
-      };
-      setCategories((prev) => [newCategory, ...prev]);
+  const handleSave = async (data: { name: string; status: "Active" | "Inactive" }) => {
+    try {
+      if (editingItem) {
+        await update.mutateAsync({ id: editingItem.id, ...data });
+        toast.success("Blog category updated");
+      } else {
+        await create.mutateAsync(data);
+        toast.success("Blog category created");
+      }
+    } catch {
+      toast.error("Failed to save blog category");
     }
   };
 
@@ -97,7 +97,7 @@ export const BlogCategoriesTableView: React.FC = () => {
         ),
         cell: (info) => (
           <span className="text-slate-600 dark:text-slate-300 text-xs">
-            {info.getValue()}
+            {info.getValue() || (info.row.original as unknown as { createdAt?: string }).createdAt || "—"}
           </span>
         ),
       }),

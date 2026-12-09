@@ -26,26 +26,6 @@ export interface DoctorAvailabilityProps {
   schedule?: WeeklySchedule;
 }
 
-/** Original 8 time slots per day from preclinic doctor-details.html */
-const ORIGINAL_SLOTS: string[] = [
-  "11:30 AM - 12:30 PM",
-  "12:30 PM - 01:30 PM",
-  "02:30 PM - 03:30 PM",
-  "04:30 PM - 05:30 PM",
-  "06:00 PM - 07:30 PM",
-  "07:00 PM - 08:30 PM",
-  "09:00 PM - 11:00 PM",
-  "11:00 PM - 11:30 PM",
-];
-
-const DEFAULT_SCHEDULE: WeeklySchedule = {
-  monday: ORIGINAL_SLOTS,
-  tuesday: ORIGINAL_SLOTS,
-  wednesday: ORIGINAL_SLOTS,
-  thursday: ORIGINAL_SLOTS,
-  friday: ORIGINAL_SLOTS,
-};
-
 const DAYS = [
   { key: "monday", label: "Monday" },
   { key: "tuesday", label: "Tuesday" },
@@ -54,42 +34,24 @@ const DAYS = [
   { key: "friday", label: "Friday" },
 ] as const;
 
-/**
- * DoctorAvailability Component
- *
- * Clean tabbed time-slot picker with no background color on tabs,
- * exact 8 slots per day, and smooth slot selection.
- */
 export const DoctorAvailability: React.FC<DoctorAvailabilityProps> = ({
-  schedule = DEFAULT_SCHEDULE,
+  schedule = {},
 }) => {
   const [activeDay, setActiveDay] = useState<string>("monday");
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
 
-  // Helper to extract slots for the active day
   const getSlotsForDay = (dayKey: string): string[] => {
-    const raw =
-      (schedule as any)?.[dayKey] ||
-      (schedule as any)?.[dayKey.charAt(0).toUpperCase() + dayKey.slice(1)] ||
-      DEFAULT_SCHEDULE[dayKey] ||
-      [];
-
+    const capitalized = dayKey.charAt(0).toUpperCase() + dayKey.slice(1);
+    const scheduleRecord = schedule as Record<string, unknown>;
+    const raw = scheduleRecord[dayKey] ?? scheduleRecord[capitalized];
     if (!Array.isArray(raw) || raw.length === 0) {
-      return ORIGINAL_SLOTS;
+      return [];
     }
-
-    const formatted = raw.map((item: any) =>
-      typeof item === "string" ? item : `${item.start} - ${item.end}`
-    );
-
-    // If less than 8 slots in custom record, merge with ORIGINAL_SLOTS so all 8 are available
-    if (formatted.length < 8) {
-      const set = new Set(formatted);
-      ORIGINAL_SLOTS.forEach((slot) => set.add(slot));
-      return Array.from(set);
-    }
-
-    return formatted;
+    return raw.map((item) => {
+      if (typeof item === "string") return item;
+      const obj = item as { start?: string; end?: string };
+      return `${obj.start ?? ""} - ${obj.end ?? ""}`.trim();
+    });
   };
 
   const activeSlots = getSlotsForDay(activeDay);
@@ -136,27 +98,32 @@ export const DoctorAvailability: React.FC<DoctorAvailabilityProps> = ({
           })}
         </div>
 
-        {/* All 8 Slots Grid (Same as original theme) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
-          {activeSlots.map((slot: string, idx: number) => {
-            const isSelected = selectedSlot === slot;
-            return (
-              <Button
-                key={`${slot}-${idx}`}
-                type="button"
-                variant={isSelected ? "default" : "outline"}
-                size="sm"
-                onClick={() => setSelectedSlot(isSelected ? null : slot)}
-                className={`h-9 py-2 px-3 text-xs rounded-sm text-center font-medium transition-all cursor-pointer ${
-                  isSelected
-                    ? "bg-primary text-white border-primary shadow-xs hover:bg-primary-hover"
-                    : "bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
-                }`}
-              >
-                {slot}
-              </Button>
-            );
-          })}
+          {activeSlots.length === 0 ? (
+            <p className="col-span-full text-xs text-slate-500 py-4 text-center">
+              No availability slots configured for this day.
+            </p>
+          ) : (
+            activeSlots.map((slot: string, idx: number) => {
+              const isSelected = selectedSlot === slot;
+              return (
+                <Button
+                  key={`${slot}-${idx}`}
+                  type="button"
+                  variant={isSelected ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setSelectedSlot(isSelected ? null : slot)}
+                  className={`h-9 py-2 px-3 text-xs rounded-sm text-center font-medium transition-all cursor-pointer ${
+                    isSelected
+                      ? "bg-primary text-white border-primary shadow-xs hover:bg-primary-hover"
+                      : "bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  }`}
+                >
+                  {slot}
+                </Button>
+              );
+            })
+          )}
         </div>
       </CardContent>
     </Card>

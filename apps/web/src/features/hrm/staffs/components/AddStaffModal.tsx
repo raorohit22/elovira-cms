@@ -13,7 +13,7 @@
  * @module features/hrm/staffs/components/AddStaffModal
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Modal,
   Button,
@@ -25,13 +25,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
-import {
-  PREDEFINED_ROLES,
-  PREDEFINED_DESIGNATIONS,
-  PREDEFINED_BLOOD_GROUPS,
-  PREDEFINED_STAFF_TYPES,
-  PREDEFINED_COUNTRIES,
-} from "../data/mock-staffs";
+import { useClinicDesignations } from "@/lib/hooks/use-hrm";
+import { useGeographicCountries } from "@/lib/hooks/use-geographic";
 import type {
   StaffFormData,
   StaffStatus,
@@ -40,6 +35,30 @@ import type {
   StaffType,
 } from "../types/staff";
 import { Camera, User } from "lucide-react";
+
+const STAFF_ROLES = [
+  "Admin",
+  "Reception",
+  "Nurse",
+  "Nurse (RN)",
+  "Nurse Practitioner",
+  "Doctor",
+  "Technician",
+  "Billing",
+  "Pharmacy",
+];
+
+const STAFF_DESIGNATION_DEFAULTS = [
+  "Admin Officer",
+  "Front Office Executive",
+  "Staff Nurse",
+  "Medical Recorder",
+  "Billing Executive",
+  "HR Executive",
+];
+
+const BLOOD_GROUPS: StaffBloodGroup[] = ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"];
+const STAFF_TYPES: StaffType[] = ["Permanent", "Contract", "Part-time"];
 
 export interface AddStaffModalProps {
   isOpen: boolean;
@@ -52,9 +71,21 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
   onClose,
   onAdd,
 }) => {
+  const { data: designationRows = [] } = useClinicDesignations();
+  const { data: countryRows = [] } = useGeographicCountries();
+
+  const designationOptions = useMemo(() => {
+    const names = designationRows.map((d) => d.name).filter(Boolean);
+    return names.length > 0 ? names : STAFF_DESIGNATION_DEFAULTS;
+  }, [designationRows]);
+  const countryOptions = useMemo(
+    () => countryRows.map((c) => c.name).filter(Boolean),
+    [countryRows],
+  );
+
   const [name, setName] = useState("");
-  const [role, setRole] = useState<string>(PREDEFINED_ROLES[0]);
-  const [designation, setDesignation] = useState<string>(PREDEFINED_DESIGNATIONS[0]);
+  const [role, setRole] = useState<string>(STAFF_ROLES[0]);
+  const [designation, setDesignation] = useState<string>(STAFF_DESIGNATION_DEFAULTS[0]);
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [dob, setDob] = useState<Date | undefined>(new Date(1995, 0, 15));
@@ -64,16 +95,20 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
   const [staffType, setStaffType] = useState<StaffType>("Permanent");
   const [addressLine1, setAddressLine1] = useState("");
   const [addressLine2, setAddressLine2] = useState("");
-  const [country, setCountry] = useState(PREDEFINED_COUNTRIES[0]);
+  const [country, setCountry] = useState("");
   const [state, setState] = useState("");
   const [city, setCity] = useState("");
   const [pincode, setPincode] = useState("");
   const [status, setStatus] = useState<StaffStatus>("Available");
 
+  useEffect(() => {
+    if (!country && countryOptions[0]) setCountry(countryOptions[0]);
+  }, [countryOptions, country]);
+
   const resetForm = () => {
     setName("");
-    setRole(PREDEFINED_ROLES[0]);
-    setDesignation(PREDEFINED_DESIGNATIONS[0]);
+    setRole(STAFF_ROLES[0]);
+    setDesignation(designationOptions[0] || STAFF_DESIGNATION_DEFAULTS[0]);
     setPhone("");
     setEmail("");
     setDob(new Date(1995, 0, 15));
@@ -83,7 +118,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
     setStaffType("Permanent");
     setAddressLine1("");
     setAddressLine2("");
-    setCountry(PREDEFINED_COUNTRIES[0]);
+    setCountry(countryOptions[0] || "");
     setState("");
     setCity("");
     setPincode("");
@@ -179,7 +214,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                   <SelectValue placeholder="Select Role" />
                 </SelectTrigger>
                 <SelectContent className="z-[1100]">
-                  {PREDEFINED_ROLES.map((r) => (
+                  {STAFF_ROLES.map((r) => (
                     <SelectItem key={r} value={r} className="text-xs">
                       {r}
                     </SelectItem>
@@ -201,7 +236,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                   <SelectValue placeholder="Select Designation" />
                 </SelectTrigger>
                 <SelectContent className="z-[1100]">
-                  {PREDEFINED_DESIGNATIONS.map((d) => (
+                  {designationOptions.map((d) => (
                     <SelectItem key={d} value={d} className="text-xs">
                       {d}
                     </SelectItem>
@@ -223,7 +258,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                   <SelectValue placeholder="Select Type" />
                 </SelectTrigger>
                 <SelectContent className="z-[1100]">
-                  {PREDEFINED_STAFF_TYPES.map((t) => (
+                  {STAFF_TYPES.map((t) => (
                     <SelectItem key={t} value={t} className="text-xs">
                       {t}
                     </SelectItem>
@@ -284,7 +319,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
               </label>
               <Input
                 type="email"
-                placeholder="staff@preclinic.com"
+                placeholder="staff@elovira.dev"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -343,7 +378,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                   <SelectValue placeholder="Select Blood Group" />
                 </SelectTrigger>
                 <SelectContent className="z-[1100]">
-                  {PREDEFINED_BLOOD_GROUPS.map((bg) => (
+                  {BLOOD_GROUPS.map((bg) => (
                     <SelectItem key={bg} value={bg} className="text-xs">
                       {bg}
                     </SelectItem>
@@ -408,7 +443,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                   <SelectValue placeholder="Select Country" />
                 </SelectTrigger>
                 <SelectContent className="z-[1100]">
-                  {PREDEFINED_COUNTRIES.map((c) => (
+                  {countryOptions.map((c) => (
                     <SelectItem key={c} value={c} className="text-xs">
                       {c}
                     </SelectItem>

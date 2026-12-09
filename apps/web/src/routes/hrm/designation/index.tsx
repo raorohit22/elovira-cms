@@ -1,120 +1,96 @@
 /**
  * @file index.tsx
- * @description HRM - Designation directory route component matching designation.html.
- *
- * Implements:
- * - Enterprise PageHeader with breadcrumb navigation and "+ Add New Designation" primary button
- * - TanStack DataTable view with multi-select checkboxes, search, filter, export, and row action menus
- * - AddDesignationModal dialog (replaces #add_designation)
- * - EditDesignationModal dialog (replaces #edit_designation)
- * - DeleteConfirmModal dialog (replaces #delete_designation)
- *
+ * @description HRM - Designation directory route wired cleanly to `/clinic/hrm/designation`.
  * @module routes/hrm/designation/index
  */
 
-import { useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { format } from "date-fns";
-import { useQuery } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api-client";
 import { Plus } from "lucide-react";
-
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
-
 import { DesignationsTableView } from "@/features/hrm/designation/components/DesignationsTableView";
 import { AddDesignationModal } from "@/features/hrm/designation/components/AddDesignationModal";
 import { EditDesignationModal } from "@/features/hrm/designation/components/EditDesignationModal";
-import { INITIAL_DESIGNATIONS } from "@/features/hrm/designation/data/mock-designations";
-import type {
-  Designation,
-  DesignationFormData,
-} from "@/features/hrm/designation/types/designation";
+import type { Designation, DesignationFormData } from "@/features/hrm/designation/types/designation";
+import {
+  useClinicDesignations,
+  useDesignationMutations,
+  type ApiDesignationRow,
+} from "@/lib/hooks/use-hrm";
 
-function adaptApiDesignation(d: any, idx: number): Designation {
-  const isDoctor = d.name?.includes("Doctor") || d.name?.includes("Consultant") || d.name?.includes("Physician") || d.name?.includes("Cardiologist");
+function adaptApiDesignation(d: ApiDesignationRow): Designation {
   return {
-    id: `des-${idx + 1}`,
+    id: d.id,
     name: d.name,
-    department: "Clinical Operations",
-    type: isDoctor ? "Doctor" : "Staff",
-    createdDate: "10 Jan 2026",
-    status: "Active",
+    department: d.department || "Clinical Operations",
+    type: d.staff_type === "Doctor" ? "Doctor" : "Staff",
+    createdDate: d.created_at ? format(new Date(d.created_at), "dd MMM yyyy") : "—",
+    status: d.status === "Inactive" ? "Inactive" : "Active",
+    description: d.description || undefined,
   };
 }
 
 function DesignationPage() {
-  const { data: apiDesignations } = useQuery<any[]>({
-    queryKey: ["clinic-designations"],
-    queryFn: () => apiClient.get<any[]>("/clinic/hrm/designation"),
-  });
-
-  const [designations, setDesignations] = useState<Designation[]>(INITIAL_DESIGNATIONS);
-
-  useEffect(() => {
-    if (apiDesignations && apiDesignations.length > 0) {
-      setDesignations(apiDesignations.map(adaptApiDesignation));
-    }
-  }, [apiDesignations]);
+  const { data: apiDesignations = [] } = useClinicDesignations();
+  const { create, update, remove } = useDesignationMutations();
+  const designations = useMemo(() => apiDesignations.map(adaptApiDesignation), [apiDesignations]);
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [selectedDesig, setSelectedDesig] = useState<Designation | null>(null);
 
-  // Handle Add Designation
-  const handleAddDesignation = (data: DesignationFormData) => {
-    const formattedDate = data.createdDate
-      ? format(data.createdDate, "dd MMM yyyy")
-      : format(new Date(), "dd MMM yyyy");
-
-    const newDesig: Designation = {
-      id: `des-${Date.now()}`,
-      name: data.name,
-      department: data.department,
-      type: data.type,
-      createdDate: formattedDate,
-      status: data.status,
-      description: data.description,
-    };
-
-    setDesignations((prev) => [newDesig, ...prev]);
+  const handleAddDesignation = async (data: DesignationFormData) => {
+    try {
+      await create.mutateAsync({
+        name: data.name,
+        department: data.department,
+        type: data.type,
+        description: data.description,
+        status: data.status,
+      });
+      toast.success("Designation created");
+    } catch {
+      toast.error("Failed to create designation");
+    }
   };
 
-  // Handle Edit Designation
-  const handleSaveDesignation = (updated: Designation) => {
-    setDesignations((prev) =>
-      prev.map((d) => (d.id === updated.id ? updated : d))
-    );
+  const handleSaveDesignation = async (updated: Designation) => {
+    try {
+      await update.mutateAsync({
+        id: updated.id,
+        name: updated.name,
+        department: updated.department,
+        type: updated.type,
+        description: updated.description,
+        status: updated.status,
+      });
+      toast.success("Designation updated");
+    } catch {
+      toast.error("Failed to update designation");
+    }
   };
 
-  // Handle Delete Designation
-  const handleDeleteDesignation = () => {
+  const handleDeleteDesignation = async () => {
     if (!selectedDesig) return;
-    setDesignations((prev) => prev.filter((d) => d.id !== selectedDesig.id));
-    setIsDeleteOpen(false);
-    setSelectedDesig(null);
-  };
-
-  const handleTriggerEdit = (desig: Designation) => {
-    setSelectedDesig(desig);
-    setIsEditOpen(true);
-  };
-
-  const handleTriggerDelete = (desig: Designation) => {
-    setSelectedDesig(desig);
-    setIsDeleteOpen(true);
+    try {
+      await remove.mutateAsync(selectedDesig.id);
+      toast.success("Designation deleted");
+      setIsDeleteOpen(false);
+      setSelectedDesig(null);
+    } catch {
+      toast.error("Failed to delete designation");
+    }
   };
 
   return (
     <div className="w-full space-y-4">
-      {/* Page Header */}
       <PageHeader
         title=""
-        breadcrumb={[
-          { title: "HRM", path: "#" },
-          { title: "Designation" },
-        ]}
+        breadcrumb={[{ title: "HRM", path: "#" }, { title: "Designation" }]}
         actions={
           <Button
             size="sm"
@@ -127,21 +103,19 @@ function DesignationPage() {
         }
       />
 
-      {/* Designations TanStack Data Table */}
       <DesignationsTableView
         designations={designations}
-        onEdit={handleTriggerEdit}
-        onDelete={handleTriggerDelete}
+        onEdit={(desig) => {
+          setSelectedDesig(desig);
+          setIsEditOpen(true);
+        }}
+        onDelete={(desig) => {
+          setSelectedDesig(desig);
+          setIsDeleteOpen(true);
+        }}
       />
 
-      {/* Add Designation Modal */}
-      <AddDesignationModal
-        isOpen={isAddOpen}
-        onClose={() => setIsAddOpen(false)}
-        onAdd={handleAddDesignation}
-      />
-
-      {/* Edit Designation Modal */}
+      <AddDesignationModal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} onAdd={handleAddDesignation} />
       <EditDesignationModal
         isOpen={isEditOpen}
         designation={selectedDesig}
@@ -151,8 +125,6 @@ function DesignationPage() {
         }}
         onSave={handleSaveDesignation}
       />
-
-      {/* Delete Designation Confirmation Modal */}
       <DeleteConfirmModal
         isOpen={isDeleteOpen}
         title="Delete Designation"

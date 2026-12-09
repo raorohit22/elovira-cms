@@ -10,7 +10,7 @@
  * @module features/doctor-dashboard/components/DoctorAvailabilityWidget
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ChevronDown, Clock } from "lucide-react";
 import {
@@ -22,23 +22,7 @@ import {
 } from "@elovira/ui";
 import type { DayAvailability } from "../types";
 import { useDoctorDashboard, type DoctorDashboardData } from "@/lib/hooks/use-doctor-portal";
-
-const CLINIC_OPTIONS = [
-  "Trustcare Clinic",
-  "CureWell Medical Hub",
-  "NovaCare Medical",
-  "Greeny Medical Clinic",
-];
-
-const DEFAULT_SCHEDULE: DayAvailability[] = [
-  { day: "Mon", timeSlot: "11:00 AM - 12:30 PM" },
-  { day: "Tue", timeSlot: "11:00 AM - 12:30 PM" },
-  { day: "Wed", timeSlot: "11:00 AM - 12:30 PM" },
-  { day: "Thu", timeSlot: "11:00 AM - 12:30 PM" },
-  { day: "Fri", timeSlot: "11:00 AM - 12:30 PM" },
-  { day: "Sat", timeSlot: "11:00 AM - 12:30 PM" },
-  { day: "Sun", timeSlot: "Closed", isClosed: true },
-];
+import { useClinicBranches } from "@/lib/hooks/use-geographic";
 
 interface DoctorAvailabilityWidgetProps {
   availability?: DoctorDashboardData["availability"];
@@ -47,11 +31,18 @@ interface DoctorAvailabilityWidgetProps {
 export const DoctorAvailabilityWidget: React.FC<DoctorAvailabilityWidgetProps> = ({
   availability: propAvailability,
 }) => {
-  const [clinic, setClinic] = useState<string>("Trustcare Clinic");
+  const { data: branches = [] } = useClinicBranches();
+  const [clinic, setClinic] = useState<string>("");
   const { data: dashboardData } = useDoctorDashboard();
 
+  useEffect(() => {
+    if (!clinic && branches.length > 0) {
+      setClinic(branches[0].name);
+    }
+  }, [branches, clinic]);
+
   const weeklySchedule: DayAvailability[] =
-    propAvailability ?? dashboardData?.availability ?? DEFAULT_SCHEDULE;
+    propAvailability ?? dashboardData?.availability ?? [];
 
   return (
     <div className="border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900 shadow-xs flex flex-col justify-between h-full">
@@ -67,19 +58,25 @@ export const DoctorAvailabilityWidget: React.FC<DoctorAvailabilityWidgetProps> =
               size="sm"
               className="h-7 text-xs rounded-xs border-slate-200 dark:border-slate-700 shadow-xs flex items-center gap-1 font-medium bg-transparent text-slate-700 dark:text-slate-200"
             >
-              {clinic} <ChevronDown className="w-3 h-3 text-slate-400" />
+              {clinic || "All Clinics"} <ChevronDown className="w-3 h-3 text-slate-400" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48 rounded-xs">
-            {CLINIC_OPTIONS.map((opt) => (
-              <DropdownMenuItem
-                key={opt}
-                onClick={() => setClinic(opt)}
-                className="text-xs cursor-pointer"
-              >
-                {opt}
+            {branches.length === 0 ? (
+              <DropdownMenuItem disabled className="text-xs">
+                No clinic branches
               </DropdownMenuItem>
-            ))}
+            ) : (
+              branches.map((branch) => (
+                <DropdownMenuItem
+                  key={branch.id}
+                  onClick={() => setClinic(branch.name)}
+                  className="text-xs cursor-pointer"
+                >
+                  {branch.name}
+                </DropdownMenuItem>
+              ))
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -87,7 +84,12 @@ export const DoctorAvailabilityWidget: React.FC<DoctorAvailabilityWidgetProps> =
       {/* Schedule List */}
       <div className="p-4 flex-1 flex flex-col justify-between">
         <div className="divide-y divide-slate-100 dark:divide-slate-800">
-          {weeklySchedule.map((item) => (
+          {weeklySchedule.length === 0 ? (
+            <p className="py-6 text-center text-xs text-slate-400">
+              No weekly availability configured yet.
+            </p>
+          ) : (
+            weeklySchedule.map((item) => (
             <div
               key={item.day}
               className="py-2 flex items-center justify-between text-xs"
@@ -107,7 +109,7 @@ export const DoctorAvailabilityWidget: React.FC<DoctorAvailabilityWidgetProps> =
                 </span>
               )}
             </div>
-          ))}
+          )))}
         </div>
 
         {/* Footer Link Action */}

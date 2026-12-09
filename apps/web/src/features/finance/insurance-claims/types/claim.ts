@@ -13,10 +13,7 @@
 
 export type ClaimStatus = "Submitted" | "Under Review" | "Approved" | "Rejected";
 
-export type InsuranceProvider =
-  | "BlueShield Health"
-  | "MediCare Plus"
-  | "SecureLife Insurance";
+export type InsuranceProvider = string;
 
 export interface ClaimPatient {
   id: string;
@@ -51,9 +48,9 @@ export interface InsuranceClaim {
   amount: number; // e.g. 1240
   submittedOn: string; // e.g. "27 May 2025"
   status: ClaimStatus;
-  diagnosis?: string;
-  documents: ClaimDocument[];
-  timeline: ClaimTimelineStep[];
+  diagnosis?: string | null;
+  documents?: ClaimDocument[];
+  timeline?: ClaimTimelineStep[];
 }
 
 export interface NewClaimFormData {

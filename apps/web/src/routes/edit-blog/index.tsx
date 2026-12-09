@@ -1,18 +1,21 @@
 /**
  * @file index.tsx
- * @description Content - Edit Blog route orchestrator matching edit-blog.html.
- *
+ * @description Content - Edit Blog route wired to live `/clinic/cms/blogs/:id`.
  * @module routes/edit-blog/index
  */
 
+import { useSearchParams } from "react-router";
 import { PageHeader } from "@/components/common/PageHeader";
 import { BlogFormView } from "@/features/blogs/components/form/BlogFormView";
-import { INITIAL_BLOG_POSTS } from "@/features/blogs/data/mock-blogs";
+import { useCmsBlog } from "@/lib/hooks/use-cms-support";
 
 export default function EditBlogPage() {
+  const [searchParams] = useSearchParams();
+  const blogId = searchParams.get("id") || undefined;
+  const { data: blog, isLoading } = useCmsBlog(blogId);
+
   return (
     <div className="space-y-4">
-      {/* Clean PageHeader with Breadcrumbs */}
       <PageHeader
         title="Edit Blog"
         breadcrumb={[
@@ -22,8 +25,13 @@ export default function EditBlogPage() {
         ]}
       />
 
-      {/* Main Blog Edit Form with Initial Post Pre-populated */}
-      <BlogFormView mode="edit" initialBlog={INITIAL_BLOG_POSTS[0]} />
+      {isLoading || !blog ? (
+        <div className="py-10 text-center text-xs text-slate-500">
+          {isLoading ? "Loading article..." : "Blog post not found."}
+        </div>
+      ) : (
+        <BlogFormView mode="edit" initialBlog={blog} />
+      )}
     </div>
   );
 }

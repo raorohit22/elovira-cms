@@ -27,9 +27,9 @@ import {
   SelectValue,
 } from "@elovira/ui";
 import {
-  PREDEFINED_CATEGORIES,
-  PREDEFINED_MANUFACTURERS,
-} from "../data/mock-medicines";
+  MEDICINE_CATEGORIES,
+  usePharmacySuppliers,
+} from "@/lib/hooks/use-pharmacy";
 import type {
   Medicine,
   MedicineCategory,
@@ -49,9 +49,10 @@ export const EditMedicineModal: React.FC<EditMedicineModalProps> = ({
   onClose,
   onSave,
 }) => {
+  const { data: suppliers = [] } = usePharmacySuppliers();
   const [name, setName] = useState("");
   const [category, setCategory] = useState<MedicineCategory>("Tablet");
-  const [manufacturer, setManufacturer] = useState(PREDEFINED_MANUFACTURERS[0]);
+  const [manufacturer, setManufacturer] = useState("");
   const [unitPrice, setUnitPrice] = useState<number | string>("");
   const [stock, setStock] = useState<number | string>("");
   const [reorderLevel, setReorderLevel] = useState<number | string>(20);
@@ -155,7 +156,7 @@ export const EditMedicineModal: React.FC<EditMedicineModalProps> = ({
                 <SelectValue placeholder="Select Category" />
               </SelectTrigger>
               <SelectContent className="z-[1100]">
-                {PREDEFINED_CATEGORIES.map((cat) => (
+                {MEDICINE_CATEGORIES.map((cat) => (
                   <SelectItem key={cat} value={cat}>
                     {cat}
                   </SelectItem>
@@ -169,21 +170,19 @@ export const EditMedicineModal: React.FC<EditMedicineModalProps> = ({
             <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Manufacturer <span className="text-rose-500">*</span>
             </label>
-            <Select
+            <Input
+              required
+              list="edit-med-manufacturers"
+              placeholder="Manufacturer / Supplier"
               value={manufacturer}
-              onValueChange={(val) => setManufacturer(val)}
-            >
-              <SelectTrigger className="w-full h-9 text-sm rounded-sm">
-                <SelectValue placeholder="Select Manufacturer" />
-              </SelectTrigger>
-              <SelectContent className="z-[1100]">
-                {PREDEFINED_MANUFACTURERS.map((mfg) => (
-                  <SelectItem key={mfg} value={mfg}>
-                    {mfg}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              onChange={(e) => setManufacturer(e.target.value)}
+              className="h-9 text-sm rounded-sm"
+            />
+            <datalist id="edit-med-manufacturers">
+              {suppliers.map((s) => (
+                <option key={s.id} value={s.name} />
+              ))}
+            </datalist>
           </div>
 
           {/* Unit Price */}

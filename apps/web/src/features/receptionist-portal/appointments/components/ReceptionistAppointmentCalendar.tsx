@@ -1,141 +1,80 @@
 /**
  * @file ReceptionistAppointmentCalendar.tsx
- * @description Clinic calendar schedule view matching receptionist-appointment-calendar.html.
+ * @description Clinic calendar schedule wired cleanly to PostgreSQL `/clinic/appointments`.
  *
  * @module features/receptionist-portal/appointments/components/ReceptionistAppointmentCalendar
  */
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Link } from "react-router";
-import {
-  ChevronLeft,
-  ChevronRight,
-  List,
-  Plus,
-} from "lucide-react";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  Button,
-} from "@elovira/ui";
-import { cn } from "@/lib/utils";
-
-interface CalendarEvent {
-  id: string;
-  time: string;
-  patient: string;
-  doctor: string;
-  room: string;
-  type: "online" | "in-person";
-}
-
-const scheduleEvents: Record<number, CalendarEvent[]> = {
-  3: [
-    { id: "1", time: "09:00 AM", patient: "Alberto Ripley", doctor: "Dr. Thompson", room: "Room 101", type: "in-person" },
-    { id: "2", time: "11:30 AM", patient: "Susan Babin", doctor: "Dr. Johnson", room: "Room 104", type: "online" },
-  ],
-  5: [
-    { id: "3", time: "10:00 AM", patient: "Carol Lam", doctor: "Dr. Smith", room: "Room 102", type: "in-person" },
-  ],
-  10: [
-    { id: "4", time: "02:15 PM", patient: "Ezra Belcher", doctor: "Dr. Carter", room: "Room 105", type: "in-person" },
-    { id: "5", time: "04:00 PM", patient: "Diana White", doctor: "Dr. Thompson", room: "Room 101", type: "online" },
-  ],
-  16: [
-    { id: "6", time: "09:30 AM", patient: "Emily Clark", doctor: "Dr. Patel", room: "Room 103", type: "in-person" },
-    { id: "7", time: "01:00 PM", patient: "John Carter", doctor: "Dr. Lee", room: "Room 106", type: "in-person" },
-  ],
-};
+import { ChevronLeft, ChevronRight, List, Plus } from "lucide-react";
+import { Card, CardContent, Button } from "@elovira/ui";
+import { useAppointments } from "@/lib/hooks/use-appointments";
 
 export const ReceptionistAppointmentCalendar: React.FC = () => {
-  const [currentMonth] = useState("April 2025");
-  const days = Array.from({ length: 30 }, (_, i) => i + 1);
+  const { data: appointments = [] } = useAppointments(1, 200);
+  const [cursor, setCursor] = useState(() => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), 1);
+  });
+
+  const year = cursor.getFullYear();
+  const month = cursor.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const monthLabel = cursor.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+
+  const eventsByDay = useMemo(() => {
+    const map = new Map<number, typeof appointments>();
+    for (const apt of appointments) {
+      const dt = new Date(apt.startTime);
+      if (dt.getFullYear() === year && dt.getMonth() === month) {
+        const day = dt.getDate();
+        const existing = map.get(day) ?? [];
+        existing.push(apt);
+        map.set(day, existing);
+      }
+    }
+    return map;
+  }, [appointments, year, month]);
+
+  const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
 
   return (
     <div className="space-y-5">
-      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
         <div>
           <h1 className="text-lg font-bold text-foreground">Appointment Calendar</h1>
-          <p className="text-xs text-muted-foreground">
-            Monthly overview of doctor schedules and clinical bookings
-          </p>
+          <p className="text-xs text-muted-foreground">Monthly overview of doctor schedules and clinical bookings</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button
-            asChild
-            variant="outline"
-            size="sm"
-            className="h-8 text-xs font-medium rounded-xs border-slate-200 dark:border-slate-800 text-foreground"
-          >
-            <Link to="/receptionist-appointments">
-              <List className="h-3.5 w-3.5 mr-1" />
-              List View
-            </Link>
+          <Button asChild variant="outline" size="sm" className="h-8 text-xs font-medium rounded-xs">
+            <Link to="/receptionist-appointments"><List className="h-3.5 w-3.5 mr-1" /> List View</Link>
           </Button>
-          <Button
-            asChild
-            size="sm"
-            className="h-8 text-xs font-semibold rounded-xs bg-primary text-white hover:bg-primary/95"
-          >
-            <Link to="/receptionist-new-appointment">
-              <Plus className="h-3.5 w-3.5 mr-1" />
-              Book Appointment
-            </Link>
+          <Button asChild size="sm" className="h-8 text-xs font-semibold rounded-xs bg-primary text-white">
+            <Link to="/receptionist-new-appointment"><Plus className="h-3.5 w-3.5 mr-1" /> Book Appointment</Link>
           </Button>
         </div>
       </div>
 
-      {/* Calendar Card */}
       <Card className="border-slate-200 dark:border-slate-800 shadow-xs rounded-xs">
-        <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-          <CardTitle className="text-sm font-semibold text-foreground">
-            {currentMonth}
-          </CardTitle>
+        <div className="p-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <h3 className="text-sm font-bold text-foreground">{monthLabel}</h3>
           <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon-xs" className="h-7 w-7">
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button variant="ghost" size="icon-xs" className="h-7 w-7">
-              <ChevronRight className="h-4 w-4" />
-            </Button>
+            <Button variant="outline" size="icon-xs" onClick={() => setCursor(new Date(year, month - 1, 1))}><ChevronLeft className="h-4 w-4" /></Button>
+            <Button variant="outline" size="icon-xs" onClick={() => setCursor(new Date(year, month + 1, 1))}><ChevronRight className="h-4 w-4" /></Button>
           </div>
-        </CardHeader>
-        <CardContent className="p-4">
-          <div className="grid grid-cols-7 gap-px bg-slate-200 dark:bg-slate-800 rounded-xs overflow-hidden text-xs">
-            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
-              <div
-                key={day}
-                className="bg-slate-50 dark:bg-slate-900 p-2 font-semibold text-center text-muted-foreground"
-              >
-                {day}
-              </div>
-            ))}
-            {days.map((d) => {
-              const events = scheduleEvents[d] || [];
+        </div>
+        <CardContent className="p-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
+            {days.map((day) => {
+              const items = eventsByDay.get(day) ?? [];
               return (
-                <div
-                  key={d}
-                  className="bg-white dark:bg-slate-900 p-2 min-h-[90px] flex flex-col justify-between hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
-                >
-                  <span className="font-semibold text-foreground text-[11px]">
-                    {d}
-                  </span>
-                  <div className="space-y-1 my-1">
-                    {events.map((ev) => (
-                      <div
-                        key={ev.id}
-                        className={cn(
-                          "px-1.5 py-0.5 rounded-xs text-[10px] truncate leading-tight font-medium border",
-                          ev.type === "online"
-                            ? "bg-blue-500/10 text-blue-600 border-blue-500/20"
-                            : "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
-                        )}
-                        title={`${ev.time} - ${ev.patient} (${ev.doctor})`}
-                      >
-                        {ev.time}: {ev.patient}
+                <div key={day} className="min-h-[92px] p-2 border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900">
+                  <div className="text-[11px] font-bold text-muted-foreground mb-1">{day}</div>
+                  <div className="space-y-1">
+                    {items.slice(0, 3).map((evt) => (
+                      <div key={evt.id} className="px-1.5 py-1 rounded-xs bg-primary/10 text-primary text-[10px] font-medium truncate">
+                        {new Date(evt.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · {evt.patientName || "Patient"}
                       </div>
                     ))}
                   </div>

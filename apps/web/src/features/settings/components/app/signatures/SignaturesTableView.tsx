@@ -1,19 +1,19 @@
 /**
  * @file SignaturesTableView.tsx
- * @description Signatures table and CRUD view matching signatures-settings.html.
- * Uses enterprise TanStack DataTable, add/edit modal with default designation, and delete confirmation.
+ * @description Authorized clinical signatures CRUD table persisted via `/settings/app.signatures`.
  *
  * @module features/settings/components/app/signatures/SignaturesTableView
  */
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   createColumnHelper,
   stockFeatures,
-  type SortingState,
+  type ColumnDef,
   type ColumnFiltersState,
-  Button,
+  type SortingState,
   Badge,
+  Button,
   DataTable,
   DataTableColumnHeader,
   DropdownMenu,
@@ -21,205 +21,154 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@elovira/ui";
-import { Plus, MoreVertical, Edit2, Trash2 } from "lucide-react";
+import { Edit2, MoreVertical, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
-import { SignatureModal } from "./SignatureModal";
-import { INITIAL_SIGNATURES } from "../../../data/mock-settings-data";
+import { useTenantSetting } from "@/lib/hooks/use-settings";
 import type { SignatureItem } from "../../../types/settings";
+import { SignatureModal } from "./SignatureModal";
+
+const columnHelper = createColumnHelper<typeof stockFeatures, SignatureItem>();
 
 export const SignaturesTableView: React.FC = () => {
-  const [signatures, setSignatures] = useState<SignatureItem[]>(INITIAL_SIGNATURES);
+  const { data: signatures, save } = useTenantSetting<SignatureItem[]>(
+    "app.signatures",
+    [],
+  );
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
-
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<SignatureItem | null>(null);
   const [deletingItem, setDeletingItem] = useState<SignatureItem | null>(null);
 
-  /** Open add modal */
-  const handleAddNew = () => {
-    setEditingItem(null);
-    setIsModalOpen(true);
-  };
-
-  /** Open edit modal */
-  const handleEdit = (item: SignatureItem) => {
-    setEditingItem(item);
-    setIsModalOpen(true);
-  };
-
-  /** Open delete confirmation */
-  const handleDelete = (item: SignatureItem) => {
-    setDeletingItem(item);
-  };
-
-  /** Remove signature from list */
-  const handleConfirmDelete = () => {
-    if (deletingItem) {
-      setSignatures((prev) => prev.filter((s) => s.id !== deletingItem.id));
-      setDeletingItem(null);
-    }
-  };
-
-  /** Save new or updated signature */
-  const handleSave = (
-    data: {
-      name: string;
-      image: string;
-      isDefault: boolean;
-      status: "Active" | "Inactive";
+  const persist = useCallback(
+    async (next: SignatureItem[], msg: string) => {
+      try {
+        await save(next);
+        toast.success(msg);
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Failed to save signature");
+      }
     },
-    id?: string
-  ) => {
-    if (id) {
-      setSignatures((prev) =>
-        prev.map((item) => {
-          if (item.id === id) {
-            return {
-              ...item,
-              name: data.name,
-              isDefault: data.isDefault,
-              status: data.status,
-            };
-          }
-          // If this one is set as default, unset default on others
-          return data.isDefault ? { ...item, isDefault: false } : item;
-        })
-      );
-    } else {
-      const newItem: SignatureItem = {
-        id: `sig-${Date.now()}`,
-        name: data.name,
-        image: data.image,
-        isDefault: data.isDefault,
-        status: data.status,
-      };
-      setSignatures((prev) => [
-        newItem,
-        ...(data.isDefault ? prev.map((s) => ({ ...s, isDefault: false })) : prev),
-      ]);
-    }
+    [save],
+  );
+
+  const handleConfirmDelete = () => {
+    if (!deletingItem) return;
+    const next = signatures.filter((s) => s.id !== deletingItem.id);
+    setDeletingItem(null);
+    void persist(next, "Signature removed");
   };
 
-  const columnHelper = createColumnHelper<typeof stockFeatures, SignatureItem>();
+  const handleSave = (
+    data: { name: string; image: string; isDefault: boolean; status: "Active" | "Inactive" },
+    id?: string,
+  ) => {
+    const base = data.isDefault ? signatures.map((s) => ({ ...s, isDefault: false })) : signatures;
+    const next = id
+      ? base.map((item) => (item.id === id ? { ...item, ...data } : item))
+      : [{ id: `sig-${Date.now()}`, ...data }, ...base];
+    void persist(next, id ? "Signature updated" : "Signature added");
+  };
 
   const columns = useMemo(
-    () => [
-      // Signature Name Column
-      columnHelper.accessor("name", {
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Signature Name" />
-        ),
-        cell: ({ row }) => (
-          <div className="flex items-center gap-2">
-            <span className="font-medium text-slate-800 dark:text-slate-200">
-              {row.original.name}
-            </span>
-            {row.original.isDefault && (
+    () =>
+      [
+        columnHelper.accessor("name", {
+          header: ({ column }) => <DataTableColumnHeader column={column} title="Signature Name" />,
+          cell: ({ row }) => (
+            <div className="flex items-center gap-2">
+              <span className="font-medium text-slate-800 dark:text-slate-200">{row.original.name}</span>
+              {row.original.isDefault && (
+                <Badge variant="outline" className="border-primary/40 text-primary bg-primary/10 text-[10px] px-1.5 py-0.5 rounded-xs font-medium">
+                  Default
+                </Badge>
+              )}
+            </div>
+          ),
+          meta: { className: "min-w-[200px]" },
+        }),
+        columnHelper.accessor("image", {
+          header: ({ column }) => <DataTableColumnHeader column={column} title="Signature" />,
+          cell: ({ row }) => (
+            <div className="h-8 flex items-center">
+              {row.original.image ? (
+                <img
+                  src={row.original.image}
+                  alt={row.original.name}
+                  className="max-h-7 max-w-[120px] object-contain filter dark:invert"
+                />
+              ) : (
+                <span className="italic font-serif text-sm text-slate-600 dark:text-slate-300">
+                  {row.original.name}
+                </span>
+              )}
+            </div>
+          ),
+          meta: { className: "w-[180px]" },
+        }),
+        columnHelper.accessor("status", {
+          header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
+          cell: ({ row }) => {
+            const isActive = row.original.status === "Active";
+            return (
               <Badge
                 variant="outline"
-                className="border-primary/40 text-primary bg-primary/10 text-[10px] px-1.5 py-0.5 rounded-xs font-medium"
+                className={
+                  isActive
+                    ? "border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 text-xs px-2 py-0.5 rounded-xs"
+                    : "border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 text-xs px-2 py-0.5 rounded-xs"
+                }
               >
-                Default
+                {row.original.status}
               </Badge>
-            )}
-          </div>
-        ),
-        meta: { className: "min-w-[200px]" },
-      }),
-
-      // Signature Image Column
-      columnHelper.accessor("image", {
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Signature" />
-        ),
-        cell: ({ row }) => (
-          <div className="h-8 flex items-center">
-            <img
-              src={row.original.image}
-              alt={row.original.name}
-              className="max-h-7 max-w-[120px] object-contain filter dark:invert"
-            />
-          </div>
-        ),
-        meta: { className: "w-[180px]" },
-      }),
-
-      // Status Column
-      columnHelper.accessor("status", {
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Status" />
-        ),
-        cell: ({ row }) => {
-          const isActive = row.original.status === "Active";
-          return (
-            <Badge
-              variant="outline"
-              className={
-                isActive
-                  ? "border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 text-xs px-2 py-0.5 rounded-xs"
-                  : "border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 text-xs px-2 py-0.5 rounded-xs"
-              }
-            >
-              {row.original.status}
-            </Badge>
-          );
-        },
-        meta: { className: "w-[140px]" },
-      }),
-
-      // Actions Column
-      columnHelper.display({
-        id: "actions",
-        header: () => <span className="sr-only">Actions</span>,
-        cell: ({ row }) => (
-          <div className="flex justify-end pr-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 p-0 rounded-xs border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  aria-label="Actions"
-                >
-                  <MoreVertical className="w-3.5 h-3.5 text-slate-500" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-32 rounded-xs">
-                <DropdownMenuItem
-                  onClick={() => handleEdit(row.original)}
-                  className="cursor-pointer gap-2 text-xs"
-                >
-                  <Edit2 className="w-3.5 h-3.5 text-slate-500" />
-                  Edit
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => handleDelete(row.original)}
-                  className="cursor-pointer gap-2 text-xs text-rose-600 focus:text-rose-600 focus:bg-rose-50 dark:focus:bg-rose-950/40"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        ),
-        meta: { className: "w-[80px] text-right" },
-      }),
-    ],
-    [columnHelper]
+            );
+          },
+          meta: { className: "w-[140px]" },
+        }),
+        columnHelper.display({
+          id: "actions",
+          header: () => <span className="sr-only">Actions</span>,
+          cell: ({ row }) => (
+            <div className="flex justify-end pr-2">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 p-0 rounded-xs border border-slate-200 dark:border-slate-700" aria-label="Actions">
+                    <MoreVertical className="w-3.5 h-3.5 text-slate-500" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-32 rounded-xs">
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setEditingItem(row.original);
+                      setIsModalOpen(true);
+                    }}
+                    className="cursor-pointer gap-2 text-xs"
+                  >
+                    <Edit2 className="w-3.5 h-3.5 text-slate-500" /> Edit
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => setDeletingItem(row.original)}
+                    className="cursor-pointer gap-2 text-xs text-rose-600 focus:text-rose-600"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          ),
+          meta: { className: "w-[80px] text-right" },
+        }),
+      ] as unknown as ColumnDef<typeof stockFeatures, SignatureItem>[],
+    [],
   );
 
   return (
     <div className="space-y-4">
       <DataTable
-        tableName={
-          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-            Signatures
-          </span>
-        }
-        columns={columns as any}
+        tableName={<span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Signatures</span>}
+        columns={columns}
         data={signatures}
         sorting={sorting}
         setSorting={setSorting}
@@ -231,22 +180,18 @@ export const SignaturesTableView: React.FC = () => {
         extraActions={
           <Button
             size="sm"
-            onClick={handleAddNew}
+            onClick={() => {
+              setEditingItem(null);
+              setIsModalOpen(true);
+            }}
             className="text-xs h-8 px-3 rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs font-medium gap-1.5"
           >
-            <Plus className="w-3.5 h-3.5" />
-            New Signature
+            <Plus className="w-3.5 h-3.5" /> New Signature
           </Button>
         }
       />
 
-      <SignatureModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSave={handleSave}
-        item={editingItem}
-      />
-
+      <SignatureModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onSave={handleSave} item={editingItem} />
       <DeleteConfirmModal
         isOpen={Boolean(deletingItem)}
         onClose={() => setDeletingItem(null)}

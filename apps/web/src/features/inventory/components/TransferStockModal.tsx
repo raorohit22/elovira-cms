@@ -14,7 +14,7 @@
  * @module features/inventory/components/TransferStockModal
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { format } from "date-fns";
 import {
   Modal,
@@ -28,7 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
-import { PREDEFINED_LOCATIONS } from "../data/mock-inventory";
+import { PHARMACY_LOCATIONS, usePharmacyInventory } from "@/lib/hooks/use-pharmacy";
 import type { StockLocation, NewTransferFormData } from "../types/inventory";
 
 export interface TransferStockModalProps {
@@ -40,19 +40,13 @@ export interface TransferStockModalProps {
 
 export const TransferStockModal: React.FC<TransferStockModalProps> = ({
   isOpen,
-  availableMedicines = [
-    "Paracetamol 500mg",
-    "Amoxicillin 250mg",
-    "Cough Syrup 100ml",
-    "Insulin Vials",
-    "Ibuprofen 400mg",
-    "Metformin 500mg",
-    "Azithromycin 500mg",
-  ],
+  availableMedicines: propMedicines,
   onClose,
   onTransfer,
 }) => {
-  const [medicineName, setMedicineName] = useState(availableMedicines[0]);
+  const { data: inventory = [] } = usePharmacyInventory();
+  const availableMedicines = propMedicines ?? inventory.map((m) => m.name);
+  const [medicineName, setMedicineName] = useState(availableMedicines[0] || "");
   const [fromLocation, setFromLocation] = useState<StockLocation>("Main Pharmacy");
   const [toLocation, setToLocation] = useState<StockLocation>("Ward Store");
   const [quantity, setQuantity] = useState<number | string>("");
@@ -60,8 +54,14 @@ export const TransferStockModal: React.FC<TransferStockModalProps> = ({
   const [priority, setPriority] = useState<"Routine" | "Urgent" | "Emergency">("Routine");
   const [notes, setNotes] = useState("");
 
+  useEffect(() => {
+    if (!medicineName && availableMedicines[0]) {
+      setMedicineName(availableMedicines[0]);
+    }
+  }, [availableMedicines, medicineName]);
+
   const resetForm = () => {
-    setMedicineName(availableMedicines[0]);
+    setMedicineName(availableMedicines[0] || "");
     setFromLocation("Main Pharmacy");
     setToLocation("Ward Store");
     setQuantity("");
@@ -139,7 +139,7 @@ export const TransferStockModal: React.FC<TransferStockModalProps> = ({
                 <SelectValue placeholder="Origin" />
               </SelectTrigger>
               <SelectContent className="z-[1100]">
-                {PREDEFINED_LOCATIONS.map((loc) => (
+                {PHARMACY_LOCATIONS.map((loc) => (
                   <SelectItem key={loc} value={loc}>
                     {loc}
                   </SelectItem>
@@ -160,7 +160,7 @@ export const TransferStockModal: React.FC<TransferStockModalProps> = ({
                 <SelectValue placeholder="Destination" />
               </SelectTrigger>
               <SelectContent className="z-[1100]">
-                {PREDEFINED_LOCATIONS.map((loc) => (
+                {PHARMACY_LOCATIONS.map((loc) => (
                   <SelectItem key={loc} value={loc}>
                     {loc}
                   </SelectItem>

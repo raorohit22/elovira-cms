@@ -24,7 +24,6 @@ import {
   DropdownMenuItem,
 } from "@elovira/ui";
 import type { KanbanTask, KanbanPriority } from "../types/kanban";
-import { AVATAR_MAP } from "../services/kanbanData";
 
 export interface KanbanCardProps {
   task: KanbanTask;
@@ -124,17 +123,22 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({ task, onDelete }) => {
       {/* Footer: Avatar Stack & Icons */}
       <div className="flex items-center justify-between">
         <div className="flex -space-x-2">
-          {visibleAvatars.map((key) => (
-            <Avatar
-              key={key}
-              className="w-7 h-7 border-2 border-white dark:border-slate-900"
-            >
-              <AvatarImage src={AVATAR_MAP[key]} alt={key} />
-              <AvatarFallback className="text-[10px]">
-                {key.slice(-2)}
-              </AvatarFallback>
-            </Avatar>
-          ))}
+          {visibleAvatars.map((entry, idx) => {
+            const label = String(entry || "ST").slice(0, 2).toUpperCase();
+            return (
+              <Avatar
+                key={`${entry}-${idx}`}
+                className="w-7 h-7 border-2 border-white dark:border-slate-900"
+              >
+                {entry?.startsWith("http") || entry?.startsWith("/") ? (
+                  <AvatarImage src={entry} alt={label} />
+                ) : null}
+                <AvatarFallback className="text-[10px] bg-primary/10 text-primary font-semibold">
+                  {label}
+                </AvatarFallback>
+              </Avatar>
+            );
+          })}
           {extraCount > 0 && (
             <span className="w-7 h-7 rounded-full bg-primary text-white text-[10px] font-semibold flex items-center justify-center border-2 border-white dark:border-slate-900">
               {extraCount}+

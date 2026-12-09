@@ -1,44 +1,35 @@
 /**
- * Clinical Todo Business Logic & State Manager Hook
- *
- * Encapsulates the entire state machine and operations for clinical checklists:
- * - Local reactive state for todo items with initial seed hydration.
- * - View mode toggle: grid/accordion view vs. tabular data grid view.
- * - Multi-criteria filter derivation (domain tags, due dates, search string).
- * - Multi-criterion sorting (recent, alphabetical ascending/descending, date ranges).
- * - Real-time derived KPI metric aggregation (Total, Completed, Pending, Overdue).
- * - Modal lifecycle states and selected item contexts.
- * - Atomic CRUD mutation handlers with immutable state updates.
- *
+ * Clinical Todo Business Logic & State Manager Hook wired cleanly to `/clinic/workspace/todos`.
  * @module features/todo/hooks/useTodoManager
  */
 
-import { useState, useMemo, useCallback } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { toast } from "sonner";
+import {
+  useWorkspaceTaskMutations,
+  useWorkspaceTasks,
+} from "@/lib/hooks/use-workspace";
 import type {
+  TodoFilterState,
   TodoItem,
   TodoPriority,
   TodoSortOption,
+  TodoStatus,
+  TodoTag,
   TodoViewMode,
-  TodoFilterState,
 } from "../types/todo";
-import { INITIAL_TODOS } from "../services/todoData";
 
-/**
- * Enterprise Custom Hook for Managing Todo State & Operations.
- * Isolates business logic, filtering, sorting, derived counts, and modal interactions.
- */
 export function useTodoManager() {
-  const [todos, setTodos] = useState<TodoItem[]>(INITIAL_TODOS);
-  const [viewMode, setViewMode] = useState<TodoViewMode>("grid");
+  const { data: apiTodos = [] } = useWorkspaceTasks("todos");
+  const { createTask, updateTask, deleteTask } = useWorkspaceTaskMutations("todos");
 
-  // Accordion open/close state for priority groups
+  const [viewMode, setViewMode] = useState<TodoViewMode>("grid");
   const [openSections, setOpenSections] = useState<Record<TodoPriority, boolean>>({
     High: true,
     Medium: true,
     Low: true,
   });
 
-  // Filter & Sort State
   const [filters, setFilters] = useState<TodoFilterState>({
     tag: "All Tags",
     dueDate: "",
@@ -46,49 +37,63 @@ export function useTodoManager() {
     sortBy: "recent",
   });
 
-  // Modal Dialog States
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isViewOpen, setIsViewOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [selectedTodo, setSelectedTodo] = useState<TodoItem | null>(null);
 
-  // Toggle priority accordion section
+  const todos = useMemo<TodoItem[]>(
+    () =>
+      apiTodos.map((row) => ({
+        id: row.id,
+        title: row.title,
+        description: row.description,
+        priority: (["High", "Medium", "Low"].includes(row.priority) ? row.priority : "Medium") as TodoPriority,
+        status: (["Completed", "Pending", "Onhold", "Inprogress"].includes(row.status) ? row.status : "Pending") as TodoStatus,
+        tags: (Array.isArray(row.tags) ? row.tags : ["Internal"]) as TodoTag[],
+        assignees: (Array.isArray(row.assignees) ? row.assignees : []).map((a, idx) => ({
+          id: `${row.id}-a-${idx}`,
+          name: a.name || "Staff",
+          avatar: a.avatar || "",
+        })),
+        dueDate: row.dueDate || "—",
+        createdDate: row.createdDate || "—",
+        isStarred: Boolean(row.isStarred),
+        isCompleted: Boolean(row.isCompleted),
+        progress: Number(row.progress ?? 0),
+      })),
+    [apiTodos],
+  );
+
   const toggleSection = useCallback((priority: TodoPriority) => {
-    setOpenSections((prev) => ({
-      ...prev,
-      [priority]: !prev[priority],
-    }));
+    setOpenSections((prev) => ({ ...prev, [priority]: !prev[priority] }));
   }, []);
 
-  // Toggle todo item completed status
-  const toggleCompleted = useCallback((id: string) => {
-    setTodos((prev) =>
-      prev.map((item) => {
-        if (item.id === id) {
-          const nextCompleted = !item.isCompleted;
-          return {
-            ...item,
-            isCompleted: nextCompleted,
-            status: nextCompleted ? "Completed" : "Pending",
-            progress: nextCompleted ? 100 : item.progress ?? 30,
-          };
-        }
-        return item;
-      })
-    );
-  }, []);
+  const toggleCompleted = useCallback(
+    async (id: string) => {
+      const target = todos.find((t) => t.id === id);
+      if (!target) return;
+      const next = !target.isCompleted;
+      await updateTask.mutateAsync({
+        id,
+        isCompleted: next,
+        status: next ? "Completed" : "Pending",
+        progress: next ? 100 : target.progress ?? 30,
+      });
+    },
+    [todos, updateTask],
+  );
 
-  // Toggle starred status
-  const toggleStarred = useCallback((id: string) => {
-    setTodos((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, isStarred: !item.isStarred } : item
-      )
-    );
-  }, []);
+  const toggleStarred = useCallback(
+    async (id: string) => {
+      const target = todos.find((t) => t.id === id);
+      if (!target) return;
+      await updateTask.mutateAsync({ id, isStarred: !target.isStarred });
+    },
+    [todos, updateTask],
+  );
 
-  // Modal open helpers
   const handleOpenAdd = useCallback(() => setIsAddOpen(true), []);
   const handleOpenEdit = useCallback((todo: TodoItem) => {
     setSelectedTodo(todo);
@@ -103,7 +108,6 @@ export function useTodoManager() {
     setIsDeleteOpen(true);
   }, []);
 
-  // Modal close helpers
   const handleCloseModals = useCallback(() => {
     setIsAddOpen(false);
     setIsEditOpen(false);
@@ -112,111 +116,89 @@ export function useTodoManager() {
     setSelectedTodo(null);
   }, []);
 
-  // CRUD actions
   const addTodo = useCallback(
-    (newTodoData: Omit<TodoItem, "id" | "createdDate">) => {
-      const newTodo: TodoItem = {
-        ...newTodoData,
-        id: `todo-${Date.now()}`,
-        createdDate: new Date().toLocaleDateString("en-GB", {
-          day: "2-digit",
-          month: "short",
-          year: "numeric",
-        }),
-        isCompleted: newTodoData.status === "Completed",
-        progress: newTodoData.status === "Completed" ? 100 : 30,
-      };
-      setTodos((prev) => [newTodo, ...prev]);
-      handleCloseModals();
+    async (newTodoData: Omit<TodoItem, "id" | "createdDate">) => {
+      try {
+        await createTask.mutateAsync({
+          ...newTodoData,
+          isCompleted: newTodoData.status === "Completed",
+          progress: newTodoData.status === "Completed" ? 100 : 30,
+        });
+        toast.success("Todo created");
+        handleCloseModals();
+      } catch {
+        toast.error("Failed to create todo");
+      }
     },
-    [handleCloseModals]
+    [createTask, handleCloseModals],
   );
 
   const editTodo = useCallback(
-    (updatedTodo: TodoItem) => {
-      setTodos((prev) =>
-        prev.map((item) => (item.id === updatedTodo.id ? updatedTodo : item))
-      );
-      handleCloseModals();
+    async (updatedTodo: TodoItem) => {
+      try {
+        await updateTask.mutateAsync({
+          id: updatedTodo.id,
+          title: updatedTodo.title,
+          description: updatedTodo.description,
+          priority: updatedTodo.priority,
+          status: updatedTodo.status,
+          tags: updatedTodo.tags,
+          progress: updatedTodo.progress,
+          isCompleted: updatedTodo.isCompleted,
+          isStarred: updatedTodo.isStarred,
+        });
+        toast.success("Todo updated");
+        handleCloseModals();
+      } catch {
+        toast.error("Failed to update todo");
+      }
     },
-    [handleCloseModals]
+    [updateTask, handleCloseModals],
   );
 
-  const deleteTodo = useCallback(() => {
-    if (selectedTodo) {
-      setTodos((prev) => prev.filter((item) => item.id !== selectedTodo.id));
+  const deleteTodo = useCallback(async () => {
+    if (!selectedTodo) return;
+    try {
+      await deleteTask.mutateAsync(selectedTodo.id);
+      toast.success("Todo deleted");
       handleCloseModals();
+    } catch {
+      toast.error("Failed to delete todo");
     }
-  }, [selectedTodo, handleCloseModals]);
+  }, [selectedTodo, deleteTask, handleCloseModals]);
 
-  // Filter setters
-  const setTag = useCallback((tag: string) => {
-    setFilters((prev) => ({ ...prev, tag }));
-  }, []);
+  const setTag = useCallback((tag: string) => setFilters((p) => ({ ...p, tag })), []);
+  const setDueDate = useCallback((dueDate: string) => setFilters((p) => ({ ...p, dueDate })), []);
+  const setSortBy = useCallback((sortBy: TodoSortOption) => setFilters((p) => ({ ...p, sortBy })), []);
+  const setSearchQuery = useCallback((searchQuery: string) => setFilters((p) => ({ ...p, searchQuery })), []);
 
-  const setDueDate = useCallback((dueDate: string) => {
-    setFilters((prev) => ({ ...prev, dueDate }));
-  }, []);
-
-  const setSortBy = useCallback((sortBy: TodoSortOption) => {
-    setFilters((prev) => ({ ...prev, sortBy }));
-  }, []);
-
-  const setSearchQuery = useCallback((searchQuery: string) => {
-    setFilters((prev) => ({ ...prev, searchQuery }));
-  }, []);
-
-  // Derived Statistics (Rule 10: Prefer derived values over useEffect)
   const stats = useMemo(() => {
     const total = todos.length;
     const completed = todos.filter((t) => t.isCompleted).length;
-    const pending = total - completed;
-    return {
-      total,
-      completed,
-      pending,
-    };
+    return { total, completed, pending: total - completed };
   }, [todos]);
 
-  // Filtered & Sorted Todos
-  const filteredTodos = useMemo(() => {
-    return todos.filter((item) => {
-      // Tag filter
-      if (filters.tag !== "All Tags" && !item.tags.includes(filters.tag as any)) {
-        return false;
-      }
-      // Search query filter
-      if (
-        filters.searchQuery &&
-        !item.title.toLowerCase().includes(filters.searchQuery.toLowerCase())
-      ) {
-        return false;
-      }
-      // Date filter
-      if (filters.dueDate && item.dueDate !== filters.dueDate) {
-        return false;
-      }
-      return true;
-    });
-  }, [todos, filters.tag, filters.searchQuery, filters.dueDate]);
+  const filteredTodos = useMemo(
+    () =>
+      todos.filter((item) => {
+        if (filters.tag !== "All Tags" && !item.tags.includes(filters.tag as TodoTag)) return false;
+        if (filters.searchQuery && !item.title.toLowerCase().includes(filters.searchQuery.toLowerCase())) return false;
+        if (filters.dueDate && item.dueDate !== filters.dueDate) return false;
+        return true;
+      }),
+    [todos, filters],
+  );
 
-  // Grouped by Priority for Accordion View
   const groupedTodos = useMemo(() => {
-    const high = filteredTodos.filter((t) => t.priority === "High");
-    const medium = filteredTodos.filter((t) => t.priority === "Medium");
-    const low = filteredTodos.filter((t) => t.priority === "Low");
-
-    // Sorting
     const sortFn = (a: TodoItem, b: TodoItem) => {
       if (filters.sortBy === "ascending") return a.title.localeCompare(b.title);
       if (filters.sortBy === "descending") return b.title.localeCompare(a.title);
-      return 0; // default recent
+      return 0;
     };
-
     return {
-      High: high.sort(sortFn),
-      Medium: medium.sort(sortFn),
-      Low: low.sort(sortFn),
+      High: filteredTodos.filter((t) => t.priority === "High").sort(sortFn),
+      Medium: filteredTodos.filter((t) => t.priority === "Medium").sort(sortFn),
+      Low: filteredTodos.filter((t) => t.priority === "Low").sort(sortFn),
     };
   }, [filteredTodos, filters.sortBy]);
 
@@ -236,7 +218,6 @@ export function useTodoManager() {
     setSearchQuery,
     toggleCompleted,
     toggleStarred,
-    // Modals
     isAddOpen,
     isEditOpen,
     isViewOpen,

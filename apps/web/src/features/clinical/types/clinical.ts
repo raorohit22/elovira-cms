@@ -52,7 +52,9 @@ export interface LabTest {
 
 export interface OrderLabTestFormData {
   patientId: string;
+  practitionerId?: string;
   referredBy: string;
+  testId?: string;
   testName: string;
   priority: LabTestPriority;
   date: string;

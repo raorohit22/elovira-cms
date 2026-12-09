@@ -11,7 +11,8 @@
  * @module features/administration/reports/components/AppointmentReportFilterCard
  */
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Calendar, Play, RotateCcw } from "lucide-react";
 import {
   Button,
@@ -23,14 +24,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
-import {
-  PATIENT_OPTIONS,
-  LOCATION_OPTIONS,
-  PRACTITIONER_OPTIONS,
-  DESIGNATION_OPTIONS,
-  STATUS_OPTIONS,
-} from "../data/mock-appointment-report";
+import { apiClient } from "@/lib/api-client";
+import { usePatients } from "@/lib/hooks/use-patients";
+import { useDoctors } from "@/lib/hooks/use-doctors";
+import { useClinicBranches } from "@/lib/hooks/use-geographic";
 import type { AppointmentReportFilter } from "../types/appointment-report";
+
+const APPOINTMENT_STATUS_OPTIONS = [
+  "All",
+  "Schedule",
+  "Checked In",
+  "Checked Out",
+  "Confirmed",
+  "Cancelled",
+];
 
 export interface AppointmentReportFilterCardProps {
   onApplyFilter: (filters: AppointmentReportFilter) => void;
@@ -41,7 +48,40 @@ export const AppointmentReportFilterCard: React.FC<AppointmentReportFilterCardPr
   onApplyFilter,
   onReset,
 }) => {
-  const [dateRange, setDateRange] = useState("01/01/2025 - 30/04/2025");
+  const { data: patients = [] } = usePatients(1, 100);
+  const { data: doctors = [] } = useDoctors(1, 100);
+  const { data: branches = [] } = useClinicBranches();
+  const { data: specializations = [] } = useQuery<Array<{ name?: string }>>({
+    queryKey: ["clinic-specializations"],
+    queryFn: () => apiClient.get<Array<{ name?: string }>>("/clinic/specializations"),
+  });
+
+  const patientOptions = useMemo(
+    () => ["All", ...Array.from(new Set(patients.map((p) => `${p.firstName} ${p.lastName}`.trim()).filter(Boolean)))],
+    [patients],
+  );
+  const locationOptions = useMemo(
+    () => ["All", ...Array.from(new Set(branches.map((b) => b.name).filter(Boolean)))],
+    [branches],
+  );
+  const practitionerOptions = useMemo(
+    () => ["All", ...Array.from(new Set(doctors.map((d) => `Dr. ${d.firstName} ${d.lastName}`.trim()).filter(Boolean)))],
+    [doctors],
+  );
+  const designationOptions = useMemo(
+    () => [
+      "All",
+      ...Array.from(
+        new Set([
+          ...specializations.map((s) => s.name || "").filter(Boolean),
+          ...doctors.map((d) => d.specialization || d.specialty || "").filter(Boolean),
+        ]),
+      ),
+    ],
+    [specializations, doctors],
+  );
+
+  const [dateRange, setDateRange] = useState("");
   const [patient, setPatient] = useState("All");
   const [location, setLocation] = useState("All");
   const [practitioner, setPractitioner] = useState("All");
@@ -106,7 +146,7 @@ export const AppointmentReportFilterCard: React.FC<AppointmentReportFilterCardPr
                 sideOffset={4}
                 className="text-xs rounded-xs"
               >
-                {PATIENT_OPTIONS.map((opt) => (
+                {patientOptions.map((opt) => (
                   <SelectItem key={opt} value={opt}>
                     {opt}
                   </SelectItem>
@@ -130,7 +170,7 @@ export const AppointmentReportFilterCard: React.FC<AppointmentReportFilterCardPr
                 sideOffset={4}
                 className="text-xs rounded-xs"
               >
-                {LOCATION_OPTIONS.map((opt) => (
+                {locationOptions.map((opt) => (
                   <SelectItem key={opt} value={opt}>
                     {opt}
                   </SelectItem>
@@ -154,7 +194,7 @@ export const AppointmentReportFilterCard: React.FC<AppointmentReportFilterCardPr
                 sideOffset={4}
                 className="text-xs rounded-xs"
               >
-                {PRACTITIONER_OPTIONS.map((opt) => (
+                {practitionerOptions.map((opt) => (
                   <SelectItem key={opt} value={opt}>
                     {opt}
                   </SelectItem>
@@ -178,7 +218,7 @@ export const AppointmentReportFilterCard: React.FC<AppointmentReportFilterCardPr
                 sideOffset={4}
                 className="text-xs rounded-xs"
               >
-                {DESIGNATION_OPTIONS.map((opt) => (
+                {designationOptions.map((opt) => (
                   <SelectItem key={opt} value={opt}>
                     {opt}
                   </SelectItem>
@@ -202,7 +242,7 @@ export const AppointmentReportFilterCard: React.FC<AppointmentReportFilterCardPr
                 sideOffset={4}
                 className="text-xs rounded-xs"
               >
-                {STATUS_OPTIONS.map((opt) => (
+                {APPOINTMENT_STATUS_OPTIONS.map((opt) => (
                   <SelectItem key={opt} value={opt}>
                     {opt}
                   </SelectItem>

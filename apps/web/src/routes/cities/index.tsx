@@ -1,101 +1,101 @@
 /**
  * @file index.tsx
- * @description Location - Cities route orchestrator matching cities.html.
- *
- * Implements:
- * - PageHeader with breadcrumbs "Location / Cities"
- * - Total Cities counter badge and "+ Add New City" action trigger
- * - Enterprise TanStack DataTable with sorting, search, and pagination
- * - Add, Edit, and Delete city interactive modal flows
- * - Standardized design tokens: rounded-xs tables/modals, rounded-sm buttons, shadow-xs
- *
+ * @description Location - Cities route wired cleanly to `/clinic/geographic/cities`.
  * @module routes/cities/index
  */
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@elovira/ui";
 import { CitiesTableView } from "@/features/locations/components/CitiesTableView";
 import { CityModal } from "@/features/locations/components/CityModal";
 import { GeographicDeleteModal } from "@/features/locations/components/GeographicDeleteModal";
+import { getCountryFlagUrl } from "@/features/locations/utils/country-flags";
+import type { CityFormData, CityItem } from "@/features/locations/types/geographic";
 import {
-  INITIAL_CITIES,
-  COUNTRY_FLAG_MAP,
-} from "@/features/locations/data/mock-geographic";
-import type { CityItem, CityFormData } from "@/features/locations/types/geographic";
+  useGeographicCities,
+  useGeographicCountries,
+  useGeographicMutations,
+} from "@/lib/hooks/use-geographic";
 
 export default function CitiesPage() {
-  const [cities, setCities] = useState<CityItem[]>(INITIAL_CITIES);
+  const { data: apiCities = [] } = useGeographicCities();
+  const { data: countries = [] } = useGeographicCountries();
+  const { createCity, updateCity, deleteCity } = useGeographicMutations();
 
-  // Modals state
+  const countryNameByCode = useMemo(
+    () => new Map(countries.map((c) => [c.code, c.name])),
+    [countries],
+  );
+
+  const cities = useMemo<CityItem[]>(
+    () =>
+      apiCities.map((c) => ({
+        id: c.id,
+        countryCode: c.countryCode,
+        countryName: c.countryName || countryNameByCode.get(c.countryCode) || c.countryCode,
+        flag: getCountryFlagUrl(c.flagCode || c.countryCode),
+        stateName: c.stateName,
+        name: c.name,
+        status: c.status === "Inactive" ? "Inactive" : "Active",
+      })),
+    [apiCities, countryNameByCode],
+  );
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCity, setEditingCity] = useState<CityItem | null>(null);
   const [deletingCity, setDeletingCity] = useState<CityItem | null>(null);
 
-  const handleAddNew = () => {
-    setEditingCity(null);
-    setIsModalOpen(true);
-  };
-
-  const handleEdit = (city: CityItem) => {
-    setEditingCity(city);
-    setIsModalOpen(true);
-  };
-
-  const handleDelete = (city: CityItem) => {
-    setDeletingCity(city);
-  };
-
-  const handleSave = (data: CityFormData, id?: string) => {
-    const flag = COUNTRY_FLAG_MAP[data.countryCode] || COUNTRY_FLAG_MAP.US;
-
-    if (id) {
-      setCities((prev) =>
-        prev.map((item) =>
-          item.id === id
-            ? {
-                ...item,
-                countryCode: data.countryCode,
-                countryName: data.countryName,
-                flag,
-                stateName: data.stateName,
-                name: data.name,
-                status: data.status,
-              }
-            : item
-        )
-      );
-    } else {
-      const newCity: CityItem = {
-        id: `ci-${Date.now()}`,
-        countryCode: data.countryCode,
-        countryName: data.countryName,
-        flag,
-        stateName: data.stateName,
-        name: data.name,
-        status: data.status,
-      };
-      setCities((prev) => [newCity, ...prev]);
+  const handleSave = async (data: CityFormData, id?: string) => {
+    try {
+      if (id) {
+        await updateCity.mutateAsync({
+          id,
+          countryCode: data.countryCode,
+          stateName: data.stateName,
+          name: data.name,
+          status: data.status,
+        });
+        toast.success("City updated");
+      } else {
+        await createCity.mutateAsync({
+          countryCode: data.countryCode,
+          stateName: data.stateName,
+          name: data.name,
+          status: data.status,
+        });
+        toast.success("City added");
+      }
+    } catch {
+      toast.error("Failed to save city");
     }
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!deletingCity) return;
-    setCities((prev) => prev.filter((item) => item.id !== deletingCity.id));
-    setDeletingCity(null);
+    try {
+      await deleteCity.mutateAsync(deletingCity.id);
+      toast.success("City deleted");
+      setDeletingCity(null);
+    } catch {
+      toast.error("Failed to delete city");
+    }
   };
 
   return (
     <div className="space-y-4">
-      {/* Header with Title and Add Action at right end */}
       <PageHeader
         title="Cities"
         breadcrumb={[{ title: "Location" }, { title: "Cities" }]}
         actions={
           <Button
             size="sm"
-            onClick={handleAddNew}
+            onClick={() => {
+              setEditingCity(null);
+              setIsModalOpen(true);
+            }}
             className="text-xs h-8 px-3 rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs font-medium gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -104,22 +104,17 @@ export default function CitiesPage() {
         }
       />
 
-      {/* Cities Data Table */}
       <CitiesTableView
         data={cities}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
+        onEdit={(city) => {
+          setEditingCity(city);
+          setIsModalOpen(true);
+        }}
+        onDelete={setDeletingCity}
       />
 
-      {/* Add / Edit City Modal */}
-      <CityModal
-        open={isModalOpen}
-        onOpenChange={setIsModalOpen}
-        city={editingCity}
-        onSave={handleSave}
-      />
+      <CityModal open={isModalOpen} onOpenChange={setIsModalOpen} city={editingCity} onSave={handleSave} />
 
-      {/* Delete Confirmation Modal */}
       <GeographicDeleteModal
         open={Boolean(deletingCity)}
         onOpenChange={(open) => !open && setDeletingCity(null)}

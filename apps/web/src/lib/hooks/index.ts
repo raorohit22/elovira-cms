@@ -22,6 +22,7 @@ export * from './use-ehr';
 export * from './use-queue';
 export * from './use-departments';
 export * from './use-staff';
+export * from './use-hrm';
 export * from './use-inventory';
 export * from './use-finance';
 
@@ -30,3 +31,8 @@ export * from './use-dashboard';
 export * from './use-dashboard-stats';
 export * from './use-settings';
 export * from './use-users';
+export * from './use-workspace';
+export * from './use-geographic';
+export * from './use-iam-profile';
+export * from './use-notifications-live';
+export * from './use-cms-support';

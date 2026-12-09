@@ -12,7 +12,7 @@
  * @module features/assets/components/EditAssetModal
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Modal,
   Button,
@@ -27,7 +27,7 @@ import {
   AvatarImage,
   AvatarFallback,
 } from "@elovira/ui";
-import { PREDEFINED_ASSET_USERS } from "../data/mock-assets";
+import { useClinicStaffList } from "@/lib/hooks/use-hrm";
 import type { Asset, AssetCondition, AssetStatus } from "../types/asset";
 
 export interface EditAssetModalProps {
@@ -43,6 +43,18 @@ export const EditAssetModal: React.FC<EditAssetModalProps> = ({
   onClose,
   onSave,
 }) => {
+  const { data: staffRows = [] } = useClinicStaffList();
+  const assetUsers = useMemo(
+    () =>
+      staffRows.map((s) => ({
+        id: s.id,
+        name: `${s.first_name} ${s.last_name}`.trim() || s.employee_number,
+        avatar: s.avatar_url || "",
+        email: s.email,
+      })),
+    [staffRows],
+  );
+
   const [assetName, setAssetName] = useState("");
   const [userId, setUserId] = useState("");
   const [purchaseDate, setPurchaseDate] = useState("");
@@ -61,7 +73,7 @@ export const EditAssetModal: React.FC<EditAssetModalProps> = ({
   useEffect(() => {
     if (asset) {
       setAssetName(asset.assetName);
-      setUserId(asset.user.id || PREDEFINED_ASSET_USERS[0].id);
+      setUserId(asset.user.id || assetUsers[0]?.id || "");
       setPurchaseDate(asset.purchaseDate);
       setPurchaseFrom(asset.purchaseFrom || "");
       setManufacturer(asset.manufacturer || "");
@@ -75,13 +87,13 @@ export const EditAssetModal: React.FC<EditAssetModalProps> = ({
       setStatus(asset.status);
       setDescription(asset.description || "");
     }
-  }, [asset]);
+  }, [asset, assetUsers]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!asset || !assetName.trim() || !userId) return;
+    if (!asset || !assetName.trim()) return;
 
-    const selectedUser = PREDEFINED_ASSET_USERS.find((u) => u.id === userId) || asset.user;
+    const selectedUser = assetUsers.find((u) => u.id === userId) || asset.user;
 
     onSave({
       ...asset,
@@ -144,7 +156,7 @@ export const EditAssetModal: React.FC<EditAssetModalProps> = ({
                   <SelectValue placeholder="Select User" />
                 </SelectTrigger>
                 <SelectContent className="z-[1100]">
-                  {PREDEFINED_ASSET_USERS.map((user) => (
+                  {assetUsers.map((user) => (
                     <SelectItem key={user.id} value={user.id}>
                       <div className="flex items-center gap-2">
                         <Avatar className="w-5 h-5 rounded-full shrink-0">

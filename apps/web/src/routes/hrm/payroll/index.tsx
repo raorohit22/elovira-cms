@@ -1,150 +1,140 @@
 /**
  * @file index.tsx
- * @description HRM - Payroll directory route component matching payroll.html and payroll-2.html.
- *
- * Implements:
- * - Enterprise PageHeader with breadcrumb navigation and "+ Add Employee Salary" action button
- * - TanStack DataTable view with multi-select checkboxes, search, sorting, and row action menus
- * - AddSalaryModal dialog (replaces #add_payroll)
- * - EditSalaryModal dialog (replaces #edit_payroll)
- * - PayslipModal dialog (replaces payroll-2.html)
- * - DeleteConfirmModal dialog (replaces #delete_payroll)
- *
+ * @description HRM - Payroll directory route wired cleanly to `/clinic/hrm/payroll`.
  * @module routes/hrm/payroll/index
  */
 
-import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api-client";
+import { useMemo, useState } from "react";
+import { format } from "date-fns";
 import { Plus } from "lucide-react";
-
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
-
 import { PayrollTableView } from "@/features/hrm/payroll/components/PayrollTableView";
 import { AddSalaryModal } from "@/features/hrm/payroll/components/AddSalaryModal";
 import { EditSalaryModal } from "@/features/hrm/payroll/components/EditSalaryModal";
 import { PayslipModal } from "@/features/hrm/payroll/components/PayslipModal";
+import type { PayrollFormData, PayrollRecord } from "@/features/hrm/payroll/types/payroll";
 import {
-  INITIAL_PAYROLL,
-  MOCK_STAFF_LIST,
-} from "@/features/hrm/payroll/data/mock-payroll";
-import type {
-  PayrollRecord,
-  PayrollFormData,
-} from "@/features/hrm/payroll/types/payroll";
+  useClinicPayroll,
+  useClinicStaffList,
+  usePayrollMutations,
+  type ApiPayrollRow,
+  type ApiStaffRow,
+} from "@/lib/hooks/use-hrm";
 
-function adaptApiPayroll(p: any): PayrollRecord {
-  const base = Number(p.base_salary || 5000);
-  const net = Number(p.net_pay || base * 0.85);
+function adaptApiPayroll(p: ApiPayrollRow, staffMap: Map<string, ApiStaffRow>): PayrollRecord {
+  const emp = staffMap.get(p.employee_id);
+  const base = Number(p.base_salary || 0);
+  const gross = Number(p.gross_pay || base);
+  const totalDed = Number(p.total_deductions || 0);
+  const net = Number(p.net_pay || Math.max(0, gross - totalDed));
+
   return {
     id: p.id,
-    employeeId: p.employee_number || "EMP-001",
-    employeeName: `${p.first_name} ${p.last_name}`,
-    employeeAvatar: "",
-    email: `${p.first_name?.toLowerCase()}.${p.last_name?.toLowerCase()}@elovira.dev`,
-    joiningDate: "15 Jan 2024",
-    role: p.designation || "Medical Specialist",
+    employeeId: p.employee_number || emp?.employee_number || p.employee_id,
+    employeeName: `${p.first_name} ${p.last_name}`.trim(),
+    employeeAvatar: emp?.avatar_url || "",
+    email: emp?.email || "—",
+    joiningDate: emp?.joining_date ? format(new Date(emp.joining_date), "dd MMM yyyy") : "—",
+    role: p.designation || emp?.designation || "Staff",
     salary: net,
     earnings: {
-      basicSalary: base * 0.5,
-      da: base * 0.2,
-      hra: base * 0.15,
-      conveyance: 500,
-      medicalAllowance: 500,
-      others: 200,
+      basicSalary: base,
+      da: Math.round(Math.max(0, gross - base) * 0.5),
+      hra: Math.round(Math.max(0, gross - base) * 0.35),
+      conveyance: Math.round(Math.max(0, gross - base) * 0.15),
+      medicalAllowance: 0,
+      others: 0,
     },
     deductions: {
-      tds: base * 0.1,
-      esi: 150,
-      pf: 300,
-      profTax: 200,
-      labourWelfare: 50,
+      tds: Math.round(totalDed * 0.6),
+      esi: Math.round(totalDed * 0.15),
+      pf: Math.round(totalDed * 0.25),
+      profTax: 0,
+      labourWelfare: 0,
       others: 0,
     },
   };
 }
 
 function PayrollPage() {
-  const { data: apiPayroll } = useQuery<any[]>({
-    queryKey: ["clinic-payroll"],
-    queryFn: () => apiClient.get<any[]>("/clinic/hrm/payroll"),
-  });
+  const { data: apiPayroll = [] } = useClinicPayroll();
+  const { data: staffRows = [] } = useClinicStaffList();
+  const { createPayroll, deletePayroll } = usePayrollMutations();
 
-  const [payrollRecords, setPayrollRecords] = useState<PayrollRecord[]>(INITIAL_PAYROLL);
-
-  useEffect(() => {
-    if (apiPayroll && apiPayroll.length > 0) {
-      setPayrollRecords(apiPayroll.map(adaptApiPayroll));
-    }
-  }, [apiPayroll]);
+  const staffMap = useMemo(() => new Map(staffRows.map((s) => [s.id, s])), [staffRows]);
+  const payrollRecords = useMemo(
+    () => apiPayroll.map((row) => adaptApiPayroll(row, staffMap)),
+    [apiPayroll, staffMap],
+  );
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isPayslipOpen, setIsPayslipOpen] = useState(false);
-
   const [selectedRecord, setSelectedRecord] = useState<PayrollRecord | null>(null);
 
-  // Handle Add Salary
-  const handleAddSalary = (data: PayrollFormData) => {
-    const matchedStaff = MOCK_STAFF_LIST.find((s) => s.name === data.employeeName);
-    const newRecord: PayrollRecord = {
-      id: `pay-${Date.now()}`,
-      employeeId: matchedStaff?.id || `emp-${Date.now()}`,
-      employeeName: data.employeeName,
-      employeeAvatar: matchedStaff?.avatar || MOCK_STAFF_LIST[0].avatar,
-      email: matchedStaff?.email || "staff@trustcare.com",
-      joiningDate: "15 Oct 2026",
-      role: matchedStaff?.role || "Staff",
-      salary: data.netSalary,
-      earnings: data.earnings,
-      deductions: data.deductions,
-    };
-
-    setPayrollRecords((prev) => [newRecord, ...prev]);
-  };
-
-  // Handle Edit Salary
-  const handleSaveSalary = (updated: PayrollRecord) => {
-    setPayrollRecords((prev) =>
-      prev.map((p) => (p.id === updated.id ? updated : p))
+  const handleAddSalary = async (data: PayrollFormData) => {
+    const matched = staffRows.find(
+      (s) => `${s.first_name} ${s.last_name}`.trim().toLowerCase() === data.employeeName.trim().toLowerCase(),
     );
+    if (!matched?.id) {
+      toast.error("Please select a valid clinic staff member");
+      return;
+    }
+    try {
+      await createPayroll.mutateAsync({
+        employeeId: matched.id,
+        baseSalary: data.earnings.basicSalary,
+        netPay: data.netSalary,
+        status: "PAID",
+      });
+      toast.success("Salary slip issued");
+    } catch {
+      toast.error("Failed to create payroll record");
+    }
   };
 
-  // Handle Delete Salary
-  const handleDeleteSalary = () => {
+  const handleSaveSalary = async (updated: PayrollRecord) => {
+    const matched = staffRows.find(
+      (s) => `${s.first_name} ${s.last_name}`.trim().toLowerCase() === updated.employeeName.trim().toLowerCase(),
+    );
+    if (!matched?.id) {
+      toast.error("Staff member not found");
+      return;
+    }
+    try {
+      await createPayroll.mutateAsync({
+        employeeId: matched.id,
+        baseSalary: updated.earnings.basicSalary,
+        netPay: updated.salary,
+        status: "PAID",
+      });
+      toast.success("Updated payroll revision recorded");
+    } catch {
+      toast.error("Failed to save payroll update");
+    }
+  };
+
+  const handleDeleteSalary = async () => {
     if (!selectedRecord) return;
-    setPayrollRecords((prev) => prev.filter((p) => p.id !== selectedRecord.id));
-    setIsDeleteOpen(false);
-    setSelectedRecord(null);
-  };
-
-  const handleTriggerEdit = (record: PayrollRecord) => {
-    setSelectedRecord(record);
-    setIsEditOpen(true);
-  };
-
-  const handleTriggerDelete = (record: PayrollRecord) => {
-    setSelectedRecord(record);
-    setIsDeleteOpen(true);
-  };
-
-  const handleTriggerGenerateSlip = (record: PayrollRecord) => {
-    setSelectedRecord(record);
-    setIsPayslipOpen(true);
+    try {
+      await deletePayroll.mutateAsync(selectedRecord.id);
+      toast.success("Payroll record deleted");
+      setIsDeleteOpen(false);
+      setSelectedRecord(null);
+    } catch {
+      toast.error("Failed to delete payroll record");
+    }
   };
 
   return (
     <div className="w-full space-y-4">
-      {/* Page Header */}
       <PageHeader
         title=""
-        breadcrumb={[
-          { title: "HRM", path: "#" },
-          { title: "Payroll" },
-        ]}
+        breadcrumb={[{ title: "HRM", path: "#" }, { title: "Payroll" }]}
         actions={
           <Button
             size="sm"
@@ -157,22 +147,23 @@ function PayrollPage() {
         }
       />
 
-      {/* TanStack Data Table */}
       <PayrollTableView
         payrollRecords={payrollRecords}
-        onEdit={handleTriggerEdit}
-        onDelete={handleTriggerDelete}
-        onGenerateSlip={handleTriggerGenerateSlip}
+        onEdit={(record) => {
+          setSelectedRecord(record);
+          setIsEditOpen(true);
+        }}
+        onDelete={(record) => {
+          setSelectedRecord(record);
+          setIsDeleteOpen(true);
+        }}
+        onGenerateSlip={(record) => {
+          setSelectedRecord(record);
+          setIsPayslipOpen(true);
+        }}
       />
 
-      {/* Add Salary Modal */}
-      <AddSalaryModal
-        isOpen={isAddOpen}
-        onClose={() => setIsAddOpen(false)}
-        onAdd={handleAddSalary}
-      />
-
-      {/* Edit Salary Modal */}
+      <AddSalaryModal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} onAdd={handleAddSalary} />
       <EditSalaryModal
         isOpen={isEditOpen}
         payroll={selectedRecord}
@@ -182,8 +173,6 @@ function PayrollPage() {
         }}
         onSave={handleSaveSalary}
       />
-
-      {/* Payslip Modal (payroll-2.html) */}
       <PayslipModal
         isOpen={isPayslipOpen}
         payroll={selectedRecord}
@@ -192,8 +181,6 @@ function PayrollPage() {
           setSelectedRecord(null);
         }}
       />
-
-      {/* Delete Salary Confirmation Modal */}
       <DeleteConfirmModal
         isOpen={isDeleteOpen}
         title="Delete Salary Record"

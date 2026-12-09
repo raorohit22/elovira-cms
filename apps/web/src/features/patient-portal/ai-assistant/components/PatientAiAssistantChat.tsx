@@ -14,7 +14,9 @@
 import React, { useState } from "react";
 import { Sparkles, Send, Bot, User, AlertCircle } from "lucide-react";
 import { Button, Input } from "@elovira/ui";
+import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
+import { useAuthStore } from "@/store/auth";
 
 interface ChatMessage {
   id: string;
@@ -23,24 +25,23 @@ interface ChatMessage {
   time: string;
 }
 
-const INITIAL_MESSAGES: ChatMessage[] = [
-  {
-    id: "msg-1",
-    sender: "assistant",
-    text: "Hi Eleanor, I'm your Elovira AI Health Assistant. I have secure access to your clinical record, including your recent vitals, active medications, and upcoming cardiology appointments. How can I assist you today?",
-    time: "10:30 AM",
-  },
-];
-
 const SUGGESTED_QUESTIONS = [
   "What was my blood pressure at my last visit?",
-  "Can I take Ibuprofen with Amlodipine?",
+  "Review my active prescriptions and dosages",
   "When is my next scheduled appointment?",
   "Tips for reducing sodium in my diet",
 ];
 
 export const PatientAiAssistantChat: React.FC = () => {
-  const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
+  const user = useAuthStore((s) => s.user);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [
+    {
+      id: "msg-welcome",
+      sender: "assistant",
+      text: `Hi ${user?.fullName || "there"}, I am your Elovira AI Health Assistant. Ask me about your recorded vitals, active prescriptions, or upcoming appointments.`,
+      time: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }),
+    },
+  ]);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
 
@@ -63,26 +64,31 @@ export const PatientAiAssistantChat: React.FC = () => {
       const res = await apiClient.post<{ reply: string; timestamp: string }>(
         "/clinic/patient-portal/ai-chat",
         {
-          patientId: "pat_eleanor_vance",
+          patientId: user?.patientId,
           message: text,
         },
       );
 
-      const botMsg: ChatMessage = {
-        id: "bot-" + Date.now(),
-        sender: "assistant",
-        text: res.reply,
-        time: res.timestamp || "Just now",
-      };
-      setMessages((prev) => [...prev, botMsg]);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: "bot-" + Date.now(),
+          sender: "assistant",
+          text: res.reply,
+          time: res.timestamp || "Just now",
+        },
+      ]);
     } catch {
-      const botMsg: ChatMessage = {
-        id: "bot-" + Date.now(),
-        sender: "assistant",
-        text: "Based on your clinical record, your medications and lab results appear stable. If you notice persistent symptoms, please contact Dr. Marcus Smith through the appointments tab.",
-        time: "Just now",
-      };
-      setMessages((prev) => [...prev, botMsg]);
+      toast.error("Unable to reach Clinical AI Assistant right now.");
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: "bot-" + Date.now(),
+          sender: "assistant",
+          text: "I could not retrieve your clinical record at this moment. Please try again in a few seconds.",
+          time: "Just now",
+        },
+      ]);
     } finally {
       setIsTyping(false);
     }

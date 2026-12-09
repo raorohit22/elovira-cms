@@ -17,7 +17,6 @@ import {
   AvatarFallback,
   Input,
 } from "@elovira/ui";
-import { AVATAR_MAP } from "../services/kanbanData";
 
 export interface KanbanHeaderProps {
   totalTasks: number;
@@ -25,49 +24,44 @@ export interface KanbanHeaderProps {
   completedTasks: number;
   searchQuery: string;
   onSearchChange: (val: string) => void;
+  teamMembers?: Array<{ id: string; name: string; avatar?: string }>;
 }
 
-/** Header avatars shown in the stats bar */
-const HEADER_AVATARS = ["avatar-02", "avatar-03", "avatar-06"];
-
-/**
- * KanbanHeader Component
- *
- * Card header bar matching kanban-view.html reference.
- * Shows title, team avatar stack, task stats, and project search input.
- */
 export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
   totalTasks,
   pendingTasks,
   completedTasks,
   searchQuery,
   onSearchChange,
+  teamMembers = [],
 }) => {
+  const visibleMembers = teamMembers.slice(0, 3);
+  const remaining = Math.max(0, teamMembers.length - visibleMembers.length);
+
   return (
     <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 flex-wrap">
-      {/* Left: Title */}
       <h6 className="text-base font-semibold text-slate-900 dark:text-slate-100">
         Kanban View
       </h6>
 
-      {/* Right: Avatars + Stats + Search */}
       <div className="flex items-center gap-3 flex-wrap">
-        {/* Avatar Stack */}
         <div className="flex -space-x-2 mr-1">
-          {HEADER_AVATARS.map((key) => (
+          {visibleMembers.map((m) => (
             <Avatar
-              key={key}
+              key={m.id}
               className="w-8 h-8 border-2 border-white dark:border-slate-900"
             >
-              <AvatarImage src={AVATAR_MAP[key]} alt={key} />
-              <AvatarFallback className="text-[10px]">
-                {key.slice(-2)}
+              {m.avatar && <AvatarImage src={m.avatar} alt={m.name} />}
+              <AvatarFallback className="text-[10px] bg-primary/10 text-primary font-semibold">
+                {m.name.slice(0, 2).toUpperCase()}
               </AvatarFallback>
             </Avatar>
           ))}
-          <span className="w-8 h-8 rounded-full bg-primary text-white text-[11px] font-semibold flex items-center justify-center border-2 border-white dark:border-slate-900">
-            1+
-          </span>
+          {remaining > 0 && (
+            <span className="w-8 h-8 rounded-full bg-primary text-white text-[11px] font-semibold flex items-center justify-center border-2 border-white dark:border-slate-900">
+              {remaining}+
+            </span>
+          )}
         </div>
 
         {/* Stats */}

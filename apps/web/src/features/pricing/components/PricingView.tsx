@@ -15,10 +15,11 @@ import React, { useState } from "react";
 import { Check, HelpCircle } from "lucide-react";
 import { PricingCard } from "./PricingCard";
 import { PricingPlanModal } from "./PricingPlanModal";
-import { PRICING_PLANS } from "../data/mock-pricing";
+import { useCmsPricingPlans } from "@/lib/hooks/use-cms-support";
 import type { PricingPlan, BillingCycle } from "../types/pricing";
 
 export const PricingView: React.FC = () => {
+  const { data: plans = [] } = useCmsPricingPlans();
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const [selectedPlan, setSelectedPlan] = useState<PricingPlan | null>(null);
   const [notification, setNotification] = useState<string | null>(null);
@@ -75,7 +76,7 @@ export const PricingView: React.FC = () => {
 
       {/* Pricing Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-2">
-        {PRICING_PLANS.map((plan) => (
+        {plans.map((plan) => (
           <PricingCard
             key={plan.id}
             plan={plan}

@@ -1,120 +1,91 @@
 /**
  * @file index.tsx
- * @description HRM - Departments directory route component matching hrm-departments.html.
- *
- * Implements:
- * - Enterprise PageHeader with single primary action "+ Add New Department" and breadcrumb
- * - 4 Metric KPI overview cards (Total Departments, Active, Inactive, Total Medical Staff) with rounded-xs & shadow-xs
- * - TanStack DataTable view with multi-select checkboxes (w-[50px] pl-5), department icon, and three-dots row actions
- * - AddDepartmentModal dialog with DatePicker (replaces #add_department)
- * - EditDepartmentModal dialog with DatePicker (replaces #edit_deparment)
- * - DeleteConfirmModal dialog (replaces #delete_designation)
- *
+ * @description HRM - Departments directory route wired cleanly to `/clinic/departments`.
  * @module routes/hrm/departments/index
  */
 
-import { useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { format } from "date-fns";
-import { useQuery } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api-client";
 import { Plus } from "lucide-react";
-
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
-
 import { DepartmentsTableView } from "@/features/hrm/departments/components/DepartmentsTableView";
 import { AddDepartmentModal } from "@/features/hrm/departments/components/AddDepartmentModal";
 import { EditDepartmentModal } from "@/features/hrm/departments/components/EditDepartmentModal";
-import { INITIAL_DEPARTMENTS } from "@/features/hrm/departments/data/mock-departments";
-import type {
-  Department,
-  DepartmentFormData,
-} from "@/features/hrm/departments/types/department";
+import type { Department, DepartmentFormData } from "@/features/hrm/departments/types/department";
+import {
+  useClinicDepartmentsList,
+  useDepartmentMutations,
+  type ApiDepartmentRow,
+} from "@/lib/hooks/use-hrm";
 
-function adaptApiDepartment(d: any): Department {
+function adaptApiDepartment(d: ApiDepartmentRow): Department {
   return {
     id: d.id,
-    name: d.department_name || d.name,
-    createdDate: d.created_at ? format(new Date(d.created_at), "dd MMM yyyy") : "12 Jan 2026",
-    doctorCount: d.employee_count ?? 5,
-    status: "Active",
-    description: `${d.department_name || d.name} clinical department`,
+    name: d.department_name,
+    createdDate: d.created_at ? format(new Date(d.created_at), "dd MMM yyyy") : "—",
+    doctorCount: Number(d.employee_count ?? 0),
+    status: d.status === "Inactive" ? "Inactive" : "Active",
+    description: d.description || `${d.department_name} clinical department`,
   };
 }
 
 function DepartmentsPage() {
-  const { data: apiDepartments } = useQuery<any[]>({
-    queryKey: ["clinic-departments"],
-    queryFn: () => apiClient.get<any[]>("/clinic/departments"),
-  });
-
-  const [departments, setDepartments] = useState<Department[]>(INITIAL_DEPARTMENTS);
-
-  useEffect(() => {
-    if (apiDepartments && apiDepartments.length > 0) {
-      setDepartments(apiDepartments.map(adaptApiDepartment));
-    }
-  }, [apiDepartments]);
+  const { data: apiDepartments = [] } = useClinicDepartmentsList();
+  const { create, update, remove } = useDepartmentMutations();
+  const departments = useMemo(() => apiDepartments.map(adaptApiDepartment), [apiDepartments]);
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [selectedDept, setSelectedDept] = useState<Department | null>(null);
 
-
-  // Handle Add Department
-  const handleAddDepartment = (data: DepartmentFormData) => {
-    const formattedDate = data.createdDate
-      ? format(data.createdDate, "dd MMM yyyy")
-      : format(new Date(), "dd MMM yyyy");
-
-    const newDept: Department = {
-      id: `dep-${Date.now()}`,
-      name: data.name,
-      createdDate: formattedDate,
-      doctorCount: data.doctorCount ?? 10,
-      status: data.status,
-      description: data.description,
-    };
-
-    setDepartments((prev) => [newDept, ...prev]);
+  const handleAddDepartment = async (data: DepartmentFormData) => {
+    try {
+      await create.mutateAsync({
+        name: data.name,
+        description: data.description,
+        status: data.status,
+      });
+      toast.success("Department created");
+    } catch {
+      toast.error("Failed to create department");
+    }
   };
 
-  // Handle Edit Department
-  const handleSaveDepartment = (updated: Department) => {
-    setDepartments((prev) =>
-      prev.map((d) => (d.id === updated.id ? updated : d))
-    );
+  const handleSaveDepartment = async (updated: Department) => {
+    try {
+      await update.mutateAsync({
+        id: updated.id,
+        name: updated.name,
+        description: updated.description,
+        status: updated.status,
+      });
+      toast.success("Department updated");
+    } catch {
+      toast.error("Failed to update department");
+    }
   };
 
-  // Handle Delete Department
-  const handleDeleteDepartment = () => {
+  const handleDeleteDepartment = async () => {
     if (!selectedDept) return;
-    setDepartments((prev) => prev.filter((d) => d.id !== selectedDept.id));
-    setIsDeleteOpen(false);
-    setSelectedDept(null);
-  };
-
-  const handleTriggerEdit = (dept: Department) => {
-    setSelectedDept(dept);
-    setIsEditOpen(true);
-  };
-
-  const handleTriggerDelete = (dept: Department) => {
-    setSelectedDept(dept);
-    setIsDeleteOpen(true);
+    try {
+      await remove.mutateAsync(selectedDept.id);
+      toast.success("Department deleted");
+      setIsDeleteOpen(false);
+      setSelectedDept(null);
+    } catch {
+      toast.error("Failed to delete department");
+    }
   };
 
   return (
     <div className="w-full space-y-4">
-      {/* Page Header */}
       <PageHeader
         title=""
-        breadcrumb={[
-          { title: "HRM", path: "#" },
-          { title: "Departments" },
-        ]}
+        breadcrumb={[{ title: "HRM", path: "#" }, { title: "Departments" }]}
         actions={
           <Button
             size="sm"
@@ -127,22 +98,19 @@ function DepartmentsPage() {
         }
       />
 
-
-      {/* Departments TanStack Data Table */}
       <DepartmentsTableView
         departments={departments}
-        onEdit={handleTriggerEdit}
-        onDelete={handleTriggerDelete}
+        onEdit={(dept) => {
+          setSelectedDept(dept);
+          setIsEditOpen(true);
+        }}
+        onDelete={(dept) => {
+          setSelectedDept(dept);
+          setIsDeleteOpen(true);
+        }}
       />
 
-      {/* Add Department Modal */}
-      <AddDepartmentModal
-        isOpen={isAddOpen}
-        onClose={() => setIsAddOpen(false)}
-        onAdd={handleAddDepartment}
-      />
-
-      {/* Edit Department Modal */}
+      <AddDepartmentModal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} onAdd={handleAddDepartment} />
       <EditDepartmentModal
         isOpen={isEditOpen}
         department={selectedDept}
@@ -152,8 +120,6 @@ function DepartmentsPage() {
         }}
         onSave={handleSaveDepartment}
       />
-
-      {/* Delete Department Confirmation Modal */}
       <DeleteConfirmModal
         isOpen={isDeleteOpen}
         title="Delete Department"

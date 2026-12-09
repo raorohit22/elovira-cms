@@ -154,6 +154,17 @@ export function useUpdateAppointment(id: string) {
   });
 }
 
+export function useUpdateAppointmentById() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...payload }: UpdateAppointmentPayload & { id: string }) =>
+      apiClient.patch<ApiAppointmentRow>(`/clinic/appointments/${id}`, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: APPTS_KEY });
+    },
+  });
+}
+
 export function useCancelAppointment() {
   const qc = useQueryClient();
   return useMutation({

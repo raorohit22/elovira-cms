@@ -1,111 +1,64 @@
 /**
  * @file index.tsx
- * @description Support - Contact Messages route orchestrator matching contact-messages.html.
- *
- * Implements:
- * - Clean PageHeader with breadcrumb navigation: "Support / Contact Messages"
- * - Clean title with action button "+ Add New Message" aligned at the far right end via `actions` prop
- * - Enterprise TanStack DataTable view with sorting, global search, and pagination
- * - Add, Edit, and Delete contact message interactive modal flows
- * - Standardized design tokens: rounded-xs tables/modals, rounded-sm buttons, shadow-xs
- * - Downward dropdown menus with position="popper" side="bottom" sideOffset={4}
- *
+ * @description Support - Contact Messages route wired cleanly to `/clinic/support/contact-messages`.
  * @module routes/contact-messages/index
  */
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@elovira/ui";
 import { ContactMessagesTableView } from "@/features/support/contact-messages/components/ContactMessagesTableView";
 import { ContactMessageModal } from "@/features/support/contact-messages/components/ContactMessageModal";
 import { DeleteContactMessageModal } from "@/features/support/contact-messages/components/DeleteContactMessageModal";
-import { INITIAL_CONTACT_MESSAGES } from "@/features/support/contact-messages/data/mock-contact-messages";
-import type {
-  ContactMessageItem,
-  ContactMessageFormData,
-} from "@/features/support/contact-messages/types/contact-message";
+import type { ContactMessageFormData, ContactMessageItem } from "@/features/support/contact-messages/types/contact-message";
+import { useSupportContactMessages } from "@/lib/hooks/use-cms-support";
 
 export default function ContactMessagesPage() {
-  const [messages, setMessages] = useState<ContactMessageItem[]>(
-    INITIAL_CONTACT_MESSAGES
-  );
+  const { query, create, update, remove } = useSupportContactMessages();
+  const messages = query.data ?? [];
 
-  // Modal visibility states
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingMessage, setEditingMessage] =
-    useState<ContactMessageItem | null>(null);
-  const [deletingMessage, setDeletingMessage] =
-    useState<ContactMessageItem | null>(null);
+  const [editingMessage, setEditingMessage] = useState<ContactMessageItem | null>(null);
+  const [deletingMessage, setDeletingMessage] = useState<ContactMessageItem | null>(null);
 
-  // Open modal for adding a new contact message
-  const handleAddNewMessage = () => {
-    setEditingMessage(null);
-    setIsModalOpen(true);
-  };
-
-  // Open modal for editing an existing contact message
-  const handleEditMessage = (message: ContactMessageItem) => {
-    setEditingMessage(message);
-    setIsModalOpen(true);
-  };
-
-  // Open modal for confirming deletion
-  const handleDeleteMessage = (message: ContactMessageItem) => {
-    setDeletingMessage(message);
-  };
-
-  // Save new or updated contact message record
-  const handleSaveMessage = (data: ContactMessageFormData, id?: string) => {
-    if (id) {
-      setMessages((prev) =>
-        prev.map((item) =>
-          item.id === id
-            ? {
-                ...item,
-                name: data.name,
-                avatar: data.avatar || item.avatar,
-                email: data.email,
-                phone: data.phone,
-                message: data.message,
-              }
-            : item
-        )
-      );
-    } else {
-      const newMessage: ContactMessageItem = {
-        id: `msg-${Date.now()}`,
-        name: data.name,
-        avatar: data.avatar || INITIAL_CONTACT_MESSAGES[0].avatar,
-        email: data.email,
-        phone: data.phone,
-        message: data.message,
-        createdOn: new Intl.DateTimeFormat("en-GB", {
-          day: "2-digit",
-          month: "short",
-          year: "numeric",
-        }).format(new Date()),
-      };
-      setMessages((prev) => [newMessage, ...prev]);
+  const handleSaveMessage = async (data: ContactMessageFormData, id?: string) => {
+    try {
+      if (id) {
+        await update.mutateAsync({ id, ...data });
+        toast.success("Message updated");
+      } else {
+        await create.mutateAsync({ ...data });
+        toast.success("Contact message recorded");
+      }
+    } catch {
+      toast.error("Failed to save contact message");
     }
   };
 
-  // Confirm delete handler
-  const handleConfirmDelete = (id: string) => {
-    setMessages((prev) => prev.filter((item) => item.id !== id));
-    setDeletingMessage(null);
+  const handleConfirmDelete = async (id: string) => {
+    try {
+      await remove.mutateAsync(id);
+      toast.success("Contact message deleted");
+      setDeletingMessage(null);
+    } catch {
+      toast.error("Failed to delete contact message");
+    }
   };
 
   return (
     <div className="space-y-4">
-      {/* Page Header with Breadcrumbs and Add New Message button at the far right end */}
       <PageHeader
         title="Contact Messages"
         breadcrumb={[{ title: "Support" }, { title: "Contact Messages" }]}
         actions={
           <Button
             size="sm"
-            onClick={handleAddNewMessage}
+            onClick={() => {
+              setEditingMessage(null);
+              setIsModalOpen(true);
+            }}
             className="text-xs h-8 px-3 rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs font-medium gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -114,14 +67,15 @@ export default function ContactMessagesPage() {
         }
       />
 
-      {/* Contact Messages TanStack Data Table */}
       <ContactMessagesTableView
         data={messages}
-        onEdit={handleEditMessage}
-        onDelete={handleDeleteMessage}
+        onEdit={(m) => {
+          setEditingMessage(m);
+          setIsModalOpen(true);
+        }}
+        onDelete={setDeletingMessage}
       />
 
-      {/* Add / Edit Contact Message Dialog Modal */}
       <ContactMessageModal
         open={isModalOpen}
         onOpenChange={setIsModalOpen}
@@ -129,7 +83,6 @@ export default function ContactMessagesPage() {
         onSave={handleSaveMessage}
       />
 
-      {/* Delete Confirmation Modal */}
       <DeleteContactMessageModal
         open={Boolean(deletingMessage)}
         onOpenChange={(open) => !open && setDeletingMessage(null)}

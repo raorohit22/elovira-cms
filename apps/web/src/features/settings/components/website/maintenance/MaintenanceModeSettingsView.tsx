@@ -1,34 +1,57 @@
 /**
  * @file MaintenanceModeSettingsView.tsx
- * @description Maintenance mode configuration form matching maintenance-mode-settings.html.
+ * @description Maintenance mode configuration persisted via `/settings/website.maintenance`.
  *
  * @module features/settings/components/website/maintenance/MaintenanceModeSettingsView
  */
 
-import React, { useState } from "react";
-import {
-  Button,
-  Input,
-  Label,
-  Switch,
-} from "@elovira/ui";
-import { INITIAL_MAINTENANCE_CONFIG } from "../../../data/mock-settings-data";
+import React, { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Button, Input, Label, Switch } from "@elovira/ui";
+import { useTenantSetting } from "@/lib/hooks/use-settings";
+import { EMPTY_MAINTENANCE_CONFIG } from "../../../constants/settings-defaults";
 import type { MaintenanceModeConfig } from "../../../types/settings";
 
 export const MaintenanceModeSettingsView: React.FC = () => {
-  const [config, setConfig] = useState<MaintenanceModeConfig>(INITIAL_MAINTENANCE_CONFIG);
+  const { data: savedConfig, isLoading, isSaving, save } = useTenantSetting<MaintenanceModeConfig>(
+    "website.maintenance",
+    EMPTY_MAINTENANCE_CONFIG,
+  );
+  const [config, setConfig] = useState<MaintenanceModeConfig>(EMPTY_MAINTENANCE_CONFIG);
+
+  useEffect(() => {
+    if (savedConfig) setConfig({ ...EMPTY_MAINTENANCE_CONFIG, ...savedConfig });
+  }, [savedConfig]);
 
   const updateField = <K extends keyof MaintenanceModeConfig>(field: K, val: MaintenanceModeConfig[K]) => {
     setConfig((prev) => ({ ...prev, [field]: val }));
   };
 
-  const handleCancel = () => {
-    setConfig(INITIAL_MAINTENANCE_CONFIG);
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") updateField("image", reader.result);
+    };
+    reader.readAsDataURL(file);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleCancel = () => setConfig({ ...EMPTY_MAINTENANCE_CONFIG, ...savedConfig });
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    try {
+      await save(config);
+      toast.success("Maintenance mode settings saved");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to save maintenance mode settings");
+    }
   };
+
+  if (isLoading && !config.description && !savedConfig.description) {
+    return <p className="text-xs text-slate-500 py-4">Loading maintenance settings...</p>;
+  }
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
@@ -37,21 +60,21 @@ export const MaintenanceModeSettingsView: React.FC = () => {
           Maintenance Mode Configuration
         </h6>
 
-        {/* Maintenance Banner Image */}
         <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-2">
-          <Label className="lg:col-span-3 text-xs font-semibold text-slate-700 dark:text-slate-300">
-            Image
-          </Label>
-          <div className="lg:col-span-9">
+          <Label className="lg:col-span-3 text-xs font-semibold text-slate-700 dark:text-slate-300">Image</Label>
+          <div className="lg:col-span-9 flex items-center gap-3">
+            {config.image && (
+              <img src={config.image} alt="Maintenance banner" className="h-9 w-auto rounded-xs border border-slate-200" />
+            )}
             <Input
               type="file"
               accept="image/*,.svg"
-              className="h-9 text-xs rounded-xs file:mr-3 file:py-1 file:px-2 file:rounded-xs file:border-0 file:text-xs file:font-medium file:bg-slate-100 dark:file:bg-slate-800 file:text-slate-700 dark:file:text-slate-300 hover:file:bg-slate-200 cursor-pointer"
+              onChange={handleImageUpload}
+              className="h-9 text-xs rounded-xs file:mr-3 file:py-1 file:px-2 file:rounded-xs file:border-0 file:text-xs file:font-medium file:bg-slate-100 dark:file:bg-slate-800 file:text-slate-700 dark:file:text-slate-300 cursor-pointer"
             />
           </div>
         </div>
 
-        {/* Description Text */}
         <div className="grid grid-cols-1 lg:grid-cols-12 items-start gap-2">
           <Label className="lg:col-span-3 text-xs font-semibold text-slate-700 dark:text-slate-300 pt-2">
             Description
@@ -67,7 +90,6 @@ export const MaintenanceModeSettingsView: React.FC = () => {
           </div>
         </div>
 
-        {/* Enable Maintenance Mode Status */}
         <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-2">
           <Label className="lg:col-span-3 text-xs font-semibold text-slate-700 dark:text-slate-300">
             Maintenance Mode Status
@@ -85,23 +107,12 @@ export const MaintenanceModeSettingsView: React.FC = () => {
         </div>
       </div>
 
-      {/* Action Buttons */}
       <div className="flex items-center justify-end gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={handleCancel}
-          className="text-xs h-8 px-4 rounded-sm border-slate-200 dark:border-slate-800"
-        >
+        <Button type="button" variant="outline" size="sm" onClick={handleCancel} className="text-xs h-8 px-4 rounded-sm">
           Cancel
         </Button>
-        <Button
-          type="submit"
-          size="sm"
-          className="text-xs h-8 px-4 rounded-sm bg-primary hover:bg-primary-hover text-white font-medium"
-        >
-          Save Changes
+        <Button type="submit" size="sm" disabled={isSaving} className="text-xs h-8 px-4 rounded-sm bg-primary hover:bg-primary-hover text-white font-medium">
+          {isSaving ? "Saving..." : "Save Changes"}
         </Button>
       </div>
     </form>

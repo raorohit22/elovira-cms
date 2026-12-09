@@ -24,7 +24,7 @@ export interface TwoStepVerificationFormProps {
 
 export const TwoStepVerificationForm: React.FC<TwoStepVerificationFormProps> = ({
   nextPath = "/",
-  emailTarget = "******doe@example.com",
+  emailTarget = "your verified account email",
 }) => {
   const navigate = useNavigate();
   const [digits, setDigits] = useState<string[]>(["", "", "", ""]);

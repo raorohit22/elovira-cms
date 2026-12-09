@@ -25,8 +25,9 @@ import {
   SelectContent,
   SelectItem,
 } from "@elovira/ui";
+import { format } from "date-fns";
+import { useChatContacts } from "@/lib/hooks/use-workspace";
 import type { Note, NotePriority, NoteTag } from "../types/note";
-import avatar01 from "@/assets/img/profiles/avatar-01.jpg";
 
 export interface NoteFormDialogProps {
   /** Controls modal visibility */
@@ -39,35 +40,23 @@ export interface NoteFormDialogProps {
   onSave: (noteData: Partial<Note>) => void;
 }
 
-const ASSIGNEES = [
-  { name: "Kathleen", avatar: avatar01 },
-  { name: "James Hong", avatar: avatar01 },
-  { name: "Cameron Drake", avatar: avatar01 },
-  { name: "Sean Hill", avatar: avatar01 },
-  { name: "Emily Davis", avatar: avatar01 },
-];
-
-/**
- * NoteFormDialog Component
- *
- * Handles both Add Notes and Edit Notes modals using the shared Modal component.
- * Follows the same pattern as AddContactModal for consistency.
- */
 export const NoteFormDialog: React.FC<NoteFormDialogProps> = ({
   isOpen,
   onClose,
   noteToEdit,
   onSave,
 }) => {
+  const { data: contacts = [] } = useChatContacts();
+  const todayFormatted = format(new Date(), "dd MMM yyyy");
+
   const [title, setTitle] = useState("");
-  const [assigneeName, setAssigneeName] = useState("Kathleen");
+  const [assigneeName, setAssigneeName] = useState("");
   const [tag, setTag] = useState<NoteTag>("Personal");
   const [priority, setPriority] = useState<NotePriority>("Medium");
-  const [date, setDate] = useState("20 Jan 2024");
+  const [date, setDate] = useState(todayFormatted);
   const [status, setStatus] = useState<"Active" | "Inactive">("Active");
   const [description, setDescription] = useState("");
 
-  // Sync form state when editing or opening fresh
   useEffect(() => {
     if (noteToEdit) {
       setTitle(noteToEdit.title);
@@ -79,14 +68,14 @@ export const NoteFormDialog: React.FC<NoteFormDialogProps> = ({
       setDescription(noteToEdit.description);
     } else {
       setTitle("");
-      setAssigneeName("Kathleen");
+      setAssigneeName(contacts[0]?.name || "");
       setTag("Personal");
       setPriority("Medium");
-      setDate("28 Jan 2024");
+      setDate(format(new Date(), "dd MMM yyyy"));
       setStatus("Active");
       setDescription("");
     }
-  }, [noteToEdit, isOpen]);
+  }, [noteToEdit, isOpen, contacts]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -137,9 +126,9 @@ export const NoteFormDialog: React.FC<NoteFormDialogProps> = ({
                 <SelectValue placeholder="Choose Assignee" />
               </SelectTrigger>
               <SelectContent className="z-[1100]">
-                {ASSIGNEES.map((a) => (
-                  <SelectItem key={a.name} value={a.name}>
-                    {a.name}
+                {contacts.map((c) => (
+                  <SelectItem key={c.id} value={c.name}>
+                    {c.name}
                   </SelectItem>
                 ))}
               </SelectContent>

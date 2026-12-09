@@ -1,32 +1,25 @@
 /**
- * Clinic Staff & Contacts Route Orchestrator
- *
- * Route endpoint (`/applications/contacts/`):
- * - Manages staff directory collection in memory.
- * - Renders headless `ContactTableView` data grid with search, column filters, and sorting.
- * - Bridges `AddContactModal` lifecycle for onboarding new clinic personnel.
- *
+ * Clinic Staff & Contacts Route Orchestrator wired cleanly to `/clinic/workspace/contacts`.
  * @module routes/applications/contacts/index
  */
 
 import React, { useState } from "react";
 import { Plus } from "lucide-react";
-
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@elovira/ui";
 import { ContactTableView } from "@/features/contacts/components/ContactTableView";
 import { AddContactModal } from "@/features/contacts/components/AddContactModal";
-import { type Contact, INITIAL_CONTACTS } from "@/config/constants";
+import type { Contact } from "@/features/contacts/types/contact";
+import {
+  useDirectoryContactMutations,
+  useDirectoryContacts,
+} from "@/lib/hooks/use-workspace";
 
-/**
- * ContactsPage Component
- *
- * Thin route orchestrator for Contacts feature matching enterprise standards.
- */
 function ContactsPage() {
-  const [data, setData] = useState<Contact[]>(INITIAL_CONTACTS);
+  const { data: contacts = [] } = useDirectoryContacts();
+  const { createContact, updateContact, deleteContact } = useDirectoryContactMutations();
 
-  // Modal State
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -34,32 +27,46 @@ function ContactsPage() {
   const [contactPhone, setContactPhone] = useState("");
   const [role, setRole] = useState("Admin");
 
-  const handleAddContact = (e: React.FormEvent) => {
+  const handleAddContact = async (e: React.FormEvent) => {
     e.preventDefault();
-    const newContact: Contact = {
-      id: String(data.length + 1),
-      name: `${firstName} ${lastName}`,
-      email: contactEmail,
-      phone: contactPhone,
-      role,
-      avatar: "/src/assets/img/profiles/avatar-01.jpg",
-      status: "Active",
-    };
-    setData([newContact, ...data]);
-    setIsAddModalOpen(false);
-    setFirstName("");
-    setLastName("");
-    setContactEmail("");
-    setContactPhone("");
-    setRole("Admin");
+    try {
+      await createContact.mutateAsync({
+        name: `${firstName.trim()} ${lastName.trim()}`.trim(),
+        email: contactEmail.trim(),
+        phone: contactPhone.trim(),
+        role,
+        avatar: "",
+        status: "Active",
+      });
+      toast.success("Contact added");
+      setIsAddModalOpen(false);
+      setFirstName("");
+      setLastName("");
+      setContactEmail("");
+      setContactPhone("");
+      setRole("Admin");
+    } catch {
+      toast.error("Failed to create contact");
+    }
   };
 
-  const handleEditContact = (contact: Contact) => {
-    console.log("Edit Contact:", contact.name);
+  const handleEditContact = async (contact: Contact) => {
+    const nextStatus = contact.status === "Active" ? "Inactive" : "Active";
+    try {
+      await updateContact.mutateAsync({ id: contact.id, status: nextStatus });
+      toast.success(`${contact.name} marked as ${nextStatus}`);
+    } catch {
+      toast.error("Failed to update contact");
+    }
   };
 
-  const handleDeleteContact = (contact: Contact) => {
-    setData((prev) => prev.filter((c) => c.id !== contact.id));
+  const handleDeleteContact = async (contact: Contact) => {
+    try {
+      await deleteContact.mutateAsync(contact.id);
+      toast.success("Contact removed");
+    } catch {
+      toast.error("Failed to delete contact");
+    }
   };
 
   return (
@@ -83,7 +90,7 @@ function ContactsPage() {
       />
 
       <ContactTableView
-        contacts={data}
+        contacts={contacts}
         onEdit={handleEditContact}
         onDelete={handleDeleteContact}
       />

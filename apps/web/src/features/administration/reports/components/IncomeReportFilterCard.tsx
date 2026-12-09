@@ -10,7 +10,7 @@
  * @module features/administration/reports/components/IncomeReportFilterCard
  */
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Calendar, Play, RotateCcw } from "lucide-react";
 import {
   Button,
@@ -22,12 +22,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
-import {
-  PAYER_OPTIONS,
-  PAYMENT_METHOD_OPTIONS,
-  STATUS_OPTIONS,
-} from "../data/mock-income-report";
+import { usePatients } from "@/lib/hooks/use-patients";
 import type { IncomeReportFilter } from "../types/income-report";
+
+const PAYMENT_METHOD_OPTIONS = [
+  "All",
+  "PayPal",
+  "Debit Card",
+  "Credit Card",
+  "Bank Transfer",
+  "Cash",
+  "Cheque",
+  "UPI",
+];
+
+const INCOME_STATUS_OPTIONS = ["All", "Received", "Pending", "Failed"];
 
 export interface IncomeReportFilterCardProps {
   onApplyFilter: (filters: IncomeReportFilter) => void;
@@ -38,7 +47,13 @@ export const IncomeReportFilterCard: React.FC<IncomeReportFilterCardProps> = ({
   onApplyFilter,
   onReset,
 }) => {
-  const [dateRange, setDateRange] = useState("01/01/2025 - 30/04/2025");
+  const { data: patients = [] } = usePatients(1, 100);
+  const payerOptions = useMemo(
+    () => ["All", ...Array.from(new Set(patients.map((p) => `${p.firstName} ${p.lastName}`.trim()).filter(Boolean)))],
+    [patients],
+  );
+
+  const [dateRange, setDateRange] = useState("");
   const [receivedFrom, setReceivedFrom] = useState("All");
   const [paymentMethod, setPaymentMethod] = useState("All");
   const [status, setStatus] = useState("All");
@@ -91,7 +106,7 @@ export const IncomeReportFilterCard: React.FC<IncomeReportFilterCardProps> = ({
                 <SelectValue placeholder="Select Payer" />
               </SelectTrigger>
               <SelectContent className="text-xs rounded-xs">
-                {PAYER_OPTIONS.map((payer) => (
+                {payerOptions.map((payer) => (
                   <SelectItem key={payer} value={payer}>
                     {payer}
                   </SelectItem>
@@ -129,7 +144,7 @@ export const IncomeReportFilterCard: React.FC<IncomeReportFilterCardProps> = ({
                 <SelectValue placeholder="Select Status" />
               </SelectTrigger>
               <SelectContent className="text-xs rounded-xs">
-                {STATUS_OPTIONS.map((st) => (
+                {INCOME_STATUS_OPTIONS.map((st) => (
                   <SelectItem key={st} value={st}>
                     {st}
                   </SelectItem>

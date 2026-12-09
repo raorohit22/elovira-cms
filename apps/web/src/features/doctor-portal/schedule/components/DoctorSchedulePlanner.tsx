@@ -19,34 +19,32 @@ import {
   useSaveDoctorSchedule,
   type DoctorScheduleSlot,
 } from "@/lib/hooks/use-doctor-portal";
-
-const DEFAULT_DAYS: DoctorScheduleSlot[] = [
-  { day: "Monday", enabled: true, startTime: "09:00 AM", endTime: "05:00 PM", breakStart: "01:00 PM", breakEnd: "02:00 PM" },
-  { day: "Tuesday", enabled: true, startTime: "09:00 AM", endTime: "05:00 PM", breakStart: "01:00 PM", breakEnd: "02:00 PM" },
-  { day: "Wednesday", enabled: true, startTime: "09:00 AM", endTime: "05:00 PM", breakStart: "01:00 PM", breakEnd: "02:00 PM" },
-  { day: "Thursday", enabled: true, startTime: "09:00 AM", endTime: "05:00 PM", breakStart: "01:00 PM", breakEnd: "02:00 PM" },
-  { day: "Friday", enabled: true, startTime: "09:00 AM", endTime: "05:00 PM", breakStart: "01:00 PM", breakEnd: "02:00 PM" },
-  { day: "Saturday", enabled: true, startTime: "10:00 AM", endTime: "02:00 PM", breakStart: "--:--", breakEnd: "--:--" },
-  { day: "Sunday", enabled: false, startTime: "--:--", endTime: "--:--", breakStart: "--:--", breakEnd: "--:--" },
-];
+import { useClinicBranches } from "@/lib/hooks/use-geographic";
 
 export const DoctorSchedulePlanner: React.FC = () => {
   const { data: scheduleData, isLoading } = useDoctorSchedule();
+  const { data: branches = [] } = useClinicBranches();
   const saveScheduleMutation = useSaveDoctorSchedule();
 
-  const [clinic, setClinic] = useState("Trustcare Clinic");
+  const [clinic, setClinic] = useState("");
   const [slotDuration, setSlotDuration] = useState("30");
-  const [days, setDays] = useState<DoctorScheduleSlot[]>(DEFAULT_DAYS);
+  const [days, setDays] = useState<DoctorScheduleSlot[]>([]);
 
   useEffect(() => {
     if (scheduleData) {
       if (scheduleData.clinic) setClinic(scheduleData.clinic);
       if (scheduleData.slotDuration) setSlotDuration(scheduleData.slotDuration);
-      if (Array.isArray(scheduleData.days) && scheduleData.days.length > 0) {
+      if (Array.isArray(scheduleData.days)) {
         setDays(scheduleData.days);
       }
     }
   }, [scheduleData]);
+
+  useEffect(() => {
+    if (!clinic && branches.length > 0) {
+      setClinic(branches[0].name);
+    }
+  }, [branches, clinic]);
 
   const toggleDay = (dayName: string) => {
     setDays((prev) =>
@@ -102,10 +100,16 @@ export const DoctorSchedulePlanner: React.FC = () => {
               onChange={(e) => setClinic(e.target.value)}
               className="w-full h-8 border border-slate-200 dark:border-slate-800 rounded-xs px-2.5 bg-white dark:bg-slate-900 text-xs"
             >
-              <option value="Trustcare Clinic">Trustcare Clinic (Main Branch)</option>
-              <option value="CureWell Medical Hub">CureWell Medical Hub</option>
-              <option value="NovaCare Medical">NovaCare Medical</option>
-              <option value="Greeny Medical Clinic">Greeny Medical Clinic</option>
+              {branches.length === 0 ? (
+                <option value="">No clinic branches</option>
+              ) : (
+                branches.map((branch) => (
+                  <option key={branch.id} value={branch.name}>
+                    {branch.name}
+                    {branch.is_default ? " (Main Branch)" : ""}
+                  </option>
+                ))
+              )}
             </select>
           </div>
 
@@ -236,11 +240,11 @@ export const DoctorSchedulePlanner: React.FC = () => {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => setDays(DEFAULT_DAYS)}
+            onClick={() => setDays(scheduleData?.days ?? [])}
             className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-700"
           >
             <RotateCcw className="w-3.5 h-3.5 mr-1" />
-            Reset Defaults
+            Reset Saved
           </Button>
           <Button
             type="submit"

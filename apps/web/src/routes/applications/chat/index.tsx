@@ -1,60 +1,125 @@
 /**
- * Clinical Staff Chat Route Orchestrator
- *
- * Route endpoint (`/applications/chat/`):
- * - Manages active recipient selection and thread message state.
- * - Controls live contact filtering and message dispatch lifecycle.
- * - Bridges `ChatSidebar` conversation drawer and `ChatMessageArea` active viewport.
- *
+ * Clinical Staff Chat Route Orchestrator wired cleanly to `/clinic/workspace/chat-contacts` & `/messages`.
  * @module routes/applications/chat/index
  */
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ChatSidebar } from "@/features/chat/components/ChatSidebar";
 import { ChatMessageArea } from "@/features/chat/components/ChatMessageArea";
-import { MOCK_USERS, INITIAL_MESSAGES } from "@/features/chat/services/chatData";
-import type { ChatUser, ChatMessage } from "@/features/chat/types/chat";
+import type { ChatMessage, ChatUser } from "@/features/chat/types/chat";
+import {
+  useChatContacts,
+  useSendWorkspaceMessage,
+  useWorkspaceMessages,
+} from "@/lib/hooks/use-workspace";
+import { useAuthStore } from "@/store/auth";
 
-/**
- * ChatApplication Page
- *
- * Enterprise orchestrator for the real-time chat application.
- * Manages active conversation selection, message dispatch, and user search filtering.
- * Delegates sidebar user navigation and message stream rendering to reusable feature components.
- */
+function getInitials(name: string): string {
+  return (
+    name
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() || "")
+      .join("") || "CS"
+  );
+}
+
 function ChatApplication() {
-  const [activeChat, setActiveChat] = useState<ChatUser>(MOCK_USERS[0]);
-  const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
+  const currentUser = useAuthStore((s) => s.user);
+  const { data: contacts = [] } = useChatContacts();
+  const { data: allMessages = [] } = useWorkspaceMessages();
+  const sendMessage = useSendWorkspaceMessage();
+
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [newMessage, setNewMessage] = useState("");
   const [searchKeyword, setSearchKeyword] = useState("");
 
-  const filteredUsers = MOCK_USERS.filter((user) =>
-    user.name.toLowerCase().includes(searchKeyword.toLowerCase()),
+  const users = useMemo<ChatUser[]>(() => {
+    const others = contacts.filter((c) => c.id !== currentUser?.id);
+    const list = others.length > 0 ? others : contacts;
+    return list.map((c) => {
+      const threadMsgs = allMessages.filter(
+        (m) => m.senderId === c.id || m.recipientId === c.id || m.threadId === c.id,
+      );
+      const last = threadMsgs[threadMsgs.length - 1];
+      const unreadCount = threadMsgs.filter(
+        (m) => !m.isRead && m.senderId === c.id,
+      ).length;
+      return {
+        id: c.id,
+        name: c.name,
+        role: c.role,
+        avatar: c.avatar || undefined,
+        initials: getInitials(c.name),
+        lastMessage: last?.content || c.role,
+        time: last?.time || "",
+        unread: unreadCount,
+        read: unreadCount === 0,
+        online: c.status === "online",
+      };
+    });
+  }, [contacts, allMessages, currentUser?.id]);
+
+  useEffect(() => {
+    if (!selectedUserId && users[0]?.id) {
+      setSelectedUserId(users[0].id);
+    }
+  }, [users, selectedUserId]);
+
+  const activeChat = users.find((u) => u.id === selectedUserId) ?? users[0] ?? null;
+
+  const filteredUsers = useMemo(
+    () =>
+      users.filter((user) =>
+        user.name.toLowerCase().includes(searchKeyword.toLowerCase()),
+      ),
+    [users, searchKeyword],
   );
 
-  const handleSendMessage = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newMessage.trim()) return;
+  const threadMessages = useMemo<ChatMessage[]>(() => {
+    if (!activeChat) return [];
+    return allMessages
+      .filter(
+        (m) =>
+          m.senderId === activeChat.id ||
+          m.recipientId === activeChat.id ||
+          m.threadId === activeChat.id,
+      )
+      .map((m) => ({
+        id: m.id,
+        text: m.content,
+        time: m.time,
+        isMe: m.senderId === currentUser?.id || m.senderName === currentUser?.fullName,
+      }));
+  }, [allMessages, activeChat, currentUser?.id, currentUser?.fullName]);
 
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: Date.now(),
-        text: newMessage,
-        time: new Date().toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
-        isMe: true,
-      },
-    ]);
-    setNewMessage("");
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMessage.trim() || !activeChat) return;
+
+    try {
+      await sendMessage.mutateAsync({
+        threadId: activeChat.id,
+        portalScope: "workspace-chat",
+        senderId: currentUser?.id,
+        senderName: currentUser?.fullName || "Clinic Staff",
+        senderRole: currentUser?.roles?.[0] || "Staff",
+        recipientId: activeChat.id,
+        recipientName: activeChat.name,
+        recipientRole: activeChat.role || "Staff",
+        content: newMessage.trim(),
+      });
+      setNewMessage("");
+    } catch {
+      toast.error("Failed to send message");
+    }
   };
 
   return (
     <div className="w-full">
-      {/* Page Header */}
       <PageHeader
         title="Chat"
         breadcrumb={[
@@ -64,19 +129,18 @@ function ChatApplication() {
         ]}
       />
 
-      {/* Main Chat Container */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-sm mb-0 flex flex-col h-[calc(100vh-140px)] shadow-xs overflow-hidden">
         <div className="p-0 flex-1 flex flex-col lg:flex-row h-full">
           <ChatSidebar
             users={filteredUsers}
             activeChat={activeChat}
-            onSelectUser={setActiveChat}
+            onSelectUser={(u) => setSelectedUserId(u.id)}
             searchKeyword={searchKeyword}
             onSearchChange={setSearchKeyword}
           />
           <ChatMessageArea
             activeChat={activeChat}
-            messages={messages}
+            messages={threadMessages}
             newMessage={newMessage}
             onNewMessageChange={setNewMessage}
             onSendMessage={handleSendMessage}

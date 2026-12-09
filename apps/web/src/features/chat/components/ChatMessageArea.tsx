@@ -47,12 +47,11 @@ import {
   DropdownMenuTrigger,
 } from "@elovira/ui";
 
-import avatar01 from "@/assets/img/profiles/avatar-01.jpg";
-import avatar02 from "@/assets/img/profiles/avatar-02.jpg";
+import { useAuthStore } from "@/store/auth";
 import type { ChatUser, ChatMessage } from "../types/chat";
 
 export interface ChatMessageAreaProps {
-  activeChat: ChatUser;
+  activeChat: ChatUser | null;
   messages: ChatMessage[];
   newMessage: string;
   onNewMessageChange: (val: string) => void;
@@ -60,12 +59,6 @@ export interface ChatMessageAreaProps {
   onCloseMobileChat?: () => void;
 }
 
-/**
- * ChatMessageArea Component
- *
- * Dedicated conversation area including active partner header,
- * message thread stream, and rich interactive message composer.
- */
 export const ChatMessageArea: React.FC<ChatMessageAreaProps> = ({
   activeChat,
   messages,
@@ -74,6 +67,22 @@ export const ChatMessageArea: React.FC<ChatMessageAreaProps> = ({
   onSendMessage,
   onCloseMobileChat,
 }) => {
+  const currentUser = useAuthStore((s) => s.user);
+  const myInitials = (currentUser?.fullName || "Me")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || "")
+    .join("") || "ME";
+
+  if (!activeChat) {
+    return (
+      <div className="flex-1 flex items-center justify-center bg-white dark:bg-slate-900 text-xs text-slate-500">
+        Select a clinical team member to view or send messages.
+      </div>
+    );
+  }
+
   return (
     <div className="flex-1 flex flex-col overflow-hidden bg-white dark:bg-slate-900">
       {/* Active Chat Header */}
@@ -191,11 +200,17 @@ export const ChatMessageArea: React.FC<ChatMessageAreaProps> = ({
             <div className="mb-4 max-w-[75%]" key={msg.id}>
               <div className="flex items-start">
                 <span className="relative mr-2 flex-shrink-0 inline-block">
-                  <img
-                    src={activeChat.avatar || avatar01}
-                    className="w-8 h-8 rounded-full object-cover"
-                    alt={activeChat.name}
-                  />
+                  {activeChat.avatar ? (
+                    <img
+                      src={activeChat.avatar}
+                      className="w-8 h-8 rounded-full object-cover"
+                      alt={activeChat.name}
+                    />
+                  ) : (
+                    <span className="w-8 h-8 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center">
+                      {activeChat.initials || activeChat.name.slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
                   {activeChat.online && (
                     <span className="absolute bottom-0 right-0 w-2 h-2 bg-green-500 border-2 border-white dark:border-slate-900 rounded-full"></span>
                   )}
@@ -315,11 +330,9 @@ export const ChatMessageArea: React.FC<ChatMessageAreaProps> = ({
                   </div>
                 </div>
                 <span className="relative ml-2 flex-shrink-0 inline-block">
-                  <img
-                    src={avatar02}
-                    className="w-8 h-8 rounded-full object-cover"
-                    alt="user"
-                  />
+                  <span className="w-8 h-8 rounded-full bg-primary text-white text-[11px] font-bold flex items-center justify-center">
+                    {myInitials}
+                  </span>
                   <span className="absolute bottom-0 right-0 w-2 h-2 bg-green-500 border-2 border-white dark:border-slate-900 rounded-full"></span>
                 </span>
               </div>

@@ -1,189 +1,76 @@
 /**
  * @file ReceptionistQueuePreferencesForm.tsx
- * @description Queue Management Preferences form matching receptionist-queue-preferences.html.
+ * @description Queue Management Preferences wired cleanly to `/iam/me`.
  *
  * @module features/receptionist-portal/settings/components/ReceptionistQueuePreferencesForm
  */
 
-import React, { useState } from "react";
-import {
-  Button,
-  Input,
-  Switch,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@elovira/ui";
+import React, { useEffect, useState } from "react";
+import { Button, Input, Switch, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@elovira/ui";
 import { toast } from "sonner";
+import { useProfilePreference } from "@/lib/hooks/use-iam-profile";
+
+const DEFAULTS = {
+  queueCapacity: "100",
+  tokenPrefix: "T-",
+  notifyTurn: "2",
+  autoGenerateToken: true,
+  resetQueueDaily: true,
+  soundChime: true,
+  kioskDisplayEnabled: true,
+};
 
 export const ReceptionistQueuePreferencesForm: React.FC = () => {
-  const [queueCapacity, setQueueCapacity] = useState("100");
-  const [tokenPrefix, setTokenPrefix] = useState("A-");
-  const [notifyTurn, setNotifyTurn] = useState("2");
-  const [autoGenerateToken, setAutoGenerateToken] = useState(true);
-  const [resetQueueDaily, setResetQueueDaily] = useState(true);
-  const [soundChime, setSoundChime] = useState(true);
-  const [kioskDisplayEnabled, setKioskDisplayEnabled] = useState(true);
+  const { value, save, isSaving } = useProfilePreference("receptionistQueuePrefs", DEFAULTS);
+  const [form, setForm] = useState(DEFAULTS);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    setForm({ ...DEFAULTS, ...value });
+  }, [value]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success("Queue preferences updated successfully!");
+    try {
+      await save(form);
+      toast.success("Queue preferences saved");
+    } catch {
+      toast.error("Failed to save queue preferences");
+    }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="pb-4 border-b border-slate-200 dark:border-slate-800">
         <h2 className="text-base font-bold text-foreground">Queue Preferences</h2>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          Configure automated token issuance, waiting room capacity, and calling announcements.
-        </p>
+        <p className="text-xs text-muted-foreground mt-0.5">Configure automated token issuance, waiting room capacity, and calling announcements.</p>
       </div>
-
-      <div className="space-y-5">
-        {/* Capacity */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-4 pb-4 border-b border-slate-100 dark:border-slate-800/60">
-          <div className="sm:col-span-1">
-            <label className="text-xs font-semibold text-foreground block">
-              Default Queue Capacity
-            </label>
-            <span className="text-[11px] text-muted-foreground">
-              Maximum active patients permitted in waiting area
-            </span>
-          </div>
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-4">
+          <label className="text-xs font-semibold">Default Queue Capacity</label>
           <div className="sm:col-span-2 max-w-xs">
-            <Select value={queueCapacity} onValueChange={setQueueCapacity}>
-              <SelectTrigger className="h-9 text-xs rounded-xs">
-                <SelectValue placeholder="Select capacity" />
-              </SelectTrigger>
-              <SelectContent className="text-xs">
+            <Select value={form.queueCapacity} onValueChange={(queueCapacity) => setForm((p) => ({ ...p, queueCapacity }))}>
+              <SelectTrigger className="h-9 text-xs rounded-xs"><SelectValue /></SelectTrigger>
+              <SelectContent>
                 <SelectItem value="30">30 Patients</SelectItem>
                 <SelectItem value="50">50 Patients</SelectItem>
-                <SelectItem value="100">100 Patients (Recommended)</SelectItem>
+                <SelectItem value="100">100 Patients</SelectItem>
                 <SelectItem value="unlimited">Unlimited</SelectItem>
               </SelectContent>
             </Select>
           </div>
         </div>
-
-        {/* Token Prefix */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-4 pb-4 border-b border-slate-100 dark:border-slate-800/60">
-          <div className="sm:col-span-1">
-            <label className="text-xs font-semibold text-foreground block">
-              Token Prefix
-            </label>
-            <span className="text-[11px] text-muted-foreground">
-              Character prefix printed on queue tickets
-            </span>
-          </div>
-          <div className="sm:col-span-2 max-w-xs">
-            <Input
-              value={tokenPrefix}
-              onChange={(e) => setTokenPrefix(e.target.value)}
-              className="h-9 text-xs rounded-xs"
-              placeholder="e.g. A-"
-            />
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-4">
+          <label className="text-xs font-semibold">Token Prefix</label>
+          <div className="sm:col-span-2 max-w-xs"><Input value={form.tokenPrefix} onChange={(e) => setForm((p) => ({ ...p, tokenPrefix: e.target.value }))} className="h-9 text-xs rounded-xs" /></div>
         </div>
-
-        {/* Notify Before Turn */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-4 pb-4 border-b border-slate-100 dark:border-slate-800/60">
-          <div className="sm:col-span-1">
-            <label className="text-xs font-semibold text-foreground block">
-              Notify Patient Before Turn
-            </label>
-            <span className="text-[11px] text-muted-foreground">
-              SMS alert triggering when turn approaches
-            </span>
-          </div>
-          <div className="sm:col-span-2 max-w-xs">
-            <Select value={notifyTurn} onValueChange={setNotifyTurn}>
-              <SelectTrigger className="h-9 text-xs rounded-xs">
-                <SelectValue placeholder="Select trigger" />
-              </SelectTrigger>
-              <SelectContent className="text-xs">
-                <SelectItem value="1">1 Patient Ahead</SelectItem>
-                <SelectItem value="2">2 Patients Ahead</SelectItem>
-                <SelectItem value="3">3 Patients Ahead</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        {/* Switches */}
-        <div className="space-y-4 pt-2">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold text-foreground">Auto Token Generation</p>
-              <p className="text-[11px] text-muted-foreground">
-                Issue queue token immediately when patient arrives and checks in
-              </p>
-            </div>
-            <Switch
-              checked={autoGenerateToken}
-              onCheckedChange={setAutoGenerateToken}
-            />
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold text-foreground">Reset Queue Daily</p>
-              <p className="text-[11px] text-muted-foreground">
-                Automatically reset token counter back to 001 at midnight
-              </p>
-            </div>
-            <Switch
-              checked={resetQueueDaily}
-              onCheckedChange={setResetQueueDaily}
-            />
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold text-foreground">Chime Sound Alert</p>
-              <p className="text-[11px] text-muted-foreground">
-                Play acoustic chime when receptionist clicks 'Call Next'
-              </p>
-            </div>
-            <Switch
-              checked={soundChime}
-              onCheckedChange={setSoundChime}
-            />
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold text-foreground">Enable Kiosk Display Feed</p>
-              <p className="text-[11px] text-muted-foreground">
-                Broadcast current serving numbers to waiting hall TV monitors
-              </p>
-            </div>
-            <Switch
-              checked={kioskDisplayEnabled}
-              onCheckedChange={setKioskDisplayEnabled}
-            />
-          </div>
-        </div>
+        <div className="flex items-center justify-between"><span className="text-xs font-medium">Auto-Generate Check-in Token</span><Switch checked={Boolean(form.autoGenerateToken)} onCheckedChange={(autoGenerateToken) => setForm((p) => ({ ...p, autoGenerateToken }))} /></div>
+        <div className="flex items-center justify-between"><span className="text-xs font-medium">Reset Queue Sequence Daily</span><Switch checked={Boolean(form.resetQueueDaily)} onCheckedChange={(resetQueueDaily) => setForm((p) => ({ ...p, resetQueueDaily }))} /></div>
+        <div className="flex items-center justify-between"><span className="text-xs font-medium">Enable Lobby Call Chime</span><Switch checked={Boolean(form.soundChime)} onCheckedChange={(soundChime) => setForm((p) => ({ ...p, soundChime }))} /></div>
+        <div className="flex items-center justify-between"><span className="text-xs font-medium">Kiosk Self Check-in Display</span><Switch checked={Boolean(form.kioskDisplayEnabled)} onCheckedChange={(kioskDisplayEnabled) => setForm((p) => ({ ...p, kioskDisplayEnabled }))} /></div>
       </div>
-
-      {/* Actions */}
-      <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-8 text-xs rounded-xs"
-          onClick={() => toast.info("Settings reset")}
-        >
-          Reset
-        </Button>
-        <Button
-          type="submit"
-          size="sm"
-          className="h-8 text-xs font-semibold rounded-xs bg-primary hover:bg-primary/95 text-white"
-        >
-          Save Preferences
+      <div className="flex justify-end">
+        <Button type="submit" size="sm" disabled={isSaving} className="h-8 text-xs rounded-xs bg-primary text-white">
+          {isSaving ? "Saving..." : "Save Queue Preferences"}
         </Button>
       </div>
     </form>

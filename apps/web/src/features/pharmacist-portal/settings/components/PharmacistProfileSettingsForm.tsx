@@ -1,220 +1,114 @@
 /**
  * @file PharmacistProfileSettingsForm.tsx
- * @description Pharmacist personal & professional profile settings form matching pharmacist-profile-settings.html.
+ * @description Pharmacist personal & professional profile settings wired to PostgreSQL `/iam/me`.
  *
  * @module features/pharmacist-portal/settings/components/PharmacistProfileSettingsForm
  */
 
-import React, { useState } from "react";
-import { Camera } from "lucide-react";
+import React, { useEffect, useState } from "react";
 import { Button, Input, Label } from "@elovira/ui";
 import { toast } from "sonner";
+import { useMyProfile, useUpdateMyProfile } from "@/lib/hooks/use-iam-profile";
 
 export const PharmacistProfileSettingsForm: React.FC = () => {
+  const { data: me } = useMyProfile();
+  const updateProfile = useUpdateMyProfile();
+
   const [formData, setFormData] = useState({
-    firstName: "Sarah",
-    lastName: "Mills",
-    email: "sarah.mills@example.com",
-    phone: "+1 415 555 0192",
-    licenseNumber: "RPh-8849201",
-    department: "Central Inpatient Pharmacy",
-    address: "742 Evergreen Terrace",
-    city: "Springfield",
-    state: "Oregon",
-    country: "United States",
-    postalCode: "97477",
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    licenseNumber: "",
+    department: "",
+    address: "",
+    city: "",
+    state: "",
+    country: "",
+    postalCode: "",
   });
+
+  useEffect(() => {
+    if (!me) return;
+    const parts = (me.fullName || "").trim().split(/\s+/);
+    const meta = (me.profile || {}) as Record<string, unknown>;
+    setFormData({
+      firstName: me.firstName || parts[0] || "",
+      lastName: me.lastName || parts.slice(1).join(" ") || "",
+      email: me.email || "",
+      phone: String(meta.phone || ""),
+      licenseNumber: String(meta.licenseNumber || meta.licenseId || ""),
+      department: String(meta.department || ""),
+      address: String(meta.address || meta.addressLine1 || ""),
+      city: String(meta.city || ""),
+      state: String(meta.state || ""),
+      country: String(meta.country || ""),
+      postalCode: String(meta.postalCode || meta.pincode || ""),
+    });
+  }, [me]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success("Pharmacist profile information saved successfully.");
+    try {
+      await updateProfile.mutateAsync({
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        fullName: `${formData.firstName} ${formData.lastName}`.trim(),
+        metadata: {
+          phone: formData.phone,
+          licenseNumber: formData.licenseNumber,
+          department: formData.department,
+          address: formData.address,
+          city: formData.city,
+          state: formData.state,
+          country: formData.country,
+          postalCode: formData.postalCode,
+        },
+      });
+      toast.success("Pharmacist profile saved");
+    } catch {
+      toast.error("Failed to save pharmacist profile");
+    }
   };
+
+  const initials = `${formData.firstName[0] || ""}${formData.lastName[0] || ""}`.toUpperCase() || "RX";
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 text-xs">
-      <div>
-        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 pb-3 border-b border-slate-100 dark:border-slate-800">
-          Basic Information
-        </h2>
-      </div>
+      <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 pb-3 border-b border-slate-100 dark:border-slate-800">
+        Basic Information
+      </h2>
 
-      {/* Profile Image */}
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
-        <Label className="w-36 text-xs font-medium text-slate-700 dark:text-slate-300">
-          Profile Image <span className="text-rose-500">*</span>
-        </Label>
-        <div className="relative w-20 h-20 rounded-full group cursor-pointer">
-          <img
-            src="/assets/img/users/user-08.jpg"
-            alt="Sarah Mills"
-            className="w-20 h-20 rounded-full object-cover border-2 border-slate-200 dark:border-slate-700"
-            onError={(e) => {
-              e.currentTarget.src = "/assets/img/profiles/avatar-02.jpg";
-            }}
-          />
-          <div className="absolute inset-0 rounded-full bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-            <Camera className="w-5 h-5 text-white" />
-          </div>
+      <div className="flex items-center gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+        <div className="w-16 h-16 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center border-2 border-primary/20">
+          {initials}
+        </div>
+        <div>
+          <p className="font-semibold text-foreground">{`${formData.firstName} ${formData.lastName}`.trim() || "Pharmacist"}</p>
+          <p className="text-[11px] text-slate-500">{formData.department || "Clinical Pharmacy"}</p>
         </div>
       </div>
 
-      {/* Grid Inputs */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
-        <div>
-          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-            First Name <span className="text-rose-500">*</span>
-          </Label>
-          <Input
-            name="firstName"
-            value={formData.firstName}
-            onChange={handleChange}
-            required
-            className="h-8 text-xs rounded-xs mt-1 border-slate-200 dark:border-slate-800"
-          />
-        </div>
-
-        <div>
-          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-            Last Name <span className="text-rose-500">*</span>
-          </Label>
-          <Input
-            name="lastName"
-            value={formData.lastName}
-            onChange={handleChange}
-            required
-            className="h-8 text-xs rounded-xs mt-1 border-slate-200 dark:border-slate-800"
-          />
-        </div>
-
-        <div>
-          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-            Email Address <span className="text-rose-500">*</span>
-          </Label>
-          <Input
-            name="email"
-            type="email"
-            value={formData.email}
-            onChange={handleChange}
-            required
-            className="h-8 text-xs rounded-xs mt-1 border-slate-200 dark:border-slate-800"
-          />
-        </div>
-
-        <div>
-          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-            Phone Number <span className="text-rose-500">*</span>
-          </Label>
-          <Input
-            name="phone"
-            value={formData.phone}
-            onChange={handleChange}
-            required
-            className="h-8 text-xs rounded-xs mt-1 border-slate-200 dark:border-slate-800"
-          />
-        </div>
-
-        <div>
-          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-            License Number (RPh) <span className="text-rose-500">*</span>
-          </Label>
-          <Input
-            name="licenseNumber"
-            value={formData.licenseNumber}
-            onChange={handleChange}
-            required
-            className="h-8 text-xs rounded-xs mt-1 border-slate-200 dark:border-slate-800"
-          />
-        </div>
-
-        <div>
-          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-            Department / Facility
-          </Label>
-          <Input
-            name="department"
-            value={formData.department}
-            onChange={handleChange}
-            className="h-8 text-xs rounded-xs mt-1 border-slate-200 dark:border-slate-800"
-          />
-        </div>
+        <div><Label>First Name *</Label><Input name="firstName" value={formData.firstName} onChange={handleChange} required className="h-8 text-xs rounded-xs mt-1" /></div>
+        <div><Label>Last Name *</Label><Input name="lastName" value={formData.lastName} onChange={handleChange} required className="h-8 text-xs rounded-xs mt-1" /></div>
+        <div><Label>Email Address *</Label><Input name="email" type="email" value={formData.email} readOnly className="h-8 text-xs rounded-xs mt-1 bg-slate-50 dark:bg-slate-800" /></div>
+        <div><Label>Phone *</Label><Input name="phone" value={formData.phone} onChange={handleChange} required className="h-8 text-xs rounded-xs mt-1" /></div>
+        <div><Label>Pharmacy License #</Label><Input name="licenseNumber" value={formData.licenseNumber} onChange={handleChange} className="h-8 text-xs rounded-xs mt-1" /></div>
+        <div><Label>Department</Label><Input name="department" value={formData.department} onChange={handleChange} className="h-8 text-xs rounded-xs mt-1" /></div>
+        <div><Label>Address</Label><Input name="address" value={formData.address} onChange={handleChange} className="h-8 text-xs rounded-xs mt-1" /></div>
+        <div><Label>City</Label><Input name="city" value={formData.city} onChange={handleChange} className="h-8 text-xs rounded-xs mt-1" /></div>
+        <div><Label>State</Label><Input name="state" value={formData.state} onChange={handleChange} className="h-8 text-xs rounded-xs mt-1" /></div>
+        <div><Label>Country</Label><Input name="country" value={formData.country} onChange={handleChange} className="h-8 text-xs rounded-xs mt-1" /></div>
       </div>
 
-      {/* Address Details */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
-        <div className="md:col-span-2">
-          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-            Street Address
-          </Label>
-          <Input
-            name="address"
-            value={formData.address}
-            onChange={handleChange}
-            className="h-8 text-xs rounded-xs mt-1 border-slate-200 dark:border-slate-800"
-          />
-        </div>
-
-        <div>
-          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">City</Label>
-          <Input
-            name="city"
-            value={formData.city}
-            onChange={handleChange}
-            className="h-8 text-xs rounded-xs mt-1 border-slate-200 dark:border-slate-800"
-          />
-        </div>
-
-        <div>
-          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">State</Label>
-          <Input
-            name="state"
-            value={formData.state}
-            onChange={handleChange}
-            className="h-8 text-xs rounded-xs mt-1 border-slate-200 dark:border-slate-800"
-          />
-        </div>
-
-        <div>
-          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">Country</Label>
-          <Input
-            name="country"
-            value={formData.country}
-            onChange={handleChange}
-            className="h-8 text-xs rounded-xs mt-1 border-slate-200 dark:border-slate-800"
-          />
-        </div>
-
-        <div>
-          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-            Postal Code
-          </Label>
-          <Input
-            name="postalCode"
-            value={formData.postalCode}
-            onChange={handleChange}
-            className="h-8 text-xs rounded-xs mt-1 border-slate-200 dark:border-slate-800"
-          />
-        </div>
-      </div>
-
-      <div className="flex justify-end gap-2 pt-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="text-xs h-8 rounded-sm border-slate-200 dark:border-slate-800"
-        >
-          Cancel
-        </Button>
-        <Button
-          type="submit"
-          size="sm"
-          className="text-xs h-8 rounded-sm bg-primary text-white hover:bg-primary/90"
-        >
-          Save Changes
+      <div className="flex justify-end">
+        <Button type="submit" size="sm" disabled={updateProfile.isPending} className="h-8 text-xs rounded-xs bg-primary text-white">
+          {updateProfile.isPending ? "Saving..." : "Save Changes"}
         </Button>
       </div>
     </form>

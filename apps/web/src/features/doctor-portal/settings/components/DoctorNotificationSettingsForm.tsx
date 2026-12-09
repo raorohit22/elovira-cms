@@ -5,21 +5,49 @@
  * @module features/doctor-portal/settings/components/DoctorNotificationSettingsForm
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Save } from "lucide-react";
 import { Button, Switch } from "@elovira/ui";
 import { toast } from "sonner";
+import { useMyProfile, useUpdateMyProfile } from "@/lib/hooks/use-iam-profile";
 
 export const DoctorNotificationSettingsForm: React.FC = () => {
+  const { data: me } = useMyProfile();
+  const updateProfile = useUpdateMyProfile();
+
   const [emailBooking, setEmailBooking] = useState(true);
   const [emailCancel, setEmailCancel] = useState(true);
   const [emailReviews, setEmailReviews] = useState(true);
   const [smsUrgent, setSmsUrgent] = useState(true);
   const [pushTelehealth, setPushTelehealth] = useState(true);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    const prefs = (me?.profile?.doctorNotifications || {}) as Record<string, boolean>;
+    if (typeof prefs.emailBooking === "boolean") setEmailBooking(prefs.emailBooking);
+    if (typeof prefs.emailCancel === "boolean") setEmailCancel(prefs.emailCancel);
+    if (typeof prefs.emailReviews === "boolean") setEmailReviews(prefs.emailReviews);
+    if (typeof prefs.smsUrgent === "boolean") setSmsUrgent(prefs.smsUrgent);
+    if (typeof prefs.pushTelehealth === "boolean") setPushTelehealth(prefs.pushTelehealth);
+  }, [me]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success("Notification preferences updated successfully");
+    try {
+      await updateProfile.mutateAsync({
+        metadata: {
+          doctorNotifications: {
+            emailBooking,
+            emailCancel,
+            emailReviews,
+            smsUrgent,
+            pushTelehealth,
+          },
+        },
+      });
+      toast.success("Notification preferences saved");
+    } catch {
+      toast.error("Failed to save notification preferences");
+    }
   };
 
   return (
@@ -104,9 +132,11 @@ export const DoctorNotificationSettingsForm: React.FC = () => {
         <Button
           type="submit"
           size="sm"
+          disabled={updateProfile.isPending}
           className="h-8 text-xs font-semibold rounded-xs bg-primary hover:bg-primary/95 text-white shadow-xs"
         >
-          <Save className="w-3.5 h-3.5 mr-1" /> Save Preferences
+          <Save className="w-3.5 h-3.5 mr-1" />{" "}
+          {updateProfile.isPending ? "Saving..." : "Save Preferences"}
         </Button>
       </div>
     </form>

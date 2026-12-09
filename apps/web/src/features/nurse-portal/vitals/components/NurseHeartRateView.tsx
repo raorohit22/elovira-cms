@@ -1,91 +1,69 @@
 /**
  * @file NurseHeartRateView.tsx
- * @description Heart Rate monitoring view matching heart-rate.html.
+ * @description Heart Rate monitoring view wired to PostgreSQL nurse telemetry.
  *
  * @module features/nurse-portal/vitals/components/NurseHeartRateView
  */
 
-import React from "react";
+import React, { useMemo } from "react";
 import { Link } from "react-router";
 import { Activity, CheckCircle2, TrendingUp, AlertTriangle } from "lucide-react";
 import ReactECharts from "echarts-for-react";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  Button,
-} from "@elovira/ui";
+import { Card, CardHeader, CardTitle, CardContent, Button } from "@elovira/ui";
 import { useLayoutStore } from "@/store/layout";
+import { useNurseTelemetry } from "@/lib/hooks/use-dashboard-stats";
 import { cn } from "@/lib/utils";
-import avatar06 from "@/assets/img/profiles/avatar-06.jpg";
-import avatar08 from "@/assets/img/profiles/avatar-08.jpg";
-import avatar12 from "@/assets/img/profiles/avatar-12.jpg";
-import avatar22 from "@/assets/img/profiles/avatar-22.jpg";
 
-interface HRReading {
-  id: string;
-  patientName: string;
-  avatar: string;
-  bed: string;
-  rate: string;
-  rateClass: string;
-  updated: string;
-  status: "Critical" | "Elevated" | "Normal";
-  badgeClass: string;
+function classifyHr(bpm: number) {
+  if (bpm >= 115 || bpm < 50) {
+    return {
+      status: "Critical" as const,
+      rateClass: "text-rose-600 font-semibold",
+      badgeClass: "bg-rose-500/10 text-rose-600 border border-rose-500/20",
+    };
+  }
+  if (bpm >= 100) {
+    return {
+      status: "Elevated" as const,
+      rateClass: "text-amber-600 font-semibold",
+      badgeClass: "bg-amber-500/10 text-amber-600 border border-amber-500/20",
+    };
+  }
+  return {
+    status: "Normal" as const,
+    rateClass: "text-foreground font-semibold",
+    badgeClass: "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20",
+  };
 }
-
-const mockReadings: HRReading[] = [
-  {
-    id: "1",
-    patientName: "Alberto Ripley",
-    avatar: avatar06,
-    bed: "12A",
-    rate: "118 bpm",
-    rateClass: "text-rose-600 font-semibold",
-    updated: "2 min ago",
-    status: "Critical",
-    badgeClass: "bg-rose-500/10 text-rose-600 border border-rose-500/20",
-  },
-  {
-    id: "2",
-    patientName: "Carol Lam",
-    avatar: avatar08,
-    bed: "02C",
-    rate: "102 bpm",
-    rateClass: "text-amber-600 font-semibold",
-    updated: "4 min ago",
-    status: "Elevated",
-    badgeClass: "bg-amber-500/10 text-amber-600 border border-amber-500/20",
-  },
-  {
-    id: "3",
-    patientName: "Susan Babin",
-    avatar: avatar12,
-    bed: "05B",
-    rate: "78 bpm",
-    rateClass: "text-foreground font-semibold",
-    updated: "5 min ago",
-    status: "Normal",
-    badgeClass: "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20",
-  },
-  {
-    id: "4",
-    patientName: "Marsha Noland",
-    avatar: avatar22,
-    bed: "07D",
-    rate: "72 bpm",
-    rateClass: "text-foreground font-semibold",
-    updated: "6 min ago",
-    status: "Normal",
-    badgeClass: "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20",
-  },
-];
 
 export const NurseHeartRateView: React.FC = () => {
   const { themeMode } = useLayoutStore();
   const isDark = themeMode === "dark";
+  const { data: telemetry, isLoading } = useNurseTelemetry();
 
+  const readings = useMemo(
+    () =>
+      (telemetry?.liveVitals ?? [])
+        .filter((v) => typeof v.pulseRate === "number")
+        .map((v) => ({
+          id: v.id,
+          patientName: v.patientName,
+          bpm: v.pulseRate ?? 0,
+          rate: `${v.pulseRate} bpm`,
+          updated: new Date(v.recordedAt).toLocaleString(),
+          ...classifyHr(v.pulseRate ?? 0),
+        })),
+    [telemetry],
+  );
+
+  const avgHr = readings.length
+    ? Math.round(readings.reduce((s, r) => s + r.bpm, 0) / readings.length)
+    : 0;
+  const normalCount = readings.filter((r) => r.status === "Normal").length;
+  const elevatedCount = readings.filter((r) => r.status === "Elevated").length;
+  const criticalCount = readings.filter((r) => r.status === "Critical").length;
+
+  const trend = telemetry?.vitalsTrend ?? [];
   const chartOption = {
     tooltip: {
       trigger: "axis",
@@ -96,7 +74,7 @@ export const NurseHeartRateView: React.FC = () => {
     grid: { left: "3%", right: "3%", bottom: "3%", top: "8%", containLabel: true },
     xAxis: {
       type: "category",
-      data: ["8PM", "9PM", "10PM", "11PM", "12AM", "1AM", "2AM", "3AM", "4AM", "5AM", "6AM", "7AM"],
+      data: trend.map((t) => t.label),
       axisLine: { lineStyle: { color: isDark ? "#334155" : "#e2e8f0" } },
       axisLabel: { color: isDark ? "#94a3b8" : "#64748b", fontSize: 11 },
     },
@@ -110,7 +88,7 @@ export const NurseHeartRateView: React.FC = () => {
         name: "Avg Heart Rate",
         type: "line",
         smooth: true,
-        data: [76, 79, 82, 85, 90, 96, 102, 98, 91, 86, 82, 84],
+        data: trend.map((t) => t.avgPulse),
         lineStyle: { width: 3, color: "#E70D0D" },
         itemStyle: { color: "#E70D0D" },
       },
@@ -119,12 +97,11 @@ export const NurseHeartRateView: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
         <div>
           <h1 className="text-lg font-bold text-foreground">Heart Rate Monitoring</h1>
           <p className="text-xs text-muted-foreground">
-            Ward-wide real-time cardiac rhythm & pulse telemetry
+            Ward-wide real-time cardiac rhythm &amp; pulse telemetry
           </p>
         </div>
         <Button
@@ -140,14 +117,13 @@ export const NurseHeartRateView: React.FC = () => {
         </Button>
       </div>
 
-      {/* KPI Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <Card className="border-slate-200 dark:border-slate-800 shadow-xs rounded-xs">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
               <p className="text-xs text-muted-foreground mb-1">Avg Heart Rate</p>
               <h2 className="text-xl font-bold text-foreground">
-                84 <span className="text-xs font-normal text-muted-foreground">bpm</span>
+                {avgHr} <span className="text-xs font-normal text-muted-foreground">bpm</span>
               </h2>
             </div>
             <div className="h-9 w-9 rounded-xs border border-primary/30 text-primary flex items-center justify-center">
@@ -159,7 +135,7 @@ export const NurseHeartRateView: React.FC = () => {
           <CardContent className="p-4 flex items-center justify-between">
             <div>
               <p className="text-xs text-muted-foreground mb-1">Normal Range</p>
-              <h2 className="text-xl font-bold text-foreground">32</h2>
+              <h2 className="text-xl font-bold text-foreground">{normalCount}</h2>
             </div>
             <div className="h-9 w-9 rounded-xs border border-emerald-500/30 text-emerald-600 flex items-center justify-center">
               <CheckCircle2 className="h-5 w-5" />
@@ -170,7 +146,7 @@ export const NurseHeartRateView: React.FC = () => {
           <CardContent className="p-4 flex items-center justify-between">
             <div>
               <p className="text-xs text-muted-foreground mb-1">Elevated</p>
-              <h2 className="text-xl font-bold text-foreground">8</h2>
+              <h2 className="text-xl font-bold text-foreground">{elevatedCount}</h2>
             </div>
             <div className="h-9 w-9 rounded-xs border border-amber-500/30 text-amber-600 flex items-center justify-center">
               <TrendingUp className="h-5 w-5" />
@@ -181,7 +157,7 @@ export const NurseHeartRateView: React.FC = () => {
           <CardContent className="p-4 flex items-center justify-between">
             <div>
               <p className="text-xs text-muted-foreground mb-1">Critical</p>
-              <h2 className="text-xl font-bold text-foreground">2</h2>
+              <h2 className="text-xl font-bold text-foreground">{criticalCount}</h2>
             </div>
             <div className="h-9 w-9 rounded-xs border border-rose-500/30 text-rose-600 flex items-center justify-center">
               <AlertTriangle className="h-5 w-5" />
@@ -190,11 +166,10 @@ export const NurseHeartRateView: React.FC = () => {
         </Card>
       </div>
 
-      {/* Chart */}
       <Card className="border-slate-200 dark:border-slate-800 shadow-xs rounded-xs">
         <CardHeader className="flex flex-row items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
           <CardTitle className="text-sm font-semibold text-foreground">
-            Ward Average Heart Rate (Last 12 Hours)
+            Ward Average Heart Rate (7 Days)
           </CardTitle>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-rose-500/10 text-rose-600 border border-rose-500/30">
             <span className="h-1.5 w-1.5 rounded-full bg-rose-600 animate-pulse" />
@@ -206,7 +181,6 @@ export const NurseHeartRateView: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Table */}
       <Card className="border-slate-200 dark:border-slate-800 shadow-xs rounded-xs overflow-hidden">
         <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-800">
           <CardTitle className="text-sm font-semibold text-foreground">
@@ -219,31 +193,32 @@ export const NurseHeartRateView: React.FC = () => {
               <thead className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Patient</th>
-                  <th className="px-4 py-3 font-semibold">Bed</th>
                   <th className="px-4 py-3 font-semibold">Heart Rate</th>
-                  <th className="px-4 py-3 font-semibold">Last Updated</th>
+                  <th className="px-4 py-3 font-semibold">Recorded At</th>
                   <th className="px-4 py-3 font-semibold text-right">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {mockReadings.map((r) => (
-                  <tr key={r.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50 transition-colors">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2.5">
-                        <img src={r.avatar} alt={r.patientName} className="h-8 w-8 rounded-full object-cover flex-shrink-0" />
-                        <span className="font-semibold text-foreground">{r.patientName}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground font-medium">{r.bed}</td>
-                    <td className={cn("px-4 py-3", r.rateClass)}>{r.rate}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{r.updated}</td>
-                    <td className="px-4 py-3 text-right">
-                      <span className={cn("inline-block px-2 py-0.5 text-[10px] font-semibold rounded-xs", r.badgeClass)}>
-                        {r.status}
-                      </span>
+                {readings.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-6 text-center text-muted-foreground">
+                      {isLoading ? "Loading heart rate telemetry..." : "No heart rate readings recorded."}
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  readings.map((r) => (
+                    <tr key={r.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50 transition-colors">
+                      <td className="px-4 py-3 font-semibold text-foreground">{r.patientName}</td>
+                      <td className={cn("px-4 py-3", r.rateClass)}>{r.rate}</td>
+                      <td className="px-4 py-3 text-muted-foreground">{r.updated}</td>
+                      <td className="px-4 py-3 text-right">
+                        <span className={cn("inline-block px-2 py-0.5 text-[10px] font-semibold rounded-xs", r.badgeClass)}>
+                          {r.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

@@ -27,7 +27,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
-import { PAGE_LANGUAGE_OPTIONS } from "../data/mock-pages";
+const PAGE_LANGUAGE_OPTIONS = [
+  "English",
+  "Spanish",
+  "French",
+  "German",
+  "Arabic",
+  "Hindi",
+];
 import type { PageItem, PageFormData, PageLocation, PageStatus } from "../types/page";
 
 export interface PageModalProps {

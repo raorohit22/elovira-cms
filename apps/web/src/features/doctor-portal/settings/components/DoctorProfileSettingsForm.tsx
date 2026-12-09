@@ -5,28 +5,87 @@
  * @module features/doctor-portal/settings/components/DoctorProfileSettingsForm
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Upload, Save } from "lucide-react";
 import { Button, Input } from "@elovira/ui";
 import { toast } from "sonner";
-import doctor01 from "@/assets/img/doctors/doctor-01.jpg";
+import { useMyProfile, useUpdateMyProfile } from "@/lib/hooks/use-iam-profile";
+import { useDepartments } from "@/lib/hooks/use-departments";
 
 export const DoctorProfileSettingsForm: React.FC = () => {
-  const [firstName, setFirstName] = useState("Michael");
-  const [lastName, setLastName] = useState("Smith");
-  const [email, setEmail] = useState("michael.smith@preclinic.com");
-  const [phone, setPhone] = useState("+1 555-019-2834");
-  const [designation, setDesignation] = useState("Senior Cardiologist");
-  const [department, setDepartment] = useState("Cardiology");
-  const [experience, setExperience] = useState("14");
-  const [bio, setBio] = useState(
-    "Senior Consultant Interventional Cardiologist with extensive clinical expertise in coronary interventions, echocardiography, and preventive cardiology."
+  const { data: me } = useMyProfile();
+  const { data: departments = [] } = useDepartments();
+  const updateProfile = useUpdateMyProfile();
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [designation, setDesignation] = useState("");
+  const [department, setDepartment] = useState("");
+  const [experience, setExperience] = useState("");
+  const [licenseId, setLicenseId] = useState("");
+  const [bio, setBio] = useState("");
+  const [avatar, setAvatar] = useState("");
+
+  useEffect(() => {
+    if (!me) return;
+    const parts = (me.fullName || "").trim().split(/\s+/);
+    const meta = (me.profile || {}) as Record<string, unknown>;
+    setFirstName(me.firstName || parts[0] || "");
+    setLastName(me.lastName || parts.slice(1).join(" ") || "");
+    setEmail(me.email || "");
+    setPhone(String(meta.phone || ""));
+    setDesignation(String(meta.designation || ""));
+    setDepartment(String(meta.department || ""));
+    setExperience(String(meta.experience || ""));
+    setLicenseId(String(meta.licenseId || ""));
+    setBio(String(meta.bio || ""));
+    setAvatar(String(meta.avatar || ""));
+  }, [me]);
+
+  const deptNames = Array.from(
+    new Set([
+      ...departments.map((d) => d.name),
+      ...(department ? [department] : []),
+    ]),
   );
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    toast.success("Doctor profile settings saved successfully");
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") setAvatar(reader.result);
+    };
+    reader.readAsDataURL(file);
   };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await updateProfile.mutateAsync({
+        firstName,
+        lastName,
+        fullName: `${firstName} ${lastName}`.trim(),
+        metadata: {
+          phone,
+          designation,
+          department,
+          experience,
+          licenseId,
+          bio,
+          avatar,
+        },
+      });
+      toast.success("Doctor profile settings saved");
+    } catch {
+      toast.error("Failed to save doctor profile settings");
+    }
+  };
+
+  const initials = `${firstName[0] || ""}${lastName[0] || ""}`.toUpperCase() || "DR";
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5 text-xs">
@@ -37,10 +96,23 @@ export const DoctorProfileSettingsForm: React.FC = () => {
 
         {/* Profile Avatar Upload */}
         <div className="flex items-center gap-4 mb-4">
-          <img
-            src={doctor01}
-            alt="Dr. Michael Smith"
-            className="w-16 h-16 rounded-full object-cover border-2 border-primary/20 shrink-0"
+          {avatar ? (
+            <img
+              src={avatar}
+              alt={`${firstName} ${lastName}`.trim() || "Doctor"}
+              className="w-16 h-16 rounded-full object-cover border-2 border-primary/20 shrink-0"
+            />
+          ) : (
+            <div className="w-16 h-16 rounded-full bg-primary/10 text-primary font-bold text-base flex items-center justify-center border-2 border-primary/20 shrink-0">
+              {initials}
+            </div>
+          )}
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            onChange={handlePhotoChange}
+            className="hidden"
           />
           <div>
             <div className="flex items-center gap-2 mb-1">
@@ -48,7 +120,7 @@ export const DoctorProfileSettingsForm: React.FC = () => {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => toast.info("Opening photo file picker...")}
+                onClick={() => fileRef.current?.click()}
                 className="h-7 text-xs rounded-xs"
               >
                 <Upload className="w-3.5 h-3.5 mr-1" /> Change Photo
@@ -57,6 +129,7 @@ export const DoctorProfileSettingsForm: React.FC = () => {
                 type="button"
                 variant="ghost"
                 size="sm"
+                onClick={() => setAvatar("")}
                 className="h-7 text-xs text-rose-500 hover:text-rose-600"
               >
                 Remove
@@ -101,8 +174,8 @@ export const DoctorProfileSettingsForm: React.FC = () => {
             <Input
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="h-8 text-xs rounded-xs"
+              readOnly
+              className="h-8 text-xs rounded-xs bg-slate-50 dark:bg-slate-800"
               required
             />
           </div>
@@ -139,10 +212,12 @@ export const DoctorProfileSettingsForm: React.FC = () => {
               onChange={(e) => setDepartment(e.target.value)}
               className="w-full h-8 rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2 text-xs"
             >
-              <option value="Cardiology">Cardiology</option>
-              <option value="Neurology">Neurology</option>
-              <option value="Orthopedics">Orthopedics</option>
-              <option value="Pediatrics">Pediatrics</option>
+              <option value="">Select Department</option>
+              {deptNames.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -163,9 +238,9 @@ export const DoctorProfileSettingsForm: React.FC = () => {
               Medical License ID
             </label>
             <Input
-              value="MED-NY-849302"
-              readOnly
-              className="h-8 text-xs rounded-xs bg-slate-50 dark:bg-slate-800"
+              value={licenseId}
+              onChange={(e) => setLicenseId(e.target.value)}
+              className="h-8 text-xs rounded-xs"
             />
           </div>
         </div>
@@ -187,9 +262,11 @@ export const DoctorProfileSettingsForm: React.FC = () => {
         <Button
           type="submit"
           size="sm"
+          disabled={updateProfile.isPending}
           className="h-8 text-xs font-semibold rounded-xs bg-primary hover:bg-primary/95 text-white shadow-xs"
         >
-          <Save className="w-3.5 h-3.5 mr-1" /> Save Changes
+          <Save className="w-3.5 h-3.5 mr-1" />{" "}
+          {updateProfile.isPending ? "Saving..." : "Save Changes"}
         </Button>
       </div>
     </form>

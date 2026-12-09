@@ -38,11 +38,11 @@ function adaptApiInvoice(raw: Record<string, unknown>): Invoice {
     invoiceId: String(raw.invoiceNumber ?? raw.invoiceId ?? `#INV-${String(raw.id ?? '').slice(0, 4)}`),
     patient: {
       name: String(raw.patientName ?? "Patient"),
-      avatar: "/src/assets/img/users/user-01.jpg",
-      email: String(raw.patientEmail ?? "patient@example.com"),
+      avatar: String(raw.patientAvatar ?? ""),
+      email: String(raw.patientEmail ?? ""),
     },
-    createdDate: String(raw.createdAt ?? raw.date ?? "2026-11-13"),
-    dueDate: String(raw.dueDate ?? "2026-11-20"),
+    createdDate: raw.createdAt || raw.date ? String(raw.createdAt ?? raw.date).slice(0, 10) : "—",
+    dueDate: raw.dueDate ? String(raw.dueDate).slice(0, 10) : "—",
     amount: `$${Number(raw.totalAmount ?? raw.amount ?? 0).toLocaleString()}`,
     status,
   };
@@ -57,7 +57,7 @@ function InvoicesPage() {
   // Fetch from API
   const { data: apiData, isLoading, isError } = useInvoices(1, 100);
 
-  // Adapt API data or fall back to mock
+  // Adapt PostgreSQL invoice rows
   const data = useMemo<Invoice[]>(() => {
     const rawList = Array.isArray(apiData) ? apiData : (apiData as { data?: unknown[] })?.data;
     if (Array.isArray(rawList) && rawList.length > 0) {

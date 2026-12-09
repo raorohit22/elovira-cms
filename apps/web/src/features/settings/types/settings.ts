@@ -106,6 +106,9 @@ export interface EmailProviderItem {
 export interface EmailTemplateItem {
   id: string;
   templateName: string;
+  subjectTemplate?: string;
+  bodyTemplate?: string;
+  variables?: string[];
   createdOn: string;
   status: "Active" | "Inactive";
 }
@@ -124,6 +127,8 @@ export interface SmsGatewayItem {
 export interface SmsTemplateItem {
   id: string;
   templateName: string;
+  bodyTemplate?: string;
+  variables?: string[];
   createdOn: string;
   status: "Active" | "Inactive";
 }

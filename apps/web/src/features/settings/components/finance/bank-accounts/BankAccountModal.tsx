@@ -146,7 +146,7 @@ export const BankAccountModal: React.FC<BankAccountModalProps> = ({
           <Input
             id="ba-holder-name"
             type="text"
-            placeholder="e.g. Andrew Simons"
+            placeholder="e.g. Elovira Healthcare LLC"
             value={accountHolderName}
             onChange={(e) => setAccountHolderName(e.target.value)}
             className="h-8.5 text-xs rounded-xs"

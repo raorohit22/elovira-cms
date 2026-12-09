@@ -66,18 +66,27 @@ export const TicketsTableView: React.FC<TicketsTableViewProps> = ({
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Created By" />
         ),
-        cell: ({ row }) => (
-          <div className="flex items-center gap-2.5">
-            <img
-              src={row.original.avatar}
-              alt={row.original.createdBy}
-              className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700 shadow-2xs"
-            />
-            <span className="font-semibold text-slate-900 dark:text-white text-xs">
-              {row.original.createdBy}
-            </span>
-          </div>
-        ),
+        cell: ({ row }) => {
+          const initials = row.original.createdBy.slice(0, 2).toUpperCase() || "TK";
+          return (
+            <div className="flex items-center gap-2.5">
+              {row.original.avatar ? (
+                <img
+                  src={row.original.avatar}
+                  alt={row.original.createdBy}
+                  className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700 shadow-2xs"
+                />
+              ) : (
+                <span className="w-8 h-8 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700">
+                  {initials}
+                </span>
+              )}
+              <span className="font-semibold text-slate-900 dark:text-white text-xs">
+                {row.original.createdBy}
+              </span>
+            </div>
+          );
+        },
         meta: {
           className: "min-w-[170px]",
         },

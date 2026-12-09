@@ -35,6 +35,16 @@ export type TodoTag =
   | "Research"
   | "Social";
 
+export const TODO_TAGS: readonly string[] = [
+  "All Tags",
+  "Internal",
+  "Projects",
+  "Meetings",
+  "Reminder",
+  "Research",
+  "Social",
+];
+
 /**
  * Staff assignee profile assigned to a clinical task.
  */

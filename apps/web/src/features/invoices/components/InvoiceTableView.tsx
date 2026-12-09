@@ -103,17 +103,29 @@ export const InvoiceTableView: React.FC<InvoiceTableViewProps> = ({
         ),
         cell: ({ row }) => {
           const patient = row.original.patient;
+          const initials =
+            patient.name
+              .split(/\s+/)
+              .map((w) => w[0])
+              .slice(0, 2)
+              .join("")
+              .toUpperCase() || "P";
           return (
             <div className="flex items-center gap-3">
-              <img
-                src={patient.avatar}
-                alt={patient.name}
-                className="w-9 h-9 rounded-full object-cover shrink-0"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src =
-                    "https://ui-avatars.com/api/?name=" + patient.name;
-                }}
-              />
+              {patient.avatar ? (
+                <img
+                  src={patient.avatar}
+                  alt={patient.name}
+                  className="w-9 h-9 rounded-full object-cover shrink-0"
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).style.display = "none";
+                  }}
+                />
+              ) : (
+                <div className="w-9 h-9 rounded-full bg-primary/10 text-primary font-semibold text-xs flex items-center justify-center shrink-0">
+                  {initials}
+                </div>
+              )}
               <div className="flex flex-col">
                 <span className="font-semibold text-slate-900 dark:text-white text-sm">
                   {patient.name}

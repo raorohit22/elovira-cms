@@ -80,11 +80,22 @@ export const ClaimDetailsModal: React.FC<ClaimDetailsModalProps> = ({
         <div className="overflow-y-auto max-h-[calc(90vh-140px)]">
           {/* Patient Overview */}
           <div className="p-4 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
-            <img
-              src={claim.patient.avatar}
-              alt={claim.patient.name}
-              className="w-12 h-12 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
-            />
+            {claim.patient.avatar ? (
+              <img
+                src={claim.patient.avatar}
+                alt={claim.patient.name}
+                className="w-12 h-12 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+              />
+            ) : (
+              <span className="w-12 h-12 rounded-full bg-primary/10 text-primary text-sm font-bold flex items-center justify-center border border-slate-200 dark:border-slate-700 shrink-0">
+                {claim.patient.name
+                  .split(" ")
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((p) => p[0]?.toUpperCase() || "")
+                  .join("") || "PT"}
+              </span>
+            )}
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 {claim.patient.name}
@@ -153,33 +164,39 @@ export const ClaimDetailsModal: React.FC<ClaimDetailsModalProps> = ({
               <div className="bg-slate-100 dark:bg-slate-800/60 py-2 px-3 text-xs font-bold text-slate-800 dark:text-slate-200 rounded-xs mb-3">
                 Supporting Documents
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {claim.documents.map((doc) => (
-                  <div
-                    key={doc.id}
-                    className="flex items-center justify-between p-2.5 rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-primary/40 transition-colors shadow-xs"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xs bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-                        <FileText className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-semibold text-slate-900 dark:text-white mb-0.5 truncate max-w-[160px]">
-                          {doc.name}
-                        </p>
-                        <p className="text-[11px] text-slate-500">{doc.size}</p>
-                      </div>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-slate-500 hover:text-primary rounded-xs"
+              {(claim.documents || []).length === 0 ? (
+                <p className="text-xs text-slate-500 px-1">
+                  Claim packet submitted via electronic TPA interchange for invoice {claim.relatedInvoice}.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {(claim.documents || []).map((doc) => (
+                    <div
+                      key={doc.id}
+                      className="flex items-center justify-between p-2.5 rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-primary/40 transition-colors shadow-xs"
                     >
-                      <Download className="w-3.5 h-3.5" />
-                    </Button>
-                  </div>
-                ))}
-              </div>
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-xs bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                          <FileText className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-semibold text-slate-900 dark:text-white mb-0.5 truncate max-w-[160px]">
+                            {doc.name}
+                          </p>
+                          <p className="text-[11px] text-slate-500">{doc.size}</p>
+                        </div>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-slate-500 hover:text-primary rounded-xs"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Claim Timeline */}
@@ -188,7 +205,18 @@ export const ClaimDetailsModal: React.FC<ClaimDetailsModalProps> = ({
                 Claim Timeline
               </div>
               <div className="space-y-3 px-1">
-                {claim.timeline.map((item) => (
+                {(claim.timeline && claim.timeline.length > 0
+                  ? claim.timeline
+                  : [
+                      { id: "sub", title: "Claim submitted", date: claim.submittedOn, status: "completed" as const },
+                      {
+                        id: "rev",
+                        title: claim.status === "Approved" ? "Adjudication approved" : claim.status === "Rejected" ? "Claim adjudicated (Rejected)" : "Insurer verification",
+                        date: claim.status,
+                        status: claim.status === "Submitted" || claim.status === "Under Review" ? ("current" as const) : ("completed" as const),
+                      },
+                    ]
+                ).map((item) => (
                   <div key={item.id} className="flex items-start gap-2.5 text-xs">
                     {item.status === "completed" ? (
                       <div className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 mt-0.5">

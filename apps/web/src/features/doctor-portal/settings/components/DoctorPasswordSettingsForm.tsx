@@ -9,13 +9,15 @@ import React, { useState } from "react";
 import { Save } from "lucide-react";
 import { Button, Input } from "@elovira/ui";
 import { toast } from "sonner";
+import { useChangePassword } from "@/lib/hooks/use-iam-profile";
 
 export const DoctorPasswordSettingsForm: React.FC = () => {
+  const changePassword = useChangePassword();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentPassword) {
       toast.error("Please enter your current password");
@@ -29,10 +31,15 @@ export const DoctorPasswordSettingsForm: React.FC = () => {
       toast.error("New password and confirmation do not match");
       return;
     }
-    toast.success("Password changed successfully");
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
+    try {
+      await changePassword.mutateAsync({ currentPassword, newPassword });
+      toast.success("Password changed successfully");
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch {
+      toast.error("Failed to update password. Check your current password.");
+    }
   };
 
   return (
@@ -103,9 +110,11 @@ export const DoctorPasswordSettingsForm: React.FC = () => {
         <Button
           type="submit"
           size="sm"
+          disabled={changePassword.isPending}
           className="h-8 text-xs font-semibold rounded-xs bg-primary hover:bg-primary/95 text-white shadow-xs"
         >
-          <Save className="w-3.5 h-3.5 mr-1" /> Update Password
+          <Save className="w-3.5 h-3.5 mr-1" />{" "}
+          {changePassword.isPending ? "Updating..." : "Update Password"}
         </Button>
       </div>
     </form>

@@ -11,7 +11,8 @@
  * @module features/administration/reports/components/PatientReportFilterCard
  */
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Calendar, Play, RotateCcw } from "lucide-react";
 import {
   Button,
@@ -23,14 +24,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
-import {
-  PATIENT_REPORT_PATIENTS,
-  PATIENT_REPORT_LOCATIONS,
-  PATIENT_REPORT_PRACTITIONERS,
-  PATIENT_REPORT_DESIGNATIONS,
-  PATIENT_REPORT_STATUSES,
-} from "../data/mock-patient-report";
+import { apiClient } from "@/lib/api-client";
+import { usePatients } from "@/lib/hooks/use-patients";
+import { useDoctors } from "@/lib/hooks/use-doctors";
+import { useClinicBranches } from "@/lib/hooks/use-geographic";
 import type { PatientReportFilter } from "../types/patient-report";
+
+const PATIENT_REPORT_STATUSES = ["All", "Available", "Unavailable"];
 
 export interface PatientReportFilterCardProps {
   onApplyFilter: (filters: PatientReportFilter) => void;
@@ -41,7 +41,40 @@ export const PatientReportFilterCard: React.FC<PatientReportFilterCardProps> = (
   onApplyFilter,
   onReset,
 }) => {
-  const [dateRange, setDateRange] = useState("01/01/2025 - 30/04/2025");
+  const { data: patients = [] } = usePatients(1, 100);
+  const { data: doctors = [] } = useDoctors(1, 100);
+  const { data: branches = [] } = useClinicBranches();
+  const { data: specializations = [] } = useQuery<Array<{ name?: string }>>({
+    queryKey: ["clinic-specializations"],
+    queryFn: () => apiClient.get<Array<{ name?: string }>>("/clinic/specializations"),
+  });
+
+  const patientOptions = useMemo(
+    () => ["All", ...Array.from(new Set(patients.map((p) => `${p.firstName} ${p.lastName}`.trim()).filter(Boolean)))],
+    [patients],
+  );
+  const locationOptions = useMemo(
+    () => ["All", ...Array.from(new Set(branches.map((b) => b.name).filter(Boolean)))],
+    [branches],
+  );
+  const practitionerOptions = useMemo(
+    () => ["All", ...Array.from(new Set(doctors.map((d) => `Dr. ${d.firstName} ${d.lastName}`.trim()).filter(Boolean)))],
+    [doctors],
+  );
+  const designationOptions = useMemo(
+    () => [
+      "All",
+      ...Array.from(
+        new Set([
+          ...specializations.map((s) => s.name || "").filter(Boolean),
+          ...doctors.map((d) => d.specialization || d.specialty || "").filter(Boolean),
+        ]),
+      ),
+    ],
+    [specializations, doctors],
+  );
+
+  const [dateRange, setDateRange] = useState("");
   const [patient, setPatient] = useState("All");
   const [location, setLocation] = useState("All");
   const [practitioner, setPractitioner] = useState("All");
@@ -106,7 +139,7 @@ export const PatientReportFilterCard: React.FC<PatientReportFilterCardProps> = (
                 sideOffset={4}
                 className="text-xs rounded-xs"
               >
-                {PATIENT_REPORT_PATIENTS.map((opt) => (
+                {patientOptions.map((opt) => (
                   <SelectItem key={opt} value={opt}>
                     {opt}
                   </SelectItem>
@@ -130,7 +163,7 @@ export const PatientReportFilterCard: React.FC<PatientReportFilterCardProps> = (
                 sideOffset={4}
                 className="text-xs rounded-xs"
               >
-                {PATIENT_REPORT_LOCATIONS.map((opt) => (
+                {locationOptions.map((opt) => (
                   <SelectItem key={opt} value={opt}>
                     {opt}
                   </SelectItem>
@@ -154,7 +187,7 @@ export const PatientReportFilterCard: React.FC<PatientReportFilterCardProps> = (
                 sideOffset={4}
                 className="text-xs rounded-xs"
               >
-                {PATIENT_REPORT_PRACTITIONERS.map((opt) => (
+                {practitionerOptions.map((opt) => (
                   <SelectItem key={opt} value={opt}>
                     {opt}
                   </SelectItem>
@@ -178,7 +211,7 @@ export const PatientReportFilterCard: React.FC<PatientReportFilterCardProps> = (
                 sideOffset={4}
                 className="text-xs rounded-xs"
               >
-                {PATIENT_REPORT_DESIGNATIONS.map((opt) => (
+                {designationOptions.map((opt) => (
                   <SelectItem key={opt} value={opt}>
                     {opt}
                   </SelectItem>

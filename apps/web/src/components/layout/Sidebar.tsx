@@ -15,6 +15,8 @@
 import { useState, useEffect, useMemo } from "react";
 import { useLayoutStore } from "@/store/layout";
 import { useAuthStore, type AuthUser } from "@/store/auth";
+import { useEnterpriseContext } from "@/store/enterprise-context";
+import { useClinicBranches } from "@/lib/hooks/use-geographic";
 import { getRequiredPermissionsForPath, hasUserPermission } from "@/config/route-permissions";
 import { cn } from "@/lib/utils";
 import { Link, useLocation } from "react-router";
@@ -227,6 +229,13 @@ function filterNavItemsByUser(items: NavItem[], user: AuthUser | null): NavItem[
 export function Sidebar() {
   const { layoutMode, sidebarCollapsed, sidebarColor, toggleSidebar, sidebarHovered, setSidebarHovered, themeMode } = useLayoutStore();
   const user = useAuthStore((s) => s.user);
+  const { selectedBranchId, setSelectedBranchId } = useEnterpriseContext();
+  const { data: branches = [] } = useClinicBranches();
+  const activeBranch =
+    branches.find((b) => b.id === selectedBranchId) ||
+    branches.find((b) => b.is_default) ||
+    branches[0];
+  const branchIcons = [clinic01Icon, clinic02Icon, clinic03Icon, clinic04Icon];
   const location = useLocation();
   const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({});
   const [isMobile, setIsMobile] = useState(false);
@@ -391,7 +400,7 @@ export function Sidebar() {
                     Doctor Portal
                   </span>
                   <p className="text-xs font-semibold text-[var(--sidebar-fg)] m-0">
-                    Dr. Michael Smith
+                    {user?.fullName || "Doctor Portal"}
                   </p>
                 </div>
                 <Link
@@ -408,7 +417,7 @@ export function Sidebar() {
                     Patient Portal
                   </span>
                   <p className="text-xs font-semibold text-[var(--sidebar-fg)] m-0">
-                    Carol Lam
+                    {user?.fullName || "Patient Portal"}
                   </p>
                 </div>
                 <Link
@@ -425,7 +434,7 @@ export function Sidebar() {
                     Pharmacist Portal
                   </span>
                   <p className="text-xs font-semibold text-[var(--sidebar-fg)] m-0">
-                    Sarah Mills
+                    {user?.fullName || "Pharmacist Portal"}
                   </p>
                 </div>
                 <Link
@@ -442,7 +451,7 @@ export function Sidebar() {
                     Nurse Portal
                   </span>
                   <p className="text-xs font-semibold text-[var(--sidebar-fg)] m-0">
-                    Nancy Green
+                    {user?.fullName || "Nurse Portal"}
                   </p>
                 </div>
                 <Link
@@ -459,7 +468,7 @@ export function Sidebar() {
                     Receptionist Portal
                   </span>
                   <p className="text-xs font-semibold text-[var(--sidebar-fg)] m-0">
-                    Laura Bennett
+                    {user?.fullName || "Receptionist Portal"}
                   </p>
                 </div>
                 <Link
@@ -478,16 +487,16 @@ export function Sidebar() {
                         <span className="flex h-[38px] w-[38px] flex-shrink-0 items-center justify-center rounded-full bg-primary border-2 border-white shadow-sm overflow-hidden p-2">
                           <img
                             src={trustcareIcon}
-                            alt="Trustcare"
+                            alt={activeBranch?.name || "Clinic"}
                             className="h-full w-full object-contain"
                           />
                         </span>
                         <div className="ml-2 text-left">
                           <h6 className="text-[14px] font-semibold text-[var(--sidebar-fg)] mb-0 leading-tight">
-                            Trustcare Clinic
+                            {activeBranch?.name || "Primary Clinic"}
                           </h6>
                           <p className="text-[13px] text-[var(--sidebar-muted)] mb-0 leading-tight">
-                            Lasvegas
+                            {[activeBranch?.city, activeBranch?.state].filter(Boolean).join(", ") || activeBranch?.code || "All Locations"}
                           </p>
                         </div>
                       </div>
@@ -500,91 +509,43 @@ export function Sidebar() {
                     sideOffset={14}
                     className="w-[280px] p-2"
                   >
-                    <label className="flex cursor-pointer items-center justify-between rounded-md p-1.5 hover:bg-muted transition-colors">
-                      <span className="flex items-center">
-                        <span className="mr-2 flex-shrink-0">
-                          <img
-                            src={clinic01Icon}
-                            alt="CureWell"
-                            className="h-8 w-8"
-                          />
-                        </span>
-                        <span className="font-semibold text-foreground text-[14px]">
-                          CureWell Medical Hub
-                          <span className="block text-muted-foreground font-normal text-[13px]">
-                            Ohio
-                          </span>
-                        </span>
-                      </span>
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4 rounded border-border text-primary focus:ring-primary m-0 mr-1"
-                      />
-                    </label>
-                    <label className="flex cursor-pointer items-center justify-between rounded-md p-1.5 hover:bg-muted transition-colors">
-                      <span className="flex items-center">
-                        <span className="mr-2 flex-shrink-0">
-                          <img
-                            src={clinic02Icon}
-                            alt="Trustcare"
-                            className="h-8 w-8"
-                          />
-                        </span>
-                        <span className="font-semibold text-foreground text-[14px]">
-                          Trustcare Clinic
-                          <span className="block text-muted-foreground font-normal text-[13px]">
-                            Lasvegas
-                          </span>
-                        </span>
-                      </span>
-                      <input
-                        type="checkbox"
-                        defaultChecked
-                        className="h-4 w-4 rounded border-border text-primary focus:ring-primary m-0 mr-1"
-                      />
-                    </label>
-                    <label className="flex cursor-pointer items-center justify-between rounded-md p-1.5 hover:bg-muted transition-colors">
-                      <span className="flex items-center">
-                        <span className="mr-2 flex-shrink-0">
-                          <img
-                            src={clinic03Icon}
-                            alt="NovaCare"
-                            className="h-8 w-8"
-                          />
-                        </span>
-                        <span className="font-semibold text-foreground text-[14px]">
-                          NovaCare Medical
-                          <span className="block text-muted-foreground font-normal text-[13px]">
-                            Washington
-                          </span>
-                        </span>
-                      </span>
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4 rounded border-border text-primary focus:ring-primary m-0 mr-1"
-                      />
-                    </label>
-                    <label className="flex cursor-pointer items-center justify-between rounded-md p-1.5 hover:bg-muted transition-colors">
-                      <span className="flex items-center">
-                        <span className="mr-2 flex-shrink-0">
-                          <img
-                            src={clinic04Icon}
-                            alt="Greeny"
-                            className="h-8 w-8"
-                          />
-                        </span>
-                        <span className="font-semibold text-foreground text-[14px]">
-                          Greeny Medical Clinic
-                          <span className="block text-muted-foreground font-normal text-[13px]">
-                            Illinios
-                          </span>
-                        </span>
-                      </span>
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4 rounded border-border text-primary focus:ring-primary m-0 mr-1"
-                      />
-                    </label>
+                    {branches.length === 0 ? (
+                      <div className="px-2 py-2 text-xs text-muted-foreground">
+                        No clinic branches configured.
+                      </div>
+                    ) : (
+                      branches.map((branch, idx) => {
+                        const checked = (activeBranch?.id ?? "") === branch.id;
+                        return (
+                          <label
+                            key={branch.id}
+                            className="flex cursor-pointer items-center justify-between rounded-md p-1.5 hover:bg-muted transition-colors"
+                          >
+                            <span className="flex items-center">
+                              <span className="mr-2 flex-shrink-0">
+                                <img
+                                  src={branchIcons[idx % branchIcons.length]}
+                                  alt={branch.name}
+                                  className="h-8 w-8"
+                                />
+                              </span>
+                              <span className="font-semibold text-foreground text-[14px]">
+                                {branch.name}
+                                <span className="block text-muted-foreground font-normal text-[13px]">
+                                  {[branch.city, branch.state].filter(Boolean).join(", ") || branch.code}
+                                </span>
+                              </span>
+                            </span>
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => setSelectedBranchId(branch.id)}
+                              className="h-4 w-4 rounded border-border text-primary focus:ring-primary m-0 mr-1"
+                            />
+                          </label>
+                        );
+                      })
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>

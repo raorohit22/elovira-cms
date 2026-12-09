@@ -1,158 +1,81 @@
 /**
  * @file PharmacistPrescriptionPreferencesForm.tsx
- * @description Pharmacist prescription preferences form matching pharmacist-prescription-preferences.html.
+ * @description Pharmacist prescription preferences wired cleanly to `/iam/me`.
  *
  * @module features/pharmacist-portal/settings/components/PharmacistPrescriptionPreferencesForm
  */
 
-import React, { useState } from "react";
-import {
-  Button,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Switch,
-  Textarea,
-} from "@elovira/ui";
+import React, { useEffect, useState } from "react";
+import { Button, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, Textarea } from "@elovira/ui";
 import { toast } from "sonner";
+import { useProfilePreference } from "@/lib/hooks/use-iam-profile";
+
+const DEFAULTS = {
+  duration: "30 Days",
+  autoRefill: true,
+  reminderLeadTime: "5 Days before expiry",
+  allowGeneric: true,
+  notes: "Take as directed by prescribing physician.",
+};
 
 export const PharmacistPrescriptionPreferencesForm: React.FC = () => {
-  const [duration, setDuration] = useState("30 Days");
-  const [autoRefill, setAutoRefill] = useState(true);
-  const [reminderLeadTime, setReminderLeadTime] = useState("5 Days before expiry");
-  const [allowGeneric, setAllowGeneric] = useState(true);
-  const [notes, setNotes] = useState(
-    "Take with full glass of water. Complete entire course unless advised by physician."
-  );
+  const { value, save, isSaving } = useProfilePreference("pharmacistRxPrefs", DEFAULTS);
+  const [form, setForm] = useState(DEFAULTS);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    setForm({ ...DEFAULTS, ...value });
+  }, [value]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success("Prescription preferences updated successfully.");
+    try {
+      await save(form);
+      toast.success("Prescription preferences saved");
+    } catch {
+      toast.error("Failed to save preferences");
+    }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 text-xs">
-      <div>
-        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 pb-3 border-b border-slate-100 dark:border-slate-800">
-          Prescription Preferences
-        </h2>
-      </div>
-
+      <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 pb-3 border-b border-slate-100 dark:border-slate-800">
+        Prescription Preferences
+      </h2>
       <div className="space-y-4 pb-4 border-b border-slate-100 dark:border-slate-800">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-          <div>
-            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              Default Prescription Duration
-            </Label>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Standard initial dispensing cycle length
-            </p>
-          </div>
-          <div>
-            <Select value={duration} onValueChange={setDuration}>
-              <SelectTrigger className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="rounded-xs">
-                <SelectItem value="7 Days" className="text-xs">7 Days</SelectItem>
-                <SelectItem value="14 Days" className="text-xs">14 Days</SelectItem>
-                <SelectItem value="30 Days" className="text-xs">30 Days</SelectItem>
-                <SelectItem value="60 Days" className="text-xs">60 Days</SelectItem>
-                <SelectItem value="90 Days" className="text-xs">90 Days</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          <div><Label>Default Prescription Duration</Label></div>
+          <Select value={form.duration} onValueChange={(duration) => setForm((p) => ({ ...p, duration }))}>
+            <SelectTrigger className="h-8 text-xs rounded-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {["7 Days", "14 Days", "30 Days", "60 Days", "90 Days"].map((d) => (<SelectItem key={d} value={d}>{d}</SelectItem>))}
+            </SelectContent>
+          </Select>
         </div>
-
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-          <div>
-            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              Auto-Refill Reminders
-            </Label>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Automatically trigger SMS/App reminder to patient
-            </p>
-          </div>
-          <div className="flex justify-start md:justify-end">
-            <Switch checked={autoRefill} onCheckedChange={setAutoRefill} />
-          </div>
+          <div><Label>Auto-Refill Reminders</Label></div>
+          <div className="flex md:justify-end"><Switch checked={Boolean(form.autoRefill)} onCheckedChange={(autoRefill) => setForm((p) => ({ ...p, autoRefill }))} /></div>
         </div>
-
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-          <div>
-            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              Default Refill Reminder Lead Time
-            </Label>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Days in advance to prompt patient for renewal
-            </p>
-          </div>
-          <div>
-            <Select value={reminderLeadTime} onValueChange={setReminderLeadTime}>
-              <SelectTrigger className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="rounded-xs">
-                <SelectItem value="3 Days before expiry" className="text-xs">
-                  3 Days before expiry
-                </SelectItem>
-                <SelectItem value="5 Days before expiry" className="text-xs">
-                  5 Days before expiry
-                </SelectItem>
-                <SelectItem value="7 Days before expiry" className="text-xs">
-                  7 Days before expiry
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          <div><Label>Allow Generic Substitution</Label></div>
+          <div className="flex md:justify-end"><Switch checked={Boolean(form.allowGeneric)} onCheckedChange={(allowGeneric) => setForm((p) => ({ ...p, allowGeneric }))} /></div>
         </div>
-
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-          <div>
-            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              Allow Generic Substitution
-            </Label>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Permit bioequivalent generic drug when brand is out of stock
-            </p>
-          </div>
-          <div className="flex justify-start md:justify-end">
-            <Switch checked={allowGeneric} onCheckedChange={setAllowGeneric} />
-          </div>
+          <div><Label>Default Refill Lead Time</Label></div>
+          <Select value={form.reminderLeadTime} onValueChange={(reminderLeadTime) => setForm((p) => ({ ...p, reminderLeadTime }))}>
+            <SelectTrigger className="h-8 text-xs rounded-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {["3 Days before expiry", "5 Days before expiry", "7 Days before expiry"].map((t) => (<SelectItem key={t} value={t}>{t}</SelectItem>))}
+            </SelectContent>
+          </Select>
         </div>
-
         <div>
-          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-            Default Pharmacy Notes &amp; Label Instructions
-          </Label>
-          <Textarea
-            rows={3}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Add default instructions shown on every prescription label..."
-            className="text-xs rounded-xs mt-1 border-slate-200 dark:border-slate-800"
-          />
+          <Label>Default Label Counseling Note</Label>
+          <Textarea value={form.notes} onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))} className="mt-1 text-xs" rows={3} />
         </div>
       </div>
-
-      <div className="flex justify-end gap-2 pt-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="text-xs h-8 rounded-sm border-slate-200 dark:border-slate-800"
-        >
-          Cancel
-        </Button>
-        <Button
-          type="submit"
-          size="sm"
-          className="text-xs h-8 rounded-sm bg-primary text-white hover:bg-primary/90"
-        >
-          Save Changes
+      <div className="flex justify-end">
+        <Button type="submit" size="sm" disabled={isSaving} className="h-8 text-xs rounded-xs bg-primary text-white">
+          {isSaving ? "Saving..." : "Save Preferences"}
         </Button>
       </div>
     </form>

@@ -1,174 +1,92 @@
 /**
  * @file PharmacistNotificationSettingsForm.tsx
- * @description Pharmacist multi-channel alert settings matching pharmacist-notification-settings.html.
+ * @description Pharmacist multi-channel alert settings wired cleanly to `/iam/me`.
  *
  * @module features/pharmacist-portal/settings/components/PharmacistNotificationSettingsForm
  */
 
-import React, { useState } from "react";
-import {
-  AlertTriangle,
-  ArrowRightLeft,
-  CalendarX,
-  Pill,
-  ShoppingCart,
-} from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { AlertTriangle, ArrowRightLeft, CalendarX, Pill, ShoppingCart } from "lucide-react";
 import { Button, Switch } from "@elovira/ui";
 import { toast } from "sonner";
+import { useProfilePreference } from "@/lib/hooks/use-iam-profile";
 
-interface NotificationItem {
-  id: string;
-  title: string;
-  description: string;
-  icon: React.ComponentType<{ className?: string }>;
-  email: boolean;
-  sms: boolean;
-  inApp: boolean;
-}
+interface ChannelFlags { email: boolean; sms: boolean; inApp: boolean }
 
-const INITIAL_NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: "new_rx",
-    title: "New Prescription",
-    description: "Alert when a new digital prescription is received from clinic",
-    icon: Pill,
-    email: true,
-    sms: true,
-    inApp: true,
-  },
-  {
-    id: "low_stock",
-    title: "Low Stock Alert",
-    description: "Alert when a medicine stock falls below reorder level",
-    icon: AlertTriangle,
-    email: true,
-    sms: false,
-    inApp: true,
-  },
-  {
-    id: "expiry",
-    title: "Expiry Alert",
-    description: "Notify when a medicine batch nears designated expiry threshold",
-    icon: CalendarX,
-    email: true,
-    sms: false,
-    inApp: true,
-  },
-  {
-    id: "po_update",
-    title: "Purchase Order Updates",
-    description: "Real-time dispatch and delivery updates from medical suppliers",
-    icon: ShoppingCart,
-    email: true,
-    sms: true,
-    inApp: true,
-  },
-  {
-    id: "transfers",
-    title: "Stock Transfer Requests",
-    description: "Notifications on incoming and outgoing internal store transfers",
-    icon: ArrowRightLeft,
-    email: false,
-    sms: false,
-    inApp: true,
-  },
-];
+const DEFS = [
+  { id: "new_rx", title: "New Prescription", description: "Alert when a new digital prescription is received from clinic", icon: Pill },
+  { id: "low_stock", title: "Low Stock Alert", description: "Alert when a medicine stock falls below reorder level", icon: AlertTriangle },
+  { id: "expiry", title: "Expiry Alert", description: "Notify when a medicine batch nears designated expiry threshold", icon: CalendarX },
+  { id: "po_update", title: "Purchase Order Updates", description: "Real-time dispatch and delivery updates from medical suppliers", icon: ShoppingCart },
+  { id: "transfers", title: "Stock Transfer Requests", description: "Notifications on incoming and outgoing internal store transfers", icon: ArrowRightLeft },
+] as const;
+
+const DEFAULTS: Record<string, ChannelFlags> = {
+  new_rx: { email: true, sms: true, inApp: true },
+  low_stock: { email: true, sms: false, inApp: true },
+  expiry: { email: true, sms: false, inApp: true },
+  po_update: { email: true, sms: true, inApp: true },
+  transfers: { email: false, sms: false, inApp: true },
+};
 
 export const PharmacistNotificationSettingsForm: React.FC = () => {
-  const [items, setItems] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
+  const { value, save, isSaving } = useProfilePreference("pharmacistNotifications", DEFAULTS);
+  const [channels, setChannels] = useState<Record<string, ChannelFlags>>(DEFAULTS);
 
-  const toggleChannel = (id: string, channel: "email" | "sms" | "inApp") => {
-    setItems((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, [channel]: !item[channel] } : item
-      )
-    );
+  useEffect(() => {
+    setChannels({ ...DEFAULTS, ...value });
+  }, [value]);
+
+  const toggle = (id: string, key: keyof ChannelFlags) => {
+    setChannels((prev) => ({
+      ...prev,
+      [id]: { ...(prev[id] ?? { email: true, sms: false, inApp: true }), [key]: !prev[id]?.[key] },
+    }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success("Notification preferences saved successfully.");
+    try {
+      await save(channels);
+      toast.success("Notification preferences saved");
+    } catch {
+      toast.error("Failed to save notification preferences");
+    }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 text-xs">
-      <div>
-        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 pb-3 border-b border-slate-100 dark:border-slate-800">
-          Notifications
-        </h2>
-      </div>
-
+      <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 pb-3 border-b border-slate-100 dark:border-slate-800">
+        Notifications
+      </h2>
       <div className="space-y-3 pb-4 border-b border-slate-100 dark:border-slate-800">
-        {items.map((item) => {
+        {DEFS.map((item) => {
           const Icon = item.icon;
+          const row = channels[item.id] ?? { email: true, sms: false, inApp: true };
           return (
-            <div
-              key={item.id}
-              className="border border-slate-200 dark:border-slate-800 rounded-xs p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/50 dark:bg-slate-850"
-            >
+            <div key={item.id} className="border border-slate-200 dark:border-slate-800 rounded-xs p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/50 dark:bg-slate-900/40">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xs bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                  <Icon className="w-5 h-5" />
-                </div>
+                <div className="w-10 h-10 rounded-xs bg-primary/10 text-primary flex items-center justify-center shrink-0"><Icon className="w-5 h-5" /></div>
                 <div>
-                  <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                    {item.title}
-                  </h3>
+                  <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">{item.title}</h3>
                   <p className="text-[11px] text-slate-500">{item.description}</p>
                 </div>
               </div>
-
-              <div className="flex items-center gap-6 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-200 dark:border-slate-700">
-                <div className="flex flex-col items-center gap-1">
-                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
-                    Email
-                  </span>
-                  <Switch
-                    checked={item.email}
-                    onCheckedChange={() => toggleChannel(item.id, "email")}
-                  />
-                </div>
-
-                <div className="flex flex-col items-center gap-1">
-                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
-                    SMS
-                  </span>
-                  <Switch
-                    checked={item.sms}
-                    onCheckedChange={() => toggleChannel(item.id, "sms")}
-                  />
-                </div>
-
-                <div className="flex flex-col items-center gap-1">
-                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
-                    In App
-                  </span>
-                  <Switch
-                    checked={item.inApp}
-                    onCheckedChange={() => toggleChannel(item.id, "inApp")}
-                  />
-                </div>
+              <div className="flex items-center gap-6 shrink-0">
+                {(["email", "sms", "inApp"] as const).map((ch) => (
+                  <div key={ch} className="flex flex-col items-center gap-1">
+                    <span className="text-[11px] font-medium capitalize">{ch === "inApp" ? "In App" : ch.toUpperCase()}</span>
+                    <Switch checked={row[ch]} onCheckedChange={() => toggle(item.id, ch)} />
+                  </div>
+                ))}
               </div>
             </div>
           );
         })}
       </div>
-
-      <div className="flex justify-end gap-2 pt-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="text-xs h-8 rounded-sm border-slate-200 dark:border-slate-800"
-        >
-          Cancel
-        </Button>
-        <Button
-          type="submit"
-          size="sm"
-          className="text-xs h-8 rounded-sm bg-primary text-white hover:bg-primary/90"
-        >
-          Save Changes
+      <div className="flex justify-end">
+        <Button type="submit" size="sm" disabled={isSaving} className="text-xs h-8 rounded-sm bg-primary text-white">
+          {isSaving ? "Saving..." : "Save Changes"}
         </Button>
       </div>
     </form>

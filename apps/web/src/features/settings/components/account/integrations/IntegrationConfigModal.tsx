@@ -60,7 +60,7 @@ export const IntegrationConfigModal: React.FC<IntegrationConfigModalProps> = ({
             onChange={(e) =>
               setFormData({ ...formData, connectedAccount: e.target.value })
             }
-            placeholder="e.g. admin@preclinic.com"
+            placeholder="e.g. notifications@elovira.dev"
             className="h-9 text-xs rounded-xs"
           />
         </div>
@@ -76,7 +76,7 @@ export const IntegrationConfigModal: React.FC<IntegrationConfigModalProps> = ({
             onChange={(e) =>
               setFormData({ ...formData, clientId: e.target.value })
             }
-            placeholder="preclinic-app-client-id-xxxx"
+            placeholder="e.g. elovira-integration-client"
             className="h-9 text-xs rounded-xs"
           />
         </div>
@@ -108,7 +108,7 @@ export const IntegrationConfigModal: React.FC<IntegrationConfigModalProps> = ({
             onChange={(e) =>
               setFormData({ ...formData, webhookUrl: e.target.value })
             }
-            placeholder="https://preclinic.com/api/v1/integrations/callback"
+            placeholder="https://api.elovira.dev/webhooks/callback"
             className="h-9 text-xs rounded-xs"
           />
         </div>

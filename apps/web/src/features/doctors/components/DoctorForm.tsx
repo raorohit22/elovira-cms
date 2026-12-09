@@ -66,55 +66,34 @@ export const DoctorForm: React.FC<DoctorFormProps> = ({
   const [name, setName] = useState(initialDoctor?.name || "");
   const [email, setEmail] = useState(initialDoctor?.email || "");
   const [phone, setPhone] = useState(initialDoctor?.phone || "");
-  const [department, setDepartment] = useState(
-    initialDoctor?.department || "Cardiology"
-  );
-  const [specialization, setSpecialization] = useState(
-    initialDoctor?.specialization || "Cardiologist"
-  );
-  const [qualification, setQualification] = useState(
-    initialDoctor?.qualification || "MBBS, M.D"
-  );
-  const [clinic, setClinic] = useState(
-    initialDoctor?.clinic || "Downtown Medical Clinic"
-  );
+  const [department, setDepartment] = useState(initialDoctor?.department || "");
+  const [specialization, setSpecialization] = useState(initialDoctor?.specialization || "");
+  const [qualification, setQualification] = useState(initialDoctor?.qualification || "");
+  const [clinic, setClinic] = useState(initialDoctor?.clinic || "");
   const [consultationFee, setConsultationFee] = useState(
-    initialDoctor?.consultationFee || 450
+    initialDoctor?.consultationFee ?? 0
   );
-  const [experience, setExperience] = useState(
-    initialDoctor?.experience || "10+ Years"
-  );
-  const [dob, setDob] = useState(initialDoctor?.dob || "1988-06-15");
+  const [experience, setExperience] = useState(initialDoctor?.experience || "");
+  const [dob, setDob] = useState(initialDoctor?.dob || "");
   const [dobDate, setDobDate] = useState<Date | undefined>(() => {
-    if (!initialDoctor?.dob) return new Date("1988-06-15");
+    if (!initialDoctor?.dob) return undefined;
     const d = new Date(initialDoctor.dob);
-    return isNaN(d.getTime()) ? new Date("1988-06-15") : d;
+    return isNaN(d.getTime()) ? undefined : d;
   });
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("17:00");
   const [sessionType, setSessionType] = useState("Full Day");
 
-  const [licenseNumber, setLicenseNumber] = useState(
-    initialDoctor?.licenseNumber || "ML-94827104"
-  );
-  const [bloodGroup, setBloodGroup] = useState(
-    initialDoctor?.bloodGroup || "O +ve"
-  );
-  const [gender, setGender] = useState(initialDoctor?.gender || "Male");
-  const [bio, setBio] = useState(
-    initialDoctor?.bio ||
-      "Dedicated clinical physician committed to evidence-based healthcare and compassionate patient well-being."
-  );
+  const [licenseNumber, setLicenseNumber] = useState(initialDoctor?.licenseNumber || "");
+  const [bloodGroup, setBloodGroup] = useState(initialDoctor?.bloodGroup || "");
+  const [gender, setGender] = useState(initialDoctor?.gender || "");
+  const [bio, setBio] = useState(initialDoctor?.bio || "");
   const [featured, setFeatured] = useState(true);
-  const [address1, setAddress1] = useState(
-    initialDoctor?.location || "4150 Hiney Road, Las Vegas, NV 89109"
-  );
+  const [address1, setAddress1] = useState(initialDoctor?.location || "");
   const [address2, setAddress2] = useState("");
-  const [country, setCountry] = useState("United States");
-  const [city, setCity] = useState("Las Vegas");
-  const [avatar, setAvatar] = useState(
-    initialDoctor?.avatar || "/src/assets/img/doctors/doctor-01.jpg"
-  );
+  const [country, setCountry] = useState("");
+  const [city, setCity] = useState("");
+  const [avatar, setAvatar] = useState(initialDoctor?.avatar || "");
 
   const handleDobChange = (date?: Date) => {
     setDobDate(date);
@@ -144,7 +123,14 @@ export const DoctorForm: React.FC<DoctorFormProps> = ({
       location: address1,
       avatar,
       status: initialDoctor?.status || "Available",
-      availableDate: initialDoctor?.availableDate || "Mon, 20 Jan 2026",
+      availableDate:
+        initialDoctor?.availableDate ||
+        new Intl.DateTimeFormat("en-GB", {
+          weekday: "short",
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        }).format(new Date()),
     });
   };
 

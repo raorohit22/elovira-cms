@@ -5,10 +5,11 @@
  * @module features/patient-portal/settings/components/PatientNotificationSettingsForm
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Save } from "lucide-react";
 import { Button, Switch } from "@elovira/ui";
 import { toast } from "sonner";
+import { useMyProfile, useUpdateMyProfile } from "@/lib/hooks/use-iam-profile";
 
 interface NotificationOption {
   id: string;
@@ -57,6 +58,8 @@ const NOTIFICATION_OPTIONS: NotificationOption[] = [
 ];
 
 export const PatientNotificationSettingsForm: React.FC = () => {
+  const { data: me } = useMyProfile();
+  const updateProfile = useUpdateMyProfile();
   const [preferences, setPreferences] = useState<Record<string, boolean>>(
     NOTIFICATION_OPTIONS.reduce(
       (acc, opt) => ({ ...acc, [opt.id]: opt.defaultChecked }),
@@ -64,13 +67,25 @@ export const PatientNotificationSettingsForm: React.FC = () => {
     )
   );
 
+  useEffect(() => {
+    const saved = me?.profile?.patientNotifications as Record<string, boolean> | undefined;
+    if (saved) {
+      setPreferences((prev) => ({ ...prev, ...saved }));
+    }
+  }, [me]);
+
   const toggle = (id: string) => {
     setPreferences((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success("Notification preferences saved successfully!");
+    try {
+      await updateProfile.mutateAsync({ metadata: { patientNotifications: preferences } });
+      toast.success("Notification preferences saved");
+    } catch {
+      toast.error("Failed to save notification preferences");
+    }
   };
 
   return (
@@ -109,9 +124,11 @@ export const PatientNotificationSettingsForm: React.FC = () => {
       <div className="flex justify-start pt-3 border-t border-slate-200 dark:border-slate-800">
         <Button
           type="submit"
+          disabled={updateProfile.isPending}
           className="h-8 text-xs font-semibold rounded-xs bg-primary text-white"
         >
-          <Save className="w-3.5 h-3.5 mr-1" /> Save Preferences
+          <Save className="w-3.5 h-3.5 mr-1" />{" "}
+          {updateProfile.isPending ? "Saving..." : "Save Preferences"}
         </Button>
       </div>
     </form>

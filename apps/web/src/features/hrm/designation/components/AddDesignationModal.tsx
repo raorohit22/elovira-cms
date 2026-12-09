@@ -14,7 +14,7 @@
  * @module features/hrm/designation/components/AddDesignationModal
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Modal,
   Button,
@@ -27,12 +27,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
+import { useClinicDepartmentsList } from "@/lib/hooks/use-hrm";
 import type {
   DesignationFormData,
   DesignationStatus,
   DesignationType,
 } from "../types/designation";
-import { AVAILABLE_DEPARTMENTS } from "../data/mock-designations";
 
 export interface AddDesignationModalProps {
   isOpen: boolean;
@@ -45,17 +45,29 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
   onClose,
   onAdd,
 }) => {
+  const { data: deptRows = [] } = useClinicDepartmentsList();
+  const departmentOptions = useMemo(
+    () => deptRows.map((d) => d.department_name).filter(Boolean),
+    [deptRows],
+  );
+
   const [type, setType] = useState<DesignationType>("Staff");
   const [name, setName] = useState("");
-  const [department, setDepartment] = useState("Nursing");
+  const [department, setDepartment] = useState("");
   const [status, setStatus] = useState<DesignationStatus>("Active");
   const [createdDate, setCreatedDate] = useState<Date | undefined>(new Date());
   const [description, setDescription] = useState("");
 
+  useEffect(() => {
+    if (!department && departmentOptions[0]) {
+      setDepartment(departmentOptions[0]);
+    }
+  }, [departmentOptions, department]);
+
   const resetForm = () => {
     setType("Staff");
     setName("");
-    setDepartment("Nursing");
+    setDepartment(departmentOptions[0] || "");
     setStatus("Active");
     setCreatedDate(new Date());
     setDescription("");
@@ -145,7 +157,7 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
               <SelectValue placeholder="Select Department" />
             </SelectTrigger>
             <SelectContent className="z-[1100]">
-              {AVAILABLE_DEPARTMENTS.map((dept) => (
+              {departmentOptions.map((dept) => (
                 <SelectItem key={dept} value={dept} className="text-xs">
                   {dept}
                 </SelectItem>

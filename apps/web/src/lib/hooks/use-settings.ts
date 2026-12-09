@@ -62,6 +62,33 @@ export function useOrganizationSettings() {
   });
 }
 
+/** Fetch a single typed tenant setting value by key with default fallback. */
+export function useTenantSetting<T>(key: string, defaultValue: T) {
+  const qc = useQueryClient();
+  const query = useQuery<T>({
+    queryKey: [...SETTINGS_KEY, 'value', key],
+    queryFn: async () => {
+      const raw = await apiClient.get<T | null>(`/settings/${encodeURIComponent(key)}`);
+      return raw === null || raw === undefined ? defaultValue : raw;
+    },
+    enabled: !!key,
+  });
+  const mutation = useMutation({
+    mutationFn: (value: T) =>
+      apiClient.put<SettingsEntry>(`/settings/${encodeURIComponent(key)}`, { value }),
+    onSuccess: (_data, value) => {
+      qc.setQueryData([...SETTINGS_KEY, 'value', key], value);
+      qc.invalidateQueries({ queryKey: [...SETTINGS_KEY, 'value', key] });
+    },
+  });
+  return {
+    data: query.data ?? defaultValue,
+    isLoading: query.isLoading,
+    save: mutation.mutateAsync,
+    isSaving: mutation.isPending,
+  };
+}
+
 /** Update a settings entry */
 export function useUpdateSetting() {
   const qc = useQueryClient();

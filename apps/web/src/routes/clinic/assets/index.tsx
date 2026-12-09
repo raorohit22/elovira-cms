@@ -1,144 +1,111 @@
 /**
  * @file index.tsx
- * @description Clinic Assets directory route component matching assets.html.
- *
- * Implements:
- * - Enterprise PageHeader with breadcrumbs and "Add Asset" action button
- * - Data table view with Asset ID, User avatar, Warranty, Value, and Status badges
- * - Add Asset modal dialog (#add_asset)
- * - Edit Asset modal dialog (#edit_asset)
- * - Delete Confirmation modal dialog (#delete_modal)
- * - Uses shared Modal primitive with smooth centered animation and elevated selects.
- *
+ * @description Clinic Assets directory route component wired to `/clinic/assets`.
  * @module routes/clinic/assets/index
  */
 
-import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
 import { format } from "date-fns";
-import { apiClient } from "@/lib/api-client";
 import { Plus } from "lucide-react";
-
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
-
 import { AssetTableView } from "@/features/assets/components/AssetTableView";
 import { AddAssetModal } from "@/features/assets/components/AddAssetModal";
 import { EditAssetModal } from "@/features/assets/components/EditAssetModal";
-import { INITIAL_ASSETS, PREDEFINED_ASSET_USERS } from "@/features/assets/data/mock-assets";
-import type { Asset, AssetFormData } from "@/features/assets/types/asset";
+import type { Asset, AssetCondition, AssetFormData, AssetStatus } from "@/features/assets/types/asset";
+import { useAssetMutations, useClinicAssets, type ApiAssetRow } from "@/lib/hooks/use-hrm";
 
-function adaptApiAsset(a: any): Asset {
+function adaptApiAsset(a: ApiAssetRow): Asset {
   const years = Math.max(1, Math.round((a.useful_life_months || 36) / 12));
   const purchase = new Date(a.purchase_date || Date.now());
   const expiry = new Date(purchase);
   expiry.setFullYear(purchase.getFullYear() + years);
 
+  const statusRaw = a.approval_status || a.status;
+  const status: AssetStatus =
+    statusRaw === "Returned" ? "Returned" : statusRaw === "Pending" ? "Pending" : "Approved";
+
   return {
     id: a.id,
     assetId: a.asset_code,
     assetName: a.asset_name,
-    user: PREDEFINED_ASSET_USERS[0],
+    user: {
+      id: a.assignee_user_id || "",
+      name: a.assignee_name || "Unassigned",
+      avatar: a.assignee_avatar || "",
+      email: a.assignee_email || undefined,
+    },
     purchaseDate: format(purchase, "dd MMM yyyy"),
-    purchaseFrom: "Certified Medical Technologies",
-    manufacturer: "GE / Philips / Tuttnauer",
-    model: a.category,
-    serialNumber: `SN-${a.asset_code}-2026`,
-    supplier: "MedGlobal Supplies Inc.",
-    condition: "Good one",
-    warranty: `${years} Years`,
-    warrantyEnd: format(expiry, "dd MMM yyyy"),
+    purchaseFrom: a.purchase_from || "—",
+    manufacturer: a.manufacturer || "—",
+    model: a.model || a.category || "—",
+    serialNumber: a.serial_number || a.asset_code,
+    supplier: a.supplier || "—",
+    condition: (a.asset_condition as AssetCondition) || "Good one",
+    warranty: a.warranty || `${years} Years`,
+    warrantyEnd: a.warranty_end || format(expiry, "dd MMM yyyy"),
     amount: Number(a.purchase_cost || 0),
-    status: a.status === "ACTIVE" ? "Approved" : "Pending",
-    description: `${a.asset_name} [${a.category}]`,
+    status,
+    description: a.description || `${a.asset_name} [${a.category || "Asset"}]`,
   };
 }
 
 function AssetsPage() {
-  const { data: apiAssets } = useQuery<any[]>({
-    queryKey: ["clinic-assets"],
-    queryFn: () => apiClient.get<any[]>("/clinic/assets"),
-  });
-
-  const [assets, setAssets] = useState<Asset[]>(INITIAL_ASSETS);
-
-  useEffect(() => {
-    if (apiAssets && apiAssets.length > 0) {
-      setAssets(apiAssets.map(adaptApiAsset));
-    }
-  }, [apiAssets]);
+  const { data: apiAssets = [] } = useClinicAssets();
+  const { create, update, remove } = useAssetMutations();
+  const assets = useMemo(() => apiAssets.map(adaptApiAsset), [apiAssets]);
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
 
-  // Handle Add New Asset
-  const handleAddAsset = (formData: AssetFormData) => {
-    const selectedUser = PREDEFINED_ASSET_USERS.find((u) => u.id === formData.userId) || {
-      id: formData.userId,
-      name: formData.userName || "Clinic Staff",
-      avatar: formData.userAvatar || PREDEFINED_ASSET_USERS[0].avatar,
-    };
-
-    const nextNumber = assets.length + 1;
-    const paddedIndex = nextNumber < 10 ? `00${nextNumber}` : `0${nextNumber}`;
-
-    const newAsset: Asset = {
-      id: `ast-${Date.now()}`,
-      assetId: `#AST${paddedIndex}`,
-      assetName: formData.assetName,
-      user: selectedUser,
-      purchaseDate: formData.purchaseDate,
-      purchaseFrom: formData.purchaseFrom,
-      manufacturer: formData.manufacturer,
-      model: formData.model,
-      serialNumber: formData.serialNumber,
-      supplier: formData.supplier,
-      condition: formData.condition,
-      warranty: formData.warranty,
-      warrantyEnd: formData.warrantyEnd || "30 Mar 2028",
-      amount: formData.amount,
-      status: formData.status || "Approved",
-      description: formData.description,
-    };
-
-    setAssets((prev) => [newAsset, ...prev]);
+  const handleAddAsset = async (formData: AssetFormData) => {
+    try {
+      await create.mutateAsync({ ...formData });
+      toast.success("Asset registered");
+    } catch {
+      toast.error("Failed to create asset");
+    }
   };
 
-  // Open Edit Modal
-  const handleOpenEdit = (asset: Asset) => {
-    setSelectedAsset(asset);
-    setIsEditModalOpen(true);
+  const handleSaveEdit = async (updatedAsset: Asset) => {
+    try {
+      await update.mutateAsync({
+        id: updatedAsset.id,
+        assetName: updatedAsset.assetName,
+        userId: updatedAsset.user.id,
+        userName: updatedAsset.user.name,
+        manufacturer: updatedAsset.manufacturer,
+        model: updatedAsset.model,
+        serialNumber: updatedAsset.serialNumber,
+        amount: updatedAsset.amount,
+        status: updatedAsset.status,
+        description: updatedAsset.description,
+      });
+      toast.success("Asset updated");
+      setSelectedAsset(null);
+    } catch {
+      toast.error("Failed to update asset");
+    }
   };
 
-  // Handle Save Edit
-  const handleSaveEdit = (updatedAsset: Asset) => {
-    setAssets((prev) =>
-      prev.map((a) => (a.id === updatedAsset.id ? updatedAsset : a))
-    );
-    setSelectedAsset(null);
-  };
-
-  // Open Delete Modal
-  const handleOpenDelete = (asset: Asset) => {
-    setSelectedAsset(asset);
-    setIsDeleteModalOpen(true);
-  };
-
-  // Confirm Delete
-  const handleConfirmDelete = () => {
-    if (selectedAsset) {
-      setAssets((prev) => prev.filter((a) => a.id !== selectedAsset.id));
+  const handleConfirmDelete = async () => {
+    if (!selectedAsset) return;
+    try {
+      await remove.mutateAsync(selectedAsset.id);
+      toast.success("Asset removed");
       setIsDeleteModalOpen(false);
       setSelectedAsset(null);
+    } catch {
+      toast.error("Failed to delete asset");
     }
   };
 
   return (
     <div className="w-full space-y-4">
-      {/* Page Header */}
       <PageHeader
         title=""
         breadcrumb={[{ title: "Clinic", path: "#" }, { title: "Assets" }]}
@@ -154,21 +121,19 @@ function AssetsPage() {
         }
       />
 
-      {/* Main Table */}
       <AssetTableView
         assets={assets}
-        onEdit={handleOpenEdit}
-        onDelete={handleOpenDelete}
+        onEdit={(asset) => {
+          setSelectedAsset(asset);
+          setIsEditModalOpen(true);
+        }}
+        onDelete={(asset) => {
+          setSelectedAsset(asset);
+          setIsDeleteModalOpen(true);
+        }}
       />
 
-      {/* Add Asset Modal */}
-      <AddAssetModal
-        isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
-        onAdd={handleAddAsset}
-      />
-
-      {/* Edit Asset Modal */}
+      <AddAssetModal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} onAdd={handleAddAsset} />
       <EditAssetModal
         isOpen={isEditModalOpen}
         asset={selectedAsset}
@@ -178,8 +143,6 @@ function AssetsPage() {
         }}
         onSave={handleSaveEdit}
       />
-
-      {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
         isOpen={isDeleteModalOpen}
         onClose={() => {
@@ -188,7 +151,7 @@ function AssetsPage() {
         }}
         onConfirm={handleConfirmDelete}
         title="Delete Confirmation"
-        description="Are you sure want to delete?"
+        description="Are you sure you want to delete this asset?"
       />
     </div>
   );

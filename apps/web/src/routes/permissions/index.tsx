@@ -1,28 +1,18 @@
 /**
  * @file index.tsx
- * @description Administration - Permissions matrix route orchestrator matching permissions.html.
- *
- * Implements:
- * - Back link to Roles & Permissions
- * - Role selector dropdown (supporting ?role query param from Roles table)
- * - 4 Enterprise section cards: Clinic, Hrm, Finance & Accounts, Administration
- * - Interactive granular action toggles and batch Allow All toggles
- * - Live PostgreSQL permissions synchronization with fallback
- * - Standardized design tokens: rounded-xs cards, rounded-sm action buttons, shadow-xs
+ * @description Administration - Permissions matrix route wired cleanly to PostgreSQL `/iam/roles/:role/matrix`.
  *
  * @module routes/permissions/index
  */
 
 import { useSearchParams } from "react-router";
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
+import { useRoles } from "@/lib/hooks/use-users";
 import { PermissionsHeader } from "@/features/administration/roles-permissions/components/PermissionsHeader";
 import { PermissionSectionCard } from "@/features/administration/roles-permissions/components/PermissionSectionCard";
-import {
-  INITIAL_PERMISSION_SECTIONS,
-  AVAILABLE_ROLES,
-} from "@/features/administration/roles-permissions/data/mock-permissions";
 import type {
   PermissionSectionGroup,
   PermissionAction,
@@ -30,163 +20,123 @@ import type {
 
 export default function PermissionsPage() {
   const [searchParams] = useSearchParams();
-  const initialRole = searchParams.get("role") ?? "Admin";
-  const [currentRole, setCurrentRole] = useState<string>(
-    initialRole && AVAILABLE_ROLES.includes(initialRole)
-      ? initialRole
-      : "Admin"
-  );
+  const qc = useQueryClient();
+  const { data: roles = [] } = useRoles();
+  const initialRole = searchParams.get("role") ?? "";
+  const [currentRole, setCurrentRole] = useState<string>(initialRole || "Admin");
 
-  const { data: apiMatrix } = useQuery<PermissionSectionGroup[]>({
-    queryKey: ['iam', 'roles', currentRole, 'matrix'],
-    queryFn: () => apiClient.get<PermissionSectionGroup[]>(`/iam/roles/${currentRole}/matrix`),
+  useEffect(() => {
+    if (!initialRole && roles.length > 0 && !roles.some((r) => r.name === currentRole)) {
+      setCurrentRole(roles[0].name);
+    }
+  }, [initialRole, roles, currentRole]);
+
+  const { data: apiMatrix = [], isLoading } = useQuery<PermissionSectionGroup[]>({
+    queryKey: ["iam", "roles", currentRole, "matrix"],
+    queryFn: () => apiClient.get<PermissionSectionGroup[]>(`/iam/roles/${encodeURIComponent(currentRole)}/matrix`),
+    enabled: !!currentRole,
     staleTime: 60_000,
   });
 
-  // Store modified role matrices per role so switching preserves edits in-session
-  const [rolePermissions, setRolePermissions] = useState<
-    Record<string, PermissionSectionGroup[]>
-  >({});
-
+  const [rolePermissions, setRolePermissions] = useState<Record<string, PermissionSectionGroup[]>>({});
   const [isSaved, setIsSaved] = useState(false);
 
-  const serverSections =
-    apiMatrix && apiMatrix.length > 0 ? apiMatrix : INITIAL_PERMISSION_SECTIONS;
+  const currentSections = rolePermissions[currentRole] ?? apiMatrix;
 
-  // Derive active sections from local unsaved edits or fetched server defaults
-  const currentSections = rolePermissions[currentRole] ?? serverSections;
-
-  // Update current sections helper
-  const updateSections = (
-    updater: (prev: PermissionSectionGroup[]) => PermissionSectionGroup[]
-  ) => {
-    setRolePermissions((prevMap) => {
-      const active = prevMap[currentRole] ?? serverSections;
-      return {
-        ...prevMap,
-        [currentRole]: updater(active),
-      };
-    });
+  const updateSections = (updater: (prev: PermissionSectionGroup[]) => PermissionSectionGroup[]) => {
+    setRolePermissions((prevMap) => ({
+      ...prevMap,
+      [currentRole]: updater(prevMap[currentRole] ?? apiMatrix),
+    }));
     setIsSaved(false);
   };
 
-  // Toggle individual action (create, edit, delete, view)
-  const handleToggleAction = (
-    sectionId: string,
-    moduleId: string,
-    action: PermissionAction,
-    value: boolean
-  ) => {
+  const handleToggleAction = (sectionId: string, moduleId: string, action: PermissionAction, value: boolean) => {
     updateSections((prev) =>
-      prev.map((section) => {
-        if (section.id !== sectionId) return section;
-        return {
-          ...section,
-          modules: section.modules.map((m) =>
-            m.id === moduleId ? { ...m, [action]: value } : m
-          ),
-        };
-      })
+      prev.map((section) =>
+        section.id !== sectionId
+          ? section
+          : {
+              ...section,
+              modules: section.modules.map((m) => (m.id === moduleId ? { ...m, [action]: value } : m)),
+            },
+      ),
     );
   };
 
-  // Toggle row ALLOW ALL (all 4 actions)
-  const handleToggleRowAllowAll = (
-    sectionId: string,
-    moduleId: string,
-    value: boolean
-  ) => {
+  const handleToggleRowAllowAll = (sectionId: string, moduleId: string, value: boolean) => {
     updateSections((prev) =>
-      prev.map((section) => {
-        if (section.id !== sectionId) return section;
-        return {
-          ...section,
-          modules: section.modules.map((m) =>
-            m.id === moduleId
-              ? {
-                  ...m,
-                  create: value,
-                  edit: value,
-                  delete: value,
-                  view: value,
-                }
-              : m
-          ),
-        };
-      })
+      prev.map((section) =>
+        section.id !== sectionId
+          ? section
+          : {
+              ...section,
+              modules: section.modules.map((m) =>
+                m.id === moduleId ? { ...m, create: value, edit: value, delete: value, view: value } : m,
+              ),
+            },
+      ),
     );
   };
 
-  // Toggle entire section ALLOW ALL
   const handleToggleSectionAllowAll = (sectionId: string, value: boolean) => {
     updateSections((prev) =>
-      prev.map((section) => {
-        if (section.id !== sectionId) return section;
-        return {
-          ...section,
-          modules: section.modules.map((m) => ({
-            ...m,
-            create: value,
-            edit: value,
-            delete: value,
-            view: value,
-          })),
-        };
-      })
+      prev.map((section) =>
+        section.id !== sectionId
+          ? section
+          : {
+              ...section,
+              modules: section.modules.map((m) => ({
+                ...m,
+                create: value,
+                edit: value,
+                delete: value,
+                view: value,
+              })),
+            },
+      ),
     );
   };
 
-  // Switch Role
   const handleRoleChange = (newRole: string) => {
     setCurrentRole(newRole);
-    setRolePermissions((prev) => {
-      if (!prev[newRole]) {
-        return {
-          ...prev,
-          [newRole]: JSON.parse(JSON.stringify(INITIAL_PERMISSION_SECTIONS)),
-        };
-      }
-      return prev;
-    });
     setIsSaved(false);
   };
 
-  // Save Permissions
   const handleSave = async () => {
     try {
-      await apiClient.put(`/iam/roles/${currentRole}/matrix`, {
+      await apiClient.put(`/iam/roles/${encodeURIComponent(currentRole)}/matrix`, {
         sections: currentSections,
       });
+      qc.invalidateQueries({ queryKey: ["iam", "roles", currentRole, "matrix"] });
+      setIsSaved(true);
+      toast.success(`Saved permissions for ${currentRole}`);
+      setTimeout(() => setIsSaved(false), 2500);
     } catch {
-      // Graceful fallback
+      toast.error("Failed to persist permissions matrix");
     }
-    setIsSaved(true);
-    setTimeout(() => {
-      setIsSaved(false);
-    }, 2500);
   };
 
   return (
     <div className="w-full space-y-4">
-      {/* Header with Back Link, Title, Role Switcher and Save button */}
-      <PermissionsHeader
-        currentRole={currentRole}
-        onRoleChange={handleRoleChange}
-        onSave={handleSave}
-        isSaved={isSaved}
-      />
+      <PermissionsHeader currentRole={currentRole} onRoleChange={handleRoleChange} onSave={handleSave} isSaved={isSaved} />
 
-      {/* Permissions Sections Grid */}
       <div className="space-y-4 pt-1">
-        {currentSections.map((section) => (
-          <PermissionSectionCard
-            key={section.id}
-            section={section}
-            onToggleAction={handleToggleAction}
-            onToggleRowAllowAll={handleToggleRowAllowAll}
-            onToggleSectionAllowAll={handleToggleSectionAllowAll}
-          />
-        ))}
+        {currentSections.length === 0 ? (
+          <div className="p-8 text-center text-xs text-muted-foreground border rounded-xs">
+            {isLoading ? "Loading permissions matrix..." : "No role permissions configured."}
+          </div>
+        ) : (
+          currentSections.map((section) => (
+            <PermissionSectionCard
+              key={section.id}
+              section={section}
+              onToggleAction={handleToggleAction}
+              onToggleRowAllowAll={handleToggleRowAllowAll}
+              onToggleSectionAllowAll={handleToggleSectionAllowAll}
+            />
+          ))
+        )}
       </div>
     </div>
   );

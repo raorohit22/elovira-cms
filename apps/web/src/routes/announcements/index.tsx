@@ -1,111 +1,64 @@
 /**
  * @file index.tsx
- * @description Support - Announcements route orchestrator matching announcements.html.
- *
- * Implements:
- * - Clean PageHeader with breadcrumb navigation: "Support / Announcements"
- * - Clean title with action button "+ Add New Announcement" aligned at the far right end via `actions` prop
- * - Enterprise TanStack DataTable view with sorting, global search, and pagination
- * - Add, Edit, and Delete announcement interactive modal flows
- * - Standardized design tokens: rounded-xs tables/modals, rounded-sm buttons, shadow-xs
- * - Downward dropdown menus with position="popper" side="bottom" sideOffset={4}
- *
+ * @description Support - Announcements route wired cleanly to `/clinic/support/announcements`.
  * @module routes/announcements/index
  */
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@elovira/ui";
 import { AnnouncementsTableView } from "@/features/support/announcements/components/AnnouncementsTableView";
 import { AnnouncementModal } from "@/features/support/announcements/components/AnnouncementModal";
 import { DeleteAnnouncementModal } from "@/features/support/announcements/components/DeleteAnnouncementModal";
-import { INITIAL_ANNOUNCEMENTS } from "@/features/support/announcements/data/mock-announcements";
-import type {
-  AnnouncementItem,
-  AnnouncementFormData,
-} from "@/features/support/announcements/types/announcement";
+import type { AnnouncementFormData, AnnouncementItem } from "@/features/support/announcements/types/announcement";
+import { useSupportAnnouncements } from "@/lib/hooks/use-cms-support";
 
 export default function AnnouncementsPage() {
-  const [announcements, setAnnouncements] =
-    useState<AnnouncementItem[]>(INITIAL_ANNOUNCEMENTS);
+  const { query, create, update, remove } = useSupportAnnouncements();
+  const announcements = query.data ?? [];
 
-  // Modal visibility states
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingAnnouncement, setEditingAnnouncement] =
-    useState<AnnouncementItem | null>(null);
-  const [deletingAnnouncement, setDeletingAnnouncement] =
-    useState<AnnouncementItem | null>(null);
+  const [editingAnnouncement, setEditingAnnouncement] = useState<AnnouncementItem | null>(null);
+  const [deletingAnnouncement, setDeletingAnnouncement] = useState<AnnouncementItem | null>(null);
 
-  // Open modal for adding a new announcement
-  const handleAddNewAnnouncement = () => {
-    setEditingAnnouncement(null);
-    setIsModalOpen(true);
-  };
-
-  // Open modal for editing an existing announcement
-  const handleEditAnnouncement = (announcement: AnnouncementItem) => {
-    setEditingAnnouncement(announcement);
-    setIsModalOpen(true);
-  };
-
-  // Open modal for confirming deletion
-  const handleDeleteAnnouncement = (announcement: AnnouncementItem) => {
-    setDeletingAnnouncement(announcement);
-  };
-
-  // Save new or updated announcement record
-  const handleSaveAnnouncement = (
-    data: AnnouncementFormData,
-    id?: string
-  ) => {
-    if (id) {
-      setAnnouncements((prev) =>
-        prev.map((item) =>
-          item.id === id
-            ? {
-                ...item,
-                title: data.title,
-                type: data.type,
-                content: data.content,
-                status: data.status,
-              }
-            : item
-        )
-      );
-    } else {
-      const newAnnouncement: AnnouncementItem = {
-        id: `ann-${Date.now()}`,
-        title: data.title,
-        type: data.type,
-        content: data.content,
-        status: data.status,
-        createdOn: new Intl.DateTimeFormat("en-GB", {
-          day: "2-digit",
-          month: "short",
-          year: "numeric",
-        }).format(new Date()),
-      };
-      setAnnouncements((prev) => [newAnnouncement, ...prev]);
+  const handleSaveAnnouncement = async (data: AnnouncementFormData, id?: string) => {
+    try {
+      if (id) {
+        await update.mutateAsync({ id, ...data });
+        toast.success("Announcement updated");
+      } else {
+        await create.mutateAsync({ ...data });
+        toast.success("Announcement published");
+      }
+    } catch {
+      toast.error("Failed to save announcement");
     }
   };
 
-  // Confirm delete handler
-  const handleConfirmDelete = (id: string) => {
-    setAnnouncements((prev) => prev.filter((item) => item.id !== id));
-    setDeletingAnnouncement(null);
+  const handleConfirmDelete = async (id: string) => {
+    try {
+      await remove.mutateAsync(id);
+      toast.success("Announcement deleted");
+      setDeletingAnnouncement(null);
+    } catch {
+      toast.error("Failed to delete announcement");
+    }
   };
 
   return (
     <div className="space-y-4">
-      {/* Page Header with Breadcrumbs and Add New Announcement button aligned at far right end */}
       <PageHeader
         title="Announcements"
         breadcrumb={[{ title: "Support" }, { title: "Announcements" }]}
         actions={
           <Button
             size="sm"
-            onClick={handleAddNewAnnouncement}
+            onClick={() => {
+              setEditingAnnouncement(null);
+              setIsModalOpen(true);
+            }}
             className="text-xs h-8 px-3 rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs font-medium gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -114,14 +67,15 @@ export default function AnnouncementsPage() {
         }
       />
 
-      {/* Announcements TanStack Data Table */}
       <AnnouncementsTableView
         data={announcements}
-        onEdit={handleEditAnnouncement}
-        onDelete={handleDeleteAnnouncement}
+        onEdit={(a) => {
+          setEditingAnnouncement(a);
+          setIsModalOpen(true);
+        }}
+        onDelete={setDeletingAnnouncement}
       />
 
-      {/* Add / Edit Announcement Dialog Modal */}
       <AnnouncementModal
         open={isModalOpen}
         onOpenChange={setIsModalOpen}
@@ -129,7 +83,6 @@ export default function AnnouncementsPage() {
         onSave={handleSaveAnnouncement}
       />
 
-      {/* Delete Confirmation Modal */}
       <DeleteAnnouncementModal
         open={Boolean(deletingAnnouncement)}
         onOpenChange={(open) => !open && setDeletingAnnouncement(null)}

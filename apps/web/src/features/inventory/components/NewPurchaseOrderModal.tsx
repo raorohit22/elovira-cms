@@ -28,17 +28,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
+import { usePharmacyInventory } from "@/lib/hooks/use-pharmacy";
 import type { NewPurchaseOrderFormData } from "../types/inventory";
-
-const AVAILABLE_MEDICINES = [
-  { name: "Paracetamol 500mg", defaultCost: 2.48 },
-  { name: "Amoxicillin 250mg", defaultCost: 0.42 },
-  { name: "Cough Syrup 100ml", defaultCost: 3.20 },
-  { name: "Insulin Vials", defaultCost: 12.50 },
-  { name: "Ibuprofen 400mg", defaultCost: 0.18 },
-  { name: "Metformin 500mg", defaultCost: 0.22 },
-  { name: "Azithromycin 500mg", defaultCost: 1.15 },
-];
 
 export interface NewPurchaseOrderModalProps {
   isOpen: boolean;
@@ -53,10 +44,11 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
   onSubmit,
   suppliers = [],
 }) => {
+  const { data: inventory = [] } = usePharmacyInventory();
   const [supplier, setSupplier] = useState("");
-  const [medicineName, setMedicineName] = useState(AVAILABLE_MEDICINES[0].name);
+  const [medicineName, setMedicineName] = useState("");
   const [quantity, setQuantity] = useState<number | string>(100);
-  const [unitCost, setUnitCost] = useState<number | string>(AVAILABLE_MEDICINES[0].defaultCost);
+  const [unitCost, setUnitCost] = useState<number | string>("");
   const [expectedDate, setExpectedDate] = useState<Date | undefined>(addDays(new Date(), 7));
   const [priority, setPriority] = useState<"Routine" | "Urgent" | "Critical">("Routine");
   const [notes, setNotes] = useState("");
@@ -65,14 +57,17 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
     if (isOpen && !supplier && suppliers[0]?.name) {
       setSupplier(suppliers[0].name);
     }
-  }, [isOpen, supplier, suppliers]);
+    if (isOpen && !medicineName && inventory[0]?.name) {
+      setMedicineName(inventory[0].name);
+      setUnitCost(inventory[0].unitPrice);
+    }
+  }, [isOpen, supplier, suppliers, medicineName, inventory]);
 
-  // When medicine changes, update default unit cost
   const handleMedicineChange = (selectedName: string) => {
     setMedicineName(selectedName);
-    const found = AVAILABLE_MEDICINES.find((m) => m.name === selectedName);
+    const found = inventory.find((m) => m.name === selectedName);
     if (found) {
-      setUnitCost(found.defaultCost);
+      setUnitCost(found.unitPrice);
     }
   };
 
@@ -81,9 +76,9 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
 
   const resetForm = () => {
     setSupplier(suppliers[0]?.name || "");
-    setMedicineName(AVAILABLE_MEDICINES[0].name);
+    setMedicineName(inventory[0]?.name || "");
     setQuantity(100);
-    setUnitCost(AVAILABLE_MEDICINES[0].defaultCost);
+    setUnitCost(inventory[0]?.unitPrice ?? "");
     setExpectedDate(addDays(new Date(), 7));
     setPriority("Routine");
     setNotes("");
@@ -159,9 +154,9 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
               <SelectValue placeholder="Select Medicine" />
             </SelectTrigger>
             <SelectContent className="z-[1100]">
-              {AVAILABLE_MEDICINES.map((med) => (
-                <SelectItem key={med.name} value={med.name}>
-                  {med.name} (Ref: ${med.defaultCost.toFixed(2)})
+              {inventory.map((med) => (
+                <SelectItem key={med.id} value={med.name}>
+                  {med.name} (${Number(med.unitPrice || 0).toFixed(2)})
                 </SelectItem>
               ))}
             </SelectContent>

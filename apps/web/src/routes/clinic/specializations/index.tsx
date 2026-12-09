@@ -1,163 +1,132 @@
 /**
  * @file index.tsx
- * @description Clinic Specializations directory route component matching specializations.html.
- *
- * Implements:
- * - Enterprise PageHeader with breadcrumbs and "New Specialization" action button
- * - Full data table view with created dates, doctor counts, and status indicators
- * - Add Specialization modal dialog (#add_specialization)
- * - Edit Specialization modal dialog (#edit_specialization)
- * - Delete Confirmation modal dialog (#delete_specialization)
- * - Uses shared Modal primitive with smooth centered animation and elevated selects.
+ * @description Clinic Specializations directory route wired cleanly to PostgreSQL CRUD `/clinic/specializations`.
  *
  * @module routes/clinic/specializations/index
  */
 
-import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api-client";
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-
+import { toast } from "sonner";
+import { apiClient } from "@/lib/api-client";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
-
 import { SpecializationTableView } from "@/features/specializations/components/SpecializationTableView";
 import { AddSpecializationModal } from "@/features/specializations/components/AddSpecializationModal";
 import { EditSpecializationModal } from "@/features/specializations/components/EditSpecializationModal";
-import { INITIAL_SPECIALIZATIONS } from "@/features/specializations/data/mock-specializations";
 import type { Specialization, SpecializationFormData } from "@/features/specializations/types/specialization";
 
-function adaptApiSpecialization(s: any, idx: number): Specialization {
+const KEY = ["clinic-specializations"] as const;
+
+function adaptApiSpecialization(s: Record<string, unknown>): Specialization {
   return {
-    id: `spec-${idx + 1}`,
-    name: s.name,
-    description: `Specialized ${s.name} diagnosis and outpatient care consultations.`,
-    image: "",
-    createdDate: "15 Jan 2026",
-    doctorCount: Number(s.doctor_count || 1),
-    status: "Active",
+    id: String(s.id),
+    name: String(s.name ?? "Specialty"),
+    description: String(s.description || `Specialized ${String(s.name ?? "")} outpatient care consultations.`),
+    image: String(s.image ?? ""),
+    createdDate: s.createdAt
+      ? new Date(String(s.createdAt)).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+      : "--",
+    doctorCount: Number(s.doctorCount ?? s.doctor_count ?? 0),
+    status: String(s.status ?? "Active") as Specialization["status"],
   };
 }
 
 function SpecializationsPage() {
-  const { data: apiSpecializations } = useQuery<any[]>({
-    queryKey: ["clinic-specializations"],
-    queryFn: () => apiClient.get<any[]>("/clinic/specializations"),
+  const qc = useQueryClient();
+  const { data: apiSpecializations = [] } = useQuery<Record<string, unknown>[]>({
+    queryKey: KEY,
+    queryFn: () => apiClient.get<Record<string, unknown>[]>("/clinic/specializations"),
   });
 
-  const [specializations, setSpecializations] = useState<Specialization[]>(INITIAL_SPECIALIZATIONS);
+  const specializations = useMemo(
+    () => apiSpecializations.map(adaptApiSpecialization),
+    [apiSpecializations],
+  );
 
-  useEffect(() => {
-    if (apiSpecializations && apiSpecializations.length > 0) {
-      setSpecializations(apiSpecializations.map(adaptApiSpecialization));
-    }
-  }, [apiSpecializations]);
+  const createMutation = useMutation({
+    mutationFn: (formData: SpecializationFormData) =>
+      apiClient.post("/clinic/specializations", {
+        name: formData.name,
+        description: formData.description,
+        image: formData.image,
+        status: formData.status || "Active",
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: KEY });
+      toast.success("Specialization created");
+    },
+    onError: () => toast.error("Failed to create specialization"),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: (updated: Specialization) =>
+      apiClient.patch(`/clinic/specializations/${updated.id}`, {
+        name: updated.name,
+        description: updated.description,
+        image: updated.image,
+        status: updated.status,
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: KEY });
+      toast.success("Specialization updated");
+    },
+    onError: () => toast.error("Failed to update specialization"),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => apiClient.delete(`/clinic/specializations/${id}`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: KEY });
+      toast.success("Specialization removed");
+    },
+    onError: () => toast.error("Failed to delete specialization"),
+  });
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedSpecialization, setSelectedSpecialization] = useState<Specialization | null>(null);
 
-  // Handle Add New Specialization
-  const handleAddSpecialization = (formData: SpecializationFormData) => {
-    const now = new Date();
-    const formattedDate = `${now.getDate()} ${now.toLocaleString("en-US", { month: "short" })} ${now.getFullYear()}`;
-    const newSpec: Specialization = {
-      id: `spec-${Date.now()}`,
-      name: formData.name,
-      description: formData.description,
-      image: formData.image,
-      createdDate: formattedDate,
-      doctorCount: 0,
-      status: formData.status || "Active",
-    };
-
-    setSpecializations((prev) => [newSpec, ...prev]);
-  };
-
-  // Open Edit Modal
-  const handleOpenEdit = (specialization: Specialization) => {
-    setSelectedSpecialization(specialization);
-    setIsEditModalOpen(true);
-  };
-
-  // Handle Save Edit
-  const handleSaveEdit = (updatedSpecialization: Specialization) => {
-    setSpecializations((prev) =>
-      prev.map((s) => (s.id === updatedSpecialization.id ? updatedSpecialization : s))
-    );
-    setSelectedSpecialization(null);
-  };
-
-  // Open Delete Modal
-  const handleOpenDelete = (specialization: Specialization) => {
-    setSelectedSpecialization(specialization);
-    setIsDeleteModalOpen(true);
-  };
-
-  // Confirm Delete
-  const handleConfirmDelete = () => {
-    if (selectedSpecialization) {
-      setSpecializations((prev) => prev.filter((s) => s.id !== selectedSpecialization.id));
-      setIsDeleteModalOpen(false);
-      setSelectedSpecialization(null);
-    }
-  };
-
   return (
     <div className="w-full space-y-4">
-      {/* Page Header */}
       <PageHeader
         title=""
         breadcrumb={[{ title: "Clinic", path: "#" }, { title: "Specializations" }]}
         actions={
-          <Button
-            size="sm"
-            onClick={() => setIsAddModalOpen(true)}
-            className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs text-xs font-medium"
-          >
-            <Plus className="w-4 h-4 mr-1.5" />
-            New Specialization
+          <Button size="sm" onClick={() => setIsAddModalOpen(true)} className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs text-xs font-medium">
+            <Plus className="w-4 h-4 mr-1.5" /> New Specialization
           </Button>
         }
       />
 
-      {/* Main Table */}
       <SpecializationTableView
         specializations={specializations}
-        onEdit={handleOpenEdit}
-        onDelete={handleOpenDelete}
+        onEdit={(spec) => { setSelectedSpecialization(spec); setIsEditModalOpen(true); }}
+        onDelete={(spec) => { setSelectedSpecialization(spec); setIsDeleteModalOpen(true); }}
       />
 
-      {/* Add Specialization Modal */}
-      <AddSpecializationModal
-        isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
-        onAdd={handleAddSpecialization}
-      />
-
-      {/* Edit Specialization Modal */}
+      <AddSpecializationModal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} onAdd={(d) => createMutation.mutate(d)} />
       <EditSpecializationModal
         isOpen={isEditModalOpen}
         specialization={selectedSpecialization}
-        onClose={() => {
-          setIsEditModalOpen(false);
-          setSelectedSpecialization(null);
-        }}
-        onSave={handleSaveEdit}
+        onClose={() => { setIsEditModalOpen(false); setSelectedSpecialization(null); }}
+        onSave={(s) => { updateMutation.mutate(s); setSelectedSpecialization(null); }}
       />
-
-      {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
         isOpen={isDeleteModalOpen}
-        onClose={() => {
-          setIsDeleteModalOpen(false);
-          setSelectedSpecialization(null);
+        onClose={() => { setIsDeleteModalOpen(false); setSelectedSpecialization(null); }}
+        onConfirm={() => {
+          if (selectedSpecialization) {
+            deleteMutation.mutate(selectedSpecialization.id);
+            setIsDeleteModalOpen(false);
+            setSelectedSpecialization(null);
+          }
         }}
-        onConfirm={handleConfirmDelete}
         title="Delete Confirmation"
-        description="Are you sure want to delete?"
+        description="Are you sure you want to delete this specialization?"
       />
     </div>
   );

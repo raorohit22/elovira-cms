@@ -14,24 +14,18 @@
 import React from "react";
 import { Search, Plus, Check, CheckCheck } from "lucide-react";
 import { Button, Input } from "@elovira/ui";
-import avatar02 from "@/assets/img/profiles/avatar-02.jpg";
+import { useAuthStore } from "@/store/auth";
 import type { ChatUser } from "../types/chat";
 
 export interface ChatSidebarProps {
   users: ChatUser[];
-  activeChat: ChatUser;
+  activeChat: ChatUser | null;
   onSelectUser: (user: ChatUser) => void;
   searchKeyword: string;
   onSearchChange: (keyword: string) => void;
   onNewChat?: () => void;
 }
 
-/**
- * ChatSidebar Component
- *
- * Left drawer/sidebar for Chat application displaying current admin status,
- * live search, and list of conversations with unread badges.
- */
 export const ChatSidebar: React.FC<ChatSidebarProps> = ({
   users,
   activeChat,
@@ -40,23 +34,23 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
   onSearchChange,
   onNewChat,
 }) => {
+  const currentUser = useAuthStore((s) => s.user);
+  const displayName = currentUser?.fullName || "Clinic Staff";
+  const displayRole = currentUser?.roles?.[0] || "Staff";
+  const initials = displayName.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase() || "").join("") || "CS";
+
   return (
     <div className="flex-shrink-0 w-full lg:w-[350px] border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 flex flex-col bg-white dark:bg-slate-900">
-      {/* Header / Admin Info */}
       <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 p-3">
         <div className="flex items-center">
-          <span className="w-10 h-10 rounded-full mr-2 flex-shrink-0 overflow-hidden bg-slate-100 dark:bg-slate-800 inline-block">
-            <img
-              src={avatar02}
-              className="w-full h-full object-cover"
-              alt="user"
-            />
+          <span className="w-10 h-10 rounded-full mr-2 flex-shrink-0 bg-primary/10 text-primary font-semibold flex items-center justify-center text-sm">
+            {initials}
           </span>
           <div>
             <h6 className="text-sm font-semibold mb-0.5 text-slate-900 dark:text-white">
-              James Hong
+              {displayName}
             </h6>
-            <p className="text-[13px] text-slate-500 mb-0">Admin</p>
+            <p className="text-[13px] text-slate-500 mb-0">{displayRole}</p>
           </div>
         </div>
         <Button
@@ -95,7 +89,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
             <div
               key={user.id}
               className={`flex items-center justify-between rounded-md p-3 mb-1 cursor-pointer transition-colors ${
-                activeChat.id === user.id
+                activeChat?.id === user.id
                   ? "bg-slate-100 dark:bg-slate-800"
                   : "hover:bg-slate-50 dark:hover:bg-slate-800/50"
               }`}

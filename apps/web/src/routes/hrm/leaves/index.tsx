@@ -1,143 +1,132 @@
 /**
  * @file index.tsx
- * @description HRM - Leaves directory route component matching leaves.html.
- *
- * Implements:
- * - Enterprise PageHeader with breadcrumb navigation and "+ New Leave" action button
- * - 4 KPI overview cards (Total Present, Planned Leaves, Unplanned Leaves, Pending Requests)
- * - TanStack DataTable view with multi-select checkboxes, search, date range picker, and row action menus
- * - AddLeaveModal dialog (replaces #add_leave)
- * - EditLeaveModal dialog (replaces #edit_leave)
- * - DeleteConfirmModal dialog (replaces #delete_leave)
- *
+ * @description HRM - Leaves directory route wired cleanly to `/clinic/hrm/leaves`.
  * @module routes/hrm/leaves/index
  */
 
-import { useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { format } from "date-fns";
-import { useQuery } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api-client";
 import { Plus } from "lucide-react";
-
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
-
 import { LeaveStatCards } from "@/features/hrm/leaves/components/LeaveStatCards";
 import { LeavesTableView } from "@/features/hrm/leaves/components/LeavesTableView";
 import { AddLeaveModal } from "@/features/hrm/leaves/components/AddLeaveModal";
 import { EditLeaveModal } from "@/features/hrm/leaves/components/EditLeaveModal";
+import type { LeaveCategory, LeaveDuration, LeaveFormData, LeaveRequest, LeaveStatus } from "@/features/hrm/leaves/types/leave";
 import {
-  INITIAL_LEAVES,
-  MOCK_EMPLOYEES,
-} from "@/features/hrm/leaves/data/mock-leaves";
-import type {
-  LeaveRequest,
-  LeaveFormData,
-} from "@/features/hrm/leaves/types/leave";
+  useClinicLeaves,
+  useClinicLeaveTypes,
+  useClinicStaffList,
+  useLeaveMutations,
+  type ApiLeaveRow,
+} from "@/lib/hooks/use-hrm";
 
-function adaptApiLeave(l: any): LeaveRequest {
+function normalizeLeaveCategory(name?: string): LeaveCategory {
+  if (!name) return "Casual Leave";
+  if (name.includes("Sick") || name.includes("Medical")) return "Sick Leave";
+  if (name.includes("Emergency")) return "Emergency";
+  if (name.includes("Vacation") || name.includes("Privilege") || name.includes("Annual")) return "Vacation";
+  if (name.includes("Maternity")) return "Maternity";
+  if (name.includes("Paternity")) return "Paternity";
+  return "Casual Leave";
+}
+
+function adaptApiLeave(l: ApiLeaveRow): LeaveRequest {
   const start = l.start_date ? new Date(l.start_date) : new Date();
   const end = l.end_date ? new Date(l.end_date) : new Date();
-  let leaveType: "Sick Leave" | "Casual Leave" | "Emergency" | "Vacation" = "Casual Leave";
-  if (l.leave_type_name?.includes("Sick") || l.leave_type_name?.includes("Medical")) leaveType = "Sick Leave";
-  else if (l.leave_type_name?.includes("Privilege") || l.leave_type_name?.includes("Annual")) leaveType = "Vacation";
-
-  let status: "Approved" | "Rejected" | "Pending" = "Pending";
-  if (l.status === "APPROVED") status = "Approved";
-  else if (l.status === "REJECTED") status = "Rejected";
+  const applied = l.created_at ? new Date(l.created_at) : start;
+  const upper = String(l.status || "").toUpperCase();
+  const status: LeaveStatus = upper === "APPROVED" ? "Approved" : upper === "REJECTED" ? "Rejected" : "Pending";
 
   return {
     id: l.id,
-    employeeId: l.employee_number || "EMP-001",
-    employeeName: `${l.first_name} ${l.last_name}`,
+    employeeId: l.employee_number || l.employee_id,
+    employeeName: `${l.first_name || ""} ${l.last_name || ""}`.trim() || "Staff Member",
     employeeAvatar: "",
-    leaveType,
+    leaveType: normalizeLeaveCategory(l.leave_type_name),
     fromDate: format(start, "dd MMM yyyy"),
     toDate: format(end, "dd MMM yyyy"),
-    daysCount: Math.round(Number(l.total_days || 1)),
-    appliedOn: format(new Date(), "dd MMM yyyy"),
-    reason: l.reason || "Personal leave request",
+    daysCount: Math.max(1, Math.round(Number(l.total_days || 1))),
+    appliedOn: format(applied, "dd MMM yyyy"),
+    duration: (l.duration_type as LeaveDuration) || "Full Day",
+    reason: l.reason || "Leave request",
     status,
   };
 }
 
 function LeavesPage() {
-  const { data: apiLeaves } = useQuery<any[]>({
-    queryKey: ["clinic-leaves"],
-    queryFn: () => apiClient.get<any[]>("/clinic/hrm/leaves"),
-  });
-
-  const [leaves, setLeaves] = useState<LeaveRequest[]>(INITIAL_LEAVES);
-
-  useEffect(() => {
-    if (apiLeaves && apiLeaves.length > 0) {
-      setLeaves(apiLeaves.map(adaptApiLeave));
-    }
-  }, [apiLeaves]);
+  const { data: apiLeaves = [] } = useClinicLeaves();
+  const { data: staffRows = [] } = useClinicStaffList();
+  const { data: leaveTypes = [] } = useClinicLeaveTypes();
+  const { createLeave, updateLeaveStatus, deleteLeave } = useLeaveMutations();
+  const leaves = useMemo(() => apiLeaves.map(adaptApiLeave), [apiLeaves]);
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [selectedLeave, setSelectedLeave] = useState<LeaveRequest | null>(null);
 
-  // Handle Add New Leave
-  const handleAddLeave = (data: LeaveFormData) => {
-    const matchedEmp = MOCK_EMPLOYEES.find((e) => e.name === data.employeeName);
-    const newId = `EMP0${Math.floor(21 + Math.random() * 50)}`;
-
-    const newLeave: LeaveRequest = {
-      id: newId,
-      employeeId: matchedEmp?.id || `emp-${Date.now()}`,
-      employeeName: data.employeeName,
-      employeeAvatar: matchedEmp?.avatar || MOCK_EMPLOYEES[0].avatar,
-      leaveType: data.leaveType,
-      fromDate: format(data.fromDate, "dd MMM yyyy"),
-      toDate: format(data.toDate, "dd MMM yyyy"),
-      daysCount: data.daysCount,
-      appliedOn: format(new Date(), "dd MMM yyyy"),
-      status: data.status || "Pending",
-      duration: data.duration,
-      reason: data.reason,
-    };
-
-    setLeaves((prev) => [newLeave, ...prev]);
-  };
-
-  // Handle Edit Leave
-  const handleSaveLeave = (updated: LeaveRequest) => {
-    setLeaves((prev) =>
-      prev.map((l) => (l.id === updated.id ? updated : l))
+  const handleAddLeave = async (data: LeaveFormData) => {
+    const matchedEmp = staffRows.find(
+      (e) => `${e.first_name} ${e.last_name}`.trim().toLowerCase() === data.employeeName.trim().toLowerCase(),
     );
+    const matchedType =
+      leaveTypes.find((lt) => (lt.leave_type_name || lt.name || "").toLowerCase() === String(data.leaveType).toLowerCase()) ||
+      leaveTypes[0];
+
+    if (!matchedEmp?.id || !matchedType?.id) {
+      toast.error("Please select an existing staff member and leave type");
+      return;
+    }
+
+    try {
+      await createLeave.mutateAsync({
+        employeeId: matchedEmp.id,
+        leaveTypeId: matchedType.id,
+        fromDate: format(data.fromDate, "yyyy-MM-dd"),
+        toDate: format(data.toDate, "yyyy-MM-dd"),
+        totalDays: data.daysCount,
+        durationType: data.duration,
+        reason: data.reason,
+      });
+      toast.success("Leave request submitted");
+    } catch {
+      toast.error("Failed to create leave request");
+    }
   };
 
-  // Handle Delete Leave
-  const handleDeleteLeave = () => {
+  const handleSaveLeave = async (updated: LeaveRequest) => {
+    try {
+      await updateLeaveStatus.mutateAsync({
+        id: updated.id,
+        status: updated.status.toUpperCase(),
+      });
+      toast.success("Leave request updated");
+    } catch {
+      toast.error("Failed to update leave status");
+    }
+  };
+
+  const handleDeleteLeave = async () => {
     if (!selectedLeave) return;
-    setLeaves((prev) => prev.filter((l) => l.id !== selectedLeave.id));
-    setIsDeleteOpen(false);
-    setSelectedLeave(null);
-  };
-
-  const handleTriggerEdit = (leave: LeaveRequest) => {
-    setSelectedLeave(leave);
-    setIsEditOpen(true);
-  };
-
-  const handleTriggerDelete = (leave: LeaveRequest) => {
-    setSelectedLeave(leave);
-    setIsDeleteOpen(true);
+    try {
+      await deleteLeave.mutateAsync(selectedLeave.id);
+      toast.success("Leave request removed");
+      setIsDeleteOpen(false);
+      setSelectedLeave(null);
+    } catch {
+      toast.error("Failed to delete leave request");
+    }
   };
 
   return (
     <div className="w-full space-y-4">
-      {/* Page Header */}
       <PageHeader
         title=""
-        breadcrumb={[
-          { title: "HRM", path: "#" },
-          { title: "Leaves" },
-        ]}
+        breadcrumb={[{ title: "HRM", path: "#" }, { title: "Leaves" }]}
         actions={
           <Button
             size="sm"
@@ -150,24 +139,21 @@ function LeavesPage() {
         }
       />
 
-      {/* 4 KPI Overview Cards */}
-      <LeaveStatCards />
+      <LeaveStatCards leaves={leaves} totalStaff={staffRows.length} />
 
-      {/* TanStack Data Table with Search, Date Picker, and Actions */}
       <LeavesTableView
         leaves={leaves}
-        onEdit={handleTriggerEdit}
-        onDelete={handleTriggerDelete}
+        onEdit={(leave) => {
+          setSelectedLeave(leave);
+          setIsEditOpen(true);
+        }}
+        onDelete={(leave) => {
+          setSelectedLeave(leave);
+          setIsDeleteOpen(true);
+        }}
       />
 
-      {/* Add Leave Modal */}
-      <AddLeaveModal
-        isOpen={isAddOpen}
-        onClose={() => setIsAddOpen(false)}
-        onAdd={handleAddLeave}
-      />
-
-      {/* Edit Leave Modal */}
+      <AddLeaveModal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} onAdd={handleAddLeave} />
       <EditLeaveModal
         isOpen={isEditOpen}
         leave={selectedLeave}
@@ -177,14 +163,12 @@ function LeavesPage() {
         }}
         onSave={handleSaveLeave}
       />
-
-      {/* Delete Leave Confirmation Modal */}
       <DeleteConfirmModal
         isOpen={isDeleteOpen}
         title="Delete Leave"
         description={
           selectedLeave
-            ? `Are you sure you want to delete the leave request #${selectedLeave.id} for ${selectedLeave.employeeName}?`
+            ? `Are you sure you want to delete the leave request for ${selectedLeave.employeeName}?`
             : "Are you sure you want to delete this leave request?"
         }
         onClose={() => {

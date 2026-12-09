@@ -13,7 +13,7 @@
  * @module features/profile/components/ProfileForm
  */
 
-import React, { useState, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { Camera, Eye, EyeOff, CheckCircle2 } from "lucide-react";
 import {
   Card,
@@ -28,24 +28,59 @@ import {
   SelectValue,
 } from "@elovira/ui";
 import {
-  PROFILE_COUNTRIES,
-  PROFILE_STATES,
-  PROFILE_CITIES,
-} from "../data/mock-profile";
+  useGeographicCountries,
+  useGeographicStates,
+  useGeographicCities,
+} from "@/lib/hooks/use-geographic";
 import type { UserProfile, PasswordChangeData } from "../types/profile";
 
 export interface ProfileFormProps {
   initialProfile: UserProfile;
-  onSave: (profile: UserProfile, passwordData?: PasswordChangeData) => void;
+  isSaving?: boolean;
+  onSave: (profile: UserProfile, passwordData?: PasswordChangeData) => Promise<void> | void;
 }
 
 export const ProfileForm: React.FC<ProfileFormProps> = ({
   initialProfile,
+  isSaving = false,
   onSave,
 }) => {
   const [profile, setProfile] = useState<UserProfile>(initialProfile);
   const [avatarPreview, setAvatarPreview] = useState<string>(initialProfile.avatar);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const { data: countriesData = [] } = useGeographicCountries();
+  const { data: statesData = [] } = useGeographicStates();
+  const { data: citiesData = [] } = useGeographicCities();
+
+  useEffect(() => {
+    setProfile(initialProfile);
+    setAvatarPreview(initialProfile.avatar);
+  }, [initialProfile]);
+
+  const countryOptions = Array.from(
+    new Set([
+      ...countriesData.map((c) => c.name),
+      ...(profile.country ? [profile.country] : []),
+    ]),
+  );
+  const selectedCountry = countriesData.find((c) => c.name === profile.country);
+  const stateOptions = Array.from(
+    new Set([
+      ...statesData
+        .filter((s) => !selectedCountry || s.countryCode === selectedCountry.code)
+        .map((s) => s.name),
+      ...(profile.state ? [profile.state] : []),
+    ]),
+  );
+  const cityOptions = Array.from(
+    new Set([
+      ...citiesData
+        .filter((c) => !profile.state || c.stateName === profile.state)
+        .map((c) => c.name),
+      ...(profile.city ? [profile.city] : []),
+    ]),
+  );
 
   // Password state
   const [currentPassword, setCurrentPassword] = useState("");
@@ -74,7 +109,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
     setProfile((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordError("");
 
@@ -94,14 +129,16 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
         ? { currentPassword, newPassword, confirmPassword }
         : undefined;
 
-    onSave(profile, passwordPayload);
-
-    // Show temporary success feedback
-    setSavedSuccess(true);
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
-    setTimeout(() => setSavedSuccess(false), 3000);
+    try {
+      await onSave(profile, passwordPayload);
+      setSavedSuccess(true);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setTimeout(() => setSavedSuccess(false), 3000);
+    } catch (err) {
+      setPasswordError(err instanceof Error ? err.message : "Failed to save profile updates.");
+    }
   };
 
   const handleCancel = () => {
@@ -141,11 +178,17 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
               </div>
               <div className="md:col-span-10">
                 <div className="relative inline-block group">
-                  <img
-                    src={avatarPreview}
-                    alt="Profile Avatar"
-                    className="w-20 h-20 rounded-full object-cover border-2 border-slate-200 dark:border-slate-700 shadow-xs"
-                  />
+                  {avatarPreview ? (
+                    <img
+                      src={avatarPreview}
+                      alt="Profile Avatar"
+                      className="w-20 h-20 rounded-full object-cover border-2 border-slate-200 dark:border-slate-700 shadow-xs"
+                    />
+                  ) : (
+                    <div className="w-20 h-20 rounded-full bg-primary/10 text-primary font-semibold text-lg flex items-center justify-center border-2 border-slate-200 dark:border-slate-700 shadow-xs">
+                      {`${profile.firstName?.[0] || ""}${profile.lastName?.[0] || ""}`.toUpperCase() || "U"}
+                    </div>
+                  )}
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
@@ -298,7 +341,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
                       sideOffset={4}
                       className="text-xs rounded-xs"
                     >
-                      {PROFILE_COUNTRIES.map((c) => (
+                      {countryOptions.map((c) => (
                         <SelectItem key={c} value={c}>
                           {c}
                         </SelectItem>
@@ -328,7 +371,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
                       sideOffset={4}
                       className="text-xs rounded-xs"
                     >
-                      {PROFILE_STATES.map((s) => (
+                      {stateOptions.map((s) => (
                         <SelectItem key={s} value={s}>
                           {s}
                         </SelectItem>
@@ -361,7 +404,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
                       sideOffset={4}
                       className="text-xs rounded-xs"
                     >
-                      {PROFILE_CITIES.map((city) => (
+                      {cityOptions.map((city) => (
                         <SelectItem key={city} value={city}>
                           {city}
                         </SelectItem>
@@ -495,9 +538,10 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
             <Button
               type="submit"
               size="sm"
+              disabled={isSaving}
               className="text-xs h-8 px-4 rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs font-medium"
             >
-              Save Changes
+              {isSaving ? "Saving..." : "Save Changes"}
             </Button>
           </div>
         </form>

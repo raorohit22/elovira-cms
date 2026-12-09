@@ -34,9 +34,9 @@ import type { Email } from "../types/email";
 
 export interface EmailListProps {
   emails: Email[];
-  selectedEmailId: number | null;
-  onSelectEmail: (id: number) => void;
-  onToggleStar?: (id: number, e: React.MouseEvent) => void;
+  selectedEmailId: string | null;
+  onSelectEmail: (id: string) => void;
+  onToggleStar?: (id: string, e: React.MouseEvent) => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
   onRefresh?: () => void;
@@ -83,9 +83,9 @@ export const EmailList: React.FC<EmailListProps> = ({
             Inbox
           </h4>
           <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2 mt-1">
-            <span>2345 Emails</span>
+            <span>{emails.length} Emails</span>
             <span className="w-1 h-1 rounded-full bg-primary" />
-            <span>56 Unread</span>
+            <span>{emails.filter((e) => e.unread).length} Unread</span>
           </div>
         </div>
 
@@ -138,8 +138,8 @@ export const EmailList: React.FC<EmailListProps> = ({
 
 interface EmailRowProps {
   email: Email;
-  onSelect: (id: number) => void;
-  onToggleStar?: (id: number, e: React.MouseEvent) => void;
+  onSelect: (id: string) => void;
+  onToggleStar?: (id: string, e: React.MouseEvent) => void;
 }
 
 /**

@@ -13,9 +13,10 @@
  * @module features/blogs/components/form/BlogFormView
  */
 
-import React, { useState, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { ChevronLeft, X, Upload, Check } from "lucide-react";
+import { ChevronLeft, X, Upload } from "lucide-react";
+import { toast } from "sonner";
 import {
   Button,
   Input,
@@ -27,7 +28,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
-import { INITIAL_BLOG_POSTS, INITIAL_BLOG_CATEGORIES } from "../../data/mock-blogs";
+import { useCmsBlogCategories, useCmsBlogs } from "@/lib/hooks/use-cms-support";
+import { useAuthStore } from "@/store/auth";
 import type { BlogPost } from "../../types/blog";
 
 interface BlogFormViewProps {
@@ -37,27 +39,36 @@ interface BlogFormViewProps {
 
 export const BlogFormView: React.FC<BlogFormViewProps> = ({
   mode,
-  initialBlog = INITIAL_BLOG_POSTS[0],
+  initialBlog,
 }) => {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const user = useAuthStore((s) => s.user);
+  const { query: categoriesQuery } = useCmsBlogCategories();
+  const { create, update } = useCmsBlogs();
+  const categories = categoriesQuery.data ?? [];
 
-  const [title, setTitle] = useState(mode === "edit" ? initialBlog.title : "");
+  const [title, setTitle] = useState(mode === "edit" && initialBlog ? initialBlog.title : "");
   const [category, setCategory] = useState(
-    mode === "edit" ? initialBlog.category : "General Medicine"
+    mode === "edit" && initialBlog ? initialBlog.category : "General Medicine",
   );
   const [content, setContent] = useState(
-    mode === "edit" ? initialBlog.content : ""
+    mode === "edit" && initialBlog ? initialBlog.content : "",
   );
   const [tags, setTags] = useState<string[]>(
-    mode === "edit" ? initialBlog.tags : ["Preventive Care"]
+    mode === "edit" && initialBlog ? initialBlog.tags : ["Preventive Care"],
   );
   const [tagInput, setTagInput] = useState("");
   const [featureImage, setFeatureImage] = useState<string | null>(
-    mode === "edit" ? initialBlog.featureImage : null
+    mode === "edit" && initialBlog ? initialBlog.featureImage : null,
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (mode === "create" && !initialBlog && categories[0]?.name && category === "General Medicine") {
+      setCategory(categories[0].name);
+    }
+  }, [categories, mode, initialBlog, category]);
 
   /** Adds tag when user presses Enter or Comma */
   const handleTagKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -76,7 +87,7 @@ export const BlogFormView: React.FC<BlogFormViewProps> = ({
     setTags(tags.filter((t) => t !== tagToRemove));
   };
 
-  /** Handles image file upload */
+  /** Handles image file selection as data URI preview */
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -85,22 +96,43 @@ export const BlogFormView: React.FC<BlogFormViewProps> = ({
     }
   };
 
-  /** Handles form submission */
-  const handleSubmit = (e: React.FormEvent) => {
+  /** Handles live PostgreSQL create/update submission */
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!title.trim()) return;
     setIsSubmitting(true);
-
-    setTimeout(() => {
+    try {
+      const excerpt = content.trim().slice(0, 140) || title.trim();
+      if (mode === "edit" && initialBlog?.id) {
+        await update.mutateAsync({
+          id: initialBlog.id,
+          title: title.trim(),
+          category,
+          excerpt,
+          content: content.trim(),
+          tags,
+          featureImage: featureImage || "",
+        });
+        toast.success("Blog post updated");
+      } else {
+        await create.mutateAsync({
+          title: title.trim(),
+          category,
+          excerpt,
+          content: content.trim(),
+          tags,
+          featureImage: featureImage || "",
+          authorName: user?.fullName || "Clinical Editorial Team",
+          authorRole: user?.roles?.[0] || "Physician",
+        });
+        toast.success("Blog post published");
+      }
+      navigate("/blogs");
+    } catch {
+      toast.error("Failed to save blog post");
+    } finally {
       setIsSubmitting(false);
-      setSuccessMsg(
-        mode === "create"
-          ? "Blog post published successfully!"
-          : "Blog post updated successfully!"
-      );
-      setTimeout(() => {
-        navigate("/blogs");
-      }, 1200);
-    }, 500);
+    }
   };
 
   return (
@@ -114,14 +146,6 @@ export const BlogFormView: React.FC<BlogFormViewProps> = ({
           <ChevronLeft className="w-4 h-4 mr-0.5" /> Back to Blogs
         </Link>
       </div>
-
-      {/* Success Notification */}
-      {successMsg && (
-        <div className="p-3 text-xs bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 rounded-xs border border-emerald-200 dark:border-emerald-800 flex items-center gap-2">
-          <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-          <span>{successMsg}</span>
-        </div>
-      )}
 
       {/* Main Form Card */}
       <div className="border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900 shadow-xs p-5 md:p-6">
@@ -151,7 +175,7 @@ export const BlogFormView: React.FC<BlogFormViewProps> = ({
                 <SelectValue placeholder="Select Category" />
               </SelectTrigger>
               <SelectContent>
-                {INITIAL_BLOG_CATEGORIES.map((cat) => (
+                {(categories.length > 0 ? categories : [{ id: "default", name: "General Medicine" }]).map((cat) => (
                   <SelectItem key={cat.id} value={cat.name}>
                     {cat.name}
                   </SelectItem>

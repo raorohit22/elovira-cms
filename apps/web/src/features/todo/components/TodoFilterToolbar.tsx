@@ -26,8 +26,7 @@ import {
   DropdownMenuTrigger,
   Button,
 } from "@elovira/ui";
-import { AVAILABLE_TAGS } from "../services/todoData";
-import type { TodoSortOption } from "../types/todo";
+import { TODO_TAGS, type TodoSortOption } from "../types/todo";
 import { cn } from "@/lib/utils";
 
 export interface TodoFilterToolbarProps {
@@ -161,7 +160,7 @@ export const TodoFilterToolbar: React.FC<TodoFilterToolbarProps> = ({
             <div className="px-2 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
               Filter by Tag
             </div>
-            {AVAILABLE_TAGS.map((tag) => (
+            {TODO_TAGS.map((tag) => (
               <DropdownMenuItem
                 key={tag}
                 onClick={() => onTagChange(tag)}

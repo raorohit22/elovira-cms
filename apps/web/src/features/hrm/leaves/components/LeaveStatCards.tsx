@@ -14,9 +14,68 @@
 
 import React from "react";
 import { UserCheck, UserX, UserMinus, Clock, ArrowUpRight } from "lucide-react";
-import { LEAVE_METRICS } from "../data/mock-leaves";
+import type { LeaveMetricItem, LeaveRequest } from "../types/leave";
 
-export const LeaveStatCards: React.FC = () => {
+export interface LeaveStatCardsProps {
+  leaves?: LeaveRequest[];
+  totalStaff?: number;
+}
+
+export const LeaveStatCards: React.FC<LeaveStatCardsProps> = ({ leaves = [], totalStaff = 0 }) => {
+  const approvedCount = leaves.filter((l) => l.status === "Approved").length;
+  const pendingCount = leaves.filter((l) => l.status === "Pending").length;
+  const unplannedCount = leaves.filter(
+    (l) => l.leaveType === "Sick Leave" || l.leaveType === "Emergency",
+  ).length;
+  const presentCount = Math.max(0, totalStaff - approvedCount);
+
+  const metrics: LeaveMetricItem[] = [
+    {
+      title: "Total Present",
+      value: presentCount,
+      changePercent: "Live",
+      isPositive: true,
+      iconBgClass: "bg-primary/10",
+      iconBorderClass: "border-primary/20",
+      iconTextClass: "text-primary",
+      bgImage: "",
+      iconName: "user-check",
+    },
+    {
+      title: "Planned Leaves",
+      value: approvedCount,
+      changePercent: `${leaves.length ? Math.round((approvedCount / leaves.length) * 100) : 0}%`,
+      isPositive: true,
+      iconBgClass: "bg-emerald-50 dark:bg-emerald-950/40",
+      iconBorderClass: "border-emerald-200 dark:border-emerald-800",
+      iconTextClass: "text-emerald-600",
+      bgImage: "",
+      iconName: "user-x",
+    },
+    {
+      title: "Unplanned Leaves",
+      value: unplannedCount,
+      changePercent: `${leaves.length ? Math.round((unplannedCount / leaves.length) * 100) : 0}%`,
+      isPositive: true,
+      iconBgClass: "bg-amber-50 dark:bg-amber-950/40",
+      iconBorderClass: "border-amber-200 dark:border-amber-800",
+      iconTextClass: "text-amber-600",
+      bgImage: "",
+      iconName: "user-minus",
+    },
+    {
+      title: "Pending Requests",
+      value: pendingCount,
+      changePercent: `${leaves.length ? Math.round((pendingCount / leaves.length) * 100) : 0}%`,
+      isPositive: true,
+      iconBgClass: "bg-rose-50 dark:bg-rose-950/40",
+      iconBorderClass: "border-rose-200 dark:border-rose-800",
+      iconTextClass: "text-rose-600",
+      bgImage: "",
+      iconName: "clock",
+    },
+  ];
+
   const getIcon = (name: string) => {
     switch (name) {
       case "user-check":
@@ -34,7 +93,7 @@ export const LeaveStatCards: React.FC = () => {
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      {LEAVE_METRICS.map((metric, idx) => (
+      {metrics.map((metric, idx) => (
         <div
           key={idx}
           className="relative overflow-hidden rounded-sm border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs"
@@ -63,11 +122,13 @@ export const LeaveStatCards: React.FC = () => {
           </div>
 
           {/* Watermark Background Graphic */}
-          <img
-            src={metric.bgImage}
-            alt=""
-            className="absolute bottom-0 right-0 w-24 h-auto pointer-events-none opacity-40 dark:opacity-20 select-none z-0"
-          />
+          {metric.bgImage && (
+            <img
+              src={metric.bgImage}
+              alt=""
+              className="absolute bottom-0 right-0 w-24 h-auto pointer-events-none opacity-40 dark:opacity-20 select-none z-0"
+            />
+          )}
         </div>
       ))}
     </div>
