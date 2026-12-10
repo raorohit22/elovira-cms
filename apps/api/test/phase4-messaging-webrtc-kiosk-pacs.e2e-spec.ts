@@ -8,7 +8,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import * as request from 'supertest';
 import { WebSocket } from 'ws';
 import { AppModule } from '../src/app.module';
-import { TeleconsultationSignalingGateway } from '../src/apps/clinic/modules/18-teleconsultation/teleconsultation-signaling.gateway';
+import { TeleconsultationSignalingGateway } from '../src/apps/clinic/modules/teleconsultation/teleconsultation-signaling.gateway';
 import { createValidationPipe } from '../src/common/pipes/validation.pipe';
 
 function buildMinimalDicomP10Buffer(modality: string, studyUid: string): Buffer {

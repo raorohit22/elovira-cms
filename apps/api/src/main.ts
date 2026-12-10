@@ -22,7 +22,7 @@ import helmet from 'helmet';
 
 import { AppModule } from './app.module';
 import { createValidationPipe } from './common/pipes/validation.pipe';
-import { TeleconsultationSignalingGateway } from './apps/clinic/modules/18-teleconsultation/teleconsultation-signaling.gateway';
+import { TeleconsultationSignalingGateway } from './apps/clinic/modules/teleconsultation/teleconsultation-signaling.gateway';
 
 /**
  * Bootstraps the NestJS application instance, binds global middleware,
