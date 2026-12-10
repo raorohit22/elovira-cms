@@ -178,6 +178,13 @@ describe('Frontend RBAC Permissions, Navigation & Route Authorization', () => {
       '/blog-',
       '/faq',
       '/testimonials',
+      '/patient-dashboard',
+      '/patient-appointments',
+      '/patient-doctors',
+      '/patient-prescriptions',
+      '/patient-invoices',
+      '/patient-vitals-dashboard',
+      '/patient-health-reports',
       '/patient-ai-assistant',
       '/patient-ai-suggestions',
     ]) {
@@ -227,10 +234,10 @@ describe('Frontend RBAC Permissions, Navigation & Route Authorization', () => {
     expect(labPaths).not.toContain('/invoices');
 
     const patientPaths = collectVisiblePaths('role_patient');
-    expect(patientPaths).toContain('/patient-dashboard');
-    expect(patientPaths).toContain('/patient-appointments');
-    expect(patientPaths).toContain('/clinic/packages');
     expect(patientPaths).toContain('/online-consultations');
+    expect(patientPaths).toContain('/profile');
+    expect(patientPaths).not.toContain('/patient-dashboard');
+    expect(patientPaths).not.toContain('/patient-appointments');
     expect(patientPaths).not.toContain('/clinic/patients');
     expect(patientPaths).not.toContain('/roles-and-permissions');
 
@@ -251,7 +258,9 @@ describe('Frontend RBAC Permissions, Navigation & Route Authorization', () => {
 
     expect(isRouteAuthorized('/unmapped-secret-page', ROLE_FIXTURES.role_org_admin)).toBe(false);
     expect(isRouteAuthorized('/roles-and-permissions', ROLE_FIXTURES.role_doctor)).toBe(false);
-    expect(isRouteAuthorized('/patient-appointments', ROLE_FIXTURES.role_pharmacist)).toBe(false);
+    expect(isRouteAuthorized('/patient-dashboard', ROLE_FIXTURES.role_patient)).toBe(false);
+    expect(isRouteAuthorized('/patient-appointments', ROLE_FIXTURES.role_patient)).toBe(false);
+    expect(isRouteAuthorized('/patient-report', ROLE_FIXTURES.role_org_admin)).toBe(true);
     expect(isPublicStandalonePath('/error-403')).toBe(true);
     expect(isPublicStandalonePath('/error-404')).toBe(true);
     expect(isPublicStandalonePath('/error-500')).toBe(true);
@@ -324,12 +333,12 @@ describe('Frontend RBAC Permissions, Navigation & Route Authorization', () => {
     );
     expect(forbiddenRouteHtml).toContain('Access Denied');
     expect(forbiddenRouteHtml).toContain('Error 403');
-    expect(forbiddenRouteHtml).toContain('/patient-dashboard');
+    expect(forbiddenRouteHtml).not.toContain('/patient-dashboard');
     expect(forbiddenRouteHtml).not.toContain('Admin Roles Secret');
   });
 
-  it('renders Quick Role Fill login options for all seeded demo accounts', () => {
-    expect(DEMO_ACCOUNT_PRESETS).toHaveLength(9);
+  it('renders Quick Role Fill login options for all seeded staff and admin accounts', () => {
+    expect(DEMO_ACCOUNT_PRESETS).toHaveLength(8);
     const html = renderToStaticMarkup(
       <DemoRoleQuickSelect
         selectedEmail="dr.smith@elovira.dev"

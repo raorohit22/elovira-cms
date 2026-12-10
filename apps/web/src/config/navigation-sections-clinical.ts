@@ -1,5 +1,5 @@
 /**
- * @fileoverview Clinical, Diagnostics, Pharmacy, Nursing & Portal Navigation Sections
+ * @fileoverview Clinical, Diagnostics, Pharmacy & Nursing Navigation Sections
  * @module config/navigation-sections-clinical
  */
 
@@ -8,7 +8,6 @@ import {
   Calendar,
   CalendarCheck,
   ClipboardCheck,
-  FlaskConical,
   HeartHandshake,
   HeartPulse,
   LayoutDashboard,
@@ -18,12 +17,10 @@ import {
   Microscope,
   Package,
   Pill,
-  Receipt,
   ScanLine,
   ShieldCheck,
   Stethoscope,
   UserCheck,
-  UserPlus,
   Video,
 } from 'lucide-react';
 import type { NavSection } from '@/types/navigation';
@@ -70,13 +67,6 @@ export const CLINICAL_NAVIGATION_SECTIONS: readonly NavSection[] = [
         path: '/pharmacist-dashboard',
         icon: LayoutDashboard,
         requiredPermissions: ['clinic:pharmacy:read'],
-      },
-      {
-        id: 'dash_patient',
-        title: 'Patient Dashboard',
-        path: '/patient-dashboard',
-        icon: LayoutDashboard,
-        requiredPermissions: ['clinic:portal:read'],
       },
     ],
   },
@@ -198,19 +188,6 @@ export const CLINICAL_NAVIGATION_SECTIONS: readonly NavSection[] = [
         ],
       },
       { id: 'telehealth', title: 'Online Consultations', path: '/online-consultations', icon: Video, requiredPermissions: ['clinic:telehealth:read', 'clinic:doctor-portal:read'], permissionMode: 'any' },
-    ],
-  },
-  {
-    id: 'patient_portal',
-    sectionTitle: 'Patient Portal',
-    items: [
-      { id: 'pt_appts', title: 'My Appointments', path: '/patient-appointments', icon: CalendarCheck, requiredPermissions: ['clinic:portal:read'] },
-      { id: 'pt_docs', title: 'My Doctors', path: '/patient-doctors', icon: UserPlus, requiredPermissions: ['clinic:portal:read'] },
-      { id: 'pt_rx', title: 'My Prescriptions', path: '/patient-prescriptions', icon: Pill, requiredPermissions: ['clinic:portal:read'] },
-      { id: 'pt_inv', title: 'My Invoices', path: '/patient-invoices', icon: Receipt, requiredPermissions: ['clinic:portal:read'] },
-      { id: 'pt_vitals', title: 'Vitals Dashboard', path: '/patient-vitals-dashboard', icon: HeartPulse, requiredPermissions: ['clinic:portal:read'] },
-      { id: 'pt_reports', title: 'Health Reports', path: '/patient-health-reports', icon: FlaskConical, requiredPermissions: ['clinic:portal:read'] },
-      { id: 'pt_packages', title: 'My Packages', path: '/clinic/packages', icon: Package, requiredPermissions: ['own:packages:read'] },
     ],
   },
 ];

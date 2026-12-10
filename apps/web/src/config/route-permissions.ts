@@ -160,7 +160,7 @@ export function resolveDefaultLandingRoute(user: AuthUser | PermissionSubject | 
   }
 
   // Fallback across other authorized role landing dashboards
-  for (const candidate of ['/doctor-dashboard', '/nurse-dashboard', '/receptionist-dashboard', '/pharmacist-dashboard', '/clinical/lab-tests', '/patient-dashboard', '/']) {
+  for (const candidate of ['/doctor-dashboard', '/nurse-dashboard', '/receptionist-dashboard', '/pharmacist-dashboard', '/clinical/lab-tests', '/']) {
     if (isRouteAuthorized(candidate, user)) {
       return candidate;
     }

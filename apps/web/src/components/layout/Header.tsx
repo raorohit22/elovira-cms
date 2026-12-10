@@ -74,9 +74,7 @@ export function Header() {
     ? "/receptionist-appointment-calendar"
     : hasPermission("clinic:doctor-portal:read")
       ? "/doctors-schedules"
-      : hasPermission("clinic:portal:read")
-        ? "/patient-appointments"
-        : "/profile";
+      : "/profile";
   const settingsTarget = hasPermission("branding:read") ? "/organization-settings" : "/profile-settings";
 
   return (

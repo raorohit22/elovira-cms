@@ -108,12 +108,8 @@ export const ROUTE_POLICY_RULES: readonly RoutePolicyRule[] = [
   { pattern: '/pharmacist-', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:pharmacy:read'] },
   { pattern: '/pharmacy', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:pharmacy:read'] },
 
-  // Patient Portal & Telehealth
-  { pattern: '/patient-profile-settings', match: 'exact', access: 'authenticated' },
-  { pattern: '/patient-password-settings', match: 'exact', access: 'authenticated' },
-  { pattern: '/patient-notifications-settings', match: 'exact', access: 'authenticated' },
+  // Clinical Reports & Telehealth
   { pattern: '/patient-report', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:reports:read'] },
-  { pattern: '/patient-', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:portal:read'] },
   { pattern: '/online-consultations', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:telehealth:read', 'clinic:doctor-portal:read'], permissionMode: 'any' },
 
   // Clinical & Diagnostic Modules

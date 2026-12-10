@@ -27,7 +27,7 @@ export const OFFICIAL_ROLE_LANDING_ROUTES: Readonly<Record<string, string>> = {
   role_receptionist: '/receptionist-dashboard',
   role_pharmacist: '/pharmacist-dashboard',
   role_lab_tech: '/clinical/lab-tests',
-  role_patient: '/patient-dashboard',
+  role_patient: '/',
   role_member: '/',
 };
 

@@ -23,5 +23,4 @@ export const DEMO_ACCOUNT_PRESETS: readonly DemoAccountPreset[] = [
   { id: "role_receptionist", label: "Receptionist", email: "receptionist@elovira.dev", credential: DEFAULT_DEMO_CREDENTIAL },
   { id: "role_pharmacist", label: "Pharmacist", email: "pharmacist@elovira.dev", credential: DEFAULT_DEMO_CREDENTIAL },
   { id: "role_lab_tech", label: "Lab Tech", email: "labtech@elovira.dev", credential: DEFAULT_DEMO_CREDENTIAL },
-  { id: "role_patient", label: "Patient", email: "patient@elovira.dev", credential: DEFAULT_DEMO_CREDENTIAL },
 ];
