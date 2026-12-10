@@ -24,6 +24,7 @@ import { v4 as uuidv4 } from 'uuid';
 import * as crypto from 'crypto';
 import { RegisterWebhookDto } from './dtos/register-webhook.dto';
 import { validateSsrfSafeUrl, safeSsrfRequest } from '../../common/security/ssrf-validator';
+import { RequestContext } from '../../common/context/request-context';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 
 export interface WebhookEndpointRecord {
@@ -156,14 +157,15 @@ export class WebhookService {
    * @returns Array of endpoints
    */
   async listEndpoints(tenantId: string): Promise<WebhookEndpointRecord[]> {
+    const isSuperAdmin = Boolean(RequestContext.getUser()?.isSuperAdmin);
     if (this.dbService?.getPool?.()) {
       try {
         const result = await this.dbService.query(
           `SELECT id, target_url as url, events, secret, description, tenant_id as "tenantId", is_active as "isActive", created_at as "createdAt"
            FROM webhook_subscriptions
-           WHERE tenant_id = $1 OR $1 = 'system'
+           WHERE tenant_id = $1 OR $2::boolean = true
            ORDER BY created_at DESC`,
-          [tenantId],
+          [tenantId, isSuperAdmin],
           tenantId,
         );
         if (result.rows && result.rows.length > 0) {
@@ -184,7 +186,7 @@ export class WebhookService {
     }
 
     return Array.from(this.endpoints.values()).filter(
-      (ep) => ep.tenantId === tenantId || tenantId === 'system',
+      (ep) => ep.tenantId === tenantId || isSuperAdmin,
     );
   }
 
@@ -393,14 +395,15 @@ export class WebhookService {
    * @returns List of delivery logs ordered by most recent first
    */
   async getDeliveryLogs(webhookId: string, tenantId: string): Promise<WebhookDeliveryLog[]> {
+    const isSuperAdmin = Boolean(RequestContext.getUser()?.isSuperAdmin);
     if (this.dbService?.getPool?.()) {
       try {
         const result = await this.dbService.query(
           `SELECT id, webhook_id as "webhookId", event_type as "eventName", payload, response_status as "statusCode", response_body as "responseBody", success as "isSuccessful", attempt as "attempts", error_message as "errorMessage", duration_ms as "durationMs", created_at as "deliveredAt"
            FROM webhook_delivery_logs
-           WHERE webhook_id = $1 AND (tenant_id = $2 OR $2 = 'system')
+           WHERE webhook_id = $1 AND (tenant_id = $2 OR $3::boolean = true)
            ORDER BY created_at DESC`,
-          [webhookId, tenantId],
+          [webhookId, tenantId, isSuperAdmin],
           tenantId,
         );
         if (result.rows && result.rows.length > 0) {

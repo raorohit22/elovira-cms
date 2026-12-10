@@ -64,6 +64,11 @@ export interface TokenPayload {
   isSuperAdmin?: boolean;
 
   /**
+   * Linked patient profile identifier for patient self-service ownership enforcement.
+   */
+  patientId?: string;
+
+  /**
    * Unique JWT ID for stateful token revocation tracking (RFC 7519).
    */
   jti?: string;

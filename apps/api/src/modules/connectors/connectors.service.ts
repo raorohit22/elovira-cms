@@ -23,6 +23,7 @@ import {
 } from './connectors.types';
 import { CreateConnectorDto } from './dtos/create-connector.dto';
 import { validateSsrfSafeUrl, safeSsrfRequest } from '../../common/security/ssrf-validator';
+import { RequestContext } from '../../common/context/request-context';
 
 @Injectable()
 export class ConnectorsService {
@@ -109,14 +110,15 @@ export class ConnectorsService {
    * Lists all active external connectors for a tenant.
    */
   async listConnectors(tenantId: string): Promise<ConnectorDefinitionRecord[]> {
+    const isSuperAdmin = Boolean(RequestContext.getUser()?.isSuperAdmin);
     if (this.dbService?.getPool?.()) {
       try {
         const result = await this.dbService.query(
           `SELECT id, name, protocol, base_url as "baseUrl", auth_strategy as "authStrategy", auth_config as "authConfig", default_headers as "defaultHeaders", rate_limit_rps as "rateLimitRps", is_active as "isActive", tenant_id as "tenantId", created_at as "createdAt", updated_at as "updatedAt"
            FROM connector_definitions
-           WHERE tenant_id = $1 OR $1 = 'system'
+           WHERE tenant_id = $1 OR $2::boolean = true
            ORDER BY created_at DESC`,
-          [tenantId],
+          [tenantId, isSuperAdmin],
           tenantId,
         );
         if (result.rows && result.rows.length > 0) {
@@ -170,11 +172,12 @@ export class ConnectorsService {
 
     // Fall back to database lookup if needed
     if (!connector && this.dbService?.getPool?.()) {
+      const isSuperAdmin = Boolean(RequestContext.getUser()?.isSuperAdmin);
       try {
         const result = await this.dbService.query(
           `SELECT id, name, protocol, base_url as "baseUrl", auth_strategy as "authStrategy", auth_config as "authConfig", default_headers as "defaultHeaders", rate_limit_rps as "rateLimitRps", is_active as "isActive", tenant_id as "tenantId", created_at as "createdAt", updated_at as "updatedAt"
-           FROM connector_definitions WHERE id = $1 AND (tenant_id = $2 OR $2 = 'system')`,
-          [connectorId, tenantId],
+           FROM connector_definitions WHERE id = $1 AND (tenant_id = $2 OR $3::boolean = true)`,
+          [connectorId, tenantId, isSuperAdmin],
           tenantId,
         );
         if (result.rows && result.rows.length > 0) {

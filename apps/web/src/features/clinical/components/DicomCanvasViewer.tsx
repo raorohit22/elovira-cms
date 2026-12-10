@@ -4,12 +4,13 @@
  * @module features/clinical/components/DicomCanvasViewer
  */
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Contrast, Upload, ZoomIn, ZoomOut } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@elovira/ui";
+import { API_BASE_URL } from "@/lib/api-client";
 
-const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) || "http://localhost:3000";
+const API_BASE = API_BASE_URL;
 
 interface DicomCanvasViewerProps {
   orderId: string;
@@ -35,9 +36,11 @@ export const DicomCanvasViewer: React.FC<DicomCanvasViewerProps> = ({
   const [zoom, setZoom] = useState(1);
   const [inverted, setInverted] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [dicomLabel, setDicomLabel] = useState<string | null>(null);
+  const [dicomLabel, setDicomLabel] = useState<{ orderId: string; label: string } | null>(null);
+  const activeDicomLabel =
+    hasUploadedStudy && dicomLabel?.orderId === orderId ? dicomLabel.label : null;
 
-  const drawCanvas = () => {
+  const drawCanvas = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -65,17 +68,16 @@ export const DicomCanvasViewer: React.FC<DicomCanvasViewerProps> = ({
       ctx.fillStyle = "#e2e8f0";
       ctx.font = "13px monospace";
       ctx.textAlign = "center";
-      ctx.fillText(dicomLabel || `${modality} — ${studyName}`, 0, -6);
+      ctx.fillText(activeDicomLabel || `${modality} — ${studyName}`, 0, -6);
       ctx.fillStyle = "#94a3b8";
       ctx.font = "11px monospace";
       ctx.fillText(hasUploadedStudy ? "DICOM P10 Series Indexed" : "Upload .dcm / PNG / JPEG image", 0, 18);
     }
     ctx.restore();
-  };
+  }, [brightness, contrast, zoom, inverted, activeDicomLabel, modality, studyName, hasUploadedStudy]);
 
   useEffect(() => {
     imgRef.current = null;
-    setDicomLabel(null);
     if (!hasUploadedStudy) {
       drawCanvas();
       return;
@@ -91,7 +93,10 @@ export const DicomCanvasViewer: React.FC<DicomCanvasViewerProps> = ({
         const contentType = res.headers.get("content-type") || "";
         const blob = await res.blob();
         if (contentType.includes("dicom") || blob.type.includes("dicom")) {
-          setDicomLabel(`DICOM P10 Stream (${(blob.size / 1024).toFixed(1)} KB)`);
+          setDicomLabel({
+            orderId,
+            label: `DICOM P10 Stream (${(blob.size / 1024).toFixed(1)} KB)`,
+          });
           drawCanvas();
           return;
         }
@@ -105,11 +110,11 @@ export const DicomCanvasViewer: React.FC<DicomCanvasViewerProps> = ({
         image.src = url;
       })
       .catch(() => drawCanvas());
-  }, [orderId, hasUploadedStudy]);
+  }, [orderId, hasUploadedStudy, drawCanvas]);
 
   useEffect(() => {
     drawCanvas();
-  }, [brightness, contrast, zoom, inverted, dicomLabel]);
+  }, [drawCanvas]);
 
   const handleUploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

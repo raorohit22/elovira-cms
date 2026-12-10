@@ -13,6 +13,7 @@ export interface User {
   email: string;
   fullName: string;
   roles: string[];
+  roleIds?: string[];
   permissions: string[];
   isActive: boolean;
   isSuperAdmin: boolean;
@@ -38,6 +39,7 @@ export interface CreateUserPayload {
   fullName: string;
   password: string;
   roles?: string[];
+  isActive?: boolean;
 }
 
 /** Payload for updating a user */
@@ -45,6 +47,7 @@ export interface UpdateUserPayload {
   fullName?: string;
   roles?: string[];
   isActive?: boolean;
+  password?: string;
 }
 
 /** Payload for creating a role */
@@ -111,6 +114,19 @@ export function useUpdateUser(id: string) {
   });
 }
 
+/** Update any user by ID dynamically (for tables and modals) */
+export function usePatchUser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: UpdateUserPayload }) =>
+      apiClient.patch<User>(`/iam/users/${id}`, payload),
+    onSuccess: (_data, variables) => {
+      qc.invalidateQueries({ queryKey: USERS_KEY });
+      qc.invalidateQueries({ queryKey: [...USERS_KEY, variables.id] });
+    },
+  });
+}
+
 /** Delete (deactivate) a user */
 export function useDeleteUser() {
   const qc = useQueryClient();
@@ -121,10 +137,11 @@ export function useDeleteUser() {
 }
 
 /** Fetch all roles */
-export function useRoles() {
+export function useRoles(enabled = true) {
   return useQuery<Role[]>({
     queryKey: [...ROLES_KEY],
     queryFn: () => apiClient.get<Role[]>('/iam/roles'),
+    enabled,
   });
 }
 

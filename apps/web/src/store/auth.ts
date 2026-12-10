@@ -15,6 +15,7 @@ import {
   refreshAccessToken,
   type ApiError,
 } from '@/lib/api-client';
+import { queryClient } from '@/lib/query-client';
 
 export interface TenantMembershipSummary {
   tenantId: string;
@@ -94,6 +95,7 @@ export const useAuthStore = create<AuthState>()(
       login: async (payload: LoginPayload) => {
         set({ isLoading: true, error: null });
         try {
+          queryClient.clear();
           const response = await apiClient.post<AuthSessionResponse>('/iam/login', payload);
           const token = response.accessToken || response.token;
           set({
@@ -114,6 +116,7 @@ export const useAuthStore = create<AuthState>()(
       register: async (payload: RegisterPayload) => {
         set({ isLoading: true, error: null });
         try {
+          queryClient.clear();
           const response = await apiClient.post<AuthSessionResponse>('/iam/register', payload);
           const token = response.accessToken || response.token;
           set({
@@ -136,6 +139,7 @@ export const useAuthStore = create<AuthState>()(
         try {
           const response = await apiClient.post<AuthSessionResponse>('/iam/switch-tenant', { tenantId });
           const token = response.accessToken || response.token;
+          queryClient.clear();
           set({
             user: response.user,
             accessToken: token,
@@ -155,6 +159,7 @@ export const useAuthStore = create<AuthState>()(
         } catch {
           // Always clear local state even if backend revocation request fails
         }
+        queryClient.clear();
         set({
           user: null,
           accessToken: null,
@@ -223,6 +228,7 @@ configureAuthHandlers({
     });
   },
   onSessionExpired: () => {
+    queryClient.clear();
     useAuthStore.setState({
       user: null,
       accessToken: null,

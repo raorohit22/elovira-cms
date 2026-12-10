@@ -47,8 +47,9 @@ export interface AuthSessionResult {
 @Injectable()
 export class IamService {
   private readonly logger = new Logger(IamService.name);
-  private readonly usersCache = new Map<string, UserEntity>();
+  private readonly usersCache = new Map<string, { user: UserEntity; revision: number }>();
   private readonly rolesCache = new Map<string, RoleEntity>();
+  private readonly tenantPermRevision = new Map<string, number>();
   private readonly repo: IamRepository;
   private readonly sessionService: IamSessionService;
 
@@ -89,7 +90,7 @@ export class IamService {
       }
     } else {
       for (const cached of this.usersCache.values()) {
-        if (cached.email === email) {
+        if (cached.user.email === email) {
           throw new ConflictException(`User with email '${dto.email}' already exists`);
         }
       }
@@ -122,7 +123,7 @@ export class IamService {
     if (dbActive) {
       await this.repo.createUserWithMembership(user);
     }
-    this.usersCache.set(user.id, user);
+    this.cacheUser(user);
 
     return this.buildAuthSession(user);
   }
@@ -149,7 +150,7 @@ export class IamService {
     }
 
     await this.sessionService.clearFailedAttempts(email);
-    this.usersCache.set(foundUser.id, foundUser);
+    this.cacheUser(foundUser);
     return this.buildAuthSession(foundUser);
   }
 
@@ -165,14 +166,14 @@ export class IamService {
       throw new UnauthorizedException('User account is unavailable or inactive');
     }
 
-    this.usersCache.set(user.id, user);
+    this.cacheUser(user);
     return this.buildAuthSession(user, rotated.nextRefreshToken);
   }
 
   /** Switches active tenant for an authenticated multi-tenant user after checking membership. */
   async switchTenant(userId: string, targetTenantId: string): Promise<AuthSessionResult> {
     if (!this.repo.isAvailable()) {
-      const cached = this.usersCache.get(userId);
+      const cached = this.usersCache.get(userId)?.user;
       if (!cached || cached.tenantId !== targetTenantId) {
         throw new ForbiddenException('Access denied: not a member of requested tenant');
       }
@@ -189,12 +190,22 @@ export class IamService {
       throw new UnauthorizedException('User account unavailable');
     }
 
-    this.usersCache.set(updated.id, updated);
+    this.cacheUser(updated);
     return this.buildAuthSession(updated);
   }
 
-  /** Creates a new tenant-scoped role in PostgreSQL and updates cache. */
-  async createRole(dto: CreateRoleDto, tenantId: string): Promise<RoleEntity> {
+  /** Creates a new tenant-scoped role in PostgreSQL and updates cache (enforces non-escalation). */
+  async createRole(dto: CreateRoleDto, tenantId: string, actor?: AuthenticatedUser): Promise<RoleEntity> {
+    if (
+      actor &&
+      !actor.isSuperAdmin &&
+      dto.permissions.some((p) => p === '*' || p.startsWith('tenancy:'))
+    ) {
+      throw new ForbiddenException(
+        'Access denied: only platform SuperAdmin may grant wildcard (*) or tenancy administration permissions',
+      );
+    }
+
     const now = new Date();
     const role: RoleEntity = {
       id: `role_${uuidv4().replace(/-/g, '').slice(0, 16)}`,
@@ -214,35 +225,61 @@ export class IamService {
   }
 
   /** Lists roles visible to the tenant scope from authoritative PostgreSQL store. */
-  async listRoles(tenantId: string): Promise<RoleEntity[]> {
+  async listRoles(tenantId: string, callerIsSuperAdmin = true): Promise<RoleEntity[]> {
+    let rows: RoleEntity[];
     if (this.repo.isAvailable()) {
-      const rows = await this.repo.listRoles(tenantId);
+      rows = await this.repo.listRoles(tenantId);
       rows.forEach((role) => this.rolesCache.set(role.id, role));
-      return rows;
+    } else {
+      rows = Array.from(this.rolesCache.values()).filter(
+        (role) => role.tenantId === tenantId || role.tenantId === 'system',
+      );
     }
-
-    return Array.from(this.rolesCache.values()).filter(
-      (role) => role.tenantId === tenantId || role.tenantId === 'system',
-    );
+    return callerIsSuperAdmin
+      ? rows
+      : rows.filter((role) => role.id !== 'role_superadmin' && !role.permissions.includes('*'));
   }
 
-  /** Assigns a role to a user in PostgreSQL and refreshes permission claims. */
+  /** Assigns a role to a user in PostgreSQL with anti-escalation checks and cache invalidation. */
   async assignRoleToUser(
     userId: string,
     roleId: string,
+    actor?: AuthenticatedUser,
   ): Promise<Omit<UserEntity, 'passwordHash'>> {
     const user = await this.findUserByIdFull(userId);
     if (!user) throw new NotFoundException(`User with ID '${userId}' not found`);
 
-    const roles = await this.listRoles(user.tenantId);
-    const role = roles.find((r) => r.id === roleId) || this.rolesCache.get(roleId);
+    const callerIsSuperAdmin = Boolean(actor?.isSuperAdmin);
+    if (actor && !callerIsSuperAdmin) {
+      if (roleId === 'role_superadmin') {
+        throw new ForbiddenException('Access denied: cannot assign SuperAdmin role');
+      }
+      if (user.isSuperAdmin || user.roles.includes('role_superadmin')) {
+        throw new ForbiddenException('Access denied: cannot modify SuperAdmin user role assignments');
+      }
+      const inTenant =
+        user.tenantId === actor.tenantId ||
+        user.availableTenants?.some((t) => t.tenantId === actor.tenantId);
+      if (!inTenant) {
+        throw new ForbiddenException('Access denied: cannot manage users outside your organization');
+      }
+    }
+
+    const roles = await this.listRoles(actor?.tenantId || user.tenantId, callerIsSuperAdmin || !actor);
+    const role = roles.find((r) => r.id === roleId) || (callerIsSuperAdmin || !actor ? this.rolesCache.get(roleId) : undefined);
     if (!role) throw new NotFoundException(`Role with ID '${roleId}' not found`);
 
+    if (actor && !callerIsSuperAdmin && role.permissions.includes('*')) {
+      throw new ForbiddenException('Access denied: cannot assign wildcard (*) role');
+    }
+
     if (this.repo.isAvailable()) {
-      await this.repo.assignRole(userId, roleId, user.tenantId);
-      const refreshed = await this.repo.loadUserByLookup({ userId }, user.tenantId);
+      const targetTenant = actor ? actor.tenantId : user.tenantId;
+      await this.repo.assignRole(userId, roleId, targetTenant);
+      await this.invalidateTenantPermissions(targetTenant, userId);
+      const refreshed = await this.repo.loadUserByLookup({ userId }, targetTenant);
       if (refreshed) {
-        this.usersCache.set(userId, refreshed);
+        this.cacheUser(refreshed);
         const { passwordHash: _, ...sanitized } = refreshed;
         return sanitized;
       }
@@ -252,6 +289,7 @@ export class IamService {
       user.roles.push(roleId);
       user.permissions = Array.from(new Set([...user.permissions, ...role.permissions]));
       user.updatedAt = new Date();
+      await this.invalidateTenantPermissions(user.tenantId, userId);
     }
     const { passwordHash: _, ...sanitized } = user;
     return sanitized;
@@ -274,7 +312,7 @@ export class IamService {
       await this.repo.updateSelfProfile(userId, payload);
       return this.getUserById(userId);
     }
-    const cached = this.usersCache.get(userId);
+    const cached = this.usersCache.get(userId)?.user;
     if (!cached) return null;
     if (payload.fullName) cached.fullName = payload.fullName;
     cached.profile = { ...(cached.profile || {}), ...(payload.metadata || {}) };
@@ -309,7 +347,27 @@ export class IamService {
     return this.sessionService.isAccessTokenRevoked(jti);
   }
 
-  /** Cryptographically validates an access JWT and rejects blacklisted JTIs. */
+  /** Invalidates cached permissions for a tenant/user immediately after RBAC mutations. */
+  async invalidateTenantPermissions(tenantId: string, userId?: string): Promise<void> {
+    const nextRev = (this.tenantPermRevision.get(tenantId) || 0) + 1;
+    this.tenantPermRevision.set(tenantId, nextRev);
+    if (userId) {
+      this.usersCache.delete(userId);
+    } else {
+      for (const [id, entry] of this.usersCache.entries()) {
+        if (entry.user.tenantId === tenantId) {
+          this.usersCache.delete(id);
+        }
+      }
+    }
+    try {
+      await this.redisService.set(`iam:perm_rev:${tenantId}`, String(nextRev), 86400);
+    } catch {
+      // Redis optional in standalone mode; in-memory revision already advanced.
+    }
+  }
+
+  /** Cryptographically validates an access JWT, checks JTI blacklist, and synchronizes live permissions. */
   async validateToken(token: string): Promise<AuthenticatedUser | null> {
     const payload = this.tokenService.verifyToken(token);
     if (!payload) return null;
@@ -319,6 +377,22 @@ export class IamService {
       return null;
     }
 
+    if (this.repo.isAvailable()) {
+      const liveUser = await this.resolveLiveUser(payload);
+      if (!liveUser || !liveUser.isActive) {
+        return null;
+      }
+      return {
+        id: liveUser.id,
+        email: liveUser.email,
+        tenantId: liveUser.tenantId,
+        roles: liveUser.roles,
+        permissions: liveUser.permissions,
+        isSuperAdmin: liveUser.isSuperAdmin,
+        patientId: liveUser.patientId,
+      };
+    }
+
     return {
       id: payload.sub,
       email: payload.email,
@@ -326,7 +400,33 @@ export class IamService {
       roles: payload.roles,
       permissions: payload.permissions,
       isSuperAdmin: payload.isSuperAdmin,
+      patientId: payload.patientId,
     };
+  }
+
+  private async resolveLiveUser(payload: TokenPayload): Promise<UserEntity | null> {
+    const revRaw = await this.redisService.get(`iam:perm_rev:${payload.tenantId}`).catch(() => null);
+    const liveRev = revRaw ? parseInt(revRaw, 10) : (this.tenantPermRevision.get(payload.tenantId) || 0);
+    const cached = this.usersCache.get(payload.sub);
+
+    if (
+      cached &&
+      cached.revision === liveRev &&
+      cached.user.tenantId === payload.tenantId
+    ) {
+      return cached.user;
+    }
+
+    const fresh = await this.repo.loadUserByLookup({ userId: payload.sub }, payload.tenantId);
+    if (fresh) {
+      this.usersCache.set(fresh.id, { user: fresh, revision: liveRev });
+    }
+    return fresh;
+  }
+
+  private cacheUser(user: UserEntity): void {
+    const rev = this.tenantPermRevision.get(user.tenantId) || 0;
+    this.usersCache.set(user.id, { user, revision: rev });
   }
 
   /** Queries authoritative PostgreSQL first when DB is active, falling back to memory only offline. */
@@ -334,8 +434,8 @@ export class IamService {
     if (this.repo.isAvailable()) {
       return this.repo.loadUserByLookup({ email });
     }
-    for (const user of this.usersCache.values()) {
-      if (user.email === email) return user;
+    for (const entry of this.usersCache.values()) {
+      if (entry.user.email === email) return entry.user;
     }
     return null;
   }
@@ -344,7 +444,7 @@ export class IamService {
     if (this.repo.isAvailable()) {
       return this.repo.loadUserByLookup({ userId }, tenantId);
     }
-    return this.usersCache.get(userId) || null;
+    return this.usersCache.get(userId)?.user || null;
   }
 
   private async buildAuthSession(
@@ -358,6 +458,7 @@ export class IamService {
       roles: user.roles,
       permissions: user.permissions,
       isSuperAdmin: user.isSuperAdmin,
+      patientId: user.patientId,
     };
 
     const token = this.tokenService.generateToken(payload);

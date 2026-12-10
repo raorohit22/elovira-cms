@@ -13,6 +13,7 @@ import { useMemo } from "react";
 import { Plus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PermissionGate } from "@/components/auth/PermissionGate";
 import { Button } from "@elovira/ui";
 import { downloadProtectedFile } from "@/lib/api-client";
 
@@ -102,14 +103,16 @@ function InvoicesPage() {
           { title: "Invoices" },
         ]}
         actions={
-          <Button
-            size="sm"
-            className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs text-xs font-medium"
-            onClick={() => navigate("/invoices/add-invoice")}
-          >
-            <Plus className="w-4 h-4 mr-1.5" />
-            New Invoices
-          </Button>
+          <PermissionGate permission="clinic:invoices:write">
+            <Button
+              size="sm"
+              className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs text-xs font-medium"
+              onClick={() => navigate("/invoices/add-invoice")}
+            >
+              <Plus className="w-4 h-4 mr-1.5" />
+              New Invoices
+            </Button>
+          </PermissionGate>
         }
       />
 

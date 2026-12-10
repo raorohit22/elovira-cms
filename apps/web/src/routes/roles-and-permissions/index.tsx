@@ -12,6 +12,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PermissionGate } from "@/components/auth/PermissionGate";
 import { Button } from "@elovira/ui";
 import { RolesTableView } from "@/features/administration/roles-permissions/components/RolesTableView";
 import { AddRoleModal } from "@/features/administration/roles-permissions/components/AddRoleModal";
@@ -53,10 +54,10 @@ function RolesAndPermissionsPage() {
     try {
       await createRoleMutation.mutateAsync({
         name: formData.name,
-        description: `Role for ${formData.name}`,
-        permissions: ["clinic:dashboard:read"],
+        description: `Custom role for ${formData.name}`,
+        permissions: [],
       });
-      toast.success("Role created");
+      toast.success("Role created — click Permissions to configure module access");
     } catch {
       toast.error("Failed to create role");
     }
@@ -90,9 +91,11 @@ function RolesAndPermissionsPage() {
           { title: "Roles & Permissions" },
         ]}
         actions={
-          <Button size="sm" onClick={() => setIsAddOpen(true)} className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs text-xs font-medium">
-            <Plus className="w-4 h-4 mr-1.5" /> New Role
-          </Button>
+          <PermissionGate permission="iam:roles:write">
+            <Button size="sm" onClick={() => setIsAddOpen(true)} className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs text-xs font-medium">
+              <Plus className="w-4 h-4 mr-1.5" /> New Role
+            </Button>
+          </PermissionGate>
         }
       />
 

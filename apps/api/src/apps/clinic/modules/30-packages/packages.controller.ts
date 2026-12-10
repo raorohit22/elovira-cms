@@ -1,7 +1,10 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RequestContext } from '../../../../common/context/request-context';
-import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
+import {
+  RequireAnyPermission,
+  RequirePermissions,
+} from '../../../../common/decorators/require-permissions.decorator';
 import { PackageInclusionItem } from './packages.repository';
 import { PackagesService } from './packages.service';
 
@@ -12,7 +15,7 @@ export class PackagesController {
   constructor(private readonly packagesService: PackagesService) {}
 
   @Get()
-  @RequirePermissions('clinic:packages:read')
+  @RequireAnyPermission('clinic:packages:read', 'own:packages:read')
   @ApiOperation({ summary: 'List clinic service packages and health checkup bundles' })
   async listPackages() {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -70,7 +73,7 @@ export class PackagesController {
   }
 
   @Get('enrollments')
-  @RequirePermissions('clinic:packages:read')
+  @RequireAnyPermission('clinic:packages:read', 'own:packages:read')
   @ApiOperation({ summary: 'List package enrollments optionally filtered by patient' })
   async listEnrollments(@Query('patientId') patientId?: string) {
     const tenantId = RequestContext.getTenantId() || 'system';

@@ -7,7 +7,7 @@
 
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, RefreshCw, Sparkles } from "lucide-react";
+import { Activity, AlertTriangle, CheckCircle2, RefreshCw } from "lucide-react";
 import { Button, Badge, Input } from "@elovira/ui";
 import { apiClient } from "@/lib/api-client";
 
@@ -52,7 +52,7 @@ export const ClinicalInsightsView: React.FC = () => {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-primary" />
+          <Activity className="h-5 w-5 text-primary" />
           <div>
             <h5 className="text-sm font-bold">Clinical Decision Support (CDS) & Risk Radar</h5>
             <p className="text-xs text-muted-foreground">Live PostgreSQL scan of high-MEWS assessments, critical glycemic events & overdue screenings</p>

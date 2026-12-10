@@ -10,6 +10,8 @@
 
 import { Injectable, Optional, Logger } from '@nestjs/common';
 import * as crypto from 'crypto';
+import { RequestContext } from '../../../../common/context/request-context';
+import { assertPatientOwnershipOrStaff } from '../../shared/patient-ownership.helper';
 import { ClinicRepository } from '../../repositories/clinic.repository';
 import { ClinicMemoryStore } from '../../shared/clinic-memory.store';
 import { GovernanceService } from '../../../../modules/governance/governance.service';
@@ -35,11 +37,19 @@ export class ConsentService {
     dto: RecordPatientConsentDto,
     ipAddress?: string,
   ): Promise<PatientConsentRecord> {
+    const user = RequestContext.getUser();
+    const authorizedPatientId = await assertPatientOwnershipOrStaff(
+      user,
+      tenantId,
+      patientId,
+      ['clinic:patients:write'],
+      this.repository,
+    );
     const id = `cns_${crypto.randomBytes(8).toString('hex')}`;
     const record: PatientConsentRecord = {
       id,
       tenantId,
-      patientId,
+      patientId: authorizedPatientId,
       consentType: dto.consentType.trim(),
       granted: dto.granted !== false,
       ipAddress: ipAddress || '127.0.0.1',
@@ -75,12 +85,20 @@ export class ConsentService {
    * Lists all consent directives for a patient.
    */
   async listConsents(tenantId: string, patientId: string): Promise<PatientConsentRecord[]> {
+    const user = RequestContext.getUser();
+    const authorizedPatientId = await assertPatientOwnershipOrStaff(
+      user,
+      tenantId,
+      patientId,
+      ['clinic:patients:read'],
+      this.repository,
+    );
     if (this.repository) {
-      return this.repository.listConsentsForPatient(tenantId, patientId);
+      return this.repository.listConsentsForPatient(tenantId, authorizedPatientId);
     }
     if (this.memory) {
       return Array.from(this.memory.consents.values()).filter(
-        (c) => c.tenantId === tenantId && c.patientId === patientId,
+        (c) => c.tenantId === tenantId && c.patientId === authorizedPatientId,
       );
     }
     return [];

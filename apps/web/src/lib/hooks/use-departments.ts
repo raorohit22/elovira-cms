@@ -6,6 +6,8 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
+import { useAuthStore } from '@/store/auth';
+import { hasPermission } from '@/lib/permissions';
 
 /** Department entity */
 export interface Department {
@@ -44,9 +46,12 @@ const DEPARTMENTS_KEY = ['departments'] as const;
 
 /** Fetch all departments */
 export function useDepartments() {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useAuthStore((s) => s.user);
   return useQuery<Department[]>({
     queryKey: [...DEPARTMENTS_KEY],
     queryFn: () => apiClient.get<Department[]>('/departments'),
+    enabled: isAuthenticated && hasPermission('clinic:staff:read', user),
   });
 }
 

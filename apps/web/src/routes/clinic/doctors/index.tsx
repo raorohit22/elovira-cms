@@ -10,6 +10,7 @@ import { Plus, LayoutGrid, List as ListIcon, Loader2, AlertCircle, RefreshCw, St
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/PageHeader";
+import { PermissionGate } from "@/components/auth/PermissionGate";
 import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { DoctorCard } from "@/features/doctors/components/DoctorCard";
@@ -100,12 +101,14 @@ export default function DoctorsPage() {
                 <LayoutGrid className="w-4 h-4" />
               </Button>
             </div>
-            <Link to="/clinic/doctors/add-doctor">
-              <Button size="sm" className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs">
-                <Plus className="w-4 h-4 mr-1.5" />
-                Add Doctor
-              </Button>
-            </Link>
+            <PermissionGate permission="clinic:practitioners:write">
+              <Link to="/clinic/doctors/add-doctor">
+                <Button size="sm" className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs">
+                  <Plus className="w-4 h-4 mr-1.5" />
+                  Add Doctor
+                </Button>
+              </Link>
+            </PermissionGate>
           </div>
         }
       />
@@ -132,7 +135,9 @@ export default function DoctorsPage() {
         <div className="border border-slate-200 dark:border-slate-800 rounded-sm bg-white dark:bg-slate-900 p-10 text-center space-y-3">
           <Stethoscope className="w-8 h-8 mx-auto text-slate-400" />
           <p className="text-sm font-semibold">No active practitioners found</p>
-          <Button asChild size="sm"><Link to="/clinic/doctors/add-doctor">Add First Practitioner</Link></Button>
+          <PermissionGate permission="clinic:practitioners:write">
+            <Button asChild size="sm"><Link to="/clinic/doctors/add-doctor">Add First Practitioner</Link></Button>
+          </PermissionGate>
         </div>
       )}
 

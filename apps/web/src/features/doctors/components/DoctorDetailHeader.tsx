@@ -132,7 +132,7 @@ export const DoctorDetailHeader: React.FC<DoctorDetailHeaderProps> = ({
             size="sm"
             className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs"
           >
-            <Link to="/applications/full-calendar">
+            <Link to="/receptionist-new-appointment">
               <CalendarCheck className="w-4 h-4 mr-1.5" />
               Book Appointment
             </Link>

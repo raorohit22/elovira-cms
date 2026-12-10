@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Patch, Delete, Body, Param } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { RequestContext } from '../../../../common/context/request-context';
-import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
+import { RequireAnyPermission, RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
 import { PractitionersService } from './practitioners.service';
 import { CreatePractitionerDto, UpdatePractitionerDto } from '../../dtos/clinic.dtos';
 
@@ -21,7 +21,7 @@ export class PractitionersController {
   }
 
   @Get()
-  @RequirePermissions('clinic:practitioners:read')
+  @RequireAnyPermission('clinic:practitioners:read', 'clinic:appointments:read', 'clinic:encounters:read')
   @ApiOperation({ summary: 'List active clinic practitioners and doctors' })
   async list() {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -29,7 +29,7 @@ export class PractitionersController {
   }
 
   @Get(':id')
-  @RequirePermissions('clinic:practitioners:read')
+  @RequireAnyPermission('clinic:practitioners:read', 'clinic:appointments:read', 'clinic:encounters:read')
   @ApiOperation({ summary: 'Retrieve practitioner profile by ID' })
   @ApiResponse({ status: 200, description: 'Practitioner retrieved successfully' })
   @ApiResponse({ status: 404, description: 'Practitioner not found' })

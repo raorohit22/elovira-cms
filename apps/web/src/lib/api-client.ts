@@ -30,6 +30,21 @@ export interface AuthTokenHandlers {
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
+/** Public API base URL (supports absolute URLs in dev or relative `/api` behind reverse proxy). */
+export const API_BASE_URL = BASE_URL;
+
+/** Builds an absolute `ws://` or `wss://` endpoint compatible with both direct ports and `/api` proxies. */
+export function resolveWebSocketUrl(endpoint: string): string {
+  const normalized = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  if (/^https?:\/\//i.test(BASE_URL)) {
+    return `${BASE_URL.replace(/^http/i, 'ws')}${normalized}`;
+  }
+  const protocol = typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const host = typeof window !== 'undefined' ? window.location.host : 'localhost';
+  const prefix = BASE_URL.startsWith('/') ? BASE_URL : `/${BASE_URL}`;
+  return `${protocol}//${host}${prefix.replace(/\/$/, '')}${normalized}`;
+}
+
 let authHandlers: AuthTokenHandlers = {
   getAccessToken: () => null,
   onSessionRefreshed: () => {},

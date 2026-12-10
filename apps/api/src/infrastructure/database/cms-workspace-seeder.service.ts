@@ -11,7 +11,7 @@ export class CmsWorkspaceSeederService {
   private readonly logger = new Logger(CmsWorkspaceSeederService.name);
 
   async seedCmsAndWorkspace(client: PoolClient, tenantId = 'system'): Promise<void> {
-    this.logger.log(`[CmsWorkspaceSeeder] Seeding CMS, Geo, Support & Workspace datasets for '${tenantId}'...`);
+    this.logger.log(`[CmsWorkspaceSeeder] Seeding Geo, Support & Workspace datasets for '${tenantId}'...`);
 
     await client.query(`
       INSERT INTO cln_specializations (id, tenant_id, name, description, status)
@@ -60,80 +60,6 @@ export class CmsWorkspaceSeederService {
         ('cty_lon', $1, 'UK', 'England', 'London', 'Active'),
         ('cty_mum', $1, 'IN', 'Maharashtra', 'Mumbai', 'Active'),
         ('cty_del', $1, 'IN', 'Delhi NCR', 'New Delhi', 'Active')
-      ON CONFLICT (id) DO NOTHING;
-    `, [tenantId]);
-
-    await client.query(`
-      INSERT INTO cms_blog_categories (id, tenant_id, name, slug, description, status)
-      VALUES
-        ('bcat_01', $1, 'Preventive Care', 'preventive-care', 'Early screening and wellness habits', 'Active'),
-        ('bcat_02', $1, 'Cardiology', 'cardiology', 'Heart health, cholesterol and blood pressure guidance', 'Active'),
-        ('bcat_03', $1, 'Nutrition', 'nutrition', 'Evidence-based clinical dietary guides', 'Active'),
-        ('bcat_04', $1, 'Chronic Care', 'chronic-care', 'Diabetes and hypertension long-term care', 'Active')
-      ON CONFLICT (id) DO NOTHING;
-    `, [tenantId]);
-
-    await client.query(`
-      INSERT INTO cms_blogs (id, tenant_id, title, slug, category, excerpt, content, tags, author_name, author_role, status)
-      VALUES
-        ('blog_01', $1, 'Health First: Preventive Cardiology Checklists', 'health-first-preventive-cardiology', 'Cardiology', 'Regular lipid profiling, blood pressure tracking, and annual ECG assessments catch risk early.', 'Preventive cardiovascular medicine combines lifestyle nutrition, structured aerobic exercise, sleep hygiene, and timely diagnostic screenings so patients maintain arterial longevity.', '{"Preventive Care","Cardiology"}', 'Dr. Marcus Smith', 'Chief Cardiologist', 'Published'),
-        ('blog_02', $1, 'Glycemic Control & Balanced Nutrition for Type-2 Diabetes', 'glycemic-control-balanced-nutrition', 'Nutrition', 'Evidence-based meal sequencing and HbA1c monitoring improve daily energy and vascular protection.', 'Pairing high-fiber non-starchy vegetables with lean proteins moderates post-prandial glucose excursions alongside physician-guided Metformin therapy and quarterly HbA1c tracking.', '{"Nutrition","Diabetes Care"}', 'Dr. Sarah Chen', 'Consultant Internist', 'Published'),
-        ('blog_03', $1, 'Telehealth Preparation: Making Every Virtual Visit Count', 'telehealth-preparation-guide', 'Preventive Care', 'Check home blood pressure, pulse oximetry, and current medications before joining your video room.', 'Preparing recent home vitals measurements and an updated medication list ensures your clinician can optimize your care plan efficiently during a remote consultation.', '{"Telehealth","Wellness"}', 'Dr. Emily Williams', 'Senior Consultant', 'Published')
-      ON CONFLICT (id) DO NOTHING;
-    `, [tenantId]);
-
-    await client.query(`
-      INSERT INTO cms_blog_comments (id, tenant_id, blog_id, author_name, author_email, comment, status)
-      VALUES
-        ('bcmt_01', $1, 'blog_01', 'Eleanor Vance', 'patient@elovira.dev', 'Very clear guide — helped me prepare questions before my annual lipid check.', 'Published'),
-        ('bcmt_02', $1, 'blog_02', 'James Wilson', 'james.wilson@elovira.dev', 'Tracking post-meal glucose alongside my clinic visits has made a huge difference.', 'Published')
-      ON CONFLICT (id) DO NOTHING;
-    `, [tenantId]);
-
-    await client.query(`
-      INSERT INTO cms_faqs (id, tenant_id, question, answer, category, sort_order, status)
-      VALUES
-        ('faq_01', $1, 'What services does Elovira Clinic offer?', 'We provide outpatient consultations, preventive health packages, clinical pathology, RIS/PACS imaging, pharmacy dispensing, and HIPAA-compliant teleconsultations.', 'General', 1, 'Active'),
-        ('faq_02', $1, 'Do you support walk-in OPD queue tokens?', 'Yes, walk-in patients can check in at our front desk or self-service Lobby Kiosk to receive an instant queue token.', 'General', 2, 'Active'),
-        ('faq_03', $1, 'How do I join a scheduled telehealth consultation?', 'Open Appointments in your Patient Portal and click Join Video Room when your clinician opens the consultation.', 'Telehealth', 3, 'Active'),
-        ('faq_04', $1, 'Are diagnostic laboratory reports available online?', 'Verified lab results and radiology reports automatically appear in your Patient Health Reports vault with PDF download.', 'Diagnostics', 4, 'Active')
-      ON CONFLICT (id) DO NOTHING;
-    `, [tenantId]);
-
-    await client.query(`
-      INSERT INTO cms_pages (id, tenant_id, title, slug, meta_description, location, language, content, status)
-      VALUES
-        ('page_01', $1, 'Home', 'home', 'Elovira Enterprise Clinical Management System Home', 'Top Menu', 'English', 'Welcome to Elovira Clinical Management System — integrated EHR, pharmacy, diagnostics, and telehealth.', 'Active'),
-        ('page_02', $1, 'Specializations', 'specializations', 'Clinical departments and specialist physicians', 'Top Menu', 'English', 'Browse specialist physicians across Cardiology, Internal Medicine, Dermatology, and Pediatrics.', 'Active'),
-        ('page_03', $1, 'Privacy & HIPAA Notice', 'privacy-policy', 'Clinic privacy policy and consent directives', 'Footer', 'English', 'All electronic health records are protected with row-level tenant isolation and envelope encryption.', 'Active')
-      ON CONFLICT (id) DO NOTHING;
-    `, [tenantId]);
-
-    await client.query(`
-      INSERT INTO cms_testimonials (id, tenant_id, customer_name, country_code, country_name, email, comment, rating, status)
-      VALUES
-        ('test_01', $1, 'Eleanor Vance', 'US', 'USA', 'patient@elovira.dev', 'Outstanding cardiology care and instant access to lab reports right inside the Patient Portal.', 5, 'Active'),
-        ('test_02', $1, 'James Wilson', 'CA', 'Canada', 'james.wilson@elovira.dev', 'Zero wait time with the self-service kiosk check-in and smooth pharmacy pickup.', 5, 'Active'),
-        ('test_03', $1, 'Sophia Martinez', 'UK', 'UK', 'sophia.m@elovira.dev', 'Dr. Williams and the nursing staff were attentive, clear, and deeply professional.', 5, 'Active')
-      ON CONFLICT (id) DO NOTHING;
-    `, [tenantId]);
-
-    await client.query(`
-      INSERT INTO cms_gallery_items (id, tenant_id, title, category, image_url)
-      VALUES
-        ('gal_01', $1, 'Outpatient Consultation Suite', 'Facilities', '/src/assets/img/gallery/gallery-01.jpg'),
-        ('gal_02', $1, 'Digital Radiology & MRI Wing', 'Diagnostics', '/src/assets/img/gallery/gallery-03.jpg'),
-        ('gal_03', $1, 'Central Automated Pharmacy', 'Pharmacy', '/src/assets/img/gallery/gallery-04.jpg'),
-        ('gal_04', $1, 'Clinical Pathology Lab', 'Diagnostics', '/src/assets/img/gallery/gallery-06.jpg')
-      ON CONFLICT (id) DO NOTHING;
-    `, [tenantId]);
-
-    await client.query(`
-      INSERT INTO cms_pricing_plans (id, tenant_id, name, tagline, monthly_price, yearly_price, original_monthly_price, discount_badge, is_popular, button_variant, button_text, features_json, sort_order)
-      VALUES
-        ('plan_basic', $1, 'Basic Clinic', 'Ideal for single-doctor outpatient practices', 0, 0, NULL, NULL, false, 'outline', 'Current Plan', '[{"title":"Patient registration & OPD queue","isIncluded":true},{"title":"Electronic medical records (EHR)","isIncluded":true},{"title":"Pharmacy & lab module","isIncluded":false}]'::jsonb, 1),
-        ('plan_pro', $1, 'Clinical Pro', 'Complete multi-specialty clinic operations', 79, 790, 95, 'Save 15%', true, 'primary', 'Choose Plan', '[{"title":"Unlimited appointments & telehealth","isIncluded":true},{"title":"Pharmacy, lab & RIS/PACS imaging","isIncluded":true},{"title":"Role-based staff portals","isIncluded":true}]'::jsonb, 2),
-        ('plan_ent', $1, 'Enterprise Multi-Site', 'Multi-branch compliance, RLS & white-label studio', 149, 1490, 179, 'Save 17%', false, 'outline', 'Contact Sales', '[{"title":"Multi-branch geofencing & analytics","isIncluded":true},{"title":"KMS encryption & audit hash chain","isIncluded":true},{"title":"Custom fields & white labelling","isIncluded":true}]'::jsonb, 3)
       ON CONFLICT (id) DO NOTHING;
     `, [tenantId]);
 

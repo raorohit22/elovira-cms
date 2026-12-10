@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
+import { useAuthStore } from "@/store/auth";
 import { useRoles } from "@/lib/hooks/use-users";
 import { PermissionsHeader } from "@/features/administration/roles-permissions/components/PermissionsHeader";
 import { PermissionSectionCard } from "@/features/administration/roles-permissions/components/PermissionSectionCard";
@@ -108,7 +109,8 @@ export default function PermissionsPage() {
       await apiClient.put(`/iam/roles/${encodeURIComponent(currentRole)}/matrix`, {
         sections: currentSections,
       });
-      qc.invalidateQueries({ queryKey: ["iam", "roles", currentRole, "matrix"] });
+      qc.invalidateQueries({ queryKey: ["iam"] });
+      void useAuthStore.getState().checkAuth();
       setIsSaved(true);
       toast.success(`Saved permissions for ${currentRole}`);
       setTimeout(() => setIsSaved(false), 2500);

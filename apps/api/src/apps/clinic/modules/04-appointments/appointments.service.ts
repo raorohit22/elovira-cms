@@ -1,6 +1,11 @@
 import { ClinicMemoryStore } from '../../shared/clinic-memory.store';
-import { Injectable, ConflictException, NotFoundException, Optional, Logger } from '@nestjs/common';
+import { Injectable, ConflictException, ForbiddenException, NotFoundException, Optional, Logger } from '@nestjs/common';
 import * as crypto from 'crypto';
+import { RequestContext } from '../../../../common/context/request-context';
+import {
+  hasClinicStaffAccess,
+  resolveOwnPatientRecordId,
+} from '../../shared/patient-ownership.helper';
 import { ClinicRepository } from '../../repositories/clinic.repository';
 import { AppointmentRecord } from '../../clinic.types';
 import { NumberingService } from '../../../../modules/numbering/numbering.service';
@@ -104,15 +109,22 @@ export class AppointmentsService {
   }
 
   async getAppointment(tenantId: string, id: string): Promise<AppointmentRecord> {
-    if (this.repository) {
-      const appt = await this.repository.findAppointmentById(tenantId, id);
-      if (!appt) throw new NotFoundException(`Appointment '${id}' not found`);
-      return appt;
-    }
-    const appt = (this.memory ? this.memory.appointments : this.memoryAppointments).get(id);
+    const appt = this.repository
+      ? await this.repository.findAppointmentById(tenantId, id)
+      : (this.memory ? this.memory.appointments : this.memoryAppointments).get(id);
+
     if (!appt || appt.tenantId !== tenantId) {
       throw new NotFoundException(`Appointment '${id}' not found`);
     }
+
+    const user = RequestContext.getUser();
+    if (user && !hasClinicStaffAccess(user, ['clinic:appointments:read'])) {
+      const ownPatientId = await resolveOwnPatientRecordId(user, tenantId, this.repository);
+      if (appt.patientId !== ownPatientId) {
+        throw new ForbiddenException('Access denied: patients may only view their own appointments');
+      }
+    }
+
     return appt;
   }
 
@@ -176,13 +188,23 @@ export class AppointmentsService {
     tenantId: string,
     filter: { patientId?: string; practitionerId?: string; date?: string },
   ): Promise<AppointmentRecord[]> {
+    const effectiveFilter = { ...filter };
+    const user = RequestContext.getUser();
+    if (user && !hasClinicStaffAccess(user, ['clinic:appointments:read'])) {
+      const ownPatientId = await resolveOwnPatientRecordId(user, tenantId, this.repository);
+      if (effectiveFilter.patientId && effectiveFilter.patientId !== ownPatientId) {
+        throw new ForbiddenException('Access denied: patients may only query their own appointments');
+      }
+      effectiveFilter.patientId = ownPatientId;
+    }
+
     if (this.repository) {
-      return this.repository.listAppointments(tenantId, filter);
+      return this.repository.listAppointments(tenantId, effectiveFilter);
     }
     return Array.from((this.memory ? this.memory.appointments : this.memoryAppointments).values()).filter((a) => {
       if (a.tenantId !== tenantId) return false;
-      if (filter.patientId && a.patientId !== filter.patientId) return false;
-      if (filter.practitionerId && a.practitionerId !== filter.practitionerId) return false;
+      if (effectiveFilter.patientId && a.patientId !== effectiveFilter.patientId) return false;
+      if (effectiveFilter.practitionerId && a.practitionerId !== effectiveFilter.practitionerId) return false;
       return true;
     });
   }

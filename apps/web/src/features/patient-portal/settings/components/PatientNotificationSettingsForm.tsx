@@ -5,7 +5,7 @@
  * @module features/patient-portal/settings/components/PatientNotificationSettingsForm
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Save } from "lucide-react";
 import { Button, Switch } from "@elovira/ui";
 import { toast } from "sonner";
@@ -44,12 +44,6 @@ const NOTIFICATION_OPTIONS: NotificationOption[] = [
     defaultChecked: true,
   },
   {
-    id: "notif-ai",
-    title: "AI Health Assistant Suggestions",
-    description: "Personalized lifestyle, vitals, and wellness recommendations.",
-    defaultChecked: false,
-  },
-  {
     id: "notif-bill",
     title: "Billing & Payment Receipts",
     description: "Digital invoices and payment confirmation summaries.",
@@ -60,22 +54,22 @@ const NOTIFICATION_OPTIONS: NotificationOption[] = [
 export const PatientNotificationSettingsForm: React.FC = () => {
   const { data: me } = useMyProfile();
   const updateProfile = useUpdateMyProfile();
-  const [preferences, setPreferences] = useState<Record<string, boolean>>(
-    NOTIFICATION_OPTIONS.reduce(
-      (acc, opt) => ({ ...acc, [opt.id]: opt.defaultChecked }),
-      {}
-    )
-  );
+  const [overrides, setOverrides] = useState<Record<string, boolean>>({});
 
-  useEffect(() => {
-    const saved = me?.profile?.patientNotifications as Record<string, boolean> | undefined;
-    if (saved) {
-      setPreferences((prev) => ({ ...prev, ...saved }));
-    }
-  }, [me]);
+  const defaultPrefs = NOTIFICATION_OPTIONS.reduce<Record<string, boolean>>(
+    (acc, opt) => ({ ...acc, [opt.id]: opt.defaultChecked }),
+    {},
+  );
+  const savedPrefs =
+    (me?.profile?.patientNotifications as Record<string, boolean> | undefined) ?? {};
+  const preferences: Record<string, boolean> = {
+    ...defaultPrefs,
+    ...savedPrefs,
+    ...overrides,
+  };
 
   const toggle = (id: string) => {
-    setPreferences((prev) => ({ ...prev, [id]: !prev[id] }));
+    setOverrides((prev) => ({ ...prev, [id]: !preferences[id] }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

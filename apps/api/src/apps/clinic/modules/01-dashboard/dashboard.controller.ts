@@ -36,7 +36,7 @@ export class DashboardController {
   }
 
   @Get('receptionist')
-  @RequirePermissions('clinic:dashboard:read')
+  @RequirePermissions('clinic:appointments:read')
   @ApiOperation({ summary: 'Get front-desk receptionist telemetry, queue, and payment split' })
   async getReceptionistTelemetry() {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -44,7 +44,7 @@ export class DashboardController {
   }
 
   @Get('nurse')
-  @RequirePermissions('clinic:dashboard:read')
+  @RequirePermissions('clinic:vitals:read')
   @ApiOperation({ summary: 'Get nursing triage telemetry, critical vitals alerts, and med schedules' })
   async getNurseTelemetry() {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -52,7 +52,7 @@ export class DashboardController {
   }
 
   @Get('pharmacist')
-  @RequirePermissions('clinic:dashboard:read')
+  @RequirePermissions('clinic:pharmacy:read')
   @ApiOperation({ summary: 'Get pharmacy inventory, pending Rx queue, low stock, and expiry alerts' })
   async getPharmacistTelemetry() {
     const tenantId = RequestContext.getTenantId() || 'system';

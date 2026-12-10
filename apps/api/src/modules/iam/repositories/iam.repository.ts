@@ -42,6 +42,7 @@ export interface PersistedRoleRecord {
   id: string;
   name: string;
   description?: string;
+  isSystem?: boolean;
   tenantId: string;
   permissions: string[];
   createdAt: Date;
@@ -302,7 +303,7 @@ export class IamRepository {
   async listRoles(tenantId: string): Promise<PersistedRoleRecord[]> {
     return this.withIamBypass(async (client) => {
       const res = await client.query<Record<string, unknown>>(
-        `SELECT r.id, r.name, r.description, r.tenant_id, r.created_at, r.updated_at,
+        `SELECT r.id, r.name, r.description, r.is_system, r.tenant_id, r.created_at, r.updated_at,
                 COALESCE(array_agg(rp.permission) FILTER (WHERE rp.permission IS NOT NULL), '{}') AS permissions
          FROM roles r
          LEFT JOIN role_permissions rp ON r.id = rp.role_id
@@ -315,6 +316,7 @@ export class IamRepository {
         id: String(row.id),
         name: String(row.name),
         description: row.description ? String(row.description) : undefined,
+        isSystem: Boolean(row.is_system),
         tenantId: String(row.tenant_id),
         permissions: (row.permissions as string[]) || [],
         createdAt: new Date(row.created_at as string),

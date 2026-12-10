@@ -32,8 +32,10 @@ import { LoginDto } from './dtos/login.dto';
 import { CreateRoleDto } from './dtos/create-role.dto';
 import { AssignRoleDto } from './dtos/assign-role.dto';
 import { CreateApiKeyDto } from './dtos/create-api-key.dto';
+import { CreateUserDto } from './dtos/create-user.dto';
+import { UpdateUserDto } from './dtos/update-user.dto';
 import { Public } from '../../common/decorators/public.decorator';
-import { RequirePermissions } from '../../common/decorators/require-permissions.decorator';
+import { RequirePermissions, SelfService } from '../../common/decorators/require-permissions.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { CurrentTenant } from '../../common/decorators/current-tenant.decorator';
 import { AuthenticatedUser } from '../../common/types/auth.types';
@@ -66,7 +68,7 @@ export class IamController {
   private attachRefreshCookie(res: Response, session: AuthSessionResult) {
     res.cookie(REFRESH_COOKIE_NAME, session.refreshToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: process.env.COOKIE_SECURE === 'true',
       sameSite: 'strict',
       path: '/',
       maxAge: SEVEN_DAYS_MS,
@@ -117,7 +119,7 @@ export class IamController {
    */
   @Post('switch-tenant')
   @ApiBearerAuth()
-  @RequirePermissions('iam:self:write')
+  @SelfService()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Switch active tenant membership and re-issue access token' })
   async switchTenant(
@@ -134,7 +136,7 @@ export class IamController {
    */
   @Get('me')
   @ApiBearerAuth()
-  @RequirePermissions('iam:me:read')
+  @SelfService()
   @ApiOperation({ summary: 'Get profile and permissions of authenticated user' })
   async getMe(@CurrentUser() user: AuthenticatedUser) {
     return (await this.iamService.getUserById(user.id)) || user;
@@ -143,7 +145,7 @@ export class IamController {
   /** Updates the authenticated user's profile and metadata in PostgreSQL. */
   @Patch('me')
   @ApiBearerAuth()
-  @RequirePermissions('iam:self:write')
+  @SelfService()
   @ApiOperation({ summary: 'Update profile metadata of authenticated user' })
   async updateMe(
     @CurrentUser() user: AuthenticatedUser,
@@ -161,7 +163,7 @@ export class IamController {
   /** Lists active device sessions for the authenticated user. */
   @Get('me/sessions')
   @ApiBearerAuth()
-  @RequirePermissions('iam:me:read')
+  @SelfService()
   @ApiOperation({ summary: 'List active device sessions of authenticated user' })
   async listMySessions(@CurrentUser() user: AuthenticatedUser, @CurrentTenant() tenantId: string) {
     return this.iamService.listMySessions(user.id, tenantId || user.tenantId || 'system');
@@ -170,7 +172,7 @@ export class IamController {
   /** Revokes a tracked device session for the authenticated user. */
   @Delete('me/sessions/:id')
   @ApiBearerAuth()
-  @RequirePermissions('iam:self:write')
+  @SelfService()
   @ApiOperation({ summary: 'Revoke a specific device session' })
   async revokeMySession(
     @CurrentUser() user: AuthenticatedUser,
@@ -184,7 +186,7 @@ export class IamController {
   /** Logs out all non-current tracked device sessions for the authenticated user. */
   @Post('me/sessions/logout-all')
   @ApiBearerAuth()
-  @RequirePermissions('iam:self:write')
+  @SelfService()
   @ApiOperation({ summary: 'Revoke all secondary device sessions' })
   async revokeAllMySessions(@CurrentUser() user: AuthenticatedUser, @CurrentTenant() tenantId: string) {
     await this.iamService.revokeAllMySessions(user.id, tenantId || user.tenantId || 'system');
@@ -201,8 +203,9 @@ export class IamController {
   async createRole(
     @Body() dto: CreateRoleDto,
     @CurrentTenant() tenantId: string,
+    @CurrentUser() actor: AuthenticatedUser,
   ) {
-    return this.iamService.createRole(dto, tenantId || 'system');
+    return this.iamService.createRole(dto, tenantId || 'system', actor);
   }
 
   /**
@@ -212,8 +215,8 @@ export class IamController {
   @ApiBearerAuth()
   @RequirePermissions('iam:roles:read')
   @ApiOperation({ summary: 'List roles in current tenant scope' })
-  async listRoles(@CurrentTenant() tenantId: string) {
-    return this.iamService.listRoles(tenantId || 'system');
+  async listRoles(@CurrentTenant() tenantId: string, @CurrentUser() actor: AuthenticatedUser) {
+    return this.iamService.listRoles(tenantId || 'system', Boolean(actor?.isSuperAdmin));
   }
 
   /**
@@ -227,8 +230,16 @@ export class IamController {
     @Param('id') id: string,
     @Body() dto: Partial<CreateRoleDto>,
     @CurrentTenant() tenantId: string,
+    @CurrentUser() actor: AuthenticatedUser,
   ) {
-    return this.userManagementService.updateRole(tenantId || 'system', id, dto.name, dto.description, dto.permissions);
+    return this.userManagementService.updateRole(
+      tenantId || 'system',
+      id,
+      dto.name,
+      dto.description,
+      dto.permissions,
+      Boolean(actor?.isSuperAdmin),
+    );
   }
 
   /**
@@ -241,8 +252,9 @@ export class IamController {
   async deleteRole(
     @Param('id') id: string,
     @CurrentTenant() tenantId: string,
+    @CurrentUser() actor: AuthenticatedUser,
   ) {
-    await this.userManagementService.deleteRole(tenantId || 'system', id);
+    await this.userManagementService.deleteRole(tenantId || 'system', id, Boolean(actor?.isSuperAdmin));
     return { success: true };
   }
 
@@ -256,8 +268,13 @@ export class IamController {
   async getRolePermissionsMatrix(
     @Param('roleNameOrId') roleNameOrId: string,
     @CurrentTenant() tenantId: string,
+    @CurrentUser() actor: AuthenticatedUser,
   ) {
-    return this.userManagementService.getRolePermissionsMatrix(tenantId || 'system', roleNameOrId);
+    return this.userManagementService.getRolePermissionsMatrix(
+      tenantId || 'system',
+      roleNameOrId,
+      Boolean(actor?.isSuperAdmin),
+    );
   }
 
   /**
@@ -271,8 +288,14 @@ export class IamController {
     @Param('roleNameOrId') roleNameOrId: string,
     @Body('sections') sections: any[],
     @CurrentTenant() tenantId: string,
+    @CurrentUser() actor: AuthenticatedUser,
   ) {
-    return this.userManagementService.saveRolePermissionsMatrix(tenantId || 'system', roleNameOrId, sections);
+    return this.userManagementService.saveRolePermissionsMatrix(
+      tenantId || 'system',
+      roleNameOrId,
+      sections,
+      Boolean(actor?.isSuperAdmin),
+    );
   }
 
   /**
@@ -285,10 +308,11 @@ export class IamController {
   async listPermissions() {
     return [
       'clinic:dashboard:read',
-      'clinic:patients:read', 'clinic:patients:write',
+      'clinic:patients:read', 'clinic:patients:write', 'clinic:patients:delete',
       'clinic:appointments:read', 'clinic:appointments:write',
       'clinic:queue:read', 'clinic:queue:write',
       'clinic:practitioners:read', 'clinic:practitioners:write',
+      'clinic:doctor-portal:read', 'clinic:doctor-portal:write',
       'clinic:encounters:read', 'clinic:encounters:write',
       'clinic:ehr:read',
       'clinic:vitals:read', 'clinic:vitals:write',
@@ -298,13 +322,29 @@ export class IamController {
       'clinic:pharmacy:read', 'clinic:pharmacy:write',
       'clinic:radiology:read', 'clinic:radiology:write',
       'clinic:invoices:read', 'clinic:invoices:write',
+      'clinic:packages:read', 'clinic:packages:write',
+      'clinic:tariffs:read', 'clinic:tariffs:write',
       'clinic:finance:read', 'clinic:finance:write',
       'clinic:portal:read', 'clinic:portal:write',
       'clinic:telehealth:read', 'clinic:telehealth:write',
       'clinic:documents:read', 'clinic:documents:write',
       'clinic:forms:read', 'clinic:forms:write',
+      'clinic:consents:read', 'clinic:consents:write',
+      'clinic:staff:read', 'clinic:staff:write',
+      'clinic:branches:read', 'clinic:branches:write',
       'clinic:reports:read',
+      'clinic:support:write',
+      'accounting:read', 'accounting:write',
       'regional:tax:read', 'regional:tax:write',
+      'users:read', 'users:write',
+      'iam:roles:read', 'iam:roles:create', 'iam:roles:write', 'iam:users:assign-role',
+      'branding:read', 'branding:write',
+      'settings:read', 'settings:write',
+      'notifications:read', 'notifications:write',
+      'localization:read', 'localization:write',
+      'metadata:read', 'metadata:write',
+      'backup:read', 'backup:write',
+      'audit:read',
       'iam:me:read', 'iam:self:read', 'iam:self:write',
     ];
   }
@@ -318,6 +358,7 @@ export class IamController {
   @ApiOperation({ summary: 'List paginated users with roles and permissions' })
   async listUsers(
     @CurrentTenant() tenantId: string,
+    @CurrentUser() actor: AuthenticatedUser,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
     @Query('search') search?: string,
@@ -327,6 +368,87 @@ export class IamController {
       page ? parseInt(page, 10) : 1,
       limit ? parseInt(limit, 10) : 20,
       search,
+      Boolean(actor?.isSuperAdmin),
+    );
+  }
+
+  /**
+   * Fetches a single organization user with assigned roles and resolved permissions.
+   */
+  @Get('users/:id')
+  @ApiBearerAuth()
+  @RequirePermissions('users:read')
+  @ApiOperation({ summary: 'Get user details and assigned roles' })
+  async getUser(
+    @Param('id') id: string,
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    return this.userManagementService.getUser(
+      tenantId || 'system',
+      id,
+      Boolean(actor?.isSuperAdmin),
+    );
+  }
+
+  /**
+   * Provisions a new organization user account and assigns one or more RBAC roles.
+   */
+  @Post('users')
+  @ApiBearerAuth()
+  @RequirePermissions('users:write')
+  @ApiOperation({ summary: 'Create user account with RBAC role assignments' })
+  async createUser(
+    @Body() dto: CreateUserDto,
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    return this.userManagementService.createUser(
+      tenantId || 'system',
+      dto,
+      Boolean(actor?.isSuperAdmin),
+    );
+  }
+
+  /**
+   * Updates user profile, status, password, or assigned RBAC roles.
+   */
+  @Patch('users/:id')
+  @ApiBearerAuth()
+  @RequirePermissions('users:write')
+  @ApiOperation({ summary: 'Update user details or assigned roles' })
+  async updateUser(
+    @Param('id') id: string,
+    @Body() dto: UpdateUserDto,
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    return this.userManagementService.updateUser(
+      tenantId || 'system',
+      id,
+      dto,
+      actor?.id,
+      Boolean(actor?.isSuperAdmin),
+    );
+  }
+
+  /**
+   * Removes (or deactivates when referenced in audit/clinical history) an organization user.
+   */
+  @Delete('users/:id')
+  @ApiBearerAuth()
+  @RequirePermissions('users:write')
+  @ApiOperation({ summary: 'Delete or deactivate organization user' })
+  async deleteUser(
+    @Param('id') id: string,
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    return this.userManagementService.deleteUser(
+      tenantId || 'system',
+      id,
+      actor?.id,
+      Boolean(actor?.isSuperAdmin),
     );
   }
 
@@ -335,7 +457,7 @@ export class IamController {
    */
   @Post('me/deletion-request')
   @ApiBearerAuth()
-  @RequirePermissions('iam:self:write')
+  @SelfService()
   @ApiOperation({ summary: 'Submit self-service GDPR account erasure request' })
   async submitMyDeletionRequest(
     @CurrentUser() user: AuthenticatedUser,
@@ -357,8 +479,8 @@ export class IamController {
   @ApiBearerAuth()
   @RequirePermissions('users:read')
   @ApiOperation({ summary: 'List GDPR account deletion requests' })
-  async listDeletionRequests(@CurrentTenant() tenantId: string) {
-    return this.userManagementService.listDeletionRequests(tenantId || 'system');
+  async listDeletionRequests(@CurrentTenant() tenantId: string, @CurrentUser() actor: AuthenticatedUser) {
+    return this.userManagementService.listDeletionRequests(tenantId || 'system', Boolean(actor?.isSuperAdmin));
   }
 
   /**
@@ -388,8 +510,9 @@ export class IamController {
   async removeDeletionRequest(
     @Param('id') id: string,
     @CurrentTenant() tenantId: string,
+    @CurrentUser() actor: AuthenticatedUser,
   ) {
-    await this.userManagementService.removeDeletionRequest(tenantId || 'system', id);
+    await this.userManagementService.removeDeletionRequest(tenantId || 'system', id, Boolean(actor?.isSuperAdmin));
     return { success: true };
   }
 
@@ -398,7 +521,7 @@ export class IamController {
    */
   @Post('change-password')
   @ApiBearerAuth()
-  @RequirePermissions('iam:self:write')
+  @SelfService()
   @ApiOperation({ summary: 'Change user password' })
   async changePassword(
     @CurrentUser() user: AuthenticatedUser,
@@ -416,8 +539,8 @@ export class IamController {
   @ApiBearerAuth()
   @RequirePermissions('iam:users:assign-role')
   @ApiOperation({ summary: 'Assign a role to a user' })
-  async assignRole(@Body() dto: AssignRoleDto) {
-    return this.iamService.assignRoleToUser(dto.userId, dto.roleId);
+  async assignRole(@Body() dto: AssignRoleDto, @CurrentUser() actor: AuthenticatedUser) {
+    return this.iamService.assignRoleToUser(dto.userId, dto.roleId, actor);
   }
 
   /**
@@ -466,7 +589,7 @@ export class IamController {
    */
   @Post('logout')
   @ApiBearerAuth()
-  @RequirePermissions('iam:self:write')
+  @SelfService()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Revoke active session token and clear refresh cookie' })
   async logout(

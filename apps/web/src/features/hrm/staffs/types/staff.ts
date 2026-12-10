@@ -96,4 +96,7 @@ export interface StaffFormData {
   city: string;
   pincode: string;
   status: StaffStatus;
+  createLogin?: boolean;
+  loginPassword?: string;
+  assignedRoleIds?: string[];
 }

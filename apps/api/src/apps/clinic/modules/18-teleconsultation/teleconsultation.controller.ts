@@ -11,7 +11,10 @@
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { RequestContext } from '../../../../common/context/request-context';
-import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
+import {
+  RequireAnyPermission,
+  RequirePermissions,
+} from '../../../../common/decorators/require-permissions.decorator';
 import {
   TeleconsultationService,
   RecordVitalsDto,
@@ -25,7 +28,7 @@ export class TeleconsultationController {
   constructor(private readonly teleService: TeleconsultationService) {}
 
   @Get()
-  @RequirePermissions('clinic:telehealth:read')
+  @RequireAnyPermission('clinic:telehealth:read', 'clinic:doctor-portal:read')
   @ApiOperation({ summary: 'List scheduled and active teleconsultation sessions' })
   async list() {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -33,7 +36,7 @@ export class TeleconsultationController {
   }
 
   @Get('active')
-  @RequirePermissions('clinic:telehealth:read')
+  @RequireAnyPermission('clinic:telehealth:read', 'clinic:doctor-portal:read')
   @ApiOperation({ summary: 'Retrieve active telehealth session details and patient chart' })
   async getActive() {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -41,7 +44,7 @@ export class TeleconsultationController {
   }
 
   @Post()
-  @RequirePermissions('clinic:telehealth:write')
+  @RequireAnyPermission('clinic:telehealth:write', 'clinic:doctor-portal:write')
   @ApiOperation({ summary: 'Initialize a secure virtual teleconsultation session' })
   async create(@Body() body: { appointmentId: string }) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -49,7 +52,7 @@ export class TeleconsultationController {
   }
 
   @Post('vitals')
-  @RequirePermissions('clinic:telehealth:write')
+  @RequireAnyPermission('clinic:vitals:write', 'clinic:telehealth:write')
   @ApiOperation({ summary: 'Record vitals during active teleconsultation session' })
   async recordVitals(@Body() body: RecordVitalsDto) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -57,7 +60,7 @@ export class TeleconsultationController {
   }
 
   @Post('prescriptions')
-  @RequirePermissions('clinic:telehealth:write')
+  @RequirePermissions('clinic:prescriptions:write')
   @ApiOperation({ summary: 'Add medication line item to active consultation prescription' })
   async addPrescription(@Body() body: AddPrescriptionItemDto) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -65,7 +68,7 @@ export class TeleconsultationController {
   }
 
   @Post(':roomId/signal')
-  @RequirePermissions('clinic:telehealth:write')
+  @RequireAnyPermission('clinic:telehealth:write', 'clinic:doctor-portal:write')
   @ApiOperation({ summary: 'Persist and relay WebRTC SDP offer/answer or ICE candidate' })
   async postSignal(
     @Param('roomId') roomId: string,
@@ -77,7 +80,7 @@ export class TeleconsultationController {
   }
 
   @Get(':roomId/signal')
-  @RequirePermissions('clinic:telehealth:read')
+  @RequireAnyPermission('clinic:telehealth:read', 'clinic:doctor-portal:read')
   @ApiOperation({ summary: 'Poll WebRTC SDP/ICE signaling messages for a consultation room' })
   async getSignals(@Param('roomId') roomId: string, @Query('after') after?: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -85,7 +88,7 @@ export class TeleconsultationController {
   }
 
   @Post(':id/end')
-  @RequirePermissions('clinic:telehealth:write')
+  @RequireAnyPermission('clinic:telehealth:write', 'clinic:doctor-portal:write')
   @ApiOperation({ summary: 'Conclude and finalize an active teleconsultation' })
   async endSession(@Param('id') id: string) {
     const tenantId = RequestContext.getTenantId() || 'system';

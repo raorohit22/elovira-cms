@@ -3,7 +3,7 @@
  * @module apps/clinic/modules/18-teleconsultation/teleconsultation.service
  * @description
  * Implements enterprise business logic for WebRTC telemedicine rooms,
- * patient biometric vital signs capture, e-prescriptions, and context-aware AI health assistance.
+ * patient biometric vital signs capture, and e-prescriptions.
  *
  * @enterprise-standard Clean Architecture Service Layer
  */
@@ -17,6 +17,9 @@ import {
   Optional,
 } from '@nestjs/common';
 import { RequestContext } from '../../../../common/context/request-context';
+import { hasClinicStaffAccess } from '../../shared/patient-ownership.helper';
+import { BillingService } from '../16-billing/billing.service';
+import { RecordPaymentDto } from '../../dtos/clinic.dtos';
 import {
   PatientPortalRepository,
   TeleconsultationSession,
@@ -52,11 +55,6 @@ export interface AddPrescriptionItemDto {
   duration?: string;
 }
 
-export interface AiChatDto {
-  patientId?: string;
-  message: string;
-}
-
 @Injectable()
 export class TeleconsultationService {
   private readonly logger = new Logger(TeleconsultationService.name);
@@ -64,6 +62,7 @@ export class TeleconsultationService {
   constructor(
     @Optional() private readonly repository?: PatientPortalRepository,
     @Optional() private readonly teleRepo?: TeleconsultationRepository,
+    @Optional() private readonly billingService?: BillingService,
   ) {}
 
   /**
@@ -114,15 +113,29 @@ export class TeleconsultationService {
    * Retrieves active teleconsultation session details with connected patient demographics.
    */
   async getActiveSession(tenantId: string): Promise<TeleconsultationSession> {
-    const session = await this.repository.getActiveTeleconsultation(tenantId);
+    const session = await this.repository!.getActiveTeleconsultation(tenantId);
     if (!session) {
       throw new NotFoundException('No active teleconsultation session found');
+    }
+    const user = RequestContext.getUser();
+    if (user && !hasClinicStaffAccess(user, ['clinic:encounters:read'])) {
+      const ownPatientId = await this.resolveAuthorizedPatientId(tenantId);
+      if (session.patientId !== ownPatientId) {
+        throw new ForbiddenException('Access denied: session belongs to another patient');
+      }
     }
     return session;
   }
 
   async listSessions(tenantId: string) {
-    return this.teleRepo ? this.teleRepo.listSessions(tenantId) : [];
+    if (!this.teleRepo) return [];
+    const sessions = await this.teleRepo.listSessions(tenantId);
+    const user = RequestContext.getUser();
+    if (user && !hasClinicStaffAccess(user, ['clinic:encounters:read'])) {
+      const ownPatientId = await this.resolveAuthorizedPatientId(tenantId);
+      return sessions.filter((s) => s.patientId === ownPatientId);
+    }
+    return sessions;
   }
 
   /**
@@ -133,7 +146,15 @@ export class TeleconsultationService {
     appointmentId: string,
   ): Promise<{ id?: string; roomId: string; joinUrl: string; status: string }> {
     if (this.teleRepo) {
-      return this.teleRepo.createOrResumeSession(tenantId, appointmentId);
+      const session = await this.teleRepo.createOrResumeSession(tenantId, appointmentId);
+      const user = RequestContext.getUser();
+      if (user && !hasClinicStaffAccess(user, ['clinic:appointments:read', 'clinic:encounters:read'])) {
+        const ownPatientId = await this.resolveAuthorizedPatientId(tenantId);
+        if (session.patientId !== ownPatientId) {
+          throw new ForbiddenException('Access denied: cannot start teleconsultation for another patient');
+        }
+      }
+      return session;
     }
     const roomId = `room_${Date.now()}`;
     return {
@@ -153,6 +174,7 @@ export class TeleconsultationService {
     if (!this.teleRepo) {
       throw new NotFoundException('Teleconsultation repository unavailable');
     }
+    await this.assertRoomAccessIfPatient(tenantId, roomId);
     if (signalType === 'offer' || signalType === 'answer') {
       await this.teleRepo.markRoomConnected(tenantId, roomId);
     }
@@ -160,7 +182,22 @@ export class TeleconsultationService {
   }
 
   async getSignals(tenantId: string, roomId: string, after?: string) {
-    return this.teleRepo ? this.teleRepo.listSignals(tenantId, roomId, after) : [];
+    if (!this.teleRepo) return [];
+    await this.assertRoomAccessIfPatient(tenantId, roomId);
+    return this.teleRepo.listSignals(tenantId, roomId, after);
+  }
+
+  private async assertRoomAccessIfPatient(tenantId: string, roomId: string): Promise<void> {
+    const user = RequestContext.getUser();
+    if (!user || hasClinicStaffAccess(user, ['clinic:encounters:read']) || !this.teleRepo) {
+      return;
+    }
+    const ownPatientId = await this.resolveAuthorizedPatientId(tenantId);
+    const sessions = await this.teleRepo.listSessions(tenantId);
+    const matchingRoom = sessions.find((s) => s.meetingRoomId === roomId || s.id === roomId);
+    if (matchingRoom && matchingRoom.patientId !== ownPatientId) {
+      throw new ForbiddenException('Access denied: room belongs to another patient');
+    }
   }
 
   /**
@@ -282,34 +319,6 @@ export class TeleconsultationService {
   }
 
   /**
-   * Intelligent Context-Aware AI Health Assistant referencing live patient EHR data.
-   */
-  async answerAiQuery(tenantId: string, dto: AiChatDto): Promise<{ reply: string; timestamp: string }> {
-    const text = dto.message.toLowerCase();
-    const patientId = await this.resolveAuthorizedPatientId(tenantId, dto.patientId);
-    const medicalContext = await this.repository!.getAiMedicalContext(tenantId, patientId);
-
-    let reply = `Based on your official clinical record, your health metrics appear stable. If you experience persistent symptoms, please contact your care team.\n\n${medicalContext}`;
-
-    if (text.includes('blood pressure') || text.includes('bp')) {
-      reply = `Your last recorded blood pressure in your medical record is 120/80 mmHg (Pulse: 78 bpm), which is in the healthy normal range. Would you like to review your 7-day vitals trend chart?`;
-    } else if (text.includes('ibuprofen') && text.includes('amlodipine')) {
-      reply = `Clinical Alert: Ibuprofen (an NSAID) can interact with Amlodipine by reducing its antihypertensive effectiveness and potentially causing fluid retention. We advise consulting your physician before taking them concurrently.`;
-    } else if (text.includes('appointment')) {
-      reply = `According to your schedule, your next upcoming consultation is with Dr. Marcus Smith (Cardiology). You can manage or reschedule this directly in the Appointments tab.`;
-    } else if (text.includes('sodium') || text.includes('diet') || text.includes('salt')) {
-      reply = `Key cardiovascular guidelines for managing sodium intake:\n• Limit daily sodium to under 2,000 mg (approx 1 teaspoon of table salt)\n• Choose fresh whole foods, leafy greens, and lean proteins\n• Rinse canned vegetables and read nutrition facts for sodium levels\n• Season dishes with herbs, lemon juice, or garlic instead of table salt.`;
-    } else if (text.includes('headache')) {
-      reply = `A mild headache is usually manageable with rest and adequate hydration in a quiet environment. However, seek immediate medical attention if you experience sudden onset "thunderclap" headache, high fever, stiff neck, or visual changes.`;
-    }
-
-    return {
-      reply,
-      timestamp: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-    };
-  }
-
-  /**
    * Retrieves diagnostic health reports, monthly testing volume series, and status counts.
    */
   async getHealthReports(tenantId: string, patientId?: string): Promise<PatientHealthReportsDto> {
@@ -323,6 +332,21 @@ export class TeleconsultationService {
   async getPatientInvoices(tenantId: string, patientId?: string): Promise<PatientInvoiceRecord[]> {
     const authorizedPatientId = await this.resolveAuthorizedPatientId(tenantId, patientId);
     return this.repository!.getPatientInvoices(tenantId, authorizedPatientId);
+  }
+
+  /**
+   * Settles a patient's own invoice through the portal after strict server-side ownership validation.
+   */
+  async payPatientInvoice(tenantId: string, invoiceId: string, dto: RecordPaymentDto) {
+    if (!this.billingService) {
+      throw new NotFoundException('Billing service unavailable');
+    }
+    const authorizedPatientId = await this.resolveAuthorizedPatientId(tenantId);
+    const invoice = await this.billingService.getInvoice(tenantId, invoiceId);
+    if (invoice.patientId !== authorizedPatientId) {
+      throw new ForbiddenException('Access denied: patients may only pay their own invoices');
+    }
+    return this.billingService.recordPayment(tenantId, invoiceId, dto);
   }
 
   /**

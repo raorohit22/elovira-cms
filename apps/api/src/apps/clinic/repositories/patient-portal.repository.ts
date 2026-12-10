@@ -740,54 +740,6 @@ export class PatientPortalRepository {
   }
 
   /**
-   * Medical Context Query for AI Assistant: fetches patient vitals and active prescriptions.
-   */
-  async getAiMedicalContext(tenantId: string, patientId: string): Promise<string> {
-    const obs = await this.dbService.query<Record<string, unknown>>(
-      `SELECT bp_systolic, bp_diastolic, pulse_rate, temperature_celsius, spo2_percent, recorded_at
-       FROM cln_observations WHERE tenant_id = $1 AND patient_id = $2
-       ORDER BY recorded_at DESC LIMIT 1`,
-      [tenantId, patientId],
-      tenantId,
-    );
-    const latestObs = obs.rows[0];
-
-    const rx = await this.dbService.query<Record<string, unknown>>(
-      `SELECT pi.medication_name, pi.dosage, pi.frequency
-       FROM cln_prescriptions p
-       JOIN cln_prescription_items pi ON p.id = pi.prescription_id
-       WHERE p.tenant_id = $1 AND p.patient_id = $2 AND p.status != 'CANCELLED'`,
-      [tenantId, patientId],
-      tenantId,
-    );
-
-    const appt = await this.dbService.query<Record<string, unknown>>(
-      `SELECT a.start_time, pr.first_name, pr.last_name, pr.specialty
-       FROM cln_appointments a
-       JOIN cln_practitioners pr ON a.practitioner_id = pr.id
-       WHERE a.tenant_id = $1 AND a.patient_id = $2 AND a.start_time >= CURRENT_TIMESTAMP
-       ORDER BY a.start_time ASC LIMIT 1`,
-      [tenantId, patientId],
-      tenantId,
-    );
-    const nextAppt = appt.rows[0];
-
-    let context = 'PATIENT MEDICAL CONTEXT:\n';
-    if (latestObs) {
-      context += `- Last Recorded Blood Pressure: ${latestObs.bp_systolic}/${latestObs.bp_diastolic} mmHg (Pulse: ${latestObs.pulse_rate} bpm)\n`;
-    }
-    if (rx.rows.length > 0) {
-      context += `- Active Prescriptions: ${rx.rows.map((r) => `${r.medication_name} (${r.dosage}, ${r.frequency})`).join(', ')}\n`;
-    }
-    if (nextAppt) {
-      const d = new Date(nextAppt.start_time as string).toLocaleString();
-      context += `- Next Scheduled Appointment: ${d} with Dr. ${nextAppt.first_name} ${nextAppt.last_name} (${nextAppt.specialty})\n`;
-    }
-
-    return context;
-  }
-
-  /**
    * Diagnostic Health Reports: retrieves uploaded lab/radiology reports, monthly volume series, and status counts.
    */
   async getHealthReports(

@@ -4,7 +4,7 @@
  * @module routes/index
  */
 
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 import { PageHeader } from "@/components/common/PageHeader";
 import {
   Button,
@@ -15,6 +15,11 @@ import {
 } from "@elovira/ui";
 import { Plus, CalendarClock, MoreVertical, CalendarHeart, AlertCircle, RefreshCw } from "lucide-react";
 import { useDashboardStats } from "@/lib/hooks/use-dashboard-stats";
+import { usePermissions } from "@/hooks/use-permissions";
+import { resolveDefaultLandingRoute } from "@/config/route-permissions";
+import { PermissionGate } from "@/components/auth/PermissionGate";
+import { MemberDashboardView } from "@/features/dashboard/components/MemberDashboardView";
+import { PlatformSuperAdminBanner } from "@/features/dashboard/components/PlatformSuperAdminBanner";
 import { StatSummaryCard } from "@/components/dashboard/StatSummaryCard";
 import { AppointmentStatsChart } from "@/components/dashboard/AppointmentStatsChart";
 import { PopularDoctorsGrid } from "@/components/dashboard/PopularDoctorsGrid";
@@ -32,7 +37,26 @@ import bg02 from "@/assets/img/bg/bg-02.svg";
 import bg03 from "@/assets/img/bg/bg-03.svg";
 import bg04 from "@/assets/img/bg/bg-04.svg";
 
+/**
+ * Root dashboard entry point dispatching to SuperAdmin Platform View,
+ * Organization Admin Telemetry View, Member Self-Service Workspace, or the
+ * user's dedicated clinical portal landing route without issuing unauthorized API calls.
+ */
 export default function Dashboard() {
+  const { user, hasPermission } = usePermissions();
+
+  if (user && !user.isSuperAdmin && !hasPermission("clinic:dashboard:read")) {
+    const landingRoute = resolveDefaultLandingRoute(user);
+    if (landingRoute && landingRoute !== "/") {
+      return <Navigate to={landingRoute} replace />;
+    }
+    return <MemberDashboardView />;
+  }
+
+  return <AdminDashboardContent isSuperAdmin={Boolean(user?.isSuperAdmin)} />;
+}
+
+function AdminDashboardContent({ isSuperAdmin }: { isSuperAdmin: boolean }) {
   const { data: stats, isLoading, isError, refetch } = useDashboardStats();
 
   const formatMetric = (value: number | undefined, prefix = ""): string => {
@@ -45,23 +69,29 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
+      {isSuperAdmin && <PlatformSuperAdminBanner />}
+
       <PageHeader
-        title="Admin Dashboard"
+        title={isSuperAdmin ? "Platform & Organization Dashboard" : "Admin Dashboard"}
         actions={
           <div className="flex items-center gap-2">
             <div className="hidden lg:flex items-center gap-2">
-              <Button asChild className="h-auto px-2.5 py-1.5 text-xs font-semibold rounded-sm text-white bg-primary hover:bg-primary/95">
-                <Link to="/receptionist-new-appointment">
-                  <Plus className="h-3.5 w-3.5 mr-1" />
-                  New Appointment
-                </Link>
-              </Button>
-              <Button asChild variant="outline" className="h-auto px-2.5 py-1.5 text-xs font-semibold rounded-sm shadow-xs">
-                <Link to="/clinic/doctors/doctor-schedule">
-                  <CalendarClock className="h-3.5 w-3.5 mr-1" />
-                  Schedule Availability
-                </Link>
-              </Button>
+              <PermissionGate permission="clinic:appointments:write">
+                <Button asChild className="h-auto px-2.5 py-1.5 text-xs font-semibold rounded-sm text-white bg-primary hover:bg-primary/95">
+                  <Link to="/receptionist-new-appointment">
+                    <Plus className="h-3.5 w-3.5 mr-1" />
+                    New Appointment
+                  </Link>
+                </Button>
+              </PermissionGate>
+              <PermissionGate permission="clinic:practitioners:write">
+                <Button asChild variant="outline" className="h-auto px-2.5 py-1.5 text-xs font-semibold rounded-sm shadow-xs">
+                  <Link to="/clinic/doctors/doctor-schedule">
+                    <CalendarClock className="h-3.5 w-3.5 mr-1" />
+                    Schedule Availability
+                  </Link>
+                </Button>
+              </PermissionGate>
             </div>
             <div className="lg:hidden">
               <DropdownMenu>
@@ -71,18 +101,22 @@ export default function Dashboard() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuItem asChild className="cursor-pointer">
-                    <Link to="/receptionist-new-appointment">
-                      <Plus className="mr-2 h-4 w-4" />
-                      <span>New Appointment</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild className="cursor-pointer">
-                    <Link to="/clinic/doctors/doctor-schedule">
-                      <CalendarClock className="mr-2 h-4 w-4" />
-                      <span>Schedule Availability</span>
-                    </Link>
-                  </DropdownMenuItem>
+                  <PermissionGate permission="clinic:appointments:write">
+                    <DropdownMenuItem asChild className="cursor-pointer">
+                      <Link to="/receptionist-new-appointment">
+                        <Plus className="mr-2 h-4 w-4" />
+                        <span>New Appointment</span>
+                      </Link>
+                    </DropdownMenuItem>
+                  </PermissionGate>
+                  <PermissionGate permission="clinic:practitioners:write">
+                    <DropdownMenuItem asChild className="cursor-pointer">
+                      <Link to="/clinic/doctors/doctor-schedule">
+                        <CalendarClock className="mr-2 h-4 w-4" />
+                        <span>Schedule Availability</span>
+                      </Link>
+                    </DropdownMenuItem>
+                  </PermissionGate>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>

@@ -44,6 +44,8 @@ import {
   MapPin,
 } from "lucide-react";
 import type { Patient } from "../types/patient";
+import { PermissionGate } from "@/components/auth/PermissionGate";
+import { usePermissions } from "@/hooks/use-permissions";
 
 export interface PatientTableViewProps {
   patients: Patient[];
@@ -66,6 +68,11 @@ export const PatientTableView: React.FC<PatientTableViewProps> = ({
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
+  const { hasPermission } = usePermissions();
+
+  const calendarRoute = hasPermission("clinic:doctor-portal:read")
+    ? "/doctors-appointments"
+    : "/receptionist-appointment-calendar";
 
   const columnHelper = createColumnHelper<typeof stockFeatures, Patient>();
 
@@ -261,13 +268,15 @@ export const PatientTableView: React.FC<PatientTableViewProps> = ({
           return (
             <div className="flex items-center justify-end gap-1.5 pr-2">
               {/* Calendar Appointments Button */}
-              <Link
-                to="/applications/full-calendar"
-                className="w-7 h-7 rounded-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 inline-flex items-center justify-center text-slate-500 hover:text-primary hover:border-primary transition-colors shadow-2xs"
-                title="Calendar Appointments"
-              >
-                <CalendarCog className="w-3.5 h-3.5" />
-              </Link>
+              <PermissionGate permission="clinic:appointments:read">
+                <Link
+                  to={calendarRoute}
+                  className="w-7 h-7 rounded-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 inline-flex items-center justify-center text-slate-500 hover:text-primary hover:border-primary transition-colors shadow-2xs"
+                  title="Calendar Appointments"
+                >
+                  <CalendarCog className="w-3.5 h-3.5" />
+                </Link>
+              </PermissionGate>
 
               {/* Context Menu */}
               <DropdownMenu>
@@ -285,13 +294,15 @@ export const PatientTableView: React.FC<PatientTableViewProps> = ({
                   align="end"
                   className="w-[140px] rounded-sm shadow-sm"
                 >
-                  <DropdownMenuItem
-                    className="cursor-pointer text-xs"
-                    onClick={() => onEdit(patient)}
-                  >
-                    <Edit className="w-3.5 h-3.5 mr-2 text-slate-500" />
-                    Edit
-                  </DropdownMenuItem>
+                  <PermissionGate permission="clinic:patients:write">
+                    <DropdownMenuItem
+                      className="cursor-pointer text-xs"
+                      onClick={() => onEdit(patient)}
+                    >
+                      <Edit className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                      Edit
+                    </DropdownMenuItem>
+                  </PermissionGate>
                   <DropdownMenuItem
                     className="cursor-pointer text-xs"
                     onClick={() => onView ? onView(patient) : undefined}
@@ -305,13 +316,15 @@ export const PatientTableView: React.FC<PatientTableViewProps> = ({
                       View
                     </Link>
                   </DropdownMenuItem>
-                  <DropdownMenuItem
-                    className="cursor-pointer text-rose-600 focus:text-rose-600 text-xs"
-                    onClick={() => onDelete(patient)}
-                  >
-                    <Trash2 className="w-3.5 h-3.5 mr-2 text-rose-500" />
-                    Delete
-                  </DropdownMenuItem>
+                  <PermissionGate permission="clinic:patients:delete">
+                    <DropdownMenuItem
+                      className="cursor-pointer text-rose-600 focus:text-rose-600 text-xs"
+                      onClick={() => onDelete(patient)}
+                    >
+                      <Trash2 className="w-3.5 h-3.5 mr-2 text-rose-500" />
+                      Delete
+                    </DropdownMenuItem>
+                  </PermissionGate>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>

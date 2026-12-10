@@ -1,7 +1,10 @@
 import { Controller, Get, Post, Patch, Body, Param, Query, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { RequestContext } from '../../../../common/context/request-context';
-import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
+import {
+  RequireAnyPermission,
+  RequirePermissions,
+} from '../../../../common/decorators/require-permissions.decorator';
 import { AppointmentsService } from './appointments.service';
 import { CreateAppointmentDto, UpdateAppointmentDto } from '../../dtos/clinic.dtos';
 
@@ -22,7 +25,7 @@ export class AppointmentsController {
   }
 
   @Get()
-  @RequirePermissions('clinic:appointments:read')
+  @RequireAnyPermission('clinic:appointments:read', 'own:appointments:read')
   @ApiOperation({ summary: 'List scheduled appointments with doctor/patient/date filters' })
   async list(
     @Query('patientId') patientId?: string,
@@ -34,7 +37,7 @@ export class AppointmentsController {
   }
 
   @Get(':id')
-  @RequirePermissions('clinic:appointments:read')
+  @RequireAnyPermission('clinic:appointments:read', 'own:appointments:read')
   @ApiOperation({ summary: 'Retrieve appointment details by ID' })
   @ApiResponse({ status: 200, description: 'Appointment found' })
   @ApiResponse({ status: 404, description: 'Appointment not found' })

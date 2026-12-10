@@ -6,7 +6,7 @@
  * and triggers session revocation on logout.
  */
 
-import { useLocation, useNavigate, Link } from "react-router";
+import { useNavigate, Link } from "react-router";
 import {
   Avatar,
   AvatarImage,
@@ -18,13 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "@elovira/ui";
 import { UserCircle, Settings, ArrowRightLeft, LogOut } from "lucide-react";
-import {
-  isDoctorRoute,
-  isNurseRoute,
-  isPatientRoute,
-  isPharmacistRoute,
-  isReceptionistRoute,
-} from "@/config/navigation";
+import { PermissionGate } from "@/components/auth/PermissionGate";
 import { useMyProfile } from "@/lib/hooks/use-iam-profile";
 import { useAuthStore } from "@/store/auth";
 
@@ -37,17 +31,7 @@ function getInitials(name: string): string {
     .toUpperCase() || "U";
 }
 
-function getProfilePath(pathname: string): string {
-  if (isDoctorRoute(pathname)) return "/doctors-profile-settings";
-  if (isPatientRoute(pathname)) return "/patient-profile-settings";
-  if (isPharmacistRoute(pathname)) return "/pharmacist-profile-settings";
-  if (isNurseRoute(pathname)) return "/nurse-profile-settings";
-  if (isReceptionistRoute(pathname)) return "/receptionist-profile-settings";
-  return "/profile-settings";
-}
-
 export function ProfileDropdown() {
-  const location = useLocation();
   const navigate = useNavigate();
   const authUser = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
@@ -58,11 +42,10 @@ export function ProfileDropdown() {
   const displayRole = (me?.profile?.specialty as string) || user?.roles?.[0] || "Staff";
   const avatarUrl = (me?.profile?.avatar as string) || "";
   const initials = getInitials(displayName);
-  const profilePath = getProfilePath(location.pathname);
 
   const handleLogout = async () => {
     await logout();
-    navigate("/login-basic");
+    navigate("/login-cover");
   };
 
   return (
@@ -97,9 +80,9 @@ export function ProfileDropdown() {
         </div>
 
         <DropdownMenuItem asChild className="cursor-pointer py-2 focus:bg-[var(--color-muted)] focus:text-[var(--color-foreground)]">
-          <Link to={profilePath} className="flex items-center gap-2 w-full">
+          <Link to="/profile" className="flex items-center gap-2 w-full">
             <UserCircle className="h-4 w-4" />
-            <span>Profile Settings</span>
+            <span>My Profile</span>
           </Link>
         </DropdownMenuItem>
 
@@ -110,12 +93,14 @@ export function ProfileDropdown() {
           </Link>
         </DropdownMenuItem>
 
-        <DropdownMenuItem asChild className="cursor-pointer py-2 focus:bg-[var(--color-muted)] focus:text-[var(--color-foreground)]">
-          <Link to="/finance-accounts/transactions" className="flex items-center gap-2 w-full">
-            <ArrowRightLeft className="h-4 w-4" />
-            <span>Transactions</span>
-          </Link>
-        </DropdownMenuItem>
+        <PermissionGate permission="clinic:finance:read">
+          <DropdownMenuItem asChild className="cursor-pointer py-2 focus:bg-[var(--color-muted)] focus:text-[var(--color-foreground)]">
+            <Link to="/finance-accounts/transactions" className="flex items-center gap-2 w-full">
+              <ArrowRightLeft className="h-4 w-4" />
+              <span>Transactions</span>
+            </Link>
+          </DropdownMenuItem>
+        </PermissionGate>
 
         <DropdownMenuSeparator className="my-1" />
 

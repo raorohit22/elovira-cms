@@ -5,6 +5,7 @@
  * @module routes/patient-invoices/index
  */
 
+import { useState } from "react";
 import { Download } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import {
@@ -18,6 +19,8 @@ import { PatientInvoicesList } from "@/features/patient-portal/invoices/componen
 import { toast } from "sonner";
 
 export default function PatientInvoicesPage() {
+  const [totalInvoices, setTotalInvoices] = useState<number | null>(null);
+
   const handleExport = (format: string) => {
     toast.success(`Exporting invoices as ${format}...`);
   };
@@ -28,9 +31,11 @@ export default function PatientInvoicesPage() {
         title="Invoices"
         actions={
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center px-2.5 py-1 rounded-sm text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
-              Total Invoices: 582
-            </span>
+            {totalInvoices !== null && (
+              <span className="inline-flex items-center px-2.5 py-1 rounded-sm text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+                Total Invoices: {totalInvoices}
+              </span>
+            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -61,7 +66,7 @@ export default function PatientInvoicesPage() {
         }
       />
 
-      <PatientInvoicesList />
+      <PatientInvoicesList onCountChange={setTotalInvoices} />
     </div>
   );
 }

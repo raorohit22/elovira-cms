@@ -10,6 +10,7 @@ import { Plus, Loader2, RefreshCw, AlertCircle, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/PageHeader";
+import { PermissionGate } from "@/components/auth/PermissionGate";
 import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { PatientTableView } from "@/features/patients/components/PatientTableView";
@@ -89,12 +90,14 @@ function PatientsPage() {
         title=""
         breadcrumb={[{ title: "Clinic", path: "/" }, { title: "Patients" }]}
         actions={
-          <Button asChild size="sm" className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs text-xs font-medium">
-            <Link to="/clinic/patients/create-patient">
-              <Plus className="w-4 h-4 mr-1.5" />
-              New Patient
-            </Link>
-          </Button>
+          <PermissionGate permission="clinic:patients:write">
+            <Button asChild size="sm" className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs text-xs font-medium">
+              <Link to="/clinic/patients/create-patient">
+                <Plus className="w-4 h-4 mr-1.5" />
+                New Patient
+              </Link>
+            </Button>
+          </PermissionGate>
         }
       />
 

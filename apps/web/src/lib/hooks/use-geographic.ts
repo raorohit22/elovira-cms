@@ -6,6 +6,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 import { useAuthStore } from '@/store/auth';
+import { hasAnyPermission } from '@/lib/permissions';
 
 export interface ClinicBranch {
   id: string;
@@ -21,10 +22,15 @@ export interface ClinicBranch {
 
 export function useClinicBranches() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useAuthStore((s) => s.user);
+  const canReadBranches = hasAnyPermission(
+    ['clinic:branches:read', 'clinic:doctor-portal:read', 'clinic:appointments:read'],
+    user,
+  );
   return useQuery<ClinicBranch[]>({
     queryKey: ['header-branches'],
     queryFn: () => apiClient.get<ClinicBranch[]>('/clinic/branches'),
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && canReadBranches,
     staleTime: 60_000,
     retry: false,
   });

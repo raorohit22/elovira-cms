@@ -17,6 +17,7 @@ import {
   stockFeatures,
   type SortingState,
   type ColumnFiltersState,
+  type CustomColumnDef,
   DataTable,
   DataTableColumnHeader,
   Badge,
@@ -28,6 +29,7 @@ import {
 } from "@elovira/ui";
 import { MoreVertical, Edit, Trash2, Shield } from "lucide-react";
 import type { RoleItem, RoleStatus } from "../types/role";
+import { PermissionGate } from "@/components/auth/PermissionGate";
 
 export interface RolesTableViewProps {
   roles: RoleItem[];
@@ -35,6 +37,18 @@ export interface RolesTableViewProps {
   onDelete: (role: RoleItem) => void;
   onViewPermissions?: (role: RoleItem) => void;
 }
+
+const BUILTIN_ROLE_IDS = new Set([
+  "role_superadmin",
+  "role_org_admin",
+  "role_doctor",
+  "role_nurse",
+  "role_receptionist",
+  "role_pharmacist",
+  "role_lab_tech",
+  "role_patient",
+  "role_member",
+]);
 
 export const RolesTableView: React.FC<RolesTableViewProps> = ({
   roles,
@@ -55,11 +69,22 @@ export const RolesTableView: React.FC<RolesTableViewProps> = ({
         header: ({ column }) => (
           <DataTableColumnHeader column={column} title="Role" />
         ),
-        cell: ({ row }) => (
-          <span className="font-semibold text-slate-900 dark:text-white text-xs">
-            {row.original.name}
-          </span>
-        ),
+        cell: ({ row }) => {
+          const isBuiltIn = Boolean(row.original.isSystem ?? BUILTIN_ROLE_IDS.has(row.original.id));
+          return (
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-slate-900 dark:text-white text-xs">
+                {row.original.name}
+              </span>
+              <Badge
+                variant="outline"
+                className="text-[10px] font-normal px-1.5 py-0 rounded-xs border-slate-200 dark:border-slate-700 text-slate-500"
+              >
+                {isBuiltIn ? "Built-in" : "Custom"}
+              </Badge>
+            </div>
+          );
+        },
         meta: {
           className: "min-w-[180px] pl-5",
         },
@@ -131,48 +156,51 @@ export const RolesTableView: React.FC<RolesTableViewProps> = ({
         id: "actions",
         header: () => <span className="sr-only">Actions</span>,
         cell: ({ row }) => (
-          <div className="flex justify-end pr-5">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 text-slate-500 hover:text-slate-900 dark:hover:text-white rounded-xs"
-                >
-                  <MoreVertical className="w-3.5 h-3.5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="text-xs rounded-xs">
-                <DropdownMenuItem
-                  onClick={() => onEdit(row.original)}
-                  className="gap-2 cursor-pointer"
-                >
-                  <Edit className="w-3.5 h-3.5 text-slate-500" />
-                  Edit
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => onDelete(row.original)}
-                  className="gap-2 cursor-pointer text-rose-600 dark:text-rose-400 focus:text-rose-600"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+          <PermissionGate permission="iam:roles:write">
+            <div className="flex justify-end pr-5">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-slate-500 hover:text-slate-900 dark:hover:text-white rounded-xs"
+                  >
+                    <MoreVertical className="w-3.5 h-3.5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="text-xs rounded-xs">
+                  <DropdownMenuItem
+                    onClick={() => onEdit(row.original)}
+                    className="gap-2 cursor-pointer"
+                  >
+                    <Edit className="w-3.5 h-3.5 text-slate-500" />
+                    Edit
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={Boolean(row.original.isSystem ?? BUILTIN_ROLE_IDS.has(row.original.id))}
+                    onClick={() => onDelete(row.original)}
+                    className="gap-2 cursor-pointer text-rose-600 dark:text-rose-400 focus:text-rose-600"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </PermissionGate>
         ),
         meta: {
           className: "w-[80px] pr-5",
         },
       }),
-    ],
+    ] as CustomColumnDef<RoleItem, unknown>[],
     [columnHelper, onEdit, onDelete, onViewPermissions]
   );
 
   return (
     <DataTable
       tableName="Roles"
-      columns={columns as any}
+      columns={columns}
       data={roles}
       sorting={sorting}
       setSorting={setSorting}

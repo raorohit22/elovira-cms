@@ -18,7 +18,7 @@
  */
 
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import {
   Card,
@@ -29,7 +29,8 @@ import {
   Checkbox,
 } from "@elovira/ui";
 import { useAuthStore } from "@/store/auth";
-import { resolveDefaultLandingRoute } from "@/config/route-permissions";
+import { isRouteAuthorized, resolveDefaultLandingRoute } from "@/config/route-permissions";
+import { DemoRoleQuickSelect } from "./DemoRoleQuickSelect";
 import facebookIcon from "@/assets/img/icons/facebook-logo.svg";
 import googleIcon from "@/assets/img/icons/google-logo.svg";
 import appleIcon from "@/assets/img/icons/apple-logo.svg";
@@ -49,6 +50,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   redirectTo,
 }) => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { login, error: authError, clearError } = useAuthStore();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -57,7 +59,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   const [isLoading, setIsLoading] = useState(false);
 
   /**
-   * Handles login form submission — calls the real IAM API via auth store
+   * Handles login form submission — calls the real IAM API via auth store and resolves authorized landing route.
    */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,7 +69,12 @@ export const LoginForm: React.FC<LoginFormProps> = ({
     setIsLoading(true);
     try {
       const signedInUser = await login({ email, password });
-      navigate(redirectTo || resolveDefaultLandingRoute(signedInUser));
+      const rawRedirect = redirectTo || searchParams.get("redirect") || "";
+      const isSafeRelative = rawRedirect.startsWith("/") && !rawRedirect.startsWith("//");
+      const canAccessRedirect = isSafeRelative && isRouteAuthorized(rawRedirect, signedInUser);
+      navigate(canAccessRedirect ? rawRedirect : resolveDefaultLandingRoute(signedInUser), {
+        replace: true,
+      });
     } catch {
       // Error is captured in authError via the store
     } finally {
@@ -87,6 +94,16 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             Please enter below details to access the dashboard
           </p>
         </div>
+
+        {/* Quick Role Credential Auto-Fill Selector */}
+        <DemoRoleQuickSelect
+          selectedEmail={email}
+          onSelect={(presetEmail, presetPassword) => {
+            clearError();
+            setEmail(presetEmail);
+            setPassword(presetPassword);
+          }}
+        />
 
         {/* Authentication Error Banner */}
         {authError && (

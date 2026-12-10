@@ -74,6 +74,26 @@ export class EnvironmentVariables {
   @IsString()
   @IsOptional()
   AWS_KMS_KEY_ID?: string;
+
+  @IsString()
+  @IsOptional()
+  ALLOW_DEMO_SEED?: string;
+
+  @IsString()
+  @IsOptional()
+  COOKIE_SECURE?: string;
+
+  @IsString()
+  @IsOptional()
+  ORGANIZATION_NAME?: string;
+
+  @IsString()
+  @IsOptional()
+  INITIAL_ADMIN_EMAIL?: string;
+
+  @IsString()
+  @IsOptional()
+  INITIAL_ADMIN_PASSWORD?: string;
 }
 
 /**

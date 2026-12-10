@@ -68,7 +68,6 @@ describe('TeleconsultationService', () => {
       }),
       getPatientAppointments: jest.fn().mockResolvedValue([]),
       createPatientAppointment: jest.fn().mockResolvedValue({ id: 'apt_new', appointmentNumber: 'APT-2026-9999' }),
-      getAiMedicalContext: jest.fn().mockResolvedValue('Last BP: 120/80 mmHg. Active Meds: Lisinopril 10mg.'),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -116,19 +115,5 @@ describe('TeleconsultationService', () => {
     });
     expect(res.id).toBe('rx_item_123');
     expect(res.message).toContain('successfully generated');
-  });
-
-  it('should answer AI health queries referencing patient medical context', async () => {
-    const bpQuery = await service.answerAiQuery('system', {
-      patientId: 'pat_eleanor_vance',
-      message: 'What was my last blood pressure?',
-    });
-    expect(bpQuery.reply).toContain('120/80 mmHg');
-
-    const drugQuery = await service.answerAiQuery('system', {
-      patientId: 'pat_eleanor_vance',
-      message: 'Can I take ibuprofen with amlodipine?',
-    });
-    expect(drugQuery.reply).toContain('Clinical Alert');
   });
 });

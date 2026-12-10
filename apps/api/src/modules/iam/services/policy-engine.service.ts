@@ -1,47 +1,26 @@
 ﻿/**
- * @fileoverview Policy and Permission Evaluation Engine
+ * @fileoverview Attribute & Policy Evaluation Engine
  * @module modules/iam/services/policy-engine.service
  * @description
- * Pure evaluation engine for fine-grained permission matching.
- * Evaluates whether a set of user permissions satisfies required operational actions.
- * Supports exact permission tokens (e.g., 'orders:create') and resource-level wildcards (e.g., 'orders:*').
+ * Evaluates user permission arrays using the centralized colon-delimited
+ * hierarchical wildcard matcher so policy evaluation matches `RbacGuard` identically.
  */
 
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { hasAllPermissions } from '../../../common/utils/permission-matcher';
 
 @Injectable()
 export class PolicyEngineService {
+  private readonly logger = new Logger(PolicyEngineService.name);
+
   /**
-   * Evaluates if the user's granted permissions satisfy all required permissions.
-   *
-   * @param userPermissions - Array of permissions granted to the user.
-   * @param requiredPermissions - Array of permissions required by the target operation.
-   * @returns True if all required permissions are satisfied.
+   * Checks whether `userPermissions` satisfies every string in `requiredPermissions`,
+   * supporting `*` and multi-segment hierarchical wildcards (`clinic:*`, `clinic:patients:*`).
    */
   evaluatePermissions(userPermissions: string[], requiredPermissions: string[]): boolean {
-    // Global wildcard grants all permissions unconditionally
-    if (userPermissions.includes('*')) {
+    if (!requiredPermissions || requiredPermissions.length === 0) {
       return true;
     }
-
-    const permissionSet = new Set(userPermissions);
-
-    return requiredPermissions.every((required) => {
-      // 1. Direct match
-      if (permissionSet.has(required)) {
-        return true;
-      }
-
-      // 2. Resource-level wildcard match (e.g. 'users:*' matches 'users:delete')
-      const parts = required.split(':');
-      if (parts.length === 2) {
-        const wildcard = `${parts[0]}:*`;
-        if (permissionSet.has(wildcard)) {
-          return true;
-        }
-      }
-
-      return false;
-    });
+    return hasAllPermissions(userPermissions || [], requiredPermissions);
   }
 }

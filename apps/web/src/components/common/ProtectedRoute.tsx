@@ -1,18 +1,17 @@
 /**
- * @fileoverview Protected Route Guard (Authentication, Role & Permission Enforcement)
+ * @fileoverview Default-Deny Protected Route Guard (Authentication, Role & Permission Enforcement)
  * @module components/common/ProtectedRoute
  */
 
 import { type ReactNode, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { useAuthStore } from '@/store/auth';
-import {
-  getRequiredPermissionsForPath,
-  hasUserPermission,
-} from '@/config/route-permissions';
 import { Loader2 } from 'lucide-react';
+import { useAuthStore } from '@/store/auth';
+import { hasAllPermissions, hasAnyRole } from '@/lib/permissions';
+import { isPublicStandalonePath, isRouteAuthorized } from '@/config/route-permissions';
+import { Error403View } from '@/features/errors/components/Error403View';
 
-interface ProtectedRouteProps {
+export interface ProtectedRouteProps {
   children: ReactNode;
   requiredRoles?: string[];
   requiredPermissions?: string[];
@@ -26,57 +25,54 @@ export function ProtectedRoute({
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated, isLoading, user, checkAuth } = useAuthStore();
+  const isPublic = isPublicStandalonePath(location.pathname);
 
   useEffect(() => {
-    if (!user && !isLoading) {
-      checkAuth();
+    if (!isPublic && !user && !isLoading) {
+      void checkAuth();
     }
-  }, [user, isLoading, checkAuth]);
+  }, [isPublic, user, isLoading, checkAuth]);
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      navigate('/login');
+    if (!isPublic && !isLoading && !isAuthenticated) {
+      const target = `${location.pathname}${location.search}`;
+      const redirectParam = target && target !== '/' ? `?redirect=${encodeURIComponent(target)}` : '';
+      navigate(`/login-cover${redirectParam}`, { replace: true });
     }
-  }, [isLoading, isAuthenticated, navigate]);
+  }, [isPublic, isLoading, isAuthenticated, location.pathname, location.search, navigate]);
 
-  if (isLoading) {
+  if (isPublic) {
+    return <>{children}</>;
+  }
+
+  if (isLoading || (isAuthenticated && !user)) {
     return (
-      <div className="flex h-screen w-full items-center justify-center">
+      <div className="flex h-screen w-full items-center justify-center" aria-busy="true">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !user) {
     return null;
   }
 
-  if (requiredRoles && requiredRoles.length > 0 && user) {
-    const hasRole = user.isSuperAdmin || requiredRoles.some((role) => user.roles.includes(role));
-    if (!hasRole) {
-      return <AccessDeniedBanner />;
-    }
+  // Evaluate explicit component-level role overrides if provided
+  if (requiredRoles && requiredRoles.length > 0 && !user.isSuperAdmin && !hasAnyRole(requiredRoles, user)) {
+    return <Error403View requestedPath={location.pathname} />;
   }
 
-  const routePermissions =
-    requiredPermissions && requiredPermissions.length > 0
-      ? requiredPermissions
-      : getRequiredPermissionsForPath(location.pathname);
+  // Evaluate explicit component-level permissions OR centralized default-deny route policy
+  if (requiredPermissions && requiredPermissions.length > 0) {
+    if (!user.isSuperAdmin && !hasAllPermissions(requiredPermissions, user)) {
+      return <Error403View requestedPath={location.pathname} />;
+    }
+    return <>{children}</>;
+  }
 
-  if (routePermissions && routePermissions.length > 0 && user && !hasUserPermission(user, routePermissions)) {
-    return <AccessDeniedBanner />;
+  if (!isRouteAuthorized(location.pathname, user)) {
+    return <Error403View requestedPath={location.pathname} />;
   }
 
   return <>{children}</>;
-}
-
-function AccessDeniedBanner() {
-  return (
-    <div className="flex h-screen w-full flex-col items-center justify-center gap-2">
-      <h2 className="text-xl font-semibold text-destructive">Access Denied</h2>
-      <p className="text-muted-foreground">
-        You do not have permission to view this page.
-      </p>
-    </div>
-  );
 }

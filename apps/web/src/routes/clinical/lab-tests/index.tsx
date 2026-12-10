@@ -11,6 +11,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Plus, FileText, FlaskConical, Microscope, CheckCircle2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PermissionGate } from "@/components/auth/PermissionGate";
 import { Button } from "@elovira/ui";
 import { LabTestTableView } from "@/features/clinical/components/LabTestTableView";
 import { OrderLabTestModal } from "@/features/clinical/components/OrderLabTestModal";
@@ -123,9 +124,11 @@ function LabTestsPage() {
             <Button variant="outline" size="sm" onClick={() => navigate("/clinical/lab-reports")} className="rounded-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 text-xs font-medium">
               <FileText className="w-3.5 h-3.5 mr-1.5" /> View Reports
             </Button>
-            <Button size="sm" onClick={() => setIsOrderModalOpen(true)} className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs text-xs font-medium">
-              <Plus className="w-4 h-4 mr-1.5" /> Order Lab Test
-            </Button>
+            <PermissionGate permission="clinic:encounters:write">
+              <Button size="sm" onClick={() => setIsOrderModalOpen(true)} className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs text-xs font-medium">
+                <Plus className="w-4 h-4 mr-1.5" /> Order Lab Test
+              </Button>
+            </PermissionGate>
           </div>
         }
       />

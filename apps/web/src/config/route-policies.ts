@@ -1,0 +1,186 @@
+/**
+ * @fileoverview Declarative Application Route Authorization Policy Table
+ * @module config/route-policies
+ */
+
+export type RouteAccessPolicy = 'public' | 'authenticated' | 'permissions';
+
+export interface RoutePolicyRule {
+  pattern: string;
+  match: 'exact' | 'prefix';
+  access: RouteAccessPolicy;
+  requiredPermissions?: readonly string[];
+  permissionMode?: 'all' | 'any';
+  requiredRoles?: readonly string[];
+}
+
+/**
+ * Public routes accessible without authentication (login, registration, kiosk displays, error handlers).
+ */
+export const PUBLIC_ROUTE_PREFIXES: readonly string[] = [
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/email-verification',
+  '/two-step-verification',
+  '/lock-screen',
+  '/error-',
+  '/kiosk',
+  '/queue-display',
+];
+
+/**
+ * Declarative authorization rules for every valid application route.
+ * Longest matching pattern is evaluated automatically. Unmapped routes fail closed.
+ */
+export const ROUTE_POLICY_RULES: readonly RoutePolicyRule[] = [
+  // Authenticated Root & Self-Service Pages (available across all 9 signed-in roles)
+  { pattern: '/', match: 'exact', access: 'authenticated' },
+  { pattern: '/profile', match: 'exact', access: 'authenticated' },
+  { pattern: '/profile-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/security-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/notifications-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/privacy-policy', match: 'exact', access: 'authenticated' },
+  { pattern: '/terms-and-conditions', match: 'exact', access: 'authenticated' },
+
+  // Doctor Portal & Workstation
+  { pattern: '/doctor-dashboard', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:doctor-portal:read'] },
+  { pattern: '/doctors-profile-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/doctors-password-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/doctors-notification-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/doctors-', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:doctor-portal:read'] },
+
+  // Nurse Portal & Triage Station
+  {
+    pattern: '/nurse-dashboard',
+    match: 'prefix',
+    access: 'permissions',
+    requiredPermissions: ['clinic:vitals:read'],
+    requiredRoles: ['role_nurse', 'role_org_admin', 'role_superadmin'],
+  },
+  { pattern: '/nurse-queue-live', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:queue:read'] },
+  { pattern: '/nurse-patients', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:patients:read'] },
+  { pattern: '/nurse-messages', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:vitals:read'] },
+  { pattern: '/nurse-profile-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/nurse-password-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/nurse-notification-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/nurse-security-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/nurse-help-support', match: 'exact', access: 'authenticated' },
+  { pattern: '/nurse-privacy-policy', match: 'exact', access: 'authenticated' },
+  { pattern: '/nurse-patient-care-preferences', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:vitals:read'] },
+  { pattern: '/nurse-notes-preferences', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:vitals:read'] },
+  { pattern: '/nurse-shift-task-preferences', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:vitals:read'] },
+  { pattern: '/nurse-', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:vitals:read'] },
+
+  // Receptionist Front Desk
+  {
+    pattern: '/receptionist-dashboard',
+    match: 'prefix',
+    access: 'permissions',
+    requiredPermissions: ['clinic:appointments:write', 'clinic:queue:write'],
+    requiredRoles: ['role_receptionist', 'role_org_admin', 'role_superadmin'],
+  },
+  { pattern: '/receptionist-new-appointment', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:appointments:write'] },
+  { pattern: '/receptionist-appointments', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:appointments:read'] },
+  { pattern: '/receptionist-appointment-calendar', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:appointments:read'] },
+  { pattern: '/receptionist-appointment-requests', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:appointments:read'] },
+  { pattern: '/receptionist-appointment-preferences', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:appointments:write'] },
+  { pattern: '/receptionist-queue-generate-token', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:queue:write'] },
+  { pattern: '/receptionist-queue-preferences', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:queue:write'] },
+  { pattern: '/receptionist-queue-', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:queue:read'] },
+  { pattern: '/receptionist-create-patient', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:patients:write'] },
+  { pattern: '/receptionist-patients', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:patients:read'] },
+  { pattern: '/receptionist-registration-preferences', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:patients:write'] },
+  { pattern: '/receptionist-payments', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:invoices:read'] },
+  { pattern: '/receptionist-messages', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:appointments:read'] },
+  { pattern: '/receptionist-profile-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/receptionist-password-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/receptionist-notification-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/receptionist-security-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/receptionist-printer-settings', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:invoices:read'] },
+
+  // Pharmacist Portal & Pharmacy Inventory
+  { pattern: '/pharmacist-profile-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/pharmacist-password-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/pharmacist-notification-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/pharmacist-security-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/pharmacist-', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:pharmacy:read'] },
+  { pattern: '/pharmacy', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:pharmacy:read'] },
+
+  // Patient Portal & Telehealth
+  { pattern: '/patient-profile-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/patient-password-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/patient-notifications-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/patient-report', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:reports:read'] },
+  { pattern: '/patient-', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:portal:read'] },
+  { pattern: '/online-consultations', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:telehealth:read', 'clinic:doctor-portal:read'], permissionMode: 'any' },
+
+  // Clinical & Diagnostic Modules
+  { pattern: '/clinical/lab-tests', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:lab:read'] },
+  { pattern: '/clinical/lab-reports', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:lab:read'] },
+  { pattern: '/clinical/upload-reports', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:lab:write', 'clinic:documents:write'], permissionMode: 'any' },
+  { pattern: '/clinical/imaging-radiology', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:radiology:read'] },
+  { pattern: '/clinical/assessments', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:encounters:read'] },
+  { pattern: '/clinical/insights', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:encounters:read'] },
+  { pattern: '/clinical/diabetes-care', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:vitals:read', 'clinic:encounters:read'], permissionMode: 'any' },
+  { pattern: '/clinical/medical-camps', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:dashboard:read'] },
+
+  // Core Clinic Directory, Packages, Locations & HRM
+  { pattern: '/clinic/patients/create-patient', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:patients:write'] },
+  { pattern: '/clinic/patients', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:patients:read'] },
+  { pattern: '/clinic/doctors/add-doctor', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:practitioners:write'] },
+  { pattern: '/clinic/doctors/edit-doctor', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:practitioners:write'] },
+  { pattern: '/clinic/doctors', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:practitioners:read'] },
+  { pattern: '/clinic/packages', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:packages:read', 'own:packages:read'], permissionMode: 'any' },
+  { pattern: '/clinic/locations', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:branches:read'] },
+  { pattern: '/clinic/services', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:tariffs:read'] },
+  { pattern: '/clinic/specializations', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:tariffs:read'] },
+  { pattern: '/clinic/assets', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:staff:read'] },
+  { pattern: '/countries', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:branches:read'] },
+  { pattern: '/states', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:branches:read'] },
+  { pattern: '/cities', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:branches:read'] },
+  { pattern: '/hrm', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:staff:read'] },
+  { pattern: '/expenses', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:staff:read'] },
+  { pattern: '/expense-category', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:staff:read'] },
+
+  // Billing, Invoices, Finance & Reports
+  { pattern: '/invoices/add-invoice', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:invoices:write'] },
+  { pattern: '/invoices/edit-invoice', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:invoices:write'] },
+  { pattern: '/invoices', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:invoices:read'] },
+  { pattern: '/applications/invoices/add-invoice', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:invoices:write'] },
+  { pattern: '/applications/invoices/edit-invoice', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:invoices:write'] },
+  { pattern: '/applications/invoices', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:invoices:read'] },
+  { pattern: '/income', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:finance:read'] },
+  { pattern: '/income-report', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:finance:read'] },
+  { pattern: '/expense-report', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:finance:read'] },
+  { pattern: '/profit-and-loss', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:finance:read'] },
+  { pattern: '/insurance-claims', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:finance:read'] },
+  { pattern: '/finance-accounts', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:finance:read'] },
+  { pattern: '/appointment-report', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:appointments:read'] },
+
+  // IAM, Administration, Settings & Admin Workspace / CMS
+  { pattern: '/users', match: 'prefix', access: 'permissions', requiredPermissions: ['users:read'] },
+  { pattern: '/roles-and-permissions', match: 'prefix', access: 'permissions', requiredPermissions: ['iam:roles:read'] },
+  { pattern: '/permissions', match: 'prefix', access: 'permissions', requiredPermissions: ['iam:roles:read'] },
+  { pattern: '/delete-account-request', match: 'prefix', access: 'permissions', requiredPermissions: ['users:write', 'iam:roles:read'], permissionMode: 'any' },
+  { pattern: '/organization-settings', match: 'exact', access: 'permissions', requiredPermissions: ['branding:read'] },
+  { pattern: '/prefixes-settings', match: 'exact', access: 'permissions', requiredPermissions: ['branding:read'] },
+  { pattern: '/seo-setup-settings', match: 'exact', access: 'permissions', requiredPermissions: ['branding:read'] },
+  { pattern: '/localization-settings', match: 'exact', access: 'permissions', requiredPermissions: ['localization:read'] },
+  { pattern: '/language-settings', match: 'exact', access: 'permissions', requiredPermissions: ['localization:read'] },
+  { pattern: '/custom-fields-settings', match: 'exact', access: 'permissions', requiredPermissions: ['metadata:read'] },
+  { pattern: '/tax-rates-settings', match: 'exact', access: 'permissions', requiredPermissions: ['regional:tax:read'] },
+  { pattern: '/system-backup-settings', match: 'exact', access: 'permissions', requiredPermissions: ['backup:read'] },
+  { pattern: '/database-backup-settings', match: 'exact', access: 'permissions', requiredPermissions: ['backup:read'] },
+  { pattern: '/queue-token-prefix-settings', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:queue:write', 'settings:read'], permissionMode: 'any' },
+  { pattern: '/system-update', match: 'exact', access: 'permissions', requiredPermissions: ['settings:read'] },
+  { pattern: '-settings', match: 'prefix', access: 'permissions', requiredPermissions: ['settings:read'] },
+
+  // Admin Workspace & Support Desk
+  { pattern: '/applications/', match: 'prefix', access: 'permissions', requiredPermissions: ['clinic:dashboard:read'] },
+  { pattern: '/announcements', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:dashboard:read'] },
+  { pattern: '/contact-messages', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:dashboard:read'] },
+  { pattern: '/newsletters', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:dashboard:read'] },
+  { pattern: '/tickets', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:dashboard:read'] },
+];

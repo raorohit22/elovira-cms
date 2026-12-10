@@ -89,6 +89,10 @@ services:
       AWS_KMS_KEY_ID: ${AWS_KMS_KEY_ID:-}
       BACKUP_ENCRYPTION_KEY: ${BACKUP_ENCRYPTION_KEY:-}
       ALLOW_DEMO_SEED: ${ALLOW_DEMO_SEED:-false}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      ORGANIZATION_NAME: ${ORGANIZATION_NAME:-Elovira Clinic Network}
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-admin@elovira.dev}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-}
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-elovira_dev}
       MIGRATION_DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-elovira_dev}
       REDIS_HOST: redis
@@ -130,7 +134,7 @@ services:
       context: .
       dockerfile: apps/web/Dockerfile
       args:
-        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+        VITE_API_URL: ${VITE_API_URL:-/api}
     container_name: elovira-web
     restart: unless-stopped
     ports:

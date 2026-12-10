@@ -11,7 +11,10 @@ import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger'
 import { NotificationsService } from './notifications.service';
 import { CreateNotificationTemplateDto } from './dtos/create-template.dto';
 import { SendNotificationDto } from './dtos/send-notification.dto';
-import { RequirePermissions } from '../../common/decorators/require-permissions.decorator';
+import {
+  RequirePermissions,
+  SelfService,
+} from '../../common/decorators/require-permissions.decorator';
 import { CurrentTenant } from '../../common/decorators/current-tenant.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../../common/types/auth.types';
@@ -76,7 +79,7 @@ export class NotificationsController {
 
   @Get('inbox')
   @ApiBearerAuth()
-  @RequirePermissions('notifications:read')
+  @SelfService()
   @ApiQuery({ name: 'unreadOnly', required: false, type: Boolean })
   @ApiOperation({ summary: 'List notifications in current user inbox' })
   async getInbox(
@@ -90,7 +93,7 @@ export class NotificationsController {
 
   @Put(':id/read')
   @ApiBearerAuth()
-  @RequirePermissions('notifications:read')
+  @SelfService()
   @ApiOperation({ summary: 'Mark a notification as read' })
   async markAsRead(
     @Param('id') id: string,
@@ -102,7 +105,7 @@ export class NotificationsController {
 
   @Put('inbox/read-all')
   @ApiBearerAuth()
-  @RequirePermissions('notifications:read')
+  @SelfService()
   @ApiOperation({ summary: 'Mark all notifications as read in current user inbox' })
   async markAllAsRead(
     @CurrentUser() user: AuthenticatedUser,
@@ -113,7 +116,7 @@ export class NotificationsController {
 
   @Delete(':id')
   @ApiBearerAuth()
-  @RequirePermissions('notifications:read')
+  @SelfService()
   @ApiOperation({ summary: 'Dismiss/delete a notification from user inbox' })
   async deleteNotification(
     @Param('id') id: string,

@@ -162,6 +162,7 @@ export class AuditService {
    * @returns Filtered array of AuditLogEntry.
    */
   async listLogs(tenantId: string): Promise<AuditLogEntry[]> {
-    return this.logs.filter((log) => log.tenantId === tenantId || tenantId === 'system');
+    const isSuperAdmin = Boolean(RequestContext.getUser()?.isSuperAdmin);
+    return this.logs.filter((log) => log.tenantId === tenantId || isSuperAdmin);
   }
 }

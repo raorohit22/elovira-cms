@@ -17,6 +17,7 @@ export interface RoleItem {
   name: string;
   createdOn: string;
   status: RoleStatus;
+  isSystem?: boolean;
 }
 
 export interface RoleFormData {

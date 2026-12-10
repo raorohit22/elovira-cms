@@ -60,7 +60,7 @@ export class SpatialController {
   }
 
   @Post('zones/:id/check-in')
-  @RequirePermissions('primitives:read')
+  @RequirePermissions('primitives:write')
   @ApiOperation({ summary: 'Verify coordinate against persisted geofence zone and log check-in audit event' })
   checkInZone(@Param('id') id: string, @Body() dto: GeofenceCheckInDto) {
     const tenantId = RequestContext.getTenantId() || 'system';

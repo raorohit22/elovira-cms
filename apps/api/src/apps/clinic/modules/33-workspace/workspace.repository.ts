@@ -11,7 +11,10 @@ import { DatabaseService } from '../../../../infrastructure/database/database.se
 export class WorkspaceRepository {
   constructor(private readonly dbService: DatabaseService) {}
 
-  async listChatContacts(tenantId: string) {
+  async listChatContacts(tenantId: string, includeSuperAdmin = false) {
+    const superAdminGuard = includeSuperAdmin
+      ? ''
+      : ` AND NOT EXISTS (SELECT 1 FROM user_roles ur_sa WHERE ur_sa.user_id = u.id AND ur_sa.role_id = 'role_superadmin')`;
     const res = await this.dbService.query<Record<string, unknown>>(
       `SELECT u.id, TRIM(u.first_name || ' ' || u.last_name) AS name, u.email,
               COALESCE(u.metadata->>'avatar', '') AS avatar,
@@ -20,7 +23,7 @@ export class WorkspaceRepository {
        FROM users u
        LEFT JOIN user_roles ur ON ur.user_id = u.id
        LEFT JOIN roles r ON r.id = ur.role_id
-       WHERE u.tenant_id = $1 OR u.tenant_id = 'system'
+       WHERE u.tenant_id = $1${superAdminGuard}
        ORDER BY u.first_name ASC`,
       [tenantId],
       tenantId,
@@ -35,14 +38,17 @@ export class WorkspaceRepository {
     }));
   }
 
-  async listMessages(tenantId: string, portalScope?: string, peerId?: string) {
+  async listMessages(tenantId: string, portalScope?: string, peerId?: string, callerUserId?: string) {
     const params: unknown[] = [tenantId];
     let where = `tenant_id = $1`;
     if (portalScope) {
       params.push(portalScope);
       where += ` AND portal_scope = $${params.length}`;
     }
-    if (peerId) {
+    if (callerUserId && peerId) {
+      params.push(callerUserId, peerId);
+      where += ` AND ((sender_id = $${params.length - 1} AND recipient_id = $${params.length}) OR (sender_id = $${params.length} AND recipient_id = $${params.length - 1}) OR thread_id = $${params.length})`;
+    } else if (peerId) {
       params.push(peerId);
       where += ` AND (sender_id = $${params.length} OR recipient_id = $${params.length} OR thread_id = $${params.length})`;
     }

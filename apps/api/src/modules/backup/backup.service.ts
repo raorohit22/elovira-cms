@@ -16,6 +16,7 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { DatabaseService } from '../../infrastructure/database/database.service';
+import { RequestContext } from '../../common/context/request-context';
 import { EncryptionService } from '../security-ops/services/encryption.service';
 import { executeScratchDbRestore, resolvePgConnection, runPhysicalPgDump } from './backup-runner.helper';
 import { BackupSnapshotRecord, RestoreSimulationResult } from './backup.types';
@@ -112,15 +113,16 @@ export class BackupService {
     return snapshot;
   }
 
-  /** Lists backup snapshots for a tenant. */
+  /** Lists backup snapshots for a tenant (cross-tenant allowed only for SuperAdmin). */
   async listSnapshots(tenantId: string): Promise<BackupSnapshotRecord[]> {
+    const isSuperAdmin = Boolean(RequestContext.getUser()?.isSuperAdmin);
     if (this.dbService?.getPool?.()) {
       try {
         const res = await this.dbService.query<Record<string, unknown>>(
           `SELECT id, name, type, status, size_bytes as "sizeBytes", checksum_sha256 as "checksumSha256",
                   destination_url as "destinationUrl", metadata, tenant_id as "tenantId", created_at as "createdAt", verified_at as "verifiedAt"
-           FROM backup_snapshots WHERE tenant_id = $1 OR $1 = 'system' ORDER BY created_at DESC`,
-          [tenantId],
+           FROM backup_snapshots WHERE tenant_id = $1 OR $2::boolean = true ORDER BY created_at DESC`,
+          [tenantId, isSuperAdmin],
           tenantId,
         );
         if (res.rows.length > 0) return res.rows.map((r) => this.mapRow(r));
@@ -132,14 +134,15 @@ export class BackupService {
   }
 
   private async findSnapshot(tenantId: string, snapshotId: string): Promise<BackupSnapshotRecord> {
+    const isSuperAdmin = Boolean(RequestContext.getUser()?.isSuperAdmin);
     const cached = this.snapshots.get(tenantId)?.get(snapshotId);
     if (cached) return cached;
     if (this.dbService?.getPool?.()) {
       const res = await this.dbService.query<Record<string, unknown>>(
         `SELECT id, name, type, status, size_bytes as "sizeBytes", checksum_sha256 as "checksumSha256",
                 destination_url as "destinationUrl", metadata, tenant_id as "tenantId", created_at as "createdAt", verified_at as "verifiedAt"
-         FROM backup_snapshots WHERE id = $1 AND (tenant_id = $2 OR $2 = 'system')`,
-        [snapshotId, tenantId],
+         FROM backup_snapshots WHERE id = $1 AND (tenant_id = $2 OR $3::boolean = true)`,
+        [snapshotId, tenantId, isSuperAdmin],
         tenantId,
       );
       if (res.rows.length > 0) return this.mapRow(res.rows[0]);
@@ -161,9 +164,10 @@ export class BackupService {
     snapshot.status = 'verified';
     snapshot.verifiedAt = new Date();
     if (this.dbService?.getPool?.()) {
+      const isSuperAdmin = Boolean(RequestContext.getUser()?.isSuperAdmin);
       await this.dbService.query(
-        `UPDATE backup_snapshots SET status = 'verified', verified_at = CURRENT_TIMESTAMP WHERE id = $1 AND (tenant_id = $2 OR $2 = 'system')`,
-        [snapshotId, tenantId],
+        `UPDATE backup_snapshots SET status = 'verified', verified_at = CURRENT_TIMESTAMP WHERE id = $1 AND (tenant_id = $2 OR $3::boolean = true)`,
+        [snapshotId, tenantId, isSuperAdmin],
         tenantId,
       );
     }
@@ -193,7 +197,12 @@ export class BackupService {
     if (fs.existsSync(localPath)) fs.unlinkSync(localPath);
     this.snapshots.get(tenantId)?.delete(snapshotId);
     if (this.dbService?.getPool?.()) {
-      await this.dbService.query(`DELETE FROM backup_snapshots WHERE id = $1 AND (tenant_id = $2 OR $2 = 'system')`, [snapshotId, tenantId], tenantId);
+      const isSuperAdmin = Boolean(RequestContext.getUser()?.isSuperAdmin);
+      await this.dbService.query(
+        `DELETE FROM backup_snapshots WHERE id = $1 AND (tenant_id = $2 OR $3::boolean = true)`,
+        [snapshotId, tenantId, isSuperAdmin],
+        tenantId,
+      );
     }
     return { deleted: true, id: snapshotId };
   }

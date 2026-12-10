@@ -1,94 +1,172 @@
 /**
- * @fileoverview Centralized Frontend Route Permission & Role Landing Policy
+ * @fileoverview Centralized Route Authorization & Default-Deny Policy Resolver
  * @module config/route-permissions
  */
 
 import type { AuthUser } from '@/store/auth';
+import {
+  hasAllPermissions,
+  hasAnyPermission,
+  hasAnyRole,
+  OFFICIAL_ROLE_LANDING_ROUTES,
+  type PermissionSubject,
+} from '@/lib/permissions';
+import {
+  PUBLIC_ROUTE_PREFIXES,
+  ROUTE_POLICY_RULES,
+  type RoutePolicyRule,
+} from './route-policies';
 
-/** Mirrors backend RbacGuard hierarchical wildcard matching on client navigation/guards. */
-export function hasUserPermission(user: AuthUser | null, required: string[]): boolean {
-  if (!user) return false;
-  if (user.isSuperAdmin || user.permissions.includes('*')) return true;
+export const DEFAULT_DENY_POLICY: RoutePolicyRule = {
+  pattern: '*',
+  match: 'prefix',
+  access: 'permissions',
+  requiredPermissions: ['*'],
+};
 
-  return required.every((req) => {
-    if (user.permissions.includes(req)) return true;
-    const parts = req.split(':');
-    for (let i = parts.length - 1; i >= 1; i -= 1) {
-      if (user.permissions.includes(`${parts.slice(0, i).join(':')}:*`)) {
-        return true;
+const SORTED_EXACT_RULES = new Map<string, RoutePolicyRule>(
+  ROUTE_POLICY_RULES.filter((r) => r.match === 'exact').map((r) => [r.pattern, r]),
+);
+
+const SORTED_PREFIX_RULES = ROUTE_POLICY_RULES
+  .filter((r) => r.match === 'prefix')
+  .sort((a, b) => b.pattern.length - a.pattern.length);
+
+function normalizePathname(pathname: string): string {
+  if (!pathname) return '/';
+  const cleaned = pathname.split('?')[0].split('#')[0];
+  return cleaned.length > 1 && cleaned.endsWith('/') ? cleaned.slice(0, -1) : cleaned;
+}
+
+/**
+ * Checks whether a pathname is an intentionally public standalone route (auth, kiosk, error screens).
+ */
+export function isPublicStandalonePath(pathname: string): boolean {
+  const path = normalizePathname(pathname);
+  return PUBLIC_ROUTE_PREFIXES.some((prefix) => path.startsWith(prefix));
+}
+
+/**
+ * Resolves the authoritative authorization policy for a pathname.
+ * Unmapped routes fail closed (`DEFAULT_DENY_POLICY`).
+ */
+export function resolveRoutePolicy(pathname: string): RoutePolicyRule {
+  const path = normalizePathname(pathname);
+
+  if (isPublicStandalonePath(path)) {
+    return { pattern: path, match: 'prefix', access: 'public' };
+  }
+
+  const exact = SORTED_EXACT_RULES.get(path);
+  if (exact) {
+    return exact;
+  }
+
+  // Handle suffix settings paths cleanly (`/*-settings`) after explicit role settings checks
+  const matchedPrefix = SORTED_PREFIX_RULES.find((rule) => {
+    if (rule.pattern === '-settings') {
+      return path.endsWith('-settings');
+    }
+    if (rule.pattern.endsWith('/') || rule.pattern.endsWith('-')) {
+      return path.startsWith(rule.pattern);
+    }
+    return path === rule.pattern || path.startsWith(`${rule.pattern}/`) || path.startsWith(`${rule.pattern}-`);
+  });
+
+  return matchedPrefix ?? DEFAULT_DENY_POLICY;
+}
+
+/**
+ * Compatibility helper returning required permissions array if policy requires permissions.
+ */
+export function getRequiredPermissionsForPath(pathname: string): string[] | undefined {
+  const policy = resolveRoutePolicy(pathname);
+  if (policy.access === 'public' || policy.access === 'authenticated') {
+    return undefined;
+  }
+  return policy.requiredPermissions ? [...policy.requiredPermissions] : ['*'];
+}
+
+/**
+ * Evaluates whether a user is authorized to access a target route path.
+ */
+export function isRouteAuthorized(
+  pathname: string,
+  user: PermissionSubject | null | undefined,
+): boolean {
+  const policy = resolveRoutePolicy(pathname);
+
+  if (policy.access === 'public') {
+    return true;
+  }
+
+  if (!user) {
+    return false;
+  }
+
+  if (user.isSuperAdmin) {
+    return true;
+  }
+
+  if (policy.access === 'authenticated') {
+    return true;
+  }
+
+  if (policy.requiredRoles && policy.requiredRoles.length > 0 && !hasAnyRole(policy.requiredRoles, user)) {
+    return false;
+  }
+
+  const perms = policy.requiredPermissions;
+  if (!perms || perms.length === 0) {
+    return false;
+  }
+
+  return policy.permissionMode === 'any'
+    ? hasAnyPermission(perms, user)
+    : hasAllPermissions(perms, user);
+}
+
+/**
+ * Resolves the canonical landing route for a signed-in user while guaranteeing the destination is accessible.
+ */
+export function resolveDefaultLandingRoute(user: AuthUser | PermissionSubject | null): string {
+  if (!user) {
+    return '/login-cover';
+  }
+  if (user.isSuperAdmin) {
+    return '/';
+  }
+
+  const roles = user.roles || [];
+  const priorityOrder = [
+    'role_superadmin',
+    'role_org_admin',
+    'role_doctor',
+    'role_nurse',
+    'role_receptionist',
+    'role_pharmacist',
+    'role_lab_tech',
+    'role_patient',
+    'role_member',
+  ];
+
+  for (const roleId of priorityOrder) {
+    if (roles.includes(roleId)) {
+      const candidate = OFFICIAL_ROLE_LANDING_ROUTES[roleId] || '/';
+      if (isRouteAuthorized(candidate, user)) {
+        return candidate;
       }
     }
-    return false;
-  });
+  }
+
+  // Fallback across other authorized role landing dashboards
+  for (const candidate of ['/doctor-dashboard', '/nurse-dashboard', '/receptionist-dashboard', '/pharmacist-dashboard', '/clinical/lab-tests', '/patient-dashboard', '/']) {
+    if (isRouteAuthorized(candidate, user)) {
+      return candidate;
+    }
+  }
+
+  return '/profile';
 }
 
-const PREFIX_PERMISSIONS: Array<{ prefix: string; permissions: string[] }> = [
-  { prefix: '/doctor-dashboard', permissions: ['clinic:doctor-portal:read'] },
-  { prefix: '/doctors-', permissions: ['clinic:doctor-portal:read'] },
-  { prefix: '/online-consultations', permissions: ['clinic:telehealth:read'] },
-  { prefix: '/patient-report', permissions: ['clinic:reports:read'] },
-  { prefix: '/patient-', permissions: ['clinic:portal:read'] },
-  { prefix: '/pharmacist-', permissions: ['clinic:pharmacy:read'] },
-  { prefix: '/pharmacy', permissions: ['clinic:pharmacy:read'] },
-  { prefix: '/nurse-', permissions: ['clinic:vitals:read'] },
-  { prefix: '/receptionist-appointments', permissions: ['clinic:appointments:read'] },
-  { prefix: '/receptionist-new-appointment', permissions: ['clinic:appointments:write'] },
-  { prefix: '/receptionist-appointment-', permissions: ['clinic:appointments:read'] },
-  { prefix: '/receptionist-patients', permissions: ['clinic:patients:read'] },
-  { prefix: '/receptionist-create-patient', permissions: ['clinic:patients:write'] },
-  { prefix: '/receptionist-payments', permissions: ['clinic:invoices:read'] },
-  { prefix: '/receptionist-', permissions: ['clinic:queue:read'] },
-  { prefix: '/clinic/patients', permissions: ['clinic:patients:read'] },
-  { prefix: '/clinic/doctors', permissions: ['clinic:practitioners:read'] },
-  { prefix: '/clinical/lab', permissions: ['clinic:lab:read'] },
-  { prefix: '/clinical/upload', permissions: ['clinic:lab:write'] },
-  { prefix: '/clinical/imaging', permissions: ['clinic:radiology:read'] },
-  { prefix: '/clinical/assessments', permissions: ['clinic:encounters:read'] },
-  { prefix: '/clinical/insights', permissions: ['clinic:dashboard:read'] },
-  { prefix: '/clinical/diabetes-care', permissions: ['clinic:patients:read'] },
-  { prefix: '/clinical/medical-camps', permissions: ['clinic:dashboard:read'] },
-  { prefix: '/clinic/locations', permissions: ['clinic:branches:read'] },
-  { prefix: '/custom-fields-settings', permissions: ['metadata:read'] },
-  { prefix: '/language-settings', permissions: ['localization:read'] },
-  { prefix: '/localization-settings', permissions: ['localization:read'] },
-  { prefix: '/organization-settings', permissions: ['branding:read'] },
-  { prefix: '/roles-and-permissions', permissions: ['iam:roles:read'] },
-  { prefix: '/permissions', permissions: ['iam:roles:read'] },
-  { prefix: '/delete-account-request', permissions: ['users:read'] },
-  { prefix: '/finance-accounts', permissions: ['clinic:finance:read'] },
-  { prefix: '/expenses', permissions: ['clinic:staff:read'] },
-  { prefix: '/expense-category', permissions: ['clinic:staff:read'] },
-  { prefix: '/clinic/packages', permissions: ['clinic:packages:read'] },
-  { prefix: '/income-report', permissions: ['clinic:finance:read'] },
-  { prefix: '/expense-report', permissions: ['clinic:finance:read'] },
-  { prefix: '/profit-and-loss', permissions: ['clinic:finance:read'] },
-  { prefix: '/income', permissions: ['clinic:finance:read'] },
-  { prefix: '/invoices', permissions: ['clinic:invoices:read'] },
-  { prefix: '/add-invoice', permissions: ['clinic:invoices:write'] },
-  { prefix: '/edit-invoice', permissions: ['clinic:invoices:write'] },
-  { prefix: '/invoice-details', permissions: ['clinic:invoices:read'] },
-  { prefix: '/applications/invoices', permissions: ['clinic:invoices:read'] },
-  { prefix: '/insurance-claims', permissions: ['clinic:finance:read'] },
-  { prefix: '/tax-rates-settings', permissions: ['regional:tax:read'] },
-  { prefix: '/database-backup-settings', permissions: ['backup:read'] },
-  { prefix: '/system-backup-settings', permissions: ['backup:read'] },
-];
-
-/** Returns required permissions for a route path, or `undefined` when open to any authenticated user. */
-export function getRequiredPermissionsForPath(pathname: string): string[] | undefined {
-  const match = PREFIX_PERMISSIONS.find((entry) => pathname.startsWith(entry.prefix));
-  return match?.permissions;
-}
-
-/** Resolves the role-appropriate default home route after login. */
-export function resolveDefaultLandingRoute(user: AuthUser | null): string {
-  if (!user) return '/login-cover';
-  if (user.isSuperAdmin || user.roles.includes('role_org_admin')) return '/';
-  if (user.roles.includes('role_doctor')) return '/doctor-dashboard';
-  if (user.roles.includes('role_patient')) return '/patient-dashboard';
-  if (user.roles.includes('role_nurse')) return '/nurse-dashboard';
-  if (user.roles.includes('role_receptionist')) return '/receptionist-dashboard';
-  if (user.roles.includes('role_pharmacist')) return '/pharmacist-dashboard';
-  if (user.roles.includes('role_lab_tech')) return '/clinical/lab-tests';
-  return '/';
-}
+export { hasAllPermissions as hasUserPermission } from '@/lib/permissions';

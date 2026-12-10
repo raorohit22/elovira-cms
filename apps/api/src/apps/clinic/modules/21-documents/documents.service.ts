@@ -138,13 +138,22 @@ export class DocumentsService {
     return [];
   }
 
-  /** Lists recent clinical documents across the tenant for clinic diagnostic staff. */
+  /** Lists recent clinical documents across the tenant (staff) or strictly for the caller's own patient record. */
   async listRecentDocuments(
     tenantId: string,
     user?: AuthenticatedUser,
-  ): Promise<Array<DocumentRecord & { patientName: string; patientMrn?: string }>> {
+  ): Promise<Array<DocumentRecord & { patientName?: string; patientMrn?: string }>> {
     if (!this.isStaffClinicalReader(user)) {
-      throw new ForbiddenException('Clinical staff permission required to list clinic-wide uploads');
+      const ownPatientId = user?.patientId || (user?.id
+        ? await this.portalRepository?.getPatientIdByUserId(tenantId, user.id)
+        : null);
+      if (!ownPatientId) {
+        throw new ForbiddenException('Access denied: no linked patient record found');
+      }
+      if (this.repository) {
+        return this.repository.listDocumentsForPatient(tenantId, ownPatientId);
+      }
+      return [];
     }
     if (this.repository) {
       return this.repository.listRecentDocuments(tenantId, 50);

@@ -27,6 +27,7 @@ import { SecuritySeederService } from './security-seeder.service';
 import { SettingsSeederService } from './settings-seeder.service';
 import { CmsWorkspaceSeederService } from './cms-workspace-seeder.service';
 import { SpecialtyClinicalSeederService } from './specialty-clinical-seeder.service';
+import { OFFICIAL_SYSTEM_ROLES } from '../../modules/iam/constants/system-roles';
 
 @Injectable()
 export class DatabaseSeederService {
@@ -72,163 +73,108 @@ export class DatabaseSeederService {
       await client.query("SET LOCAL app.bypass_rls = 'on';");
       await client.query("SELECT set_config('app.current_tenant_id', 'system', true);");
 
-      // 1. Seed System Tenants
-      this.logger.log('[DatabaseSeeder] Seeding default system tenants...');
-      await client.query(`
-        INSERT INTO tenants (id, name, slug, plan, is_active)
-        VALUES 
-          ('system', 'System Master Organization', 'system', 'enterprise', true),
-          ('tenant_system', 'Default System Tenant', 'tenant-system', 'enterprise', true),
-          ('tenant_acme', 'Acme Corporation', 'tenant-acme', 'enterprise', true)
-        ON CONFLICT (id) DO NOTHING;
-      `);
+      // 1. Seed Primary Organization & Default Tenants
+      this.logger.log('[DatabaseSeeder] Seeding organization and system tenants...');
+      const organizationName =
+        (process.env.ORGANIZATION_NAME || '').trim() || 'Elovira Clinic Network';
+      await client.query(
+        `INSERT INTO tenants (id, name, slug, plan, is_active)
+         VALUES
+           ('system', $1, 'system', 'enterprise', true),
+           ('tenant_system', 'Default System Tenant', 'tenant-system', 'enterprise', true),
+           ('tenant_acme', 'Acme Corporation', 'tenant-acme', 'enterprise', true)
+         ON CONFLICT (id) DO NOTHING;`,
+        [organizationName],
+      );
 
-      // 2. Seed Default Roles & Permissions (canonical 3-part domain:resource:action + system core)
+      // 2. Seed & Synchronize Official 9 System Roles Idempotently (preserving custom roles/grants)
       this.logger.log('[DatabaseSeeder] Seeding RBAC roles & permissions...');
       await client.query(`
         INSERT INTO roles (id, name, description, is_system, tenant_id)
         VALUES 
-          ('role_superadmin', 'SuperAdmin', 'Unrestricted administrative access', true, 'system'),
-          ('role_org_admin', 'Admin', 'Organization administrator', true, 'system'),
-          ('role_doctor', 'Doctor', 'Licensed clinical physician', true, 'system'),
-          ('role_nurse', 'Nurse', 'Clinical nursing staff', true, 'system'),
-          ('role_receptionist', 'Receptionist', 'Front desk and scheduling staff', true, 'system'),
-          ('role_pharmacist', 'Pharmacist', 'Medication dispensing specialist', true, 'system'),
-          ('role_lab_tech', 'Lab Technician', 'Diagnostic lab operator', true, 'system'),
-          ('role_patient', 'Patient', 'Self-service patient portal user', true, 'system'),
-          ('role_member', 'Member', 'Standard organization member', true, 'system')
-        ON CONFLICT (id) DO NOTHING;
+          ('role_superadmin', 'SuperAdmin', 'Unrestricted platform administration across all organizations and modules', true, 'system'),
+          ('role_org_admin', 'Admin', 'Tenant-scoped organization and clinic administrator', true, 'system'),
+          ('role_doctor', 'Doctor', 'Licensed clinical physician managing consultations, EHR, diagnoses, and prescriptions', true, 'system'),
+          ('role_nurse', 'Nurse', 'Clinical nursing staff managing patient intake, vitals, triage queue, and clinical forms', true, 'system'),
+          ('role_receptionist', 'Receptionist', 'Front desk coordinator handling registration, scheduling, queue, invoicing, and consents', true, 'system'),
+          ('role_pharmacist', 'Pharmacist', 'Medication dispensing and pharmacy inventory specialist', true, 'system'),
+          ('role_lab_tech', 'Lab Technician', 'Diagnostic laboratory and radiology RIS/PACS operator', true, 'system'),
+          ('role_patient', 'Patient', 'Self-service patient portal user with strict record ownership isolation', true, 'system'),
+          ('role_member', 'Member', 'Standard authenticated member with self-service profile and workspace read access', true, 'system')
+        ON CONFLICT (id) DO UPDATE
+        SET name = EXCLUDED.name,
+            description = EXCLUDED.description,
+            is_system = true,
+            tenant_id = 'system';
       `);
 
-      await client.query(`
-        INSERT INTO role_permissions (role_id, permission, tenant_id)
-        VALUES 
-          ('role_superadmin', '*', 'system'),
-          ('role_org_admin', 'users:*', 'system'),
-          ('role_org_admin', 'teams:*', 'system'),
-          ('role_org_admin', 'audit:read', 'system'),
-          ('role_org_admin', 'clinic:*', 'system'),
-          ('role_org_admin', 'regional:*', 'system'),
-          ('role_org_admin', 'settings:*', 'system'),
-          ('role_org_admin', 'branding:*', 'system'),
-          ('role_org_admin', 'localization:*', 'system'),
-          ('role_org_admin', 'backup:*', 'system'),
-          ('role_org_admin', 'accounting:*', 'system'),
-          ('role_org_admin', 'notifications:*', 'system'),
-          ('role_org_admin', 'iam:*', 'system'),
-          ('role_org_admin', 'metadata:*', 'system'),
-          ('role_org_admin', 'primitives:*', 'system'),
-          ('role_doctor', 'clinic:dashboard:read', 'system'),
-          ('role_doctor', 'clinic:patients:*', 'system'),
-          ('role_doctor', 'clinic:appointments:*', 'system'),
-          ('role_doctor', 'clinic:queue:read', 'system'),
-          ('role_doctor', 'clinic:practitioners:read', 'system'),
-          ('role_doctor', 'clinic:encounters:*', 'system'),
-          ('role_doctor', 'clinic:ehr:read', 'system'),
-          ('role_doctor', 'clinic:vitals:*', 'system'),
-          ('role_doctor', 'clinic:diagnoses:*', 'system'),
-          ('role_doctor', 'clinic:prescriptions:*', 'system'),
-          ('role_doctor', 'clinic:lab:read', 'system'),
-          ('role_doctor', 'clinic:lab:write', 'system'),
-          ('role_doctor', 'clinic:radiology:*', 'system'),
-          ('role_doctor', 'clinic:procedures:read', 'system'),
-          ('role_doctor', 'clinic:telehealth:*', 'system'),
-          ('role_doctor', 'clinic:documents:*', 'system'),
-          ('role_doctor', 'clinic:forms:*', 'system'),
-          ('role_doctor', 'clinic:followup:write', 'system'),
-          ('role_doctor', 'clinic:consents:*', 'system'),
-          ('role_doctor', 'clinic:terminology:read', 'system'),
-          ('role_doctor', 'clinic:doctor-portal:*', 'system'),
-          ('role_doctor', 'clinic:packages:read', 'system'),
-          ('role_doctor', 'clinic:branches:read', 'system'),
-          ('role_doctor', 'metadata:read', 'system'),
-          ('role_doctor', 'primitives:read', 'system'),
-          ('role_doctor', 'notifications:read', 'system'),
-          ('role_doctor', 'notifications:send', 'system'),
-          ('role_doctor', 'settings:read', 'system'),
-          ('role_doctor', 'settings:write', 'system'),
-          ('role_doctor', 'clinic:finance:read', 'system'),
-          ('role_doctor', 'clinic:staff:read', 'system'),
-          ('role_doctor', 'iam:me:read', 'system'),
-          ('role_doctor', 'iam:self:*', 'system'),
-          ('role_nurse', 'clinic:dashboard:read', 'system'),
-          ('role_nurse', 'clinic:patients:*', 'system'),
-          ('role_nurse', 'clinic:appointments:read', 'system'),
-          ('role_nurse', 'clinic:queue:*', 'system'),
-          ('role_nurse', 'clinic:encounters:read', 'system'),
-          ('role_nurse', 'clinic:ehr:read', 'system'),
-          ('role_nurse', 'clinic:vitals:*', 'system'),
-          ('role_nurse', 'clinic:lab:read', 'system'),
-          ('role_nurse', 'clinic:forms:*', 'system'),
-          ('role_nurse', 'clinic:documents:*', 'system'),
-          ('role_nurse', 'clinic:consents:read', 'system'),
-          ('role_nurse', 'clinic:branches:read', 'system'),
-          ('role_nurse', 'notifications:read', 'system'),
-          ('role_nurse', 'settings:read', 'system'),
-          ('role_nurse', 'settings:write', 'system'),
-          ('role_nurse', 'metadata:read', 'system'),
-          ('role_nurse', 'primitives:read', 'system'),
-          ('role_nurse', 'iam:me:read', 'system'),
-          ('role_nurse', 'iam:self:*', 'system'),
-          ('role_receptionist', 'clinic:dashboard:read', 'system'),
-          ('role_receptionist', 'clinic:patients:*', 'system'),
-          ('role_receptionist', 'clinic:appointments:*', 'system'),
-          ('role_receptionist', 'clinic:queue:*', 'system'),
-          ('role_receptionist', 'clinic:practitioners:read', 'system'),
-          ('role_receptionist', 'clinic:invoices:*', 'system'),
-          ('role_receptionist', 'clinic:finance:read', 'system'),
-          ('role_receptionist', 'clinic:tariffs:read', 'system'),
-          ('role_receptionist', 'clinic:packages:*', 'system'),
-          ('role_receptionist', 'clinic:notifications:write', 'system'),
-          ('role_receptionist', 'notifications:read', 'system'),
-          ('role_receptionist', 'settings:read', 'system'),
-          ('role_receptionist', 'settings:write', 'system'),
-          ('role_receptionist', 'clinic:consents:*', 'system'),
-          ('role_receptionist', 'clinic:branches:read', 'system'),
-          ('role_receptionist', 'metadata:read', 'system'),
-          ('role_receptionist', 'primitives:read', 'system'),
-          ('role_receptionist', 'iam:me:read', 'system'),
-          ('role_receptionist', 'iam:self:*', 'system'),
-          ('role_pharmacist', 'clinic:dashboard:read', 'system'),
-          ('role_pharmacist', 'clinic:pharmacy:*', 'system'),
-          ('role_pharmacist', 'clinic:prescriptions:read', 'system'),
-          ('role_pharmacist', 'clinic:patients:read', 'system'),
-          ('role_pharmacist', 'clinic:branches:read', 'system'),
-          ('role_pharmacist', 'notifications:read', 'system'),
-          ('role_pharmacist', 'settings:read', 'system'),
-          ('role_pharmacist', 'settings:write', 'system'),
-          ('role_pharmacist', 'iam:me:read', 'system'),
-          ('role_pharmacist', 'iam:self:*', 'system'),
-          ('role_lab_tech', 'clinic:dashboard:read', 'system'),
-          ('role_lab_tech', 'clinic:lab:*', 'system'),
-          ('role_lab_tech', 'clinic:radiology:*', 'system'),
-          ('role_lab_tech', 'clinic:patients:read', 'system'),
-          ('role_lab_tech', 'clinic:documents:*', 'system'),
-          ('role_lab_tech', 'clinic:branches:read', 'system'),
-          ('role_lab_tech', 'notifications:read', 'system'),
-          ('role_lab_tech', 'iam:me:read', 'system'),
-          ('role_lab_tech', 'iam:self:*', 'system'),
-          ('role_patient', 'clinic:portal:*', 'system'),
-          ('role_patient', 'clinic:appointments:read', 'system'),
-          ('role_patient', 'clinic:telehealth:*', 'system'),
-          ('role_patient', 'clinic:documents:read', 'system'),
-          ('role_patient', 'clinic:consents:*', 'system'),
-          ('role_patient', 'clinic:packages:read', 'system'),
-          ('role_patient', 'notifications:read', 'system'),
-          ('role_patient', 'iam:me:read', 'system'),
-          ('role_patient', 'iam:self:*', 'system'),
-          ('role_member', 'users:read', 'system'),
-          ('role_member', 'tenancy:read', 'system'),
-          ('role_member', 'iam:me:read', 'system'),
-          ('role_member', 'iam:self:*', 'system')
-        ON CONFLICT (role_id, permission) DO NOTHING;
-      `);
+      // Reconcile official system role permissions safely without deleting custom roles or custom grants
+      for (const roleDef of OFFICIAL_SYSTEM_ROLES) {
+        const permList = [...roleDef.permissions];
+        await client.query(
+          `DELETE FROM role_permissions WHERE role_id = $1 AND NOT (permission = ANY($2::text[]))`,
+          [roleDef.id, permList],
+        );
+        for (const permission of permList) {
+          await client.query(
+            `INSERT INTO role_permissions (role_id, permission, tenant_id)
+             VALUES ($1, $2, 'system')
+             ON CONFLICT (role_id, permission) DO NOTHING`,
+            [roleDef.id, permission],
+          );
+        }
+      }
+
+      // 3a. Always Bootstrap Default Organization Root Admin if None Exists (Product Turnkey Ready)
+      const adminCheck = await client.query<{ id: string }>(
+        `SELECT u.id FROM users u
+         INNER JOIN user_roles ur ON ur.user_id = u.id
+         WHERE ur.role_id = 'role_superadmin' AND u.status = 'active'
+         LIMIT 1`,
+      );
+      if (!adminCheck?.rows?.length) {
+        const initialEmail = (process.env.INITIAL_ADMIN_EMAIL || 'admin@elovira.dev').trim().toLowerCase();
+        const configuredPass = (process.env.INITIAL_ADMIN_PASSWORD || '').trim();
+        const initialPass = configuredPass || 'Admin123!';
+        const initialPassHash = await bcrypt.hash(initialPass, 10);
+
+        if (!configuredPass && process.env.NODE_ENV === 'production') {
+          this.logger.warn(
+            `[DatabaseSeeder] Bootstrapping default Organization Admin (${initialEmail}) with initial setup credentials — set INITIAL_ADMIN_PASSWORD or change password after first login.`,
+          );
+        }
+
+        await client.query(
+          `INSERT INTO users (id, email, password_hash, first_name, last_name, status, failed_login_attempts, tenant_id, active_tenant_id, metadata)
+           VALUES
+             ('usr_superadmin_system', $1, $2, 'Organization', 'Admin', 'active', 0, 'system', 'system', '{"isSuperAdmin":true,"department":"Administration","bio":"Default organization administrator with full module, role, and staff provisioning control."}'::jsonb)
+           ON CONFLICT DO NOTHING;`,
+          [initialEmail, initialPassHash],
+        );
+        const resolvedAdminRes = await client.query<{ id: string }>(
+          `SELECT id FROM users WHERE tenant_id = 'system' AND (id = 'usr_superadmin_system' OR LOWER(email) = LOWER($1)) LIMIT 1`,
+          [initialEmail],
+        );
+        const rootAdminId = resolvedAdminRes?.rows?.[0]?.id || 'usr_superadmin_system';
+        await client.query(
+          `INSERT INTO user_roles (user_id, role_id, tenant_id)
+           VALUES ($1, 'role_superadmin', 'system')
+           ON CONFLICT (user_id, role_id) DO NOTHING;`,
+          [rootAdminId],
+        );
+        await client.query(
+          `INSERT INTO user_tenant_memberships (id, user_id, tenant_id, role_id, is_default, is_active)
+           VALUES ('utm_superadmin_system', $1, 'system', 'role_superadmin', true, true)
+           ON CONFLICT (user_id, tenant_id, role_id) DO NOTHING;`,
+          [rootAdminId],
+        );
+      }
 
       const allowDemoSeed =
         process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEMO_SEED === 'true';
 
       if (allowDemoSeed) {
-        // 3. Seed Default System and Clinical Users (non-production demo fixture accounts)
+        // 3b. Seed Additional Role-Specific Evaluation & Clinical Accounts (when demo seed enabled)
         this.logger.log('[DatabaseSeeder] Seeding administrative & clinical user accounts...');
         const passwordHash = await bcrypt.hash('Admin123!', 10);
 
@@ -244,8 +190,35 @@ export class DatabaseSeederService {
             ('usr_pharmacist_elena', 'pharmacist@elovira.dev', $1, 'Elena', 'Rostova', 'active', 0, 'system', 'system', '{"license":"RPH-8849","department":"Clinical Pharmacy","phone":"+1 555 201 8807","address":"100 Healthcare Blvd, Dispensary Wing","city":"New York","state":"New York","country":"USA","postalCode":"10001","bio":"Lead Clinical Pharmacist overseeing medication dispensing, expiry controls, and supplier POs."}'::jsonb),
             ('usr_lab_tech', 'labtech@elovira.dev', $1, 'Arjun', 'Mehta', 'active', 0, 'system', 'system', '{"department":"Pathology & Laboratory","phone":"+1 555 201 8808","address":"100 Healthcare Blvd, Diagnostics Lab","city":"New York","state":"New York","country":"USA","postalCode":"10001","bio":"Senior Diagnostic Technologist managing hematology, biochemistry, and RIS/PACS imaging workflows."}'::jsonb),
             ('usr_patient_eleanor', 'patient@elovira.dev', $1, 'Eleanor', 'Vance', 'active', 0, 'system', 'system', '{"patientPortal":true,"phone":"+1 (555) 234-5678","address":"742 Evergreen Terrace","city":"Springfield","state":"Oregon","country":"USA","postalCode":"97477","bio":"Outpatient portal member tracking cardiovascular wellness and lab diagnostics."}'::jsonb)
-          ON CONFLICT (tenant_id, email) DO UPDATE SET password_hash = EXCLUDED.password_hash, active_tenant_id = 'system', metadata = EXCLUDED.metadata;
+          ON CONFLICT (tenant_id, email) DO UPDATE
+          SET first_name = EXCLUDED.first_name,
+              last_name = EXCLUDED.last_name,
+              status = 'active',
+              metadata = COALESCE(users.metadata, EXCLUDED.metadata);
         `, [passwordHash]);
+
+        const systemRoleIds = OFFICIAL_SYSTEM_ROLES.map((r) => r.id);
+        const officialSeedRoles: Array<[string, string]> = [
+          ['usr_superadmin_system', 'role_superadmin'],
+          ['usr_orgadmin_system', 'role_org_admin'],
+          ['usr_doctor_smith', 'role_doctor'],
+          ['usr_doctor_chen', 'role_doctor'],
+          ['usr_nurse_sarah', 'role_nurse'],
+          ['usr_receptionist_john', 'role_receptionist'],
+          ['usr_pharmacist_elena', 'role_pharmacist'],
+          ['usr_lab_tech', 'role_lab_tech'],
+          ['usr_patient_eleanor', 'role_patient'],
+        ];
+        for (const [uid, expectedRoleId] of officialSeedRoles) {
+          await client.query(
+            `DELETE FROM user_roles WHERE user_id = $1 AND role_id <> $2 AND role_id = ANY($3::text[])`,
+            [uid, expectedRoleId, systemRoleIds],
+          );
+          await client.query(
+            `DELETE FROM user_tenant_memberships WHERE user_id = $1 AND tenant_id = 'system' AND role_id <> $2 AND role_id = ANY($3::text[])`,
+            [uid, expectedRoleId, systemRoleIds],
+          );
+        }
 
         await client.query(`
           INSERT INTO user_roles (user_id, role_id, tenant_id)
@@ -277,7 +250,7 @@ export class DatabaseSeederService {
           ON CONFLICT (user_id, tenant_id, role_id) DO NOTHING;
         `);
       } else {
-        this.logger.warn('[DatabaseSeeder] Production mode detected — skipped demo account seeding.');
+        this.logger.log('[DatabaseSeeder] Clean product install: demo clinic accounts skipped (Organization Admin ready).');
       }
 
       // 4. Seed Canonical Currencies

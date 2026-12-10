@@ -14,7 +14,10 @@ import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from '
 import { Response } from 'express';
 import { RequestContext } from '../../../../common/context/request-context';
 import { CurrentUser } from '../../../../common/decorators/current-user.decorator';
-import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
+import {
+  RequireAnyPermission,
+  RequirePermissions,
+} from '../../../../common/decorators/require-permissions.decorator';
 import { AuthenticatedUser } from '../../../../common/types/auth.types';
 import { DocumentCategory } from '../../clinic.types';
 import { DocumentsService } from './documents.service';
@@ -26,15 +29,15 @@ export class DocumentsController {
   constructor(private readonly docsService: DocumentsService) {}
 
   @Get('documents')
-  @RequirePermissions('clinic:documents:read')
-  @ApiOperation({ summary: 'List recent clinical attachments across the clinic' })
+  @RequireAnyPermission('clinic:documents:read', 'own:documents:read')
+  @ApiOperation({ summary: 'List recent clinical attachments across the clinic or own patient records' })
   async listRecent(@CurrentUser() user: AuthenticatedUser) {
     const tenantId = RequestContext.getTenantId() || 'system';
     return this.docsService.listRecentDocuments(tenantId, user);
   }
 
   @Get('patients/:id/documents')
-  @RequirePermissions('clinic:documents:read')
+  @RequireAnyPermission('clinic:documents:read', 'own:documents:read')
   @ApiOperation({ summary: 'List secure clinical attachments for a patient' })
   async list(
     @Param('id') patientId: string,
@@ -91,7 +94,7 @@ export class DocumentsController {
   }
 
   @Get('patients/:id/documents/:docId/content')
-  @RequirePermissions('clinic:documents:read')
+  @RequireAnyPermission('clinic:documents:read', 'own:documents:read')
   @ApiOperation({ summary: 'Download decrypted clinical attachment binary for a patient' })
   async downloadForPatient(
     @Param('id') patientId: string,
@@ -108,7 +111,7 @@ export class DocumentsController {
   }
 
   @Get('documents/:docId/download')
-  @RequirePermissions('clinic:documents:read')
+  @RequireAnyPermission('clinic:documents:read', 'own:documents:read')
   @ApiOperation({ summary: 'Download decrypted clinical attachment binary by document ID' })
   async downloadById(
     @Param('docId') docId: string,

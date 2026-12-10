@@ -4,7 +4,6 @@
  * Sticky header component providing global interaction controls:
  * - Mobile sidebar drawer toggle with directional icons based on layout state.
  * - Global application search bar with shortcut key badge (Command / Ctrl).
- * - AI Assistance quick-launch banner.
  * - Calendar and Settings navigation shortcuts.
  * - Light / Dark mode quick-toggle button with sun/moon icon state.
  * - Clinical notification dropdown drawer.
@@ -26,7 +25,6 @@ import {
   Settings,
   Moon,
   Sun,
-  Sparkles,
   Command,
   ArrowRight,
   ListSortDescendingIcon,
@@ -36,6 +34,8 @@ import {
 import { Link } from "react-router";
 import { Button, Input } from "@elovira/ui";
 import { cn } from "@/lib/utils";
+import { usePermissions } from "@/hooks/use-permissions";
+import { resolveDefaultLandingRoute } from "@/config/route-permissions";
 import { ProfileDropdown } from "@/components/common/ProfileDropdown";
 import { NotificationDropdown } from "@/components/common/NotificationDropdown";
 import logo from "@/assets/img/logo.svg";
@@ -59,13 +59,25 @@ export function Header() {
     selectedBranchId,
     setSelectedBranchId,
   } = useEnterpriseContext();
+  const { user, hasPermission } = usePermissions();
+  const canReadBranches = hasPermission("clinic:branches:read");
   const { data: branches = [] } = useQuery<Array<{ id: string; name: string; code: string }>>({
     queryKey: ["header-branches"],
     queryFn: () => apiClient.get<Array<{ id: string; name: string; code: string }>>("/clinic/branches"),
+    enabled: canReadBranches,
     staleTime: 60_000,
     retry: false,
   });
   const isMini = layoutMode === "mini";
+  const homePath = resolveDefaultLandingRoute(user);
+  const calendarTarget = hasPermission("clinic:appointments:read")
+    ? "/receptionist-appointment-calendar"
+    : hasPermission("clinic:doctor-portal:read")
+      ? "/doctors-schedules"
+      : hasPermission("clinic:portal:read")
+        ? "/patient-appointments"
+        : "/profile";
+  const settingsTarget = hasPermission("branding:read") ? "/organization-settings" : "/profile-settings";
 
   return (
     <header
@@ -75,7 +87,7 @@ export function Header() {
       <div className="flex items-center gap-3 flex-1">
         {/* Horizontal Layout Logo (Desktop) */}
         {layoutMode === "horizontal" && (
-          <Link to="/" className="hidden lg:flex items-center mr-2 flex-shrink-0">
+          <Link to={homePath} className="hidden lg:flex items-center mr-2 flex-shrink-0">
             <img
               src={themeMode === "dark" ? (branding.logoDarkUrl || logoWhite) : (branding.logoUrl || logo)}
               alt={branding.appTitle}
@@ -166,33 +178,30 @@ export function Header() {
           </div>
         </div>
 
-        {/* AI Assistance */}
-        <Link
-          to="/patient-ai-assistant"
-          className="hidden lg:flex items-center bg-gradient-to-b from-primary to-[#171E68] text-white px-3 h-8 rounded-md text-xs font-medium mr-1 shadow-sm hover:opacity-90 transition-opacity"
-        >
-          AI Assistance
-          <Sparkles className="ml-1.5 h-3.5 w-3.5" />
-        </Link>
-
         {/* Icon Buttons */}
         <div className="flex items-center gap-2">
           <Button
+            asChild
             variant="ghost"
             size="icon-sm"
             className="border border-[var(--topbar-border)] text-[var(--topbar-fg)] hover:bg-[var(--topbar-fg)]/10 hover:text-[var(--topbar-fg)] transition-colors"
             data-title="Calendar"
           >
-            <Calendar className="h-4 w-4" />
+            <Link to={calendarTarget} aria-label="Calendar">
+              <Calendar className="h-4 w-4" />
+            </Link>
           </Button>
 
           <Button
+            asChild
             variant="ghost"
             size="icon-sm"
             className="border border-[var(--topbar-border)] text-[var(--topbar-fg)] hover:bg-[var(--topbar-fg)]/10 hover:text-[var(--topbar-fg)] transition-colors"
             data-title="Settings"
           >
-            <Settings className="h-4 w-4" />
+            <Link to={settingsTarget} aria-label="Settings">
+              <Settings className="h-4 w-4" />
+            </Link>
           </Button>
 
           <Button

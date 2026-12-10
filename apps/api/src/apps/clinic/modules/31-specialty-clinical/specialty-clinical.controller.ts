@@ -48,7 +48,7 @@ export class SpecialtyClinicalController {
   }
 
   @Get('insights')
-  @RequirePermissions('clinic:dashboard:read')
+  @RequirePermissions('clinic:encounters:read')
   @ApiOperation({ summary: 'List clinical decision support alerts & preventive care gaps' })
   listInsights(@Query('patientId') patientId?: string) {
     const tenantId = RequestContext.getTenantId() || 'system';

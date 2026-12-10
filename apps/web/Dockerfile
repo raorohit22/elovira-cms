@@ -38,8 +38,8 @@ COPY apps/web/ apps/web/
 # Copy shared packages source (web may import from them)
 COPY packages/ packages/
 
-# Set the API URL at build time (overridable via --build-arg)
-ARG VITE_API_URL=http://localhost:3000
+# Set the API URL at build time (defaults to same-origin nginx /api reverse proxy)
+ARG VITE_API_URL=/api
 ENV VITE_API_URL=${VITE_API_URL}
 
 # Build the Vite app

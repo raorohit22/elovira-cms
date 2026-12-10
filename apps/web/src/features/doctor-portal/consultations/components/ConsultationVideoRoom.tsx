@@ -8,7 +8,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Mic, MicOff, PhoneOff, Share2, Video, VideoOff, Wifi } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@elovira/ui";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, resolveWebSocketUrl } from "@/lib/api-client";
 
 interface ConsultationVideoRoomProps {
   roomId: string;
@@ -18,9 +18,6 @@ interface ConsultationVideoRoomProps {
   onEndCall: () => void;
   onReconnect: () => void;
 }
-
-const API_BASE =
-  (import.meta.env.VITE_API_URL as string | undefined) || "http://localhost:3000";
 
 export const ConsultationVideoRoom: React.FC<ConsultationVideoRoomProps> = ({
   roomId,
@@ -93,7 +90,9 @@ export const ConsultationVideoRoom: React.FC<ConsultationVideoRoomProps> = ({
 
       const token = localStorage.getItem("accessToken") || "";
       if (token) {
-        const wsUrl = `${API_BASE.replace(/^http/i, "ws")}/ws/telehealth?roomId=${encodeURIComponent(roomId)}&token=${encodeURIComponent(token)}`;
+        const wsUrl = resolveWebSocketUrl(
+          `/ws/telehealth?roomId=${encodeURIComponent(roomId)}&token=${encodeURIComponent(token)}`,
+        );
         const ws = new WebSocket(wsUrl);
         wsRef.current = ws;
 

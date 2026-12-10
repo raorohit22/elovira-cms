@@ -384,6 +384,10 @@ export class NotificationsService {
       );
       return { deleted: true };
     }
+    const existing = this.notificationsStore.get(notificationId);
+    if (!existing || existing.tenantId !== tenantId || existing.recipientId !== userId) {
+      throw new NotFoundException(`Notification '${notificationId}' not found for user '${userId}'`);
+    }
     this.notificationsStore.delete(notificationId);
     return { deleted: true };
   }

@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RequestContext } from '../../../../common/context/request-context';
-import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
+import { RequireAnyPermission, RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
 import { BranchesService } from './branches.service';
 import { CreateBranchInput } from './branches.repository';
 
@@ -12,7 +12,7 @@ export class BranchesController {
   constructor(private readonly branchesService: BranchesService) {}
 
   @Get()
-  @RequirePermissions('clinic:branches:read')
+  @RequireAnyPermission('clinic:branches:read', 'clinic:doctor-portal:read', 'clinic:appointments:read')
   @ApiOperation({ summary: 'List clinic branches and physical room facilities' })
   async list() {
     const tenantId = RequestContext.getTenantId() || 'system';

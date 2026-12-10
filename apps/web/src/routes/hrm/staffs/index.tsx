@@ -22,6 +22,7 @@ import {
   useStaffMutations,
   type ApiStaffRow,
 } from "@/lib/hooks/use-hrm";
+import { useCreateUser } from "@/lib/hooks/use-users";
 
 function adaptApiStaff(e: ApiStaffRow): Staff {
   const joining = e.joining_date ? new Date(e.joining_date) : new Date();
@@ -62,6 +63,7 @@ function StaffsPage() {
   const { data: apiStaffs = [] } = useClinicStaffList();
   const { data: deptRows = [] } = useClinicDepartmentsList();
   const { create, update, remove } = useStaffMutations();
+  const createUser = useCreateUser();
   const staffs = useMemo(() => apiStaffs.map(adaptApiStaff), [apiStaffs]);
 
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -99,6 +101,25 @@ function StaffsPage() {
         pincode: data.pincode,
       });
       toast.success("Staff member added");
+
+      if (data.createLogin && data.loginPassword && data.email) {
+        try {
+          await createUser.mutateAsync({
+            fullName: data.name,
+            email: data.email,
+            password: data.loginPassword,
+            roles: data.assignedRoleIds?.length ? data.assignedRoleIds : [data.role],
+            isActive: data.status === "Available",
+          });
+          toast.success(`Provisioned login account & role access for ${data.email}`);
+        } catch (userErr: unknown) {
+          const msg =
+            userErr && typeof userErr === "object" && "message" in userErr
+              ? String((userErr as { message: unknown }).message)
+              : "Check Users & Access";
+          toast.warning(`Staff profile saved, but login creation failed: ${msg}`);
+        }
+      }
     } catch {
       toast.error("Failed to create staff member");
     }

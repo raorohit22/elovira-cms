@@ -13,11 +13,13 @@
  * @module features/hrm/staffs/components/AddStaffModal
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Modal,
   Button,
+  Checkbox,
   Input,
+  Label,
   DatePicker,
   Select,
   SelectContent,
@@ -27,6 +29,8 @@ import {
 } from "@elovira/ui";
 import { useClinicDesignations } from "@/lib/hooks/use-hrm";
 import { useGeographicCountries } from "@/lib/hooks/use-geographic";
+import { useRoles } from "@/lib/hooks/use-users";
+import { usePermissions } from "@/hooks/use-permissions";
 import type {
   StaffFormData,
   StaffStatus,
@@ -34,7 +38,7 @@ import type {
   StaffBloodGroup,
   StaffType,
 } from "../types/staff";
-import { Camera, User } from "lucide-react";
+import { Camera, KeyRound, User } from "lucide-react";
 
 const STAFF_ROLES = [
   "Admin",
@@ -73,6 +77,19 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
 }) => {
   const { data: designationRows = [] } = useClinicDesignations();
   const { data: countryRows = [] } = useGeographicCountries();
+  const { hasPermission } = usePermissions();
+  const canReadRoles = hasPermission("iam:roles:read");
+  const canCreateUsers = hasPermission("users:write");
+  const { data: rbacRoles = [] } = useRoles(canReadRoles);
+
+  const staffRbacRoles = useMemo(
+    () => rbacRoles.filter((r) => r.id !== "role_superadmin" && r.id !== "role_patient"),
+    [rbacRoles],
+  );
+  const availableRoles = useMemo(() => {
+    const names = staffRbacRoles.map((r) => r.name).filter(Boolean);
+    return names.length > 0 ? names : STAFF_ROLES;
+  }, [staffRbacRoles]);
 
   const designationOptions = useMemo(() => {
     const names = designationRows.map((d) => d.name).filter(Boolean);
@@ -100,14 +117,15 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
   const [city, setCity] = useState("");
   const [pincode, setPincode] = useState("");
   const [status, setStatus] = useState<StaffStatus>("Available");
+  const [createLogin, setCreateLogin] = useState(false);
+  const [loginPassword, setLoginPassword] = useState("");
+  const [assignedRoleIds, setAssignedRoleIds] = useState<string[]>([]);
 
-  useEffect(() => {
-    if (!country && countryOptions[0]) setCountry(countryOptions[0]);
-  }, [countryOptions, country]);
+  const selectedCountry = country || countryOptions[0] || "";
 
   const resetForm = () => {
     setName("");
-    setRole(STAFF_ROLES[0]);
+    setRole(availableRoles[0] || STAFF_ROLES[0]);
     setDesignation(designationOptions[0] || STAFF_DESIGNATION_DEFAULTS[0]);
     setPhone("");
     setEmail("");
@@ -123,11 +141,25 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
     setCity("");
     setPincode("");
     setStatus("Available");
+    setCreateLogin(false);
+    setLoginPassword("");
+    setAssignedRoleIds([]);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    if (createLogin && loginPassword.length < 8) return;
+
+    const matchedPrimaryRole = staffRbacRoles.find(
+      (r) => r.name.toLowerCase() === role.toLowerCase(),
+    );
+    const effectiveRoleIds =
+      assignedRoleIds.length > 0
+        ? assignedRoleIds
+        : matchedPrimaryRole
+          ? [matchedPrimaryRole.id]
+          : [role];
 
     onAdd({
       name: name.trim(),
@@ -142,11 +174,14 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
       staffType,
       addressLine1: addressLine1.trim(),
       addressLine2: addressLine2.trim(),
-      country,
+      country: selectedCountry,
       state: state.trim(),
       city: city.trim(),
       pincode: pincode.trim(),
       status,
+      createLogin,
+      loginPassword: createLogin ? loginPassword : undefined,
+      assignedRoleIds: createLogin ? effectiveRoleIds : undefined,
     });
 
     resetForm();
@@ -214,7 +249,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                   <SelectValue placeholder="Select Role" />
                 </SelectTrigger>
                 <SelectContent className="z-[1100]">
-                  {STAFF_ROLES.map((r) => (
+                  {availableRoles.map((r) => (
                     <SelectItem key={r} value={r} className="text-xs">
                       {r}
                     </SelectItem>
@@ -401,6 +436,61 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
           </div>
         </div>
 
+        {canCreateUsers && canReadRoles && (
+          <div className="p-3.5 rounded-xs border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 space-y-3">
+            <label className="flex items-center gap-2.5 cursor-pointer">
+              <Checkbox
+                checked={createLogin}
+                onCheckedChange={(checked) => setCreateLogin(Boolean(checked))}
+              />
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                <KeyRound className="w-3.5 h-3.5 text-primary" />
+                Provision Login Credentials & RBAC Access Role
+              </span>
+            </label>
+
+            {createLogin && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div className="space-y-1.5">
+                  <Label htmlFor="staff-login-password" className="text-xs font-medium">
+                    Initial Login Password <span className="text-rose-500">*</span>
+                  </Label>
+                  <Input
+                    id="staff-login-password"
+                    type="password"
+                    placeholder="Minimum 8 characters"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    required
+                    minLength={8}
+                    className="h-9 text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium">Assigned Access Roles</Label>
+                  <div className="max-h-24 overflow-y-auto border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xs p-2 space-y-1">
+                    {staffRbacRoles.map((rbacRole) => (
+                      <label key={rbacRole.id} className="flex items-center gap-2 text-xs cursor-pointer">
+                        <Checkbox
+                          checked={assignedRoleIds.includes(rbacRole.id)}
+                          onCheckedChange={() =>
+                            setAssignedRoleIds((prev) =>
+                              prev.includes(rbacRole.id)
+                                ? prev.filter((id) => id !== rbacRole.id)
+                                : [...prev, rbacRole.id],
+                            )
+                          }
+                        />
+                        <span>{rbacRole.name}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Section 3: Address Information */}
         <div>
           <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-3 border-b border-slate-200 dark:border-slate-800 pb-2">
@@ -438,7 +528,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
               <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
                 Country
               </label>
-              <Select value={country} onValueChange={(val) => setCountry(val)}>
+              <Select value={selectedCountry} onValueChange={(val) => setCountry(val)}>
                 <SelectTrigger className="h-9 text-xs">
                   <SelectValue placeholder="Select Country" />
                 </SelectTrigger>

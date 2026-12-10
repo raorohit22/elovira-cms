@@ -6,9 +6,9 @@
 
 import { useEffect, useState } from "react";
 import { Clock, Monitor, Users } from "lucide-react";
+import { API_BASE_URL } from "@/lib/api-client";
 
-const API_BASE =
-  (import.meta.env.VITE_API_URL as string | undefined) || "http://localhost:3000";
+const API_BASE = API_BASE_URL;
 
 interface PublicBoardTicket {
   tokenNumber: string;

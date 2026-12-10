@@ -22,7 +22,13 @@ import {
   type InvoiceRecord,
 } from "./PatientInvoiceDetailModal";
 
-export const PatientInvoicesList: React.FC = () => {
+export interface PatientInvoicesListProps {
+  onCountChange?: (count: number) => void;
+}
+
+export const PatientInvoicesList: React.FC<PatientInvoicesListProps> = ({
+  onCountChange,
+}) => {
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isPaying, setIsPaying] = useState<string | null>(null);
@@ -41,13 +47,14 @@ export const PatientInvoicesList: React.FC = () => {
       );
       if (Array.isArray(data)) {
         setInvoices(data);
+        onCountChange?.(data.length);
       }
     } catch {
       toast.error("Failed to load patient invoices");
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [onCountChange]);
 
   useEffect(() => {
     fetchInvoices();
@@ -57,7 +64,7 @@ export const PatientInvoicesList: React.FC = () => {
   const handlePayNow = async (inv: InvoiceRecord) => {
     setIsPaying(inv.id);
     try {
-      await apiClient.post(`/clinic/invoices/${inv.dbId}/payments`, {
+      await apiClient.post(`/clinic/patient-portal/invoices/${inv.dbId}/pay`, {
         paymentMethod: "CREDIT_CARD",
         amount: inv.balanceAmount || inv.amount,
         transactionReference: `PAY-${Date.now()}`,

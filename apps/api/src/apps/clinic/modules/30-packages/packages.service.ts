@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { RequestContext } from '../../../../common/context/request-context';
+import {
+  hasClinicStaffAccess,
+  resolveOwnPatientRecordId,
+} from '../../shared/patient-ownership.helper';
 import { ClinicRepository } from '../../repositories/clinic.repository';
 import { BillingService } from '../16-billing/billing.service';
 import { PackageInclusionItem, PackagesRepository } from './packages.repository';
@@ -94,7 +99,16 @@ export class PackagesService {
   }
 
   async listEnrollments(tenantId: string, patientId?: string) {
-    return this.pkgRepo ? this.pkgRepo.listEnrollments(tenantId, patientId) : [];
+    if (!this.pkgRepo) return [];
+    const user = RequestContext.getUser();
+    if (user && !hasClinicStaffAccess(user, ['clinic:packages:read'])) {
+      const ownPatientId = await resolveOwnPatientRecordId(user, tenantId, this.clinicRepo);
+      if (patientId && patientId !== ownPatientId) {
+        throw new ForbiddenException('Access denied: patients may only view their own service packages');
+      }
+      return this.pkgRepo.listEnrollments(tenantId, ownPatientId);
+    }
+    return this.pkgRepo.listEnrollments(tenantId, patientId);
   }
 
   async redeemEntitlement(

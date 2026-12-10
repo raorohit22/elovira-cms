@@ -6,19 +6,18 @@
  * - Real-time patient health dashboard metrics (appointments, vitals, active medications)
  * - Longitudinal biometric trend chart data (7-day heart rate & blood pressure)
  * - Self-service patient vitals logging and appointment bookings
- * - Context-aware AI Medical Health Assistant
  *
  * @enterprise-standard NestJS OpenAPI / Enterprise REST Standard
  */
 
-import { Controller, Get, Post, Body, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Query, Param } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { RequestContext } from '../../../../common/context/request-context';
 import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
+import { RecordPaymentDto } from '../../dtos/clinic.dtos';
 import {
   TeleconsultationService,
   RecordVitalsDto,
-  AiChatDto,
 } from './teleconsultation.service';
 
 @ApiTags('Clinic: Patient Portal & Telemedicine')
@@ -77,14 +76,6 @@ export class PatientPortalController {
     return this.teleService.createPatientAppointment(tenantId, body);
   }
 
-  @Post('ai-chat')
-  @RequirePermissions('clinic:portal:read')
-  @ApiOperation({ summary: 'Context-aware AI Health Assistant referencing live patient medical record' })
-  async askAiAssistant(@Body() body: AiChatDto) {
-    const tenantId = RequestContext.getTenantId() || 'system';
-    return this.teleService.answerAiQuery(tenantId, body);
-  }
-
   @Get('health-reports')
   @RequirePermissions('clinic:portal:read')
   @ApiOperation({ summary: 'Get diagnostic health reports, monthly testing volume series, and status counts' })
@@ -99,6 +90,14 @@ export class PatientPortalController {
   async getInvoices(@Query('patientId') patientId?: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
     return this.teleService.getPatientInvoices(tenantId, patientId);
+  }
+
+  @Post('invoices/:id/pay')
+  @RequirePermissions('clinic:portal:write')
+  @ApiOperation({ summary: 'Pay own patient invoice via self-service portal' })
+  async payInvoice(@Param('id') invoiceId: string, @Body() body: RecordPaymentDto) {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    return this.teleService.payPatientInvoice(tenantId, invoiceId, body);
   }
 
   @Get('prescriptions')

@@ -38,6 +38,11 @@ export interface AuthenticatedUser {
    * Flag indicating whether the user possesses unconditional superadmin privileges.
    */
   isSuperAdmin?: boolean;
+
+  /**
+   * Linked patient profile ID when user holds a patient portal account.
+   */
+  patientId?: string;
 }
 
 /**

@@ -78,9 +78,8 @@ import { HrmAssetsRepository } from './repositories/hrm-assets.repository';
 import { GeographicRepository } from './modules/25-branches/geographic.repository';
 import { GeographicController } from './modules/25-branches/geographic.controller';
 import { IncomeClaimsRepository } from './modules/16-billing/income-claims.repository';
-import { CmsRepository } from './modules/32-cms-support/cms.repository';
 import { SupportRepository } from './modules/32-cms-support/support.repository';
-import { CmsController, SupportController } from './modules/32-cms-support/cms-support.controller';
+import { SupportController } from './modules/32-cms-support/cms-support.controller';
 import { WorkspaceRepository } from './modules/33-workspace/workspace.repository';
 import { NursingOpsRepository } from './modules/33-workspace/nursing-ops.repository';
 import { WorkspaceController } from './modules/33-workspace/workspace.controller';
@@ -173,7 +172,6 @@ const featureControllers = [
   PackagesController,
   SpecialtyClinicalController,
   GeographicController,
-  CmsController,
   SupportController,
   WorkspaceController,
 ];
@@ -238,7 +236,6 @@ const featureServices = [
     GeographicRepository,
     HrmAssetsRepository,
     IncomeClaimsRepository,
-    CmsRepository,
     SupportRepository,
     WorkspaceRepository,
     NursingOpsRepository,
@@ -270,7 +267,6 @@ const featureServices = [
     GeographicRepository,
     HrmAssetsRepository,
     IncomeClaimsRepository,
-    CmsRepository,
     SupportRepository,
     WorkspaceRepository,
     NursingOpsRepository,
