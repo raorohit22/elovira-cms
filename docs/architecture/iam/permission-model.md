@@ -1,38 +1,35 @@
-# Permission Model & Wildcard Resolution Specification
+# Permission Model, Inheritance DAG & Data Scope Specification
 
-## 1. Core Principles
+## 1. Hybrid Authorization Principles
 
-1. **Default Deny:** No explicit matching permission (nor `@Public()` / `@SelfService()` marker) = `403 Forbidden`.
-2. **Additive Effective Permissions:** An authenticated user's effective permissions are the union of permissions granted across all roles assigned to them within their active tenant context (`user_tenant_memberships` / `user_roles` -> `role_permissions`).
-3. **Explicit Wildcard Boundaries:** Hierarchical colon-delimited matching MUST respect exact `:` segment boundaries:
-   - `'*'` grants all permissions.
-   - `'clinic:*'` matches `'clinic:patients:read'`, `'clinic:dashboard:read'`, etc. (`perm === 'clinic'` or `perm.startsWith('clinic:')`).
-   - `'clinic:patients:*'` matches `'clinic:patients:read'` and `'clinic:patients:write'`, **and MUST NOT match** `'clinic:patients-archive:read'` or `'clinic:patient:read'`.
-4. **Canonical Parity:** Both backend (`RbacGuard` and `PolicyEngineService`) and frontend (`src/lib/permissions.ts`) MUST share the exact same evaluation algorithm.
-5. **No Client Trust:** Frontend checks are UX presentation only; `RbacGuard` and NestJS service guards independently enforce authorization server-side.
+1. **Default Deny:** Unmapped backend routes and unmapped frontend routes/navigation items fail closed (`403 Forbidden` / hidden).
+2. **Explicit Deny Override:** An active `DENY` entry in `iam_user_permission_overrides` (mirrored into `user.deniedPermissions`) unconditionally overrides role, inherited, wildcard, and delegated grants.
+3. **Dual Taxonomy Compatibility (`domain.resource.action` <-> `domain:resource:action`):**
+   - Canonical structured keys in `iam_permissions` (`apps/api/src/modules/iam/constants/permission-catalog.ts`) use `domain.resource.action` (e.g., `patients.patient.read`, `clinical.encounter.sign`, `billing.invoice.approve`, `iam.simulator.execute`).
+   - Bidirectional alias tables (`apps/api/src/common/utils/permission-aliases.ts` & `apps/web/src/lib/permissions.ts`) resolve canonical keys transparently alongside existing `@RequirePermissions('clinic:patients:read')` controller decorators.
+   - Segment-boundary wildcard enforcement applies to both delimiters (`*`, `clinic:*`, `clinic:patients:*`, `patients.patient.*`), preventing cross-segment leakage (e.g., `clinic:patients:*` never matches `clinic:patients-archive:read`; `patients.patient.*` never matches `patients.patient_notes.read`).
 
 ---
 
-## 2. Backend Implementation Defects Identified in Phase 0
+## 2. Controlled Role Inheritance DAG (`iam_role_inheritance`)
 
-1. **`PolicyEngineService` (`apps/api/src/modules/iam/services/policy-engine.service.ts`):**
-   - **Defect:** `const parts = required.split(':'); if (parts.length === 2) ...` only checks single-colon 2-part wildcards. For `'clinic:patients:read'`, `parts.length === 3`, so `PolicyEngineService` falsely rejects users holding `'clinic:patients:*'` or `'clinic:*'`.
-   - **Fix:** Extract `matchesHierarchicalPermission` and `evaluateHierarchicalPermissions` in `apps/api/src/common/utils/permission-matcher.ts` and invoke it in both `RbacGuard` and `PolicyEngineService`.
-2. **Scoped `own:*` Patient Permissions:**
-   - Standard `@RequirePermissions('clinic:appointments:read')` rejects callers holding only `'own:appointments:read'`.
-   - On patient-accessible clinic read endpoints (`/clinic/appointments`, `/clinic/patients/:id/documents`, `/clinic/packages/enrollments`, `/clinic/packages`), support `@RequireAnyPermission('clinic:...:read', 'own:...:read')` **paired with mandatory backend patient ownership enforcement** when the caller only possesses `'own:*'`.
-3. **Stale JWT Permission Claims & Unpersisted Contextual Rules:**
-   - Access JWTs embed `permissions` at login time (`15m` TTL), allowing removed roles or altered `role_permissions` to linger until expiry.
-   - Fix by resolving live user roles/permissions on authenticated token validation (cached with immediate invalidation on `assignRoleToUser`, `updateRole`, `deleteRole`, `saveRolePermissionsMatrix`, `switchTenant`).
-   - Connect `UserPermissionService` to PostgreSQL `user_permissions` table so contextual row-level rules survive process restarts.
+- Any custom or organization role can inherit permissions from one or more parent roles using mode `'ALL'` or `'SELECTED'` (explicit `includedPermissions` / `excludedPermissions`).
+- Cycle detection (`wouldInheritanceCreateCycle`) rejects direct and transitive graph cycles with `400 Bad Request` before persistence.
+- Privilege escalation guardstrips `*`, `tenancy:*`, and `platform.*` during inheritance expansion so inherited clinicians/managers can never gain SuperAdmin capabilities.
 
 ---
 
-## 3. Existing System Permission Catalog (Audited Across 85 Controllers)
+## 3. Data Scopes, ABAC, ReBAC & Column-Level Field Security
 
-Total distinct permission strings declared across backend `@RequirePermissions` decorators: **155** (condensed by domain):
-
-- **Platform Administration & Core Modules:** `accounting:{read,write}`, `approvals:{decide,read,request}`, `audit:read`, `backup:{read,write}`, `branding:{read,write}`, `catalog:{read,write}`, `collaboration:{comment,react,read,write}`, `comments:{read,write}`, `connectors:{read,write}`, `data-exchange:{read,write}`, `documents:{amend,cancel,read,submit,write}`, `files:{read,upload}`, `governance:{read,write}`, `hierarchy:{create,delete,manage,read,write}`, `history:{read,write}`, `inventory:{read,write}`, `jobs:{read,write}`, `localization:{read,write}`, `metadata:{manage,read}`, `notifications:{manage,read,send,write}`, `numbering:{write}`, `plugins:{read,write}`, `primitives:{convert,create,manage,read,write}`, `reference-data:{read,write}`, `regional:tax:{read,write}`, `reporting:{read,write}`, `scheduling:{read,write}`, `search:{read,write}`, `security:{read,write}`, `security_ops:read`, `settings:{read,write}`, `tasks:{create,read,write}`, `teams:{create,invite,read,write}`, `tenancy:{create,read}`, `trash:{read,write}`, `users:{read,write}`, `webhooks:{create,read}`, `workflows:{create,read,transition}`.
-- **IAM & Self-Service:** `iam:api-keys:{read,write}`, `iam:impersonate`, `iam:manage`, `iam:me:read`, `iam:read`, `iam:roles:{create,read}`, `iam:self:write`, `iam:users:assign-role`.
-- **Clinic Domain (`clinic:*`):** `clinic:appointments:{read,write}`, `clinic:branches:{read,write}`, `clinic:consents:{read,write}`, `clinic:dashboard:read`, `clinic:diagnoses:{read,write}`, `clinic:doctor-portal:{read,write}`, `clinic:documents:{read,write}`, `clinic:ehr:read`, `clinic:encounters:{read,write}`, `clinic:finance:{read,write}`, `clinic:followup:write`, `clinic:forms:{read,write}`, `clinic:invoices:{read,write}`, `clinic:lab:{read,verify,write}`, `clinic:notifications:write`, `clinic:packages:{read,write}`, `clinic:patients:{read,write}`, `clinic:pharmacy:{read,write}`, `clinic:portal:{read,write}`, `clinic:practitioners:{read,write}`, `clinic:prescriptions:{read,write}`, `clinic:procedures:read`, `clinic:queue:{read,write}`, `clinic:radiology:{read,write}`, `clinic:reports:read`, `clinic:staff:{read,write}`, `clinic:tariffs:{read,write}`, `clinic:telehealth:{read,write}`, `clinic:terminology:read`, `clinic:vitals:{read,write}`.
-- **Patient Ownership Grants:** `own:appointments:read`, `own:documents:read`, `own:packages:read`.
+- **10 Supported `DataScope` Levels (`role_permissions.data_scope` & overrides):**
+  `PLATFORM`, `TENANT`, `ALL_BRANCHES`, `ASSIGNED_BRANCHES`, `CURRENT_BRANCH`, `ASSIGNED_DEPARTMENTS`, `ASSIGNED_PATIENTS`, `ASSIGNED_APPOINTMENTS`, `CREATED_BY_USER`, `OWN_RECORD`.
+- **Context-Scoped User Role Assignments (`iam_user_role_assignments`):**
+  Binds `(tenant_id, user_id, role_id)` with optional `branch_id`, `department_id`, `valid_from`, and `valid_until` expiration windows.
+- **Temporal Permission Delegations (`iam_permission_delegations`):**
+  Non-escalating ceiling validation (`assertCallerCanAssignPermissions` + intersection with delegator effective permissions), mandatory `valid_until`, instant `/iam/delegations/:id/revoke` invalidation.
+- **ABAC Contextual Policies (`iam_abac_policies`) & ReBAC Tuples (`iam_resource_relationships`):**
+  Evaluates blocked resource statuses (`CLOSED`, `LOCKED`), branch/department matching, UTC hours, and practitioner-to-patient assignments (`PRIMARY_DOCTOR`, `CARE_TEAM_NURSE`).
+- **Clinical Break-Glass Protocol (`cln_break_glass_sessions`):**
+  Audited, time-limited emergency read override (`5–120` min) scoped strictly to clinical read domains (`patients.*`, `clinical.*`, `clinic:*`) — never bypassing billing, IAM, or mutation endpoints — with compliance approval/flagging workflow.
+- **Field-Level Security (`field_permissions`):**
+  PostgreSQL-persisted PermLevels `(0–9)` hydrated across restarts in `FieldPermissionService` and configurable per entity in the UI Field Security drawer.

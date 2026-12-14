@@ -1,72 +1,55 @@
-# Elovira RBAC Architecture Audit & Target Design
+# Elovira Enterprise IAM & RBAC/ABAC/ReBAC Architecture
 
-**Phase:** 0 (Baseline Audit) & Target Architecture  
 **System:** Elovira Enterprise Clinic Management System (CMS)  
-**Scope:** `apps/api` (NestJS 85 controllers) & `apps/web` (React Router v8, 225 routes)
+**Scope:** PostgreSQL Migrations `096`–`097`, `apps/api` (`src/modules/iam/*`, `src/common/guards/*`), and `apps/web` (`src/routes/*`, `src/features/administration/*`, `src/config/*`)
 
 ---
 
-## 1. Executive Summary
-
-While Elovira already possesses foundational defense-in-depth infrastructure (`RequestContextMiddleware`, `TokenAuthMiddleware`, `DefaultDenyAuthGuard`, `RbacGuard`, `TenantConsistencyGuard`), auditing the end-to-end backend and frontend implementation uncovered **critical authorization, multi-tenancy, and UX consistency defects**:
-
-1. **`PolicyEngineService` Wildcard Bug:** `apps/api/src/modules/iam/services/policy-engine.service.ts` only evaluates 2-part wildcards (`parts.length === 2`), causing 3-part clinical permissions (`clinic:patients:read` vs `clinic:patients:*`) to fail inside policy checks despite succeeding in `RbacGuard.matchesPermission`.
-2. **Backend HTTP-Verb vs Permission Mismatches:** Across 85 controllers, 0 endpoints lack decorators, **but** mutating (`@Post`/`@Patch`/`@Delete`) handlers in `CmsController`, `SupportController`, `WorkspaceController`, and `NotificationsController` check `:read` permissions (`clinic:dashboard:read`, `iam:me:read`, `notifications:read`) instead of write permissions.
-3. **Patient Teleconsultation Privilege Escalation & Missing Ownership Checks:**
-   - `TeleconsultationController` (`POST /clinic/teleconsultations/prescriptions`) requires `clinic:telehealth:write` (which `role_patient` holds) instead of `clinic:prescriptions:write`.
-   - `ConsentService` (`GET/POST /clinic/patients/:id/consents`) lacks record ownership verification even though `role_patient` holds `clinic:consents:*`.
-   - `AppointmentsController`, `PackagesController`, and `BillingController` lack `own:*` scoped patient filtering/validation.
-4. **Tenant & Privilege Escalation Leaks in IAM Services:**
-   - `UserManagementService` queries `(u.tenant_id = $1 OR u.tenant_id = 'system')` and `(sar.tenant_id = $1 OR sar.tenant_id = 'system')`, leaking `system` users/SARs to non-superadmin tenant admins and allowing non-superadmins to modify `system` roles (`is_system = true`) or assign `['*']` / `role_superadmin`.
-   - `orgadmin@elovira.dev` (`role_org_admin`) is currently seeded in `tenant_id = 'system'`, while `backup`, `audit`, `connectors`, and `webhooks` bypass isolation via `OR $1 = 'system'` rather than checking `user.isSuperAdmin === true`.
-   - `TenancyController` (`GET /tenants`, `GET /tenants/:id`) allows any `role_member` (`tenancy:read`) to enumerate all platform tenants.
-   - `ImpersonationController` reads `req.user?.sub` (undefined on `AuthenticatedUser`, which uses `id`) and falls back to `'usr_superadmin'`, without blocking `role_org_admin` from impersonating SuperAdmins or cross-tenant accounts.
-5. **JWT Permission Staleness & Unconnected `UserPermissionService`:** Updating role permissions or assigning roles does not immediately invalidate existing active JWT claims; `UserPermissionService` only reads an in-memory map rather than PostgreSQL `user_permissions`.
-6. **Frontend Default-Allow Sidebar & Unfiltered Horizontal Navigation:**
-   - `apps/web/src/components/layout/Sidebar.tsx` falls back to visible whenever `getRequiredPermissionsForPath(item.path)` returns `undefined`.
-   - 165 of 225 routes are omitted from `PREFIX_PERMISSIONS` (`apps/web/src/config/route-permissions.ts`), failing open on both Sidebar visibility and `ProtectedRoute`.
-   - `Sidebar.tsx` switches across 6 hardcoded portal navigation arrays by URL prefix (`isDoctorRoute`, etc.) and renders unconditional `"Admin ->"` links to `/`.
-   - `HorizontalNav.tsx` performs zero permission filtering.
-7. **Broken & Demo Theme Navigation:** 10 paths in `navigation.ts` have no backing routes (`/voice-call`, `/video-call`, `/outgoing-call`, `/incoming-call`, `/call-history`, `/applications/file-manager`, `/applications/social-feed`, `/applications/search-list`, `/starter`, `/timeline`), alongside pure theme showcase items (`Coming Soon`, `Under Maintenance`, `Error Pages`, `Authentication` cover/illustration/basic variants).
-
----
-
-## 2. Target Architecture
+## 1. Layered Dynamic Authorization Architecture
 
 ```text
-Authenticated Identity (JWT validated + live permission revision check)
+Authenticated User Identity (JWT / API Key validated + live DB/Redis revision check)
    │
    ▼
-Assigned Tenant-Scoped Roles (role_superadmin | role_org_admin | ... | role_member)
+Context-Scoped Role Assignments (`iam_user_role_assignments`: Tenant × Branch × Dept × Validity)
+   │
+   ├──► Controlled Role Inheritance DAG (`iam_role_inheritance`: ALL / SELECTED, cycle-checked)
+   ├──► Direct User Overrides (`iam_user_permission_overrides`: ALLOW / explicit DENY)
+   ├──► Time-Bound Delegations (`iam_permission_delegations`: ceiling-validated + revocable)
    │
    ▼
-Authoritative Role Permissions + Row-Level Context (PostgreSQL + Invalidation Cache)
-   │
-   ├──► Shared Permission Matcher (`*`, `domain:*`, `domain:res:*` with strict `:` boundaries)
-   │
-   ├──► Backend Guard Pipeline
-   │      1. RequestContextMiddleware + TokenAuthMiddleware
-   │      2. DefaultDenyAuthGuard (@Public() bypass only)
-   │      3. RbacGuard (@RequirePermissions / @RequireAnyPermission / @SelfService)
-   │      4. TenantConsistencyGuard (strict tenant boundary; isSuperAdmin only for cross-tenant)
-   │      5. Service-Layer Ownership & Anti-Escalation Enforcement
-   │
-   └──► Frontend Authorization & Shell (apps/web)
-          1. Centralized Permission Resolver (`src/lib/permissions.ts`) & `<PermissionGate />`
-          2. Single Permission-Filtered Navigation Registry (`NAVIGATION_REGISTRY`) used by BOTH `Sidebar` & `HorizontalNav`
-          3. Default-Deny Centralized Route Policy Registry in `ProtectedRoute` (`/login-cover`, `/error-403`, `/error-404`)
-          4. Centralized Landing Resolver + Permission-Adaptive Role Dashboards
+Contextual Policy & Boundary Evaluation (`AuthorizationEngineService`)
+   ├──► 1. Tenant & Branch Consistency Guard (`x-tenant-id`, `X-Branch-Id` vs `allowedBranches`)
+   ├──► 2. ABAC Attribute Policies (`iam_abac_policies`: resource status, branch, dept, hours)
+   ├──► 3. ReBAC Care Relationships & Data Scopes (`iam_resource_relationships`, 10 `DataScope`s)
+   └──► 4. Audited Clinical Break-Glass Emergency Window (`cln_break_glass_sessions`)
 ```
 
 ---
 
-## 3. Discrepancy Summary (Current vs Target)
+## 2. Database Schema & RLS Foundations (`096` & `097`)
 
-| Area | Current Behavior | Target Behavior |
-|---|---|---|
-| Permission Matcher | Duplicated between `RbacGuard` (N-part) and `PolicyEngineService` (2-part only) | Single shared colon-boundary matcher across API & mirrored 1:1 in Frontend |
-| Unmapped Routes / Nav Items | Fail-open (shown to everyone in Sidebar & permitted in `ProtectedRoute`) | Strict Default-Deny unless explicitly `public` or `authenticated` self-service |
-| Sidebar Architecture | 6 URL-prefixed hardcoded arrays + unfiltered `HorizontalNav` | Single unified permission-filtered registry rendered consistently in vertical & horizontal layouts |
-| Role Dashboards Auth | `/clinic/dashboard/{nurse,receptionist,pharmacist}` all check `clinic:dashboard:read` | Scoped to domain read permissions (`clinic:vitals:read`, `clinic:appointments:read`, `clinic:pharmacy:read`); `/` adapts by role/permission |
-| `role_patient` Records | Held `clinic:appointments:read`, `clinic:documents:read`, `clinic:packages:read`; `ConsentService` unchecked | Seeded with exact `own:*` grants (`own:appointments:read`, `own:documents:read`, `own:packages:read`) + strict server-side ownership checks everywhere |
-| Unauthenticated Redirect | `ProtectedRoute` navigates to `/login` (non-existent); `ProfileDropdown` navigates to `/login-basic` | Unified `/login-cover?redirect=...` with post-login landing fallback |
+- **Migrations Applied:**
+  - `096_enterprise_iam_rbac_abac.sql`: Extends `roles` (`code`, `is_template`, `is_active`, `landing_route`, `priority`, `cloned_from_role_id`) and `role_permissions` (`data_scope`); adds `iam_permissions`, `iam_role_inheritance`, `iam_user_role_assignments` (with unique functional index `uq_iam_user_role_scope` and non-destructive backfill), `iam_user_permission_overrides`, `iam_permission_delegations`, `iam_resource_relationships`, `iam_abac_policies`, `cln_break_glass_sessions`, and `iam_authorization_audit_logs`.
+  - `097_iam_permission_catalog_and_rls_fixes.sql`: Deduplicates and adds unique scope indexes on `field_permissions` (`uq_field_permissions_scope`) and `user_permissions` (`uq_user_permissions_scope`), enforces `FORCE ROW LEVEL SECURITY` with `app.current_tenant_id` and `app.bypass_rls`, drops legacy out-of-scope `his_*` tables from `067`, and grants table privileges to `app_user`.
+- **Non-Destructive Seeder (`DatabaseSeederService`):**
+  Preserves custom roles and admin permission customizations unless `SEED_RECONCILE_STRICT=true`, idempotently syncs `CANONICAL_PERMISSION_CATALOG` into `iam_permissions`, and maintains baseline `iam_user_role_assignments`.
+
+---
+
+## 3. Implemented Backend Services & Endpoints
+
+- `AuthorizationEngineService`: `resolveEffectiveProfile` & `evaluateAccess`
+- `DynamicRoleService`: Role listing (`GET /iam/roles/extended`), comparison (`GET /iam/roles/compare`), cloning (`POST /iam/roles/:id/clone`), activation/deactivation (`PATCH /iam/roles/:id/status`), DAG inheritance (`PUT /iam/roles/:id/inheritance`), per-permission scopes (`PUT /iam/roles/:id/scopes`)
+- `AccessGovernanceService`: Scoped user assignments (`GET/PUT /iam/users/:userId/assignments`), explicit `ALLOW`/`DENY` overrides (`/iam/overrides`), temporal delegations (`/iam/delegations`, `/iam/delegations/:id/revoke`), ReBAC relationships (`/iam/relationships`), ABAC policies (`/iam/policies`), authorization decision logs (`GET /iam/audit-logs`)
+- `BreakGlassService`: Emergency patient chart activation (`POST /iam/break-glass/activate`), audit list (`GET /iam/break-glass`), revocation (`POST /iam/break-glass/:id/revoke`), compliance adjudication (`POST /iam/break-glass/:id/review`)
+- Security Hardening: Anti-elevation ceiling checks (`assertCallerCanAssignPermissions`), `PATCH /iam/me` metadata sanitization (`UpdateMyProfileDto`), Redis atomic revision invalidation (`incr`), active tenant verification, `ApiKeyService` RLS bypass lookup, clinic doctor/telehealth/workspace/kiosk IDOR fixes.
+
+---
+
+## 4. Enterprise IAM Console UI (`apps/web`)
+
+- **`/roles-and-permissions`:** Dynamic role listing, system vs custom badges, user counts, parent inheritance chips, Create/Edit/Delete/Clone modals, DAG Inheritance editor modal with cycle validation feedback, and Side-by-Side Role Comparison modal.
+- **`/permissions`:** Keyed by `roleId`; structured Domain -> Module -> Permission Actions matrix backed by `/iam/catalog`, sensitivity & search filters, bulk Domain/Module selection, `Inherited: <Parent>` badges, per-permission `DataScope` selectors, `SuperAdmin` read-only protection, and Field-Level Security drawer (`FieldPermissionsDrawer`).
+- **`/users`:** Multi-tab `UserAccessWorkbenchModal` for Scoped Role x Branch x Department assignments, Direct Allow/Deny Overrides, Delegations, and Effective Grants inspection.
+- **`/iam/simulator`:** Tabbed governance suite with Access Simulator (`AccessSimulatorPanel`), Break-Glass Compliance Review (`BreakGlassReviewPanel`), ABAC/ReBAC Policy Manager (`AbacRebacPoliciesPanel`), and Decision Audit Trail (`IamAuditLogsPanel`).
