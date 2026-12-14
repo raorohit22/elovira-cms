@@ -9,6 +9,7 @@ import { format } from "date-fns";
 import { Plus, Users, UserCheck, UserMinus, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PermissionGate } from "@/components/auth/PermissionGate";
 import { Button } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { StaffsTableView } from "@/features/hrm/staffs/components/StaffsTableView";
@@ -165,14 +166,16 @@ function StaffsPage() {
         title=""
         breadcrumb={[{ title: "HRM", path: "#" }, { title: "Staffs" }]}
         actions={
-          <Button
-            size="sm"
-            onClick={() => setIsAddOpen(true)}
-            className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs text-xs font-medium"
-          >
-            <Plus className="w-4 h-4 mr-1.5" />
-            Add Staff
-          </Button>
+          <PermissionGate permission="clinic:staff:write">
+            <Button
+              size="sm"
+              onClick={() => setIsAddOpen(true)}
+              className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs text-xs font-medium"
+            >
+              <Plus className="w-4 h-4 mr-1.5" />
+              Add Staff
+            </Button>
+          </PermissionGate>
         }
       />
 

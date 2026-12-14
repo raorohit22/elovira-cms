@@ -1,116 +1,173 @@
 /**
  * @file index.tsx
- * @description Administration - Roles & Permissions route wired cleanly to PostgreSQL IAM endpoints.
+ * @description Enterprise Dynamic Roles, Cloning, Inheritance DAG, and Role Comparison workspace.
  *
- * @module routes/roles-and-permissions/index
+ * @module routes/roles-and-permissions
  */
 
-import { useNavigate } from "react-router";
-import { withSearch } from "@/router/navigation";
 import { useMemo, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
-import { toast } from "sonner";
-import { PageHeader } from "@/components/common/PageHeader";
-import { PermissionGate } from "@/components/auth/PermissionGate";
+import { Link, useNavigate } from "react-router";
 import { Button } from "@elovira/ui";
+import { GitCompare, Plus, Shield } from "lucide-react";
+import {
+  useCreateRole,
+  useDeleteRole,
+  usePatchRole,
+} from "@/lib/hooks/use-users";
+import {
+  type ExtendedRole,
+  type RoleInheritanceSpec,
+  useCloneRole,
+  useConfigureRoleInheritance,
+  useExtendedRoles,
+  useToggleRoleStatus,
+} from "@/lib/hooks/use-enterprise-iam";
+import { PermissionGate } from "@/components/auth/PermissionGate";
+import type { RoleFormData, RoleItem } from "@/features/administration/roles-permissions/types/role";
 import { RolesTableView } from "@/features/administration/roles-permissions/components/RolesTableView";
 import { AddRoleModal } from "@/features/administration/roles-permissions/components/AddRoleModal";
 import { EditRoleModal } from "@/features/administration/roles-permissions/components/EditRoleModal";
 import { DeleteRoleModal } from "@/features/administration/roles-permissions/components/DeleteRoleModal";
-import { useRoles, useCreateRole, useDeleteRole, type Role } from "@/lib/hooks/use-users";
-import { apiClient } from "@/lib/api-client";
-import type { RoleItem, RoleFormData } from "@/features/administration/roles-permissions/types/role";
+import { CloneRoleModal } from "@/features/administration/roles-permissions/components/CloneRoleModal";
+import { RoleInheritanceModal } from "@/features/administration/roles-permissions/components/RoleInheritanceModal";
+import { CompareRolesModal } from "@/features/administration/roles-permissions/components/CompareRolesModal";
 
-function adaptApiRole(role: Role): RoleItem {
-  return {
-    id: role.id,
-    name: role.name,
-    createdOn: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
-    status: "Active",
-  };
-}
-
-function RolesAndPermissionsPage() {
+export default function RolesAndPermissionsPage() {
   const navigate = useNavigate();
-  const qc = useQueryClient();
-  const { data: apiRoles = [] } = useRoles();
-  const createRoleMutation = useCreateRole();
-  const deleteRoleMutation = useDeleteRole();
-  const updateRoleMutation = useMutation({
-    mutationFn: ({ id, name }: { id: string; name: string }) =>
-      apiClient.patch(`/iam/roles/${id}`, { name }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["roles"] }),
-  });
+  const { data: extendedRoles = [], isLoading } = useExtendedRoles();
+  const createRole = useCreateRole();
+  const patchRole = usePatchRole();
+  const deleteRole = useDeleteRole();
+  const cloneRole = useCloneRole();
+  const toggleStatus = useToggleRoleStatus();
+  const saveInheritance = useConfigureRoleInheritance();
 
-  const roles = useMemo<RoleItem[]>(() => apiRoles.map(adaptApiRole), [apiRoles]);
+  const [addOpen, setAddOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<RoleItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<RoleItem | null>(null);
+  const [cloneTarget, setCloneTarget] = useState<RoleItem | null>(null);
+  const [inheritTarget, setInheritTarget] = useState<ExtendedRole | null>(null);
+  const [errorBanner, setErrorBanner] = useState("");
 
-  const [isAddOpen, setIsAddOpen] = useState(false);
-  const [isEditOpen, setIsEditOpen] = useState(false);
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  const [selectedRole, setSelectedRole] = useState<RoleItem | null>(null);
+  const tableRoles: RoleItem[] = useMemo(
+    () =>
+      extendedRoles.map((r) => ({
+        id: r.id,
+        name: r.name,
+        description: r.description,
+        createdOn: r.createdAt ? new Date(r.createdAt).toLocaleDateString() : "-",
+        status: r.isActive ? "Active" : "Inactive",
+        isSystem: r.isSystem,
+        isActive: r.isActive,
+        landingRoute: r.landingRoute,
+        assignedUserCount: r.assignedUserCount,
+        inheritedParents: r.inheritedParents,
+        permissions: r.permissions,
+        permissionScopes: r.permissionScopes,
+      })),
+    [extendedRoles],
+  );
 
-  const handleAddRole = async (formData: RoleFormData) => {
+  const runAction = async (fn: () => Promise<unknown>) => {
+    setErrorBanner("");
     try {
-      await createRoleMutation.mutateAsync({
-        name: formData.name,
-        description: `Custom role for ${formData.name}`,
-        permissions: [],
-      });
-      toast.success("Role created — click Permissions to configure module access");
-    } catch {
-      toast.error("Failed to create role");
+      await fn();
+    } catch (err: unknown) {
+      const msg = err && typeof err === "object" && "message" in err ? String((err as { message: unknown }).message) : "Action failed";
+      setErrorBanner(msg);
     }
   };
 
-  const handleEditRole = async (id: string, formData: RoleFormData) => {
-    try {
-      await updateRoleMutation.mutateAsync({ id, name: formData.name });
-      toast.success("Role updated");
-    } catch {
-      toast.error("Failed to update role");
-    }
-  };
+  const handleCreate = (data: RoleFormData) =>
+    runAction(() =>
+      createRole.mutateAsync({
+        name: data.name,
+        description: data.description || "Custom organization role",
+        permissions: ["iam:self:read", "iam:me:read"],
+      }),
+    );
 
-  const handleDeleteRole = async (id: string) => {
-    try {
-      await deleteRoleMutation.mutateAsync(id);
-      toast.success("Role deleted");
-    } catch {
-      toast.error("Failed to delete role");
-    }
+  const handleSaveEdit = (id: string, data: RoleFormData) =>
+    runAction(async () => {
+      await patchRole.mutateAsync({ id, payload: { name: data.name, description: data.description } });
+      if (data.status) {
+        await toggleStatus.mutateAsync({ roleId: id, isActive: data.status === "Active" });
+      }
+    });
+
+  const handleSaveInheritance = async (
+    roleId: string,
+    parents: Array<Omit<RoleInheritanceSpec, "roleId" | "id" | "parentRoleName">>,
+  ) => {
+    await saveInheritance.mutateAsync({ roleId, parents });
   };
 
   return (
-    <div className="w-full space-y-4">
-      <PageHeader
-        title=""
-        breadcrumb={[
-          { title: "Administration", path: "#" },
-          { title: "Users", path: "#" },
-          { title: "Roles & Permissions" },
-        ]}
-        actions={
-          <PermissionGate permission="iam:roles:write">
-            <Button size="sm" onClick={() => setIsAddOpen(true)} className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs text-xs font-medium">
-              <Plus className="w-4 h-4 mr-1.5" /> New Role
+    <div className="flex flex-col flex-1 w-full bg-slate-50/40 dark:bg-slate-950/20 min-h-full">
+      <div className="px-4 md:px-6 pt-4 pb-6 space-y-4 max-w-[1600px] mx-auto w-full">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div>
+            <h4 className="text-xl font-bold text-slate-900 dark:text-white mb-0">
+              Roles &amp; Access Governance
+            </h4>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Define dynamic clinic roles, clone role templates, and configure non-circular inheritance DAGs.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={() => setCompareOpen(true)} className="h-8 text-xs gap-1.5 rounded-xs">
+              <GitCompare className="w-3.5 h-3.5" /> Compare Roles
             </Button>
-          </PermissionGate>
-        }
-      />
+            <Button asChild variant="outline" size="sm" className="h-8 text-xs gap-1.5 rounded-xs">
+              <Link to="/iam/simulator"><Shield className="w-3.5 h-3.5" /> Access Simulator</Link>
+            </Button>
+            <PermissionGate permission="iam:roles:create">
+              <Button type="button" size="sm" onClick={() => setAddOpen(true)} className="h-8 text-xs bg-primary text-white gap-1.5 rounded-xs">
+                <Plus className="w-3.5 h-3.5" /> New Role
+              </Button>
+            </PermissionGate>
+          </div>
+        </div>
 
-      <RolesTableView
-        roles={roles}
-        onEdit={(role) => { setSelectedRole(role); setIsEditOpen(true); }}
-        onDelete={(role) => { setSelectedRole(role); setIsDeleteOpen(true); }}
-        onViewPermissions={(role) => navigate(withSearch("/permissions", { role: role.name }))}
-      />
+        {errorBanner && (
+          <div className="p-3 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xs">
+            {errorBanner}
+          </div>
+        )}
 
-      <AddRoleModal open={isAddOpen} onOpenChange={setIsAddOpen} onAdd={handleAddRole} />
-      <EditRoleModal role={selectedRole} open={isEditOpen} onOpenChange={setIsEditOpen} onSave={handleEditRole} />
-      <DeleteRoleModal role={selectedRole} open={isDeleteOpen} onOpenChange={setIsDeleteOpen} onConfirm={handleDeleteRole} />
+        {isLoading ? (
+          <p className="text-xs text-slate-500 py-6">Loading roles &amp; inheritance topology...</p>
+        ) : (
+          <RolesTableView
+            roles={tableRoles}
+            onEdit={setEditTarget}
+            onDelete={setDeleteTarget}
+            onClone={setCloneTarget}
+            onConfigureInheritance={(role) => setInheritTarget(extendedRoles.find((e) => e.id === role.id) || null)}
+            onToggleStatus={(role) => runAction(() => toggleStatus.mutateAsync({ roleId: role.id, isActive: role.status !== "Active" }))}
+            onViewPermissions={(role) => navigate(`/permissions?roleId=${encodeURIComponent(role.id)}&role=${encodeURIComponent(role.name)}`)}
+          />
+        )}
+      </div>
+
+      <AddRoleModal open={addOpen} onOpenChange={setAddOpen} onAdd={handleCreate} />
+      <EditRoleModal role={editTarget} open={Boolean(editTarget)} onOpenChange={(o) => !o && setEditTarget(null)} onSave={handleSaveEdit} />
+      <DeleteRoleModal role={deleteTarget} open={Boolean(deleteTarget)} onOpenChange={(o) => !o && setDeleteTarget(null)} onConfirm={(id) => runAction(() => deleteRole.mutateAsync(id))} />
+      <CloneRoleModal
+        role={cloneTarget}
+        open={Boolean(cloneTarget)}
+        onOpenChange={(o) => !o && setCloneTarget(null)}
+        onClone={async (payload) => { await cloneRole.mutateAsync(payload); }}
+      />
+      <RoleInheritanceModal
+        role={inheritTarget}
+        allRoles={extendedRoles}
+        open={Boolean(inheritTarget)}
+        onOpenChange={(o) => !o && setInheritTarget(null)}
+        onSave={handleSaveInheritance}
+      />
+      <CompareRolesModal open={compareOpen} onOpenChange={setCompareOpen} roles={extendedRoles} />
     </div>
   );
 }
-
-export default RolesAndPermissionsPage;

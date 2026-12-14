@@ -35,8 +35,8 @@ export const CLINICAL_NAVIGATION_SECTIONS: readonly NavSection[] = [
         title: 'Dashboard Overview',
         path: '/',
         icon: LayoutDashboard,
-        accessPolicy: 'authenticated',
-        requiredRoles: ['role_superadmin', 'role_org_admin', 'role_member'],
+        requiredPermissions: ['clinic:dashboard:read', 'tenancy:read'],
+        permissionMode: 'any',
       },
       {
         id: 'dash_doctor',
@@ -51,7 +51,6 @@ export const CLINICAL_NAVIGATION_SECTIONS: readonly NavSection[] = [
         path: '/nurse-dashboard',
         icon: LayoutDashboard,
         requiredPermissions: ['clinic:vitals:read'],
-        requiredRoles: ['role_nurse', 'role_org_admin', 'role_superadmin'],
       },
       {
         id: 'dash_receptionist',
@@ -59,7 +58,6 @@ export const CLINICAL_NAVIGATION_SECTIONS: readonly NavSection[] = [
         path: '/receptionist-dashboard',
         icon: LayoutDashboard,
         requiredPermissions: ['clinic:appointments:write', 'clinic:queue:write'],
-        requiredRoles: ['role_receptionist', 'role_org_admin', 'role_superadmin'],
       },
       {
         id: 'dash_pharmacist',
@@ -86,7 +84,6 @@ export const CLINICAL_NAVIGATION_SECTIONS: readonly NavSection[] = [
   {
     id: 'nursing_ops',
     sectionTitle: 'Nursing Station',
-    requiredRoles: ['role_nurse', 'role_org_admin', 'role_superadmin'],
     items: [
       { id: 'nurse_queue', title: 'Live Triage Queue', path: '/nurse-queue-live', icon: ListOrdered, requiredPermissions: ['clinic:queue:read'] },
       { id: 'nurse_patients', title: 'Assigned Patients', path: '/nurse-patients', icon: HeartHandshake, requiredPermissions: ['clinic:patients:read'] },

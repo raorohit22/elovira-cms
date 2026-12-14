@@ -35,6 +35,10 @@ export interface AuthUser {
   isActive: boolean;
   patientId?: string;
   patientMrn?: string;
+  deniedPermissions?: string[];
+  allowedBranches?: string[];
+  allowedDepartments?: string[];
+  landingRoute?: string;
   availableTenants?: TenantMembershipSummary[];
   createdAt: string;
   updatedAt: string;
@@ -64,6 +68,7 @@ interface AuthState {
   user: AuthUser | null;
   accessToken: string | null;
   availableTenants: TenantMembershipSummary[];
+  selectedBranchId: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
@@ -71,6 +76,7 @@ interface AuthState {
   login: (payload: LoginPayload) => Promise<AuthUser>;
   register: (payload: RegisterPayload) => Promise<AuthUser>;
   switchTenant: (tenantId: string) => Promise<void>;
+  setSelectedBranchId: (branchId: string | null) => void;
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
   clearError: () => void;
@@ -88,6 +94,7 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       accessToken: null,
       availableTenants: [],
+      selectedBranchId: null,
       isAuthenticated: false,
       isLoading: false,
       error: null,
@@ -144,6 +151,7 @@ export const useAuthStore = create<AuthState>()(
             user: response.user,
             accessToken: token,
             availableTenants: response.availableTenants || response.user.availableTenants || [],
+            selectedBranchId: null,
             isAuthenticated: true,
             isLoading: false,
           });
@@ -151,6 +159,11 @@ export const useAuthStore = create<AuthState>()(
           set({ isLoading: false, error: normalizeErrorMessage(err, 'Failed to switch tenant') });
           throw err;
         }
+      },
+
+      setSelectedBranchId: (branchId: string | null) => {
+        set({ selectedBranchId: branchId });
+        queryClient.invalidateQueries();
       },
 
       logout: async () => {
@@ -164,6 +177,7 @@ export const useAuthStore = create<AuthState>()(
           user: null,
           accessToken: null,
           availableTenants: [],
+          selectedBranchId: null,
           isAuthenticated: false,
           isLoading: false,
           error: null,
@@ -210,6 +224,7 @@ export const useAuthStore = create<AuthState>()(
       // Only persist the session-hint boolean; never persist raw bearer JWTs in localStorage.
       partialize: (state) => ({
         isAuthenticated: state.isAuthenticated,
+        selectedBranchId: state.selectedBranchId,
       }),
     },
   ),
@@ -217,6 +232,7 @@ export const useAuthStore = create<AuthState>()(
 
 configureAuthHandlers({
   getAccessToken: () => useAuthStore.getState().accessToken,
+  getSelectedBranchId: () => useAuthStore.getState().selectedBranchId,
   onSessionRefreshed: ({ token, user, availableTenants }) => {
     useAuthStore.setState({
       accessToken: token,

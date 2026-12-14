@@ -32,6 +32,8 @@ import {
 } from "@/lib/hooks/use-patients";
 import { useMedicalHistory, usePatientEncounters, type Encounter } from "@/lib/hooks/use-ehr";
 import { EncounterWorkspace } from "@/features/clinical/components/EncounterWorkspace";
+import { BreakGlassModal } from "@/features/clinic/patients/components/BreakGlassModal";
+import { PermissionGate } from "@/components/auth/PermissionGate";
 import defaultAvatar from "@/assets/img/users/user-08.jpg";
 
 interface EhrSummaryView {
@@ -61,6 +63,7 @@ export default function PatientDetailsPage() {
 
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [selectedEncounter, setSelectedEncounter] = useState<Encounter | null>(null);
+  const [breakGlassOpen, setBreakGlassOpen] = useState(false);
 
   const ehr = ehrRaw as EhrSummaryView | undefined;
 
@@ -74,14 +77,26 @@ export default function PatientDetailsPage() {
 
   if (isError || !patient) {
     return (
-      <div className="p-6 border border-rose-200 rounded-sm bg-rose-50/50 text-xs flex items-center justify-between">
-        <span className="flex items-center gap-2 text-rose-700">
-          <AlertCircle className="w-4 h-4" /> Patient record could not be loaded.
-        </span>
-        <div className="flex gap-2">
-          <Button size="sm" variant="outline" onClick={() => refetch()}>Retry</Button>
-          <Button asChild size="sm"><Link to="/clinic/patients">Back to Patients</Link></Button>
+      <div className="space-y-3">
+        <div className="p-6 border border-rose-200 rounded-sm bg-rose-50/50 text-xs flex flex-wrap items-center justify-between gap-3">
+          <span className="flex items-center gap-2 text-rose-700">
+            <AlertCircle className="w-4 h-4" /> Patient record could not be loaded or is restricted to assigned clinicians.
+          </span>
+          <div className="flex gap-2">
+            {resolvedId && (
+              <PermissionGate permission="clinic:encounters:write">
+                <Button size="sm" variant="outline" className="border-amber-400 text-amber-700" onClick={() => setBreakGlassOpen(true)}>
+                  Emergency Break-Glass Access
+                </Button>
+              </PermissionGate>
+            )}
+            <Button size="sm" variant="outline" onClick={() => refetch()}>Retry</Button>
+            <Button asChild size="sm"><Link to="/clinic/patients">Back to Patients</Link></Button>
+          </div>
         </div>
+        {resolvedId && (
+          <BreakGlassModal open={breakGlassOpen} onOpenChange={setBreakGlassOpen} patientId={resolvedId} onActivated={() => void refetch()} />
+        )}
       </div>
     );
   }
@@ -101,16 +116,25 @@ export default function PatientDetailsPage() {
             <ChevronLeft className="w-4 h-4 mr-1" /> Back to Patients
           </Link>
         </Button>
-        <Button
-          size="sm"
-          onClick={() => {
-            setSelectedEncounter(encounters.find((e) => e.status === "IN_PROGRESS") || null);
-            setWorkspaceOpen(true);
-          }}
-          className="rounded-sm bg-primary text-white text-xs"
-        >
-          <Stethoscope className="w-3.5 h-3.5 mr-1.5" /> Start / Resume Encounter
-        </Button>
+        <div className="flex items-center gap-2">
+          <PermissionGate permission="clinic:encounters:write">
+            <Button size="sm" variant="outline" onClick={() => setBreakGlassOpen(true)} className="rounded-sm border-amber-300 text-amber-700 text-xs">
+              Break-Glass Access
+            </Button>
+          </PermissionGate>
+          <PermissionGate permission="clinic:encounters:write">
+            <Button
+              size="sm"
+              onClick={() => {
+                setSelectedEncounter(encounters.find((e) => e.status === "IN_PROGRESS") || null);
+                setWorkspaceOpen(true);
+              }}
+              className="rounded-sm bg-primary text-white text-xs"
+            >
+              <Stethoscope className="w-3.5 h-3.5 mr-1.5" /> Start / Resume Encounter
+            </Button>
+          </PermissionGate>
+        </div>
       </div>
 
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-sm shadow-xs p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -134,9 +158,11 @@ export default function PatientDetailsPage() {
             </div>
           </div>
         </div>
-        <Button asChild size="sm" variant="outline" className="rounded-sm text-xs">
-          <Link to="/receptionist-new-appointment">Book Appointment</Link>
-        </Button>
+        <PermissionGate permission="clinic:appointments:write">
+          <Button asChild size="sm" variant="outline" className="rounded-sm text-xs">
+            <Link to="/receptionist-new-appointment">Book Appointment</Link>
+          </Button>
+        </PermissionGate>
       </div>
 
       {allergies.length > 0 && (
@@ -222,6 +248,7 @@ export default function PatientDetailsPage() {
         patientName={fullName}
         initialEncounter={selectedEncounter}
       />
+      <BreakGlassModal open={breakGlassOpen} onOpenChange={setBreakGlassOpen} patientId={patient.id} onActivated={() => void refetch()} />
     </div>
   );
 }

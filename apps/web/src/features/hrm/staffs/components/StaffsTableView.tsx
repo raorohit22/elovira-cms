@@ -30,6 +30,7 @@ import {
   DropdownMenuTrigger,
 } from "@elovira/ui";
 import { Eye, Edit, Trash2, User, MoreVertical } from "lucide-react";
+import { PermissionGate } from "@/components/auth/PermissionGate";
 import type { Staff } from "../types/staff";
 
 export interface StaffsTableViewProps {
@@ -237,20 +238,24 @@ export const StaffsTableView: React.FC<StaffsTableViewProps> = ({
                     <Eye className="w-3.5 h-3.5 mr-2 text-slate-500" />
                     View Details
                   </DropdownMenuItem>
-                  <DropdownMenuItem
-                    className="cursor-pointer text-xs"
-                    onClick={() => onEdit(staff)}
-                  >
-                    <Edit className="w-3.5 h-3.5 mr-2 text-slate-500" />
-                    Edit
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    className="cursor-pointer text-rose-600 focus:text-rose-600 text-xs"
-                    onClick={() => onDelete(staff)}
-                  >
-                    <Trash2 className="w-3.5 h-3.5 mr-2 text-rose-500" />
-                    Delete
-                  </DropdownMenuItem>
+                  <PermissionGate permission="clinic:staff:write">
+                    <DropdownMenuItem
+                      className="cursor-pointer text-xs"
+                      onClick={() => onEdit(staff)}
+                    >
+                      <Edit className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                      Edit
+                    </DropdownMenuItem>
+                  </PermissionGate>
+                  <PermissionGate permission="clinic:staff:write">
+                    <DropdownMenuItem
+                      className="cursor-pointer text-rose-600 focus:text-rose-600 text-xs"
+                      onClick={() => onDelete(staff)}
+                    >
+                      <Trash2 className="w-3.5 h-3.5 mr-2 text-rose-500" />
+                      Delete
+                    </DropdownMenuItem>
+                  </PermissionGate>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>

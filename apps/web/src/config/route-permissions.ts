@@ -136,6 +136,9 @@ export function resolveDefaultLandingRoute(user: AuthUser | PermissionSubject | 
   if (user.isSuperAdmin) {
     return '/';
   }
+  if (user.landingRoute && user.landingRoute !== '/' && isRouteAuthorized(user.landingRoute, user)) {
+    return user.landingRoute;
+  }
 
   const roles = user.roles || [];
   const priorityOrder = [

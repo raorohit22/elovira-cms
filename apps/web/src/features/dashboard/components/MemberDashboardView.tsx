@@ -24,6 +24,7 @@ import { useMyProfile } from "@/lib/hooks/use-iam-profile";
 import { useInboxNotifications } from "@/lib/hooks/use-notifications-live";
 import { apiClient } from "@/lib/api-client";
 import { usePermissions } from "@/hooks/use-permissions";
+import { hasPermission } from "@/lib/permissions";
 import { NAVIGATION_REGISTRY, flattenNavigationItems } from "@/config/navigation";
 import { filterNavigationSections } from "@/lib/navigation-filter";
 
@@ -68,7 +69,7 @@ export function MemberDashboardView() {
   const { data: tenantList = [] } = useQuery<TenantSummary[]>({
     queryKey: ["member", "tenants"],
     queryFn: async () => normalizeTenants(await apiClient.get<unknown>("/tenants")),
-    enabled: Boolean(user),
+    enabled: Boolean(user && hasPermission("tenancy:read", user)),
     staleTime: 60_000,
   });
 

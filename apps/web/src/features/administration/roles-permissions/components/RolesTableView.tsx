@@ -27,7 +27,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@elovira/ui";
-import { MoreVertical, Edit, Trash2, Shield } from "lucide-react";
+import { MoreVertical, Edit, Trash2, Shield, Copy, GitFork } from "lucide-react";
 import type { RoleItem, RoleStatus } from "../types/role";
 import { PermissionGate } from "@/components/auth/PermissionGate";
 
@@ -36,6 +36,9 @@ export interface RolesTableViewProps {
   onEdit: (role: RoleItem) => void;
   onDelete: (role: RoleItem) => void;
   onViewPermissions?: (role: RoleItem) => void;
+  onClone?: (role: RoleItem) => void;
+  onConfigureInheritance?: (role: RoleItem) => void;
+  onToggleStatus?: (role: RoleItem) => void;
 }
 
 const BUILTIN_ROLE_IDS = new Set([
@@ -55,6 +58,9 @@ export const RolesTableView: React.FC<RolesTableViewProps> = ({
   onEdit,
   onDelete,
   onViewPermissions,
+  onClone,
+  onConfigureInheritance,
+  onToggleStatus,
 }) => {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -71,22 +77,39 @@ export const RolesTableView: React.FC<RolesTableViewProps> = ({
         ),
         cell: ({ row }) => {
           const isBuiltIn = Boolean(row.original.isSystem ?? BUILTIN_ROLE_IDS.has(row.original.id));
+          const parents = row.original.inheritedParents || [];
           return (
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-slate-900 dark:text-white text-xs">
-                {row.original.name}
-              </span>
-              <Badge
-                variant="outline"
-                className="text-[10px] font-normal px-1.5 py-0 rounded-xs border-slate-200 dark:border-slate-700 text-slate-500"
-              >
-                {isBuiltIn ? "Built-in" : "Custom"}
-              </Badge>
+            <div className="space-y-1 py-0.5">
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-slate-900 dark:text-white text-xs">
+                  {row.original.name}
+                </span>
+                <Badge
+                  variant="outline"
+                  className="text-[10px] font-normal px-1.5 py-0 rounded-xs border-slate-200 dark:border-slate-700 text-slate-500"
+                >
+                  {isBuiltIn ? "System" : "Custom"}
+                </Badge>
+                {typeof row.original.assignedUserCount === "number" && (
+                  <Badge variant="outline" className="text-[10px] px-1.5 py-0 rounded-xs text-slate-500">
+                    {row.original.assignedUserCount} users
+                  </Badge>
+                )}
+              </div>
+              {parents.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {parents.map((p) => (
+                    <Badge key={p.parentRoleId} variant="outline" className="text-[10px] px-1.5 py-0 border-sky-200 bg-sky-50 text-sky-700 rounded-xs">
+                      Inherits: {p.parentRoleName || p.parentRoleId}
+                    </Badge>
+                  ))}
+                </div>
+              )}
             </div>
           );
         },
         meta: {
-          className: "min-w-[180px] pl-5",
+          className: "min-w-[220px] pl-5",
         },
       }),
 
@@ -174,8 +197,36 @@ export const RolesTableView: React.FC<RolesTableViewProps> = ({
                     className="gap-2 cursor-pointer"
                   >
                     <Edit className="w-3.5 h-3.5 text-slate-500" />
-                    Edit
+                    Edit Details
                   </DropdownMenuItem>
+                  {onConfigureInheritance && (
+                    <DropdownMenuItem
+                      disabled={row.original.id === "role_superadmin"}
+                      onClick={() => onConfigureInheritance(row.original)}
+                      className="gap-2 cursor-pointer"
+                    >
+                      <GitFork className="w-3.5 h-3.5 text-slate-500" />
+                      Configure Inheritance
+                    </DropdownMenuItem>
+                  )}
+                  {onClone && (
+                    <DropdownMenuItem
+                      disabled={row.original.id === "role_superadmin"}
+                      onClick={() => onClone(row.original)}
+                      className="gap-2 cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5 text-slate-500" />
+                      Duplicate / Clone
+                    </DropdownMenuItem>
+                  )}
+                  {onToggleStatus && !(row.original.isSystem ?? BUILTIN_ROLE_IDS.has(row.original.id)) && (
+                    <DropdownMenuItem
+                      onClick={() => onToggleStatus(row.original)}
+                      className="gap-2 cursor-pointer"
+                    >
+                      {row.original.status === "Active" ? "Deactivate Role" : "Activate Role"}
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem
                     disabled={Boolean(row.original.isSystem ?? BUILTIN_ROLE_IDS.has(row.original.id))}
                     onClick={() => onDelete(row.original)}
@@ -194,7 +245,7 @@ export const RolesTableView: React.FC<RolesTableViewProps> = ({
         },
       }),
     ] as CustomColumnDef<RoleItem, unknown>[],
-    [columnHelper, onEdit, onDelete, onViewPermissions]
+    [columnHelper, onEdit, onDelete, onViewPermissions, onClone, onConfigureInheritance, onToggleStatus]
   );
 
   return (

@@ -24,6 +24,7 @@ export interface ApiEnvelope<T> {
 
 export interface AuthTokenHandlers {
   getAccessToken: () => string | null;
+  getSelectedBranchId?: () => string | null;
   onSessionRefreshed: (session: { token: string; user: unknown; availableTenants?: unknown[] }) => void;
   onSessionExpired: () => void;
 }
@@ -123,6 +124,11 @@ async function executeFetch(endpoint: string, options: RequestInit, token: strin
 
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const branchId = authHandlers.getSelectedBranchId?.();
+  if (branchId) {
+    headers['X-Branch-Id'] = branchId;
   }
 
   return fetch(buildUrl(endpoint), {

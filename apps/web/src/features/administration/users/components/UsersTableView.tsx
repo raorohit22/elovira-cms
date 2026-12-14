@@ -22,7 +22,7 @@ import {
   type CustomColumnDef,
   type SortingState,
 } from "@elovira/ui";
-import { Edit, MoreVertical, ShieldCheck, Trash2 } from "lucide-react";
+import { Edit, MoreVertical, ShieldCheck, SlidersHorizontal, Trash2 } from "lucide-react";
 import type { User } from "@/lib/hooks/use-users";
 import { PermissionGate } from "@/components/auth/PermissionGate";
 
@@ -30,6 +30,7 @@ export interface UsersTableViewProps {
   users: User[];
   onEdit: (user: User) => void;
   onDelete: (user: User) => void;
+  onOpenWorkbench?: (user: User) => void;
   currentUserId?: string;
 }
 
@@ -39,6 +40,7 @@ export const UsersTableView: React.FC<UsersTableViewProps> = ({
   users,
   onEdit,
   onDelete,
+  onOpenWorkbench,
   currentUserId,
 }) => {
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -146,6 +148,15 @@ export const UsersTableView: React.FC<UsersTableViewProps> = ({
                         <Edit className="w-3.5 h-3.5 text-slate-500" />
                         Edit & Assign Roles
                       </DropdownMenuItem>
+                      {onOpenWorkbench && (
+                        <DropdownMenuItem
+                          onClick={() => onOpenWorkbench(row.original)}
+                          className="gap-2 cursor-pointer"
+                        >
+                          <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500" />
+                          Access Governance Workbench
+                        </DropdownMenuItem>
+                      )}
                       {!isSelf && (
                         <DropdownMenuItem
                           onClick={() => onDelete(row.original)}
@@ -164,7 +175,7 @@ export const UsersTableView: React.FC<UsersTableViewProps> = ({
           meta: { className: "w-[80px] pr-5" },
         }),
       ] as CustomColumnDef<User, unknown>[],
-    [onEdit, onDelete, currentUserId],
+    [onEdit, onDelete, onOpenWorkbench, currentUserId],
   );
 
   return (

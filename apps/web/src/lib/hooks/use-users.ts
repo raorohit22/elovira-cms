@@ -172,7 +172,22 @@ export function useUpdateRole(id: string) {
       apiClient.patch<Role>(`/iam/roles/${id}`, payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ROLES_KEY });
+      qc.invalidateQueries({ queryKey: ['iam-extended-roles'] });
       qc.invalidateQueries({ queryKey: [...ROLES_KEY, id] });
+    },
+  });
+}
+
+/** Dynamically update any role by ID */
+export function usePatchRole() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: Partial<CreateRolePayload> }) =>
+      apiClient.patch<Role>(`/iam/roles/${id}`, payload),
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ queryKey: ROLES_KEY });
+      qc.invalidateQueries({ queryKey: ['iam-extended-roles'] });
+      qc.invalidateQueries({ queryKey: [...ROLES_KEY, vars.id] });
     },
   });
 }

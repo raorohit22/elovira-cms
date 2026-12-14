@@ -17,6 +17,7 @@
 
 import { useLayoutStore } from "@/store/layout";
 import { useEnterpriseContext } from "@/store/enterprise-context";
+import { useAuthStore } from "@/store/auth";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 import {
@@ -30,6 +31,7 @@ import {
   ListSortDescendingIcon,
   Globe,
   MapPin,
+  Building2,
 } from "lucide-react";
 import { Link } from "react-router";
 import { Button, Input } from "@elovira/ui";
@@ -58,7 +60,13 @@ export function Header() {
     setActiveLocale,
     selectedBranchId,
     setSelectedBranchId,
+    bootstrapEnterpriseContext,
   } = useEnterpriseContext();
+  const {
+    availableTenants,
+    switchTenant,
+    setSelectedBranchId: setAuthBranchId,
+  } = useAuthStore();
   const { user, hasPermission } = usePermissions();
   const canReadBranches = hasPermission("clinic:branches:read");
   const { data: branches = [] } = useQuery<Array<{ id: string; name: string; code: string }>>({
@@ -68,6 +76,25 @@ export function Header() {
     staleTime: 60_000,
     retry: false,
   });
+  const canAccessAllBranches = Boolean(
+    user?.isSuperAdmin || !user?.allowedBranches || user.allowedBranches.includes("*"),
+  );
+  const authorizedBranches = canAccessAllBranches
+    ? branches
+    : branches.filter((b) => user!.allowedBranches!.includes(b.id));
+  const activeBranchValue =
+    selectedBranchId || (canAccessAllBranches ? "" : authorizedBranches[0]?.id || "");
+
+  const handleBranchChange = (branchId: string) => {
+    setSelectedBranchId(branchId);
+    setAuthBranchId(branchId || null);
+  };
+
+  const handleTenantChange = async (tenantId: string) => {
+    await switchTenant(tenantId);
+    setSelectedBranchId("");
+    await bootstrapEnterpriseContext();
+  };
   const isMini = layoutMode === "mini";
   const homePath = resolveDefaultLandingRoute(user);
   const calendarTarget = hasPermission("clinic:appointments:read")
@@ -140,19 +167,37 @@ export function Header() {
           <Search className="h-4 w-4" />
         </Button>
 
-        {/* Enterprise Branch Switcher & Multilingual Selector */}
+        {/* Enterprise Tenant & Branch Switcher + Multilingual Selector */}
         <div className="hidden md:flex items-center gap-2 mr-1">
-          {branches.length > 0 && (
+          {availableTenants.length > 1 && user && (
+            <div className="flex items-center gap-1 rounded-xs border border-[var(--topbar-border)] bg-background/60 px-2 h-8 text-[11px]">
+              <Building2 className="h-3.5 w-3.5 text-primary shrink-0" />
+              <select
+                aria-label="Active Organization"
+                value={user.tenantId}
+                onChange={(e) => void handleTenantChange(e.target.value)}
+                className="bg-transparent text-xs outline-none max-w-[130px]"
+              >
+                {availableTenants.map((t) => (
+                  <option key={t.tenantId} value={t.tenantId}>
+                    {t.tenantName || t.tenantId}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {authorizedBranches.length > 0 && (
             <div className="flex items-center gap-1 rounded-xs border border-[var(--topbar-border)] bg-background/60 px-2 h-8 text-[11px]">
               <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
               <select
                 aria-label="Active Branch"
-                value={selectedBranchId}
-                onChange={(e) => setSelectedBranchId(e.target.value)}
+                value={activeBranchValue}
+                onChange={(e) => handleBranchChange(e.target.value)}
                 className="bg-transparent text-xs outline-none max-w-[130px]"
               >
-                <option value="">All Branches</option>
-                {branches.map((b) => (
+                {canAccessAllBranches && <option value="">All Branches</option>}
+                {authorizedBranches.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.name}
                   </option>

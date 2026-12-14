@@ -40,6 +40,7 @@ import {
   Eye,
   Trash2,
 } from "lucide-react";
+import { PermissionGate } from "@/components/auth/PermissionGate";
 import type { Medicine, MedicineCategory } from "../types/medicine";
 
 export interface MedicineTableViewProps {
@@ -278,13 +279,15 @@ export const MedicineTableView: React.FC<MedicineTableViewProps> = ({
                   align="end"
                   className="w-[140px] rounded-sm shadow-sm z-[1100]"
                 >
-                  <DropdownMenuItem
-                    className="cursor-pointer text-xs"
-                    onClick={() => onEdit(med)}
-                  >
-                    <Edit className="w-3.5 h-3.5 mr-2 text-slate-500" />
-                    Edit
-                  </DropdownMenuItem>
+                  <PermissionGate permission="clinic:pharmacy:write">
+                    <DropdownMenuItem
+                      className="cursor-pointer text-xs"
+                      onClick={() => onEdit(med)}
+                    >
+                      <Edit className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                      Edit
+                    </DropdownMenuItem>
+                  </PermissionGate>
                   <DropdownMenuItem
                     className="cursor-pointer text-xs"
                     onClick={() => onView(med)}
@@ -292,13 +295,15 @@ export const MedicineTableView: React.FC<MedicineTableViewProps> = ({
                     <Eye className="w-3.5 h-3.5 mr-2 text-slate-500" />
                     View
                   </DropdownMenuItem>
-                  <DropdownMenuItem
-                    className="cursor-pointer text-rose-600 focus:text-rose-600 text-xs"
-                    onClick={() => onDelete(med)}
-                  >
-                    <Trash2 className="w-3.5 h-3.5 mr-2 text-rose-500" />
-                    Delete
-                  </DropdownMenuItem>
+                  <PermissionGate permission="clinic:pharmacy:write">
+                    <DropdownMenuItem
+                      className="cursor-pointer text-rose-600 focus:text-rose-600 text-xs"
+                      onClick={() => onDelete(med)}
+                    >
+                      <Trash2 className="w-3.5 h-3.5 mr-2 text-rose-500" />
+                      Delete
+                    </DropdownMenuItem>
+                  </PermissionGate>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>

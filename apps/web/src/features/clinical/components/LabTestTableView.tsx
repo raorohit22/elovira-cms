@@ -28,6 +28,7 @@ import {
   AvatarFallback,
 } from "@elovira/ui";
 import { Eye, Upload } from "lucide-react";
+import { PermissionGate } from "@/components/auth/PermissionGate";
 import type { LabTest } from "../types/clinical";
 
 export interface LabTestTableViewProps {
@@ -247,15 +248,17 @@ export const LabTestTableView: React.FC<LabTestTableViewProps> = ({
               >
                 <Eye className="w-3.5 h-3.5" />
               </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => onUploadResult(test)}
-                className="w-7 h-7 rounded-sm border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 p-0"
-                title="Upload Result"
-              >
-                <Upload className="w-3.5 h-3.5" />
-              </Button>
+              <PermissionGate permission="clinic:lab:write">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => onUploadResult(test)}
+                  className="w-7 h-7 rounded-sm border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 p-0"
+                  title="Upload Result"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                </Button>
+              </PermissionGate>
             </div>
           );
         },

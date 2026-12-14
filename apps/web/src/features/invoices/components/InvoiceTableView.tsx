@@ -27,6 +27,7 @@ import {
   DropdownMenuTrigger,
 } from "@elovira/ui";
 import { MoreVertical, Edit, Trash2, Eye, Download } from "lucide-react";
+import { PermissionGate } from "@/components/auth/PermissionGate";
 import type { Invoice } from "../types/invoice";
 
 export interface InvoiceTableViewProps {
@@ -230,13 +231,15 @@ export const InvoiceTableView: React.FC<InvoiceTableViewProps> = ({
                   <Eye className="w-4 h-4 mr-2 text-slate-500" />
                   View Details
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="cursor-pointer text-sm"
-                  onClick={() => onEdit(invoice)}
-                >
-                  <Edit className="w-4 h-4 mr-2 text-slate-500" />
-                  Edit
-                </DropdownMenuItem>
+                <PermissionGate permission="clinic:invoices:write">
+                  <DropdownMenuItem
+                    className="cursor-pointer text-sm"
+                    onClick={() => onEdit(invoice)}
+                  >
+                    <Edit className="w-4 h-4 mr-2 text-slate-500" />
+                    Edit
+                  </DropdownMenuItem>
+                </PermissionGate>
                 <DropdownMenuItem
                   className="cursor-pointer text-sm"
                   onClick={() => onDownload(invoice)}
@@ -244,13 +247,15 @@ export const InvoiceTableView: React.FC<InvoiceTableViewProps> = ({
                   <Download className="w-4 h-4 mr-2 text-slate-500" />
                   Download
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="cursor-pointer text-red-600 focus:text-red-600 text-sm"
-                  onClick={() => onDelete(invoice)}
-                >
-                  <Trash2 className="w-4 h-4 mr-2 text-red-500" />
-                  Delete
-                </DropdownMenuItem>
+                <PermissionGate permission="clinic:invoices:write">
+                  <DropdownMenuItem
+                    className="cursor-pointer text-red-600 focus:text-red-600 text-sm"
+                    onClick={() => onDelete(invoice)}
+                  >
+                    <Trash2 className="w-4 h-4 mr-2 text-red-500" />
+                    Delete
+                  </DropdownMenuItem>
+                </PermissionGate>
               </DropdownMenuContent>
             </DropdownMenu>
           );

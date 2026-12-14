@@ -35,6 +35,7 @@ import {
 } from "@/lib/hooks/use-queue";
 import { usePatients } from "@/lib/hooks/use-patients";
 import { useDoctors } from "@/lib/hooks/use-doctors";
+import { PermissionGate } from "@/components/auth/PermissionGate";
 
 export const NurseLiveQueue: React.FC = () => {
   const { data: queue = [], isLoading } = useQueue();
@@ -110,15 +111,17 @@ export const NurseLiveQueue: React.FC = () => {
             <span className="px-2 py-0.5 rounded-xs bg-primary text-white text-xs font-semibold">{nowServing}</span>
           </div>
           <Button asChild variant="outline" size="sm" className="h-8 text-xs font-medium rounded-xs border-slate-200 dark:border-slate-800 text-foreground">
-            <Link to="/queue/display">
+            <Link to="/queue-display">
               <Tv className="h-3.5 w-3.5 mr-1" />
               Display Board
             </Link>
           </Button>
-          <Button onClick={() => setIsTokenOpen(true)} size="sm" className="h-8 text-xs font-semibold rounded-xs bg-primary text-white hover:bg-primary/95">
-            <Plus className="h-3.5 w-3.5 mr-1" />
-            Generate Token
-          </Button>
+          <PermissionGate permission="clinic:queue:write">
+            <Button onClick={() => setIsTokenOpen(true)} size="sm" className="h-8 text-xs font-semibold rounded-xs bg-primary text-white hover:bg-primary/95">
+              <Plus className="h-3.5 w-3.5 mr-1" />
+              Generate Token
+            </Button>
+          </PermissionGate>
         </div>
       </div>
 
@@ -237,21 +240,27 @@ export const NurseLiveQueue: React.FC = () => {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="text-xs">
                               {item.status === "waiting" && (
-                                <DropdownMenuItem onClick={() => callPatient.mutate(item.id)} className="cursor-pointer gap-2">
-                                  <Volume2 className="h-3.5 w-3.5" /> Call Patient
-                                </DropdownMenuItem>
+                                <PermissionGate permission="clinic:queue:write">
+                                  <DropdownMenuItem onClick={() => callPatient.mutate(item.id)} className="cursor-pointer gap-2">
+                                    <Volume2 className="h-3.5 w-3.5" /> Call Patient
+                                  </DropdownMenuItem>
+                                </PermissionGate>
                               )}
                               {item.status === "serving" && (
-                                <DropdownMenuItem onClick={() => servePatient.mutate(item.id)} className="cursor-pointer gap-2">
-                                  <CheckCircle2 className="h-3.5 w-3.5" /> Complete Visit
-                                </DropdownMenuItem>
+                                <PermissionGate permission="clinic:queue:write">
+                                  <DropdownMenuItem onClick={() => servePatient.mutate(item.id)} className="cursor-pointer gap-2">
+                                    <CheckCircle2 className="h-3.5 w-3.5" /> Complete Visit
+                                  </DropdownMenuItem>
+                                </PermissionGate>
                               )}
                               <DropdownMenuItem asChild className="cursor-pointer gap-2">
-                                <Link to={`/patient-details/${item.patientId}`}><Eye className="h-3.5 w-3.5 text-muted-foreground" /> View Patient</Link>
+                                <Link to={`/clinic/patients/patient-details?id=${item.patientId}`}><Eye className="h-3.5 w-3.5 text-muted-foreground" /> View Patient</Link>
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => cancelToken.mutate(item.id)} className="cursor-pointer gap-2 text-rose-600 focus:text-rose-600">
-                                <Trash2 className="h-3.5 w-3.5" /> Cancel Token
-                              </DropdownMenuItem>
+                              <PermissionGate permission="clinic:queue:write">
+                                <DropdownMenuItem onClick={() => cancelToken.mutate(item.id)} className="cursor-pointer gap-2 text-rose-600 focus:text-rose-600">
+                                  <Trash2 className="h-3.5 w-3.5" /> Cancel Token
+                                </DropdownMenuItem>
+                              </PermissionGate>
                             </DropdownMenuContent>
                           </DropdownMenu>
                         </td>

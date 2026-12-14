@@ -10,6 +10,7 @@ import { AlertTriangle, CheckCircle2, Pill, Plus, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PermissionGate } from "@/components/auth/PermissionGate";
 import { Button } from "@elovira/ui";
 import { AddMedicineModal } from "@/features/pharmacy/components/AddMedicineModal";
 import { EditMedicineModal } from "@/features/pharmacy/components/EditMedicineModal";
@@ -136,9 +137,11 @@ function MedicinesPage() {
         title=""
         breadcrumb={[{ title: "Pharmacy & Inventory", path: "#" }, { title: "Medicines" }]}
         actions={
-          <Button size="sm" onClick={() => setIsAddModalOpen(true)} className="rounded-sm bg-primary text-white text-xs">
-            <Plus className="w-4 h-4 mr-1.5" /> Add Medicine
-          </Button>
+          <PermissionGate permission="clinic:pharmacy:write">
+            <Button size="sm" onClick={() => setIsAddModalOpen(true)} className="rounded-sm bg-primary text-white text-xs">
+              <Plus className="w-4 h-4 mr-1.5" /> Add Medicine
+            </Button>
+          </PermissionGate>
         }
       />
 

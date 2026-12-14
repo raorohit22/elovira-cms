@@ -11,6 +11,7 @@ import {
   hasAnyRole,
   hasPermission,
   hasRole,
+  resolveUserLandingRoute,
 } from '@/lib/permissions';
 
 /** Returns the active authenticated user record or `null`. */
@@ -30,21 +31,29 @@ export function usePermissions() {
   const user = useAuthStore((state) => state.user);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const isLoading = useAuthStore((state) => state.isLoading);
+  const selectedBranchId = useAuthStore((state) => state.selectedBranchId);
 
   return useMemo(
     () => ({
       user,
       roles: user?.roles ?? ([] as string[]),
       permissions: user?.permissions ?? ([] as string[]),
+      deniedPermissions: user?.deniedPermissions ?? ([] as string[]),
+      allowedBranches: user?.allowedBranches ?? (['*'] as string[]),
+      allowedDepartments: user?.allowedDepartments ?? (['*'] as string[]),
+      landingRoute: resolveUserLandingRoute(user),
+      selectedBranchId,
       isAuthenticated,
       isLoading,
+      can: (permission: string) => hasPermission(permission, user),
+      canAny: (permissions: readonly string[]) => hasAnyPermission(permissions, user),
       hasPermission: (permission: string) => hasPermission(permission, user),
       hasAnyPermission: (permissions: readonly string[]) => hasAnyPermission(permissions, user),
       hasAllPermissions: (permissions: readonly string[]) => hasAllPermissions(permissions, user),
       hasRole: (role: string) => hasRole(role, user),
       hasAnyRole: (roles: readonly string[]) => hasAnyRole(roles, user),
     }),
-    [user, isAuthenticated, isLoading],
+    [user, isAuthenticated, isLoading, selectedBranchId],
   );
 }
 
