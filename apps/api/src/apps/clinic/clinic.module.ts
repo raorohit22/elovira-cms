@@ -25,6 +25,7 @@ import { ReferenceDataModule } from '../../modules/reference-data/reference-data
 import { ClinicRepository } from './repositories/clinic.repository';
 import { ClinicDashboardRepository } from './repositories/clinic-dashboard.repository';
 import { RoleTelemetryRepository } from './repositories/role-telemetry.repository';
+import { UnifiedDashboardRepository } from './repositories/unified-dashboard.repository';
 import { MedicalHistoryRepository } from './repositories/medical-history.repository';
 import { ClinicOperationsRepository } from './repositories/clinic-operations.repository';
 import { DiagnosticsPharmacyRepository } from './repositories/diagnostics-pharmacy.repository';
@@ -220,6 +221,7 @@ const featureServices = [
     ClinicRepository,
     ClinicDashboardRepository,
     RoleTelemetryRepository,
+    UnifiedDashboardRepository,
     MedicalHistoryRepository,
     ClinicOperationsRepository,
     DiagnosticsPharmacyRepository,
@@ -251,6 +253,7 @@ const featureServices = [
     ClinicRepository,
     ClinicDashboardRepository,
     RoleTelemetryRepository,
+    UnifiedDashboardRepository,
     MedicalHistoryRepository,
     ClinicOperationsRepository,
     DiagnosticsPharmacyRepository,

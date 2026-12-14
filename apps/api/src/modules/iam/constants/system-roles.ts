@@ -52,7 +52,7 @@ export const OFFICIAL_SYSTEM_ROLES: readonly OfficialRoleDefinition[] = [
     id: 'role_doctor',
     name: 'Doctor',
     description: 'Licensed clinical physician managing consultations, EHR, diagnoses, and prescriptions',
-    landingRoute: '/doctor-dashboard',
+    landingRoute: '/?view=clinical',
     seededAccounts: ['dr.smith@elovira.dev', 'dr.chen@elovira.dev'],
     permissions: [
       'clinic:doctor-portal:*',
@@ -70,7 +70,7 @@ export const OFFICIAL_SYSTEM_ROLES: readonly OfficialRoleDefinition[] = [
     id: 'role_nurse',
     name: 'Nurse',
     description: 'Clinical nursing staff managing patient intake, vitals, triage queue, and clinical forms',
-    landingRoute: '/nurse-dashboard',
+    landingRoute: '/?view=clinical',
     seededAccounts: ['nurse.sarah@elovira.dev'],
     permissions: [
       'clinic:vitals:*',
@@ -88,7 +88,7 @@ export const OFFICIAL_SYSTEM_ROLES: readonly OfficialRoleDefinition[] = [
     id: 'role_receptionist',
     name: 'Receptionist',
     description: 'Front desk coordinator handling registration, scheduling, queue, invoicing, and consents',
-    landingRoute: '/receptionist-dashboard',
+    landingRoute: '/?view=front-desk',
     seededAccounts: ['receptionist@elovira.dev'],
     permissions: [
       'clinic:patients:*',
@@ -105,7 +105,7 @@ export const OFFICIAL_SYSTEM_ROLES: readonly OfficialRoleDefinition[] = [
     id: 'role_pharmacist',
     name: 'Pharmacist',
     description: 'Medication dispensing and pharmacy inventory specialist',
-    landingRoute: '/pharmacist-dashboard',
+    landingRoute: '/?view=pharmacy',
     seededAccounts: ['pharmacist@elovira.dev'],
     permissions: [
       'clinic:pharmacy:*',

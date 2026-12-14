@@ -5,10 +5,23 @@ import type {
   NurseDashboardTelemetry,
   PharmacistDashboardTelemetry,
   ReceptionistDashboardTelemetry,
+  UnifiedDashboardPreferences,
+  UnifiedDashboardTelemetry,
 } from '@elovira/contracts';
+import { AuthenticatedUser } from '../../../../common/types/auth.types';
 import { ClinicRepository } from '../../repositories/clinic.repository';
 import { ClinicDashboardRepository } from '../../repositories/clinic-dashboard.repository';
 import { RoleTelemetryRepository } from '../../repositories/role-telemetry.repository';
+import { UnifiedDashboardRepository } from '../../repositories/unified-dashboard.repository';
+import {
+  buildDefaultWidgetLayout,
+  resolveAuthorizedSections,
+  resolveAvailableViews,
+} from './dashboard-authorization.helper';
+import type {
+  SaveDashboardPreferencesDto,
+  UnifiedDashboardQueryDto,
+} from './dashboard.dto';
 import { ClinicDashboardMetrics } from '../../clinic.types';
 
 @Injectable()
@@ -18,6 +31,7 @@ export class DashboardService {
     @Optional() private readonly memory?: ClinicMemoryStore,
     @Optional() private readonly adminTelemetryRepo?: ClinicDashboardRepository,
     @Optional() private readonly roleTelemetryRepo?: RoleTelemetryRepository,
+    @Optional() private readonly unifiedRepo?: UnifiedDashboardRepository,
   ) {}
 
   async getMetrics(tenantId: string): Promise<ClinicDashboardMetrics> {
@@ -131,6 +145,78 @@ export class DashboardService {
       lowStockItems: [],
       topDispensed: [],
       suppliers: [],
+    };
+  }
+
+  async getUnifiedTelemetry(
+    user: AuthenticatedUser,
+    query: UnifiedDashboardQueryDto,
+  ): Promise<UnifiedDashboardTelemetry> {
+    if (this.unifiedRepo) {
+      return this.unifiedRepo.getUnifiedTelemetry(user, query);
+    }
+    const authorizedSections = resolveAuthorizedSections(user);
+    return {
+      generatedAt: new Date().toISOString(),
+      appliedFilters: {
+        from: query.from || new Date().toISOString(),
+        to: query.to || new Date().toISOString(),
+        branchId: query.branchId || null,
+        departmentId: query.departmentId || null,
+      },
+      authorizedSections,
+      availableViews: resolveAvailableViews(authorizedSections),
+      scopeContext: {
+        isSuperAdmin: Boolean(user.isSuperAdmin),
+        tenantId: user.tenantId || 'system',
+        allowedBranches: [...(user.allowedBranches || ['*'])],
+        allowedDepartments: [...(user.allowedDepartments || ['*'])],
+      },
+    };
+  }
+
+  async getPreferences(user: AuthenticatedUser, view?: string): Promise<UnifiedDashboardPreferences> {
+    if (this.unifiedRepo) {
+      return this.unifiedRepo.getPreferences(user, view);
+    }
+    const authorizedSections = resolveAuthorizedSections(user);
+    return {
+      viewId: 'overview',
+      isCustom: false,
+      layout: buildDefaultWidgetLayout(user, authorizedSections),
+      filters: { preset: '30d' },
+      updatedAt: null,
+    };
+  }
+
+  async savePreferences(
+    user: AuthenticatedUser,
+    dto: SaveDashboardPreferencesDto,
+  ): Promise<UnifiedDashboardPreferences> {
+    if (this.unifiedRepo) {
+      return this.unifiedRepo.savePreferences(user, dto);
+    }
+    const authorizedSections = resolveAuthorizedSections(user);
+    return {
+      viewId: dto.viewId || 'overview',
+      isCustom: true,
+      layout: buildDefaultWidgetLayout(user, authorizedSections),
+      filters: dto.filters || { preset: '30d' },
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  async resetPreferences(user: AuthenticatedUser, view?: string): Promise<UnifiedDashboardPreferences> {
+    if (this.unifiedRepo) {
+      return this.unifiedRepo.resetPreferences(user, view);
+    }
+    const authorizedSections = resolveAuthorizedSections(user);
+    return {
+      viewId: 'overview',
+      isCustom: false,
+      layout: buildDefaultWidgetLayout(user, authorizedSections),
+      filters: { preset: '30d' },
+      updatedAt: null,
     };
   }
 }

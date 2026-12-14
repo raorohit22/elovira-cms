@@ -12,3 +12,4 @@ export * from './tenant';
 export * from './health';
 export * from './pagination';
 export * from './clinic';
+export * from './unified-dashboard';

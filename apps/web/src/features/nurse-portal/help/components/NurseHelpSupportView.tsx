@@ -40,7 +40,7 @@ export const NurseHelpSupportView: React.FC = () => {
       <PageHeader
         title="Help & Support"
         breadcrumb={[
-          { title: "Dashboard", path: "/nurse-dashboard" },
+          { title: "Dashboard", path: "/?view=clinical" },
           { title: "Help & Support" },
         ]}
       />

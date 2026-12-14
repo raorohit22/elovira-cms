@@ -192,9 +192,24 @@ describe('Frontend RBAC Permissions, Navigation & Route Authorization', () => {
     }
   });
 
-  it('filters sidebar dynamically per role without empty sections or unauthorized leaks', () => {
+  it('filters sidebar dynamically per role with only ONE unified Dashboard entry and zero role-dashboard leaks', () => {
+    const adminPaths = collectVisiblePaths('role_superadmin');
+    expect(adminPaths).toContain('/');
+    expect(adminPaths).not.toContain('/doctor-dashboard');
+    expect(adminPaths).not.toContain('/nurse-dashboard');
+    expect(adminPaths).not.toContain('/receptionist-dashboard');
+    expect(adminPaths).not.toContain('/pharmacist-dashboard');
+
+    const orgAdminPaths = collectVisiblePaths('role_org_admin');
+    expect(orgAdminPaths).toContain('/');
+    expect(orgAdminPaths).not.toContain('/doctor-dashboard');
+    expect(orgAdminPaths).not.toContain('/nurse-dashboard');
+    expect(orgAdminPaths).not.toContain('/receptionist-dashboard');
+    expect(orgAdminPaths).not.toContain('/pharmacist-dashboard');
+
     const docPaths = collectVisiblePaths('role_doctor');
-    expect(docPaths).toContain('/doctor-dashboard');
+    expect(docPaths).toContain('/');
+    expect(docPaths).not.toContain('/doctor-dashboard');
     expect(docPaths).toContain('/clinic/patients');
     expect(docPaths).toContain('/clinical/assessments');
     expect(docPaths).toContain('/online-consultations');
@@ -203,7 +218,8 @@ describe('Frontend RBAC Permissions, Navigation & Route Authorization', () => {
     expect(docPaths).not.toContain('/roles-and-permissions');
 
     const nursePaths = collectVisiblePaths('role_nurse');
-    expect(nursePaths).toContain('/nurse-dashboard');
+    expect(nursePaths).toContain('/');
+    expect(nursePaths).not.toContain('/nurse-dashboard');
     expect(nursePaths).toContain('/nurse-queue-live');
     expect(nursePaths).toContain('/clinical/diabetes-care');
     expect(nursePaths).not.toContain('/doctors-prescriptions');
@@ -211,7 +227,8 @@ describe('Frontend RBAC Permissions, Navigation & Route Authorization', () => {
     expect(nursePaths).not.toContain('/roles-and-permissions');
 
     const recPaths = collectVisiblePaths('role_receptionist');
-    expect(recPaths).toContain('/receptionist-dashboard');
+    expect(recPaths).toContain('/');
+    expect(recPaths).not.toContain('/receptionist-dashboard');
     expect(recPaths).toContain('/clinic/patients');
     expect(recPaths).toContain('/clinic/packages');
     expect(recPaths).toContain('/clinic/services');
@@ -220,7 +237,8 @@ describe('Frontend RBAC Permissions, Navigation & Route Authorization', () => {
     expect(recPaths).not.toContain('/clinical/lab-tests');
 
     const pharmPaths = collectVisiblePaths('role_pharmacist');
-    expect(pharmPaths).toContain('/pharmacist-dashboard');
+    expect(pharmPaths).toContain('/');
+    expect(pharmPaths).not.toContain('/pharmacist-dashboard');
     expect(pharmPaths).toContain('/pharmacy/medicines');
     expect(pharmPaths).toContain('/clinic/patients');
     expect(pharmPaths).not.toContain('/invoices');

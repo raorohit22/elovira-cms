@@ -11,6 +11,7 @@ import {
   OFFICIAL_ROLE_LANDING_ROUTES,
   type PermissionSubject,
 } from '@/lib/permissions';
+import { isDashboardViewAuthorizedClient } from '@/features/dashboard-command/constants/dashboard-catalog';
 import {
   PUBLIC_ROUTE_PREFIXES,
   ROUTE_POLICY_RULES,
@@ -87,6 +88,13 @@ export function getRequiredPermissionsForPath(pathname: string): string[] | unde
   return policy.requiredPermissions ? [...policy.requiredPermissions] : ['*'];
 }
 
+function extractDashboardViewParam(rawUrl: string): string | null {
+  const qIndex = rawUrl.indexOf('?');
+  if (qIndex === -1) return null;
+  const search = rawUrl.slice(qIndex + 1).split('#')[0];
+  return new URLSearchParams(search).get('view');
+}
+
 /**
  * Evaluates whether a user is authorized to access a target route path.
  */
@@ -106,6 +114,14 @@ export function isRouteAuthorized(
 
   if (user.isSuperAdmin) {
     return true;
+  }
+
+  const normalized = normalizePathname(pathname);
+  if (normalized === '/') {
+    const requestedView = extractDashboardViewParam(pathname);
+    if (requestedView && !isDashboardViewAuthorizedClient(requestedView, user)) {
+      return false;
+    }
   }
 
   if (policy.access === 'authenticated') {
@@ -162,8 +178,8 @@ export function resolveDefaultLandingRoute(user: AuthUser | PermissionSubject | 
     }
   }
 
-  // Fallback across other authorized role landing dashboards
-  for (const candidate of ['/doctor-dashboard', '/nurse-dashboard', '/receptionist-dashboard', '/pharmacist-dashboard', '/clinical/lab-tests', '/']) {
+  // Fallback across other authorized unified view & role landing routes
+  for (const candidate of ['/?view=clinical', '/?view=front-desk', '/?view=pharmacy', '/clinical/lab-tests', '/']) {
     if (isRouteAuthorized(candidate, user)) {
       return candidate;
     }

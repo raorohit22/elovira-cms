@@ -61,11 +61,12 @@ describe('Enterprise Dynamic IAM, Inheritance, Explicit Deny & Branch Boundaries
     const customSeniorNurse: PermissionSubject = {
       id: 'u_senior_nurse',
       roles: ['role_custom_senior_nurse'],
-      landingRoute: '/nurse-dashboard',
+      landingRoute: '/?view=clinical',
       permissions: ['clinical.vitals.*', 'queue.token.read', 'patients.patient.read'],
     };
 
-    expect(resolveDefaultLandingRoute(customSeniorNurse)).toBe('/nurse-dashboard');
+    expect(resolveDefaultLandingRoute(customSeniorNurse)).toBe('/?view=clinical');
+    expect(isRouteAuthorized('/?view=clinical', customSeniorNurse)).toBe(true);
     expect(isRouteAuthorized('/nurse-dashboard', customSeniorNurse)).toBe(true);
     expect(isRouteAuthorized('/nurse-queue-live', customSeniorNurse)).toBe(true);
     expect(isRouteAuthorized('/clinic/patients', customSeniorNurse)).toBe(true);
@@ -75,7 +76,8 @@ describe('Enterprise Dynamic IAM, Inheritance, Explicit Deny & Branch Boundaries
     const navPaths = flattenNavigationItems(
       filterNavigationSections(NAVIGATION_REGISTRY, customSeniorNurse),
     ).map((i) => i.path);
-    expect(navPaths).toContain('/nurse-dashboard');
+    expect(navPaths).toContain('/');
+    expect(navPaths).not.toContain('/nurse-dashboard');
     expect(navPaths).toContain('/nurse-queue-live');
     expect(navPaths).toContain('/clinic/patients');
     expect(navPaths).not.toContain('/roles-and-permissions');

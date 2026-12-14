@@ -38,11 +38,11 @@ export interface CloneRoleModalProps {
 }
 
 const LANDING_ROUTE_OPTIONS = [
-  { label: "Organization Overview (/)", value: "/" },
-  { label: "Doctor Workbench (/doctor-dashboard)", value: "/doctor-dashboard" },
-  { label: "Nurse Station (/nurse-dashboard)", value: "/nurse-dashboard" },
-  { label: "Front Desk Reception (/receptionist-dashboard)", value: "/receptionist-dashboard" },
-  { label: "Dispensary & Pharmacy (/pharmacist-dashboard)", value: "/pharmacist-dashboard" },
+  { label: "Unified Command Center (/)", value: "/" },
+  { label: "Clinical Operations View (/?view=clinical)", value: "/?view=clinical" },
+  { label: "Front Desk View (/?view=front-desk)", value: "/?view=front-desk" },
+  { label: "Pharmacy & Inventory View (/?view=pharmacy)", value: "/?view=pharmacy" },
+  { label: "Financial Overview View (/?view=financial)", value: "/?view=financial" },
   { label: "Laboratory & RIS (/clinical/lab-tests)", value: "/clinical/lab-tests" },
 ];
 

@@ -21,7 +21,7 @@ export const NursePrivacyPolicyView: React.FC = () => {
       <PageHeader
         title="Privacy Policy & EHR Compliance"
         breadcrumb={[
-          { title: "Dashboard", path: "/nurse-dashboard" },
+          { title: "Dashboard", path: "/?view=clinical" },
           { title: "Privacy Policy" },
         ]}
       />

@@ -71,7 +71,7 @@ export const NurseSettingsLayout: React.FC<Props> = ({ children }) => {
       <PageHeader
         title="Settings"
         breadcrumb={[
-          { title: "Dashboard", path: "/nurse-dashboard" },
+          { title: "Dashboard", path: "/?view=clinical" },
           { title: "Settings" },
         ]}
       />
