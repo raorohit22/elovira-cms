@@ -11,7 +11,7 @@ import { DatabaseService } from '../../../../infrastructure/database/database.se
 export class WorkspaceRepository {
   constructor(private readonly dbService: DatabaseService) {}
 
-  async listChatContacts(tenantId: string, includeSuperAdmin = false) {
+  async listChatContacts(tenantId: string, includeSuperAdmin = false, includeEmail = false) {
     const superAdminGuard = includeSuperAdmin
       ? ''
       : ` AND NOT EXISTS (SELECT 1 FROM user_roles ur_sa WHERE ur_sa.user_id = u.id AND ur_sa.role_id = 'role_superadmin')`;
@@ -31,7 +31,7 @@ export class WorkspaceRepository {
     return res.rows.map((r) => ({
       id: String(r.id),
       name: String(r.name || r.email),
-      email: String(r.email),
+      email: includeEmail ? String(r.email) : '',
       avatar: String(r.avatar || ''),
       role: String(r.role || 'Staff'),
       status: r.status === 'active' ? 'online' : 'offline',
@@ -48,6 +48,9 @@ export class WorkspaceRepository {
     if (callerUserId && peerId) {
       params.push(callerUserId, peerId);
       where += ` AND ((sender_id = $${params.length - 1} AND recipient_id = $${params.length}) OR (sender_id = $${params.length} AND recipient_id = $${params.length - 1}) OR thread_id = $${params.length})`;
+    } else if (callerUserId) {
+      params.push(callerUserId);
+      where += ` AND (sender_id = $${params.length} OR recipient_id = $${params.length})`;
     } else if (peerId) {
       params.push(peerId);
       where += ` AND (sender_id = $${params.length} OR recipient_id = $${params.length} OR thread_id = $${params.length})`;
@@ -138,47 +141,65 @@ export class WorkspaceRepository {
     return { deleted: true, id };
   }
 
-  async listNotes(tenantId: string) {
+  async listNotes(tenantId: string, ownerUserId?: string) {
+    const params: unknown[] = [tenantId];
+    let ownerFilter = '';
+    if (ownerUserId) {
+      params.push(ownerUserId);
+      ownerFilter = ` AND (user_id = $${params.length} OR user_id IS NULL)`;
+    }
     const res = await this.dbService.query<Record<string, unknown>>(
       `SELECT id, title, TO_CHAR(note_date, 'DD Mon YYYY') AS date, description, priority, tag,
               assignee_name AS "assigneeName", assignee_avatar AS "assigneeAvatar", starred, status, category
-       FROM cln_notes WHERE tenant_id = $1 ORDER BY created_at DESC`,
-      [tenantId],
+       FROM cln_notes WHERE tenant_id = $1${ownerFilter} ORDER BY created_at DESC`,
+      params,
       tenantId,
     );
     return res.rows;
   }
 
-  async createNote(tenantId: string, dto: Record<string, unknown>) {
+  async createNote(tenantId: string, dto: Record<string, unknown>, ownerUserId?: string) {
     const id = `note_${crypto.randomBytes(6).toString('hex')}`;
     const res = await this.dbService.query<Record<string, unknown>>(
-      `INSERT INTO cln_notes (id, tenant_id, title, description, priority, tag, assignee_name, assignee_avatar, starred, status, category)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+      `INSERT INTO cln_notes (id, tenant_id, user_id, title, description, priority, tag, assignee_name, assignee_avatar, starred, status, category)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
        RETURNING id, title, TO_CHAR(note_date, 'DD Mon YYYY') AS date, description, priority, tag,
                  assignee_name AS "assigneeName", assignee_avatar AS "assigneeAvatar", starred, status, category`,
-      [id, tenantId, String(dto.title || 'Note'), String(dto.description || ''), String(dto.priority || 'Medium'), String(dto.tag || 'Work'), String(dto.assigneeName || 'Clinic Staff'), String(dto.assigneeAvatar || ''), Boolean(dto.starred), String(dto.status || 'Active'), String(dto.category || 'all')],
+      [id, tenantId, ownerUserId ?? null, String(dto.title || 'Note'), String(dto.description || ''), String(dto.priority || 'Medium'), String(dto.tag || 'Work'), String(dto.assigneeName || 'Clinic Staff'), String(dto.assigneeAvatar || ''), Boolean(dto.starred), String(dto.status || 'Active'), String(dto.category || 'all')],
       tenantId,
     );
     return res.rows[0];
   }
 
-  async updateNote(tenantId: string, id: string, dto: Record<string, unknown>) {
+  async updateNote(tenantId: string, id: string, dto: Record<string, unknown>, ownerUserId?: string) {
+    const params: unknown[] = [dto.title ?? null, dto.description ?? null, dto.priority ?? null, dto.tag ?? null, dto.starred ?? null, dto.status ?? null, dto.category ?? null, tenantId, id];
+    let ownerFilter = '';
+    if (ownerUserId) {
+      params.push(ownerUserId);
+      ownerFilter = ` AND (user_id = $${params.length} OR user_id IS NULL)`;
+    }
     const res = await this.dbService.query<Record<string, unknown>>(
       `UPDATE cln_notes SET title = COALESCE($1, title), description = COALESCE($2, description),
        priority = COALESCE($3, priority), tag = COALESCE($4, tag), starred = COALESCE($5, starred),
        status = COALESCE($6, status), category = COALESCE($7, category), updated_at = NOW()
-       WHERE tenant_id = $8 AND id = $9
+       WHERE tenant_id = $8 AND id = $9${ownerFilter}
        RETURNING id, title, TO_CHAR(note_date, 'DD Mon YYYY') AS date, description, priority, tag,
                  assignee_name AS "assigneeName", assignee_avatar AS "assigneeAvatar", starred, status, category`,
-      [dto.title ?? null, dto.description ?? null, dto.priority ?? null, dto.tag ?? null, dto.starred ?? null, dto.status ?? null, dto.category ?? null, tenantId, id],
+      params,
       tenantId,
     );
     if (!res.rows[0]) throw new NotFoundException(`Note '${id}' not found`);
     return res.rows[0];
   }
 
-  async deleteNote(tenantId: string, id: string) {
-    await this.dbService.query(`DELETE FROM cln_notes WHERE tenant_id = $1 AND id = $2`, [tenantId, id], tenantId);
+  async deleteNote(tenantId: string, id: string, ownerUserId?: string) {
+    const params: unknown[] = [tenantId, id];
+    let ownerFilter = '';
+    if (ownerUserId) {
+      params.push(ownerUserId);
+      ownerFilter = ` AND (user_id = $${params.length} OR user_id IS NULL)`;
+    }
+    await this.dbService.query(`DELETE FROM cln_notes WHERE tenant_id = $1 AND id = $2${ownerFilter}`, params, tenantId);
     return { deleted: true, id };
   }
 

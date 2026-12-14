@@ -69,6 +69,16 @@ export interface TokenPayload {
   patientId?: string;
 
   /**
+   * Optional active clinic branch scope bound to this session token.
+   */
+  branchId?: string;
+
+  /**
+   * Real administrator subject identifier when acting under an audited impersonation token.
+   */
+  realSub?: string;
+
+  /**
    * Unique JWT ID for stateful token revocation tracking (RFC 7519).
    */
   jti?: string;

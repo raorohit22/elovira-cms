@@ -43,6 +43,31 @@ export interface AuthenticatedUser {
    * Linked patient profile ID when user holds a patient portal account.
    */
   patientId?: string;
+
+  /**
+   * Explicitly active clinic branch ID scoped for this request (if selected and authorized).
+   */
+  branchId?: string;
+
+  /**
+   * Authorized clinic branch IDs for the active tenant (`['*']` indicates all branches).
+   */
+  allowedBranches?: string[];
+
+  /**
+   * Authorized HR department IDs for the active tenant (`['*']` indicates all departments).
+   */
+  allowedDepartments?: string[];
+
+  /**
+   * Explicit DENY permissions that always short-circuit role or delegation grants.
+   */
+  deniedPermissions?: string[];
+
+  /**
+   * Real administrator subject ID when executing an audited impersonation session.
+   */
+  realSub?: string;
 }
 
 /**

@@ -88,13 +88,15 @@ export class RbacGuard implements CanActivate {
       );
     }
 
-    if (hasRequiredMeta && !hasAllPermissions(userPermissions, requiredPermissions!)) {
+    const deniedPermissions = new Set(user.deniedPermissions || []);
+
+    if (hasRequiredMeta && !hasAllPermissions(userPermissions, requiredPermissions!, deniedPermissions)) {
       throw new ForbiddenException(
         `Access denied: Missing required permission(s) [${requiredPermissions!.join(', ')}]`,
       );
     }
 
-    if (hasAnyMeta && !hasAnyPermission(userPermissions, anyPermissions!)) {
+    if (hasAnyMeta && !hasAnyPermission(userPermissions, anyPermissions!, deniedPermissions)) {
       throw new ForbiddenException(
         `Access denied: Requires any of [${anyPermissions!.join(', ')}]`,
       );

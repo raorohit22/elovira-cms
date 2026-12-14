@@ -38,9 +38,13 @@ export class TenantConsistencyGuard implements CanActivate {
     const headerHint = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
     const trimmedHint = typeof headerHint === 'string' ? headerHint.trim() : undefined;
 
+    const rawBranchHeader = request.headers?.['x-branch-id'];
+    const branchHintRaw = Array.isArray(rawBranchHeader) ? rawBranchHeader[0] : rawBranchHeader;
+    const requestedBranch = typeof branchHintRaw === 'string' ? branchHintRaw.trim() : undefined;
+
     if (isPublic) {
-      if (trimmedHint) {
-        throw new ForbiddenException('Access denied: x-tenant-id header is forbidden on public routes');
+      if (trimmedHint || requestedBranch) {
+        throw new ForbiddenException('Access denied: tenant/branch context headers are forbidden on public routes');
       }
       return true;
     }
@@ -58,9 +62,26 @@ export class TenantConsistencyGuard implements CanActivate {
       throw new ForbiddenException('Access denied: missing authoritative tenant context');
     }
 
-    // Re-pin authoritative tenant into ALS so downstream repositories/services
+    if (
+      requestedBranch &&
+      user &&
+      !user.isSuperAdmin &&
+      Array.isArray(user.allowedBranches) &&
+      !user.allowedBranches.includes('*') &&
+      !user.allowedBranches.includes(requestedBranch)
+    ) {
+      throw new ForbiddenException(
+        'Branch access denied: user does not hold active authorization for the requested branch',
+      );
+    }
+
+    // Re-pin authoritative tenant & validated branch into ALS so downstream repositories/services
     // never read an untrusted header.
     RequestContext.setTenantId(resolution.tenantId);
+    const activeBranch = requestedBranch || user?.branchId;
+    if (activeBranch) {
+      RequestContext.setBranchId(activeBranch);
+    }
     return true;
   }
 }

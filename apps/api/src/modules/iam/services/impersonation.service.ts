@@ -10,8 +10,9 @@
  * @enterprise-standard Secure Privileged User Impersonation
  */
 
-import { Injectable, Logger, BadRequestException, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException, NotFoundException, Optional } from '@nestjs/common';
 import * as crypto from 'crypto';
+import { TokenService } from './token.service';
 
 export interface ImpersonationSession {
   sessionId: string;
@@ -30,8 +31,10 @@ export class ImpersonationService {
   private readonly logger = new Logger(ImpersonationService.name);
   private readonly sessions = new Map<string, ImpersonationSession>();
 
+  constructor(@Optional() private readonly tokenService?: TokenService) {}
+
   /**
-   * Starts a secure impersonation session.
+   * Starts a secure impersonation session with a signed JWT delegation token when TokenService is available.
    */
   async startImpersonation(
     tenantId: string,
@@ -44,7 +47,19 @@ export class ImpersonationService {
     }
 
     const sessionId = `imp_sess_${crypto.randomBytes(8).toString('hex')}`;
-    const delegationToken = `del_${crypto.randomBytes(24).toString('hex')}`;
+    const expEpoch = Math.floor(Date.now() / 1000) + 15 * 60;
+    const delegationToken = this.tokenService
+      ? this.tokenService.generateToken({
+          sub: targetUserId,
+          realSub: adminUserId,
+          email: `impersonated+${targetUserId}@elovira.local`,
+          tenantId,
+          roles: ['role_impersonated'],
+          permissions: [],
+          isSuperAdmin: false,
+          exp: expEpoch,
+        })
+      : `del_${crypto.randomBytes(24).toString('hex')}`;
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString(); // 15 mins
 
     const session: ImpersonationSession = {
@@ -81,14 +96,31 @@ export class ImpersonationService {
   }
 
   /**
-   * Validates a delegation token.
+   * Validates a delegation token from local cache or signed JWT payload fallback.
    */
   async validateDelegation(tenantId: string, token: string): Promise<ImpersonationSession | null> {
     for (const session of this.sessions.values()) {
-      if (session.tenantId === tenantId && session.delegationToken === token && session.isActive) {
-        if (new Date(session.expiresAt) > new Date()) {
-          return session;
+      if (session.tenantId === tenantId && session.delegationToken === token) {
+        if (!session.isActive || new Date(session.expiresAt) <= new Date()) {
+          return null;
         }
+        return session;
+      }
+    }
+    if (this.tokenService) {
+      const payload = this.tokenService.verifyToken(token);
+      if (payload && payload.tenantId === tenantId && payload.realSub) {
+        return {
+          sessionId: payload.jti || `imp_jwt_${payload.sub}`,
+          tenantId: payload.tenantId,
+          adminUserId: payload.realSub,
+          targetUserId: payload.sub,
+          reason: 'Verified signed impersonation token',
+          delegationToken: token,
+          expiresAt: payload.exp ? new Date(payload.exp * 1000).toISOString() : new Date().toISOString(),
+          isActive: true,
+          createdAt: payload.iat ? new Date(payload.iat * 1000).toISOString() : new Date().toISOString(),
+        };
       }
     }
     return null;

@@ -23,7 +23,9 @@ export class PublicQueueController {
   @Get('branches')
   @ApiOperation({ summary: 'List active clinic branches for kiosk and lobby screen setup' })
   async listBranches(@Query('tenantId') tenantIdParam?: string) {
-    const tenantId = tenantIdParam || RequestContext.getTenantId() || 'system';
+    const tenantId = await this.publicQueueRepo.assertTenantActive(
+      tenantIdParam || RequestContext.getTenantId() || 'system',
+    );
     return this.publicQueueRepo.listPublicBranches(tenantId);
   }
 
@@ -41,7 +43,9 @@ export class PublicQueueController {
       priority?: 'NORMAL' | 'URGENT' | 'EMERGENCY';
     },
   ) {
-    const tenantId = body.tenantId || RequestContext.getTenantId() || 'system';
+    const tenantId = await this.publicQueueRepo.assertTenantActive(
+      body.tenantId || RequestContext.getTenantId() || 'system',
+    );
     const resolved = await this.publicQueueRepo.findPatientAndContextForKiosk(tenantId, body.mrnOrPhone || '');
     if (!resolved) {
       throw new NotFoundException('No registered patient matched that MRN or phone number');
@@ -77,7 +81,9 @@ export class PublicQueueController {
     @Param('branchId') branchId: string,
     @Query('tenantId') tenantIdParam?: string,
   ) {
-    const tenantId = tenantIdParam || RequestContext.getTenantId() || 'system';
+    const tenantId = await this.publicQueueRepo.assertTenantActive(
+      tenantIdParam || RequestContext.getTenantId() || 'system',
+    );
     return this.publicQueueRepo.getPublicDisplayBoard(tenantId, branchId || 'all');
   }
 }

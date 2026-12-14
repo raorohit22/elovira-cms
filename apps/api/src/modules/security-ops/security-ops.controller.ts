@@ -7,7 +7,7 @@
 
 import { Controller, Post, Get, Patch, Delete, Body, Param, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { RequirePermissions } from '../../common/decorators/require-permissions.decorator';
+import { RequirePermissions, RequireAnyPermission } from '../../common/decorators/require-permissions.decorator';
 import { RequestContext } from '../../common/context/request-context';
 import { SecurityOpsService } from './security-ops.service';
 import { CreateIpRuleDto } from './dtos/create-ip-rule.dto';
@@ -20,7 +20,7 @@ export class SecurityOpsController {
   constructor(private readonly securityOpsService: SecurityOpsService) {}
 
   @Post('ip-rules')
-  @RequirePermissions('security:write')
+  @RequireAnyPermission('security:write', 'settings:write')
   @ApiOperation({ summary: 'Add an IP block or allow rule' })
   async addIpRule(@Body() dto: CreateIpRuleDto) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -28,7 +28,7 @@ export class SecurityOpsController {
   }
 
   @Get('ip-rules')
-  @RequirePermissions('security:read')
+  @RequireAnyPermission('security:read', 'settings:read')
   @ApiOperation({ summary: 'List active IP rules' })
   async listIpRules() {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -36,7 +36,7 @@ export class SecurityOpsController {
   }
 
   @Get('ip-rules/check')
-  @RequirePermissions('security:read')
+  @RequireAnyPermission('security:read', 'settings:read')
   @ApiOperation({ summary: 'Check if an IP address is blocked' })
   async checkIp(@Query('ip') ip: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -45,7 +45,7 @@ export class SecurityOpsController {
   }
 
   @Patch('ip-rules/:id')
-  @RequirePermissions('security:write')
+  @RequireAnyPermission('security:write', 'settings:write')
   @ApiOperation({ summary: 'Update an IP rule' })
   async updateIpRule(
     @Param('id') id: string,
@@ -56,7 +56,7 @@ export class SecurityOpsController {
   }
 
   @Delete('ip-rules/:id')
-  @RequirePermissions('security:write')
+  @RequireAnyPermission('security:write', 'settings:write')
   @ApiOperation({ summary: 'Remove an IP rule' })
   async removeIpRule(@Param('id') id: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -65,7 +65,7 @@ export class SecurityOpsController {
   }
 
   @Post('alerts')
-  @RequirePermissions('security:write')
+  @RequireAnyPermission('security:write', 'settings:write')
   @ApiOperation({ summary: 'Log a security incident threat alert' })
   async recordSecurityAlert(@Body() dto: CreateAlertDto) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -73,7 +73,7 @@ export class SecurityOpsController {
   }
 
   @Get('alerts')
-  @RequirePermissions('security:read')
+  @RequireAnyPermission('security:read', 'settings:read')
   @ApiOperation({ summary: 'List security alerts' })
   async listAlerts(@Query('unresolvedOnly') unresolvedOnly?: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -81,7 +81,7 @@ export class SecurityOpsController {
   }
 
   @Patch('alerts/:id/resolve')
-  @RequirePermissions('security:write')
+  @RequireAnyPermission('security:write', 'settings:write')
   @ApiOperation({ summary: 'Mark a security alert as resolved' })
   async resolveAlert(@Param('id') id: string) {
     const tenantId = RequestContext.getTenantId() || 'system';

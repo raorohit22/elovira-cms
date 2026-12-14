@@ -21,6 +21,8 @@ import { randomUUID } from 'crypto';
 import { DatabaseService } from '../../../infrastructure/database/database.service';
 import { PasswordService } from './password.service';
 import { IamService } from '../iam.service';
+import { AuthenticatedUser } from '../../../common/types/auth.types';
+import { assertCallerCanAssignPermissions } from './iam-security.helpers';
 import { SYSTEM_ROLE_ID_SET } from '../constants/system-roles';
 import {
   buildPermissionMatrixFromGrants,
@@ -150,6 +152,7 @@ export class UserManagementService {
     tenantId: string,
     dto: CreateUserDto,
     callerIsSuperAdmin = false,
+    actor?: AuthenticatedUser,
   ): Promise<UserSummary> {
     const email = dto.email.trim().toLowerCase();
     const existing = await this.dbService.query<{ id: string }>(
@@ -161,7 +164,13 @@ export class UserManagementService {
       throw new ConflictException(`User with email '${email}' already exists`);
     }
 
-    const roleIds = await resolveTenantRoleIds(this.dbService, tenantId, dto.roles, callerIsSuperAdmin);
+    const roleIds = await resolveTenantRoleIds(
+      this.dbService,
+      tenantId,
+      dto.roles,
+      callerIsSuperAdmin,
+      actor,
+    );
     const passwordHash = await this.passwordService.hashPassword(dto.password);
     const { firstName, lastName } = splitFullName(dto.fullName);
     const userId = `usr_${randomUUID().replace(/-/g, '').slice(0, 16)}`;
@@ -189,6 +198,7 @@ export class UserManagementService {
     dto: UpdateUserDto,
     actorId?: string,
     callerIsSuperAdmin = false,
+    actor?: AuthenticatedUser,
   ): Promise<UserSummary> {
     const target = await this.getUser(tenantId, userId, callerIsSuperAdmin);
     if (actorId === userId && dto.isActive === false) {
@@ -196,7 +206,7 @@ export class UserManagementService {
     }
 
     const nextRoleIds = dto.roles
-      ? await resolveTenantRoleIds(this.dbService, tenantId, dto.roles, callerIsSuperAdmin)
+      ? await resolveTenantRoleIds(this.dbService, tenantId, dto.roles, callerIsSuperAdmin, actor)
       : undefined;
     if (nextRoleIds && target.roleIds.includes('role_superadmin') && !nextRoleIds.includes('role_superadmin') && actorId === userId) {
       throw new BadRequestException('Cannot remove SuperAdmin privileges from your own active account');
@@ -280,6 +290,7 @@ export class UserManagementService {
     description?: string,
     permissions?: string[],
     callerIsSuperAdmin = false,
+    actor?: AuthenticatedUser,
   ) {
     const roleRes = await this.dbService.query<{ id: string; is_system: boolean; tenant_id: string }>(
       `SELECT id, is_system, tenant_id FROM roles WHERE id = $1 LIMIT 1`,
@@ -291,8 +302,11 @@ export class UserManagementService {
     if (!callerIsSuperAdmin && (existing.is_system || SYSTEM_ROLE_ID_SET.has(existing.id) || existing.tenant_id !== tenantId)) {
       throw new ForbiddenException('Access denied: system or cross-tenant roles cannot be modified');
     }
-    if (!callerIsSuperAdmin && permissions?.some((p) => p === '*' || p.startsWith('tenancy:'))) {
-      throw new ForbiddenException('Access denied: only root administrator may grant wildcard (*) permissions');
+    if (permissions) {
+      if (!callerIsSuperAdmin && permissions.some((p) => p === '*' || p.startsWith('tenancy:'))) {
+        throw new ForbiddenException('Access denied: only root administrator may grant wildcard (*) permissions');
+      }
+      assertCallerCanAssignPermissions(actor, permissions);
     }
     if (name) {
       await this.dbService.query(
@@ -361,6 +375,7 @@ export class UserManagementService {
     roleNameOrId: string,
     sections: PermissionSection[],
     callerIsSuperAdmin = false,
+    actor?: AuthenticatedUser,
   ) {
     const roleRes = await this.dbService.query<{ id: string; is_system: boolean; tenant_id: string }>(
       `SELECT id, is_system, tenant_id FROM roles WHERE (id = $1 OR LOWER(name) = LOWER($1)) AND (tenant_id = $2 OR tenant_id = 'system') LIMIT 1`,
@@ -380,6 +395,7 @@ export class UserManagementService {
     const uniquePermissions = callerIsSuperAdmin
       ? rawPermissions
       : rawPermissions.filter((perm) => perm !== '*' && !perm.startsWith('tenancy:'));
+    assertCallerCanAssignPermissions(actor, uniquePermissions);
 
     await this.dbService.transaction(async (client) => {
       await client.query(`DELETE FROM role_permissions WHERE role_id = $1`, [roleRow.id]);

@@ -125,6 +125,44 @@ export class DoctorPortalRepository {
 
   constructor(private readonly dbService: DatabaseService) {}
 
+  /** Resolves the practitioner ID owned by a signed-in user account. */
+  async findPractitionerIdByUser(tenantId: string, userId: string): Promise<string | null> {
+    const res = await this.dbService.query<{ id: string }>(
+      `SELECT id FROM cln_practitioners WHERE tenant_id = $1 AND user_id = $2 AND is_active = true LIMIT 1`,
+      [tenantId, userId],
+      tenantId,
+    );
+    return res.rows[0]?.id ? String(res.rows[0].id) : null;
+  }
+
+  /** Checks whether an appointment belongs to the specified practitioner. */
+  async isAppointmentOwnedByPractitioner(
+    tenantId: string,
+    appointmentId: string,
+    practitionerId: string,
+  ): Promise<boolean> {
+    const res = await this.dbService.query<{ id: string }>(
+      `SELECT id FROM cln_appointments WHERE tenant_id = $1 AND id = $2 AND practitioner_id = $3 LIMIT 1`,
+      [tenantId, appointmentId, practitionerId],
+      tenantId,
+    );
+    return res.rows.length > 0;
+  }
+
+  /** Checks whether a clinical review belongs to the specified practitioner. */
+  async isReviewOwnedByPractitioner(
+    tenantId: string,
+    reviewId: string,
+    practitionerId: string,
+  ): Promise<boolean> {
+    const res = await this.dbService.query<{ id: string }>(
+      `SELECT id FROM cln_doctor_reviews WHERE tenant_id = $1 AND id = $2 AND practitioner_id = $3 LIMIT 1`,
+      [tenantId, reviewId, practitionerId],
+      tenantId,
+    );
+    return res.rows.length > 0;
+  }
+
   /**
    * Retrieves unified doctor dashboard operational analytics.
    */

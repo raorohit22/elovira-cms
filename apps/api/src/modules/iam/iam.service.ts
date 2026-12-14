@@ -22,6 +22,7 @@ import { AuthenticatedUser } from '../../common/types/auth.types';
 import { PasswordService } from './services/password.service';
 import { TokenService, TokenPayload } from './services/token.service';
 import { IamSessionService } from './services/iam-session.service';
+import { AuthorizationEngineService } from './services/authorization-engine.service';
 import {
   IamRepository,
   PersistedRoleRecord,
@@ -31,6 +32,10 @@ import {
 import { RegisterDto } from './dtos/register.dto';
 import { LoginDto } from './dtos/login.dto';
 import { CreateRoleDto } from './dtos/create-role.dto';
+import {
+  assertCallerCanAssignPermissions,
+  sanitizeSelfProfileMetadata,
+} from './services/iam-security.helpers';
 
 export type UserEntity = PersistedUserRecord;
 export type RoleEntity = PersistedRoleRecord;
@@ -60,6 +65,7 @@ export class IamService {
     @Optional() private readonly dbService?: DatabaseService,
     @Optional() iamRepository?: IamRepository,
     @Optional() iamSessionService?: IamSessionService,
+    @Optional() private readonly authzEngine?: AuthorizationEngineService,
   ) {
     this.repo = iamRepository || new IamRepository(dbService);
     this.sessionService = iamSessionService || new IamSessionService(redisService, tokenService);
@@ -99,6 +105,21 @@ export class IamService {
     const passwordHash = await this.passwordService.hashPassword(dto.password);
     const totalExisting = dbActive ? await this.repo.countAllUsers() : this.usersCache.size;
     const isFirstUser = totalExisting === 0;
+    const normalizedTenantId = dto.tenantId.trim();
+
+    if (!isFirstUser && (normalizedTenantId === 'system' || normalizedTenantId === 'tenant_system')) {
+      throw new ForbiddenException(
+        'Public registration into platform system tenants is prohibited',
+      );
+    }
+
+    if (!isFirstUser && dbActive) {
+      const targetTenant = await this.repo.findActiveTenantById(normalizedTenantId);
+      if (!targetTenant || !targetTenant.isActive) {
+        throw new ForbiddenException('Target organization is unavailable for public registration');
+      }
+    }
+
     const now = new Date();
 
     const user: UserEntity = {
@@ -106,7 +127,7 @@ export class IamService {
       email,
       passwordHash,
       fullName: dto.fullName,
-      tenantId: dto.tenantId,
+      tenantId: normalizedTenantId,
       roles: isFirstUser ? ['role_superadmin'] : ['role_member'],
       permissions: isFirstUser
         ? ['*']
@@ -114,16 +135,16 @@ export class IamService {
       isSuperAdmin: isFirstUser,
       isActive: true,
       availableTenants: [
-        { tenantId: dto.tenantId, tenantName: dto.tenantId, roles: isFirstUser ? ['role_superadmin'] : ['role_member'], isDefault: true },
+        { tenantId: normalizedTenantId, tenantName: normalizedTenantId, roles: isFirstUser ? ['role_superadmin'] : ['role_member'], isDefault: true },
       ],
       createdAt: now,
       updatedAt: now,
     };
 
     if (dbActive) {
-      await this.repo.createUserWithMembership(user);
+      await this.repo.createUserWithMembership(user, isFirstUser);
     }
-    this.cacheUser(user);
+    await this.cacheUser(user);
 
     return this.buildAuthSession(user);
   }
@@ -150,8 +171,9 @@ export class IamService {
     }
 
     await this.sessionService.clearFailedAttempts(email);
-    this.cacheUser(foundUser);
-    return this.buildAuthSession(foundUser);
+    const enrichedUser = await this.enrichUserWithAuthzEngine(foundUser);
+    await this.cacheUser(enrichedUser);
+    return this.buildAuthSession(enrichedUser);
   }
 
   /** Rotates refresh token and mints a fresh short-lived access token. */
@@ -161,22 +183,29 @@ export class IamService {
     }
 
     const rotated = await this.sessionService.rotateRefreshToken(rawRefreshToken);
-    const user = await this.findUserByIdFull(rotated.userId, rotated.tenantId);
-    if (!user || !user.isActive) {
+    const baseUser = await this.findUserByIdFull(rotated.userId, rotated.tenantId);
+    if (!baseUser || !baseUser.isActive) {
       throw new UnauthorizedException('User account is unavailable or inactive');
     }
 
-    this.cacheUser(user);
+    const user = await this.enrichUserWithAuthzEngine(baseUser);
+    await this.cacheUser(user);
     return this.buildAuthSession(user, rotated.nextRefreshToken);
   }
 
-  /** Switches active tenant for an authenticated multi-tenant user after checking membership. */
-  async switchTenant(userId: string, targetTenantId: string): Promise<AuthSessionResult> {
+  /** Switches active tenant for an authenticated multi-tenant user and revokes prior session tokens. */
+  async switchTenant(
+    userId: string,
+    targetTenantId: string,
+    currentAccessToken?: string,
+    currentRefreshToken?: string,
+  ): Promise<AuthSessionResult> {
     if (!this.repo.isAvailable()) {
       const cached = this.usersCache.get(userId)?.user;
       if (!cached || cached.tenantId !== targetTenantId) {
         throw new ForbiddenException('Access denied: not a member of requested tenant');
       }
+      await this.revokeToken(currentAccessToken || '', currentRefreshToken);
       return this.buildAuthSession(cached);
     }
 
@@ -185,26 +214,20 @@ export class IamService {
       throw new ForbiddenException('Access denied: user does not hold active membership in target tenant');
     }
 
-    const updated = await this.repo.loadUserByLookup({ userId }, targetTenantId);
-    if (!updated || !updated.isActive) {
+    const baseUpdated = await this.repo.loadUserByLookup({ userId }, targetTenantId);
+    if (!baseUpdated || !baseUpdated.isActive) {
       throw new UnauthorizedException('User account unavailable');
     }
 
-    this.cacheUser(updated);
+    const updated = await this.enrichUserWithAuthzEngine(baseUpdated);
+    await this.revokeToken(currentAccessToken || '', currentRefreshToken);
+    await this.cacheUser(updated);
     return this.buildAuthSession(updated);
   }
 
-  /** Creates a new tenant-scoped role in PostgreSQL and updates cache (enforces non-escalation). */
+  /** Creates a new tenant-scoped role in PostgreSQL and enforces anti-escalation ceilings. */
   async createRole(dto: CreateRoleDto, tenantId: string, actor?: AuthenticatedUser): Promise<RoleEntity> {
-    if (
-      actor &&
-      !actor.isSuperAdmin &&
-      dto.permissions.some((p) => p === '*' || p.startsWith('tenancy:'))
-    ) {
-      throw new ForbiddenException(
-        'Access denied: only platform SuperAdmin may grant wildcard (*) or tenancy administration permissions',
-      );
-    }
+    assertCallerCanAssignPermissions(actor, dto.permissions);
 
     const now = new Date();
     const role: RoleEntity = {
@@ -269,9 +292,7 @@ export class IamService {
     const role = roles.find((r) => r.id === roleId) || (callerIsSuperAdmin || !actor ? this.rolesCache.get(roleId) : undefined);
     if (!role) throw new NotFoundException(`Role with ID '${roleId}' not found`);
 
-    if (actor && !callerIsSuperAdmin && role.permissions.includes('*')) {
-      throw new ForbiddenException('Access denied: cannot assign wildcard (*) role');
-    }
+    assertCallerCanAssignPermissions(actor, role.permissions);
 
     if (this.repo.isAvailable()) {
       const targetTenant = actor ? actor.tenantId : user.tenantId;
@@ -279,7 +300,7 @@ export class IamService {
       await this.invalidateTenantPermissions(targetTenant, userId);
       const refreshed = await this.repo.loadUserByLookup({ userId }, targetTenant);
       if (refreshed) {
-        this.cacheUser(refreshed);
+        await this.cacheUser(refreshed);
         const { passwordHash: _, ...sanitized } = refreshed;
         return sanitized;
       }
@@ -297,25 +318,28 @@ export class IamService {
 
   /** Resolves safe user profile by user ID for authenticated endpoints (`GET /iam/me`). */
   async getUserById(userId: string): Promise<(AuthenticatedUser & Partial<UserEntity>) | null> {
-    const user = await this.findUserByIdFull(userId);
-    if (!user) return null;
+    const baseUser = await this.findUserByIdFull(userId);
+    if (!baseUser) return null;
+    const user = await this.enrichUserWithAuthzEngine(baseUser);
     const { passwordHash: _, ...safe } = user;
     return safe;
   }
 
-  /** Updates authenticated user's profile fields and returns updated profile. */
+  /** Updates authenticated user's sanitized profile fields and returns updated profile. */
   async updateMyProfile(
     userId: string,
     payload: { firstName?: string; lastName?: string; fullName?: string; metadata?: Record<string, unknown> },
   ): Promise<(AuthenticatedUser & Partial<UserEntity>) | null> {
+    const safeMetadata = sanitizeSelfProfileMetadata(payload.metadata);
+    const safePayload = { ...payload, metadata: safeMetadata };
     if (this.repo.isAvailable()) {
-      await this.repo.updateSelfProfile(userId, payload);
+      await this.repo.updateSelfProfile(userId, safePayload);
       return this.getUserById(userId);
     }
     const cached = this.usersCache.get(userId)?.user;
     if (!cached) return null;
-    if (payload.fullName) cached.fullName = payload.fullName;
-    cached.profile = { ...(cached.profile || {}), ...(payload.metadata || {}) };
+    if (safePayload.fullName) cached.fullName = safePayload.fullName;
+    cached.profile = { ...(cached.profile || {}), ...safeMetadata };
     const { passwordHash: _, ...safe } = cached;
     return safe;
   }
@@ -347,28 +371,20 @@ export class IamService {
     return this.sessionService.isAccessTokenRevoked(jti);
   }
 
-  /** Invalidates cached permissions for a tenant/user immediately after RBAC mutations. */
+  /** Atomically advances permission revision across distributed pods immediately after RBAC mutations. */
   async invalidateTenantPermissions(tenantId: string, userId?: string): Promise<void> {
-    const nextRev = (this.tenantPermRevision.get(tenantId) || 0) + 1;
+    const nextRev = await this.redisService.incr(`iam:perm_rev:${tenantId}`, 86400);
     this.tenantPermRevision.set(tenantId, nextRev);
-    if (userId) {
-      this.usersCache.delete(userId);
-    } else {
-      for (const [id, entry] of this.usersCache.entries()) {
-        if (entry.user.tenantId === tenantId) {
-          this.usersCache.delete(id);
-        }
+    for (const [key, entry] of this.usersCache.entries()) {
+      const matchesUser = userId ? (key === userId || key.startsWith(`${userId}:`)) : entry.user.tenantId === tenantId;
+      if (matchesUser) {
+        this.usersCache.delete(key);
       }
-    }
-    try {
-      await this.redisService.set(`iam:perm_rev:${tenantId}`, String(nextRev), 86400);
-    } catch {
-      // Redis optional in standalone mode; in-memory revision already advanced.
     }
   }
 
   /** Cryptographically validates an access JWT, checks JTI blacklist, and synchronizes live permissions. */
-  async validateToken(token: string): Promise<AuthenticatedUser | null> {
+  async validateToken(token: string, branchId?: string): Promise<AuthenticatedUser | null> {
     const payload = this.tokenService.verifyToken(token);
     if (!payload) return null;
 
@@ -377,8 +393,9 @@ export class IamService {
       return null;
     }
 
+    const activeBranch = branchId || payload.branchId;
     if (this.repo.isAvailable()) {
-      const liveUser = await this.resolveLiveUser(payload);
+      const liveUser = await this.resolveLiveUser(payload, activeBranch);
       if (!liveUser || !liveUser.isActive) {
         return null;
       }
@@ -390,6 +407,11 @@ export class IamService {
         permissions: liveUser.permissions,
         isSuperAdmin: liveUser.isSuperAdmin,
         patientId: liveUser.patientId,
+        branchId: activeBranch,
+        allowedBranches: liveUser.allowedBranches,
+        allowedDepartments: liveUser.allowedDepartments,
+        deniedPermissions: liveUser.deniedPermissions,
+        realSub: payload.realSub,
       };
     }
 
@@ -401,13 +423,43 @@ export class IamService {
       permissions: payload.permissions,
       isSuperAdmin: payload.isSuperAdmin,
       patientId: payload.patientId,
+      branchId: activeBranch,
+      realSub: payload.realSub,
     };
   }
 
-  private async resolveLiveUser(payload: TokenPayload): Promise<UserEntity | null> {
-    const revRaw = await this.redisService.get(`iam:perm_rev:${payload.tenantId}`).catch(() => null);
-    const liveRev = revRaw ? parseInt(revRaw, 10) : (this.tenantPermRevision.get(payload.tenantId) || 0);
-    const cached = this.usersCache.get(payload.sub);
+  /** Enriches loaded user entity with dynamic DAG inheritance, overrides, delegations, and branch scopes. */
+  private async enrichUserWithAuthzEngine(user: UserEntity, branchId?: string): Promise<UserEntity> {
+    if (!this.authzEngine || !this.repo.isAvailable()) return user;
+    try {
+      const profile = await this.authzEngine.resolveEffectiveProfile(user.id, user.tenantId, branchId);
+      const isSuper = user.isSuperAdmin || user.roles.includes('role_superadmin') || profile.roles.some((r) => r.id === 'role_superadmin');
+      if (isSuper) {
+        return { ...user, isSuperAdmin: true, permissions: ['*'], deniedPermissions: [], allowedBranches: ['*'], allowedDepartments: ['*'], landingRoute: '/' };
+      }
+      if (!profile.hasExplicitAssignments && profile.roles.length === 0) {
+        return { ...user, deniedPermissions: [], allowedBranches: ['*'], allowedDepartments: ['*'], landingRoute: '/' };
+      }
+      const roles = profile.roles.length > 0 ? profile.roles.map((r) => r.id) : [];
+      return {
+        ...user,
+        roles,
+        permissions: profile.effectivePermissions,
+        deniedPermissions: profile.deniedPermissions,
+        allowedBranches: profile.allowedBranches,
+        allowedDepartments: profile.allowedDepartments,
+        landingRoute: profile.landingRoute || '/',
+      };
+    } catch (err) {
+      this.logger.debug(`[IamService] AuthzEngine fallback to legacy role perms: ${(err as Error).message}`);
+      return user;
+    }
+  }
+
+  private async resolveLiveUser(payload: TokenPayload, branchId?: string): Promise<UserEntity | null> {
+    const liveRev = await this.getLiveRevision(payload.tenantId);
+    const cacheKey = branchId ? `${payload.sub}:${branchId}` : payload.sub;
+    const cached = this.usersCache.get(cacheKey);
 
     if (
       cached &&
@@ -417,15 +469,20 @@ export class IamService {
       return cached.user;
     }
 
-    const fresh = await this.repo.loadUserByLookup({ userId: payload.sub }, payload.tenantId);
-    if (fresh) {
-      this.usersCache.set(fresh.id, { user: fresh, revision: liveRev });
-    }
-    return fresh;
+    const baseUser = await this.repo.loadUserByLookup({ userId: payload.sub }, payload.tenantId);
+    if (!baseUser) return null;
+    const enriched = await this.enrichUserWithAuthzEngine(baseUser, branchId);
+    this.usersCache.set(cacheKey, { user: enriched, revision: liveRev });
+    return enriched;
   }
 
-  private cacheUser(user: UserEntity): void {
-    const rev = this.tenantPermRevision.get(user.tenantId) || 0;
+  private async getLiveRevision(tenantId: string): Promise<number> {
+    const revRaw = await this.redisService.get(`iam:perm_rev:${tenantId}`).catch(() => null);
+    return revRaw ? parseInt(revRaw, 10) || 0 : (this.tenantPermRevision.get(tenantId) || 0);
+  }
+
+  private async cacheUser(user: UserEntity): Promise<void> {
+    const rev = await this.getLiveRevision(user.tenantId);
     this.usersCache.set(user.id, { user, revision: rev });
   }
 

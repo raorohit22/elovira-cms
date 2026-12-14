@@ -8,7 +8,7 @@
 
 import { Controller, Post, Get, Patch, Body, Param, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
-import { RequirePermissions } from '../../common/decorators/require-permissions.decorator';
+import { RequirePermissions, RequireAnyPermission } from '../../common/decorators/require-permissions.decorator';
 import { RequestContext } from '../../common/context/request-context';
 import { SchedulingService } from './scheduling.service';
 import { RegisterTaskDto } from './dtos/register-task.dto';
@@ -22,7 +22,7 @@ export class SchedulingController {
   constructor(private readonly schedulingService: SchedulingService) {}
 
   @Post('tasks')
-  @RequirePermissions('scheduling:write')
+  @RequireAnyPermission('scheduling:write', 'settings:write')
   @ApiOperation({ summary: 'Register a new scheduled task' })
   async registerTask(@Body() dto: RegisterTaskDto) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -30,7 +30,7 @@ export class SchedulingController {
   }
 
   @Get('tasks')
-  @RequirePermissions('scheduling:read')
+  @RequireAnyPermission('scheduling:read', 'settings:read')
   @ApiOperation({ summary: 'List all scheduled tasks for caller tenant' })
   async listTasks() {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -38,7 +38,7 @@ export class SchedulingController {
   }
 
   @Patch('tasks/:id/toggle')
-  @RequirePermissions('scheduling:write')
+  @RequireAnyPermission('scheduling:write', 'settings:write')
   @ApiOperation({ summary: 'Enable or disable a scheduled task' })
   async toggleTask(@Param('id') id: string, @Body('isActive') isActive: boolean) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -46,7 +46,7 @@ export class SchedulingController {
   }
 
   @Post('tasks/:id/executions')
-  @RequirePermissions('scheduling:write')
+  @RequireAnyPermission('scheduling:write', 'settings:write')
   @ApiOperation({ summary: 'Audit a task execution run' })
   async recordExecution(
     @Param('id') id: string,

@@ -7,6 +7,7 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestj
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { RequestContext } from '../../../../common/context/request-context';
 import { RequirePermissions, SelfService } from '../../../../common/decorators/require-permissions.decorator';
+import { hasAnyPermission } from '../../../../common/utils/permission-matcher';
 import { NursingOpsRepository } from './nursing-ops.repository';
 import { WorkspaceRepository } from './workspace.repository';
 
@@ -23,9 +24,13 @@ export class WorkspaceController {
   @SelfService()
   listChatContacts() {
     const user = RequestContext.getUser();
+    const canReadEmails = Boolean(
+      user?.isSuperAdmin || hasAnyPermission(user?.permissions || [], ['*', 'users:read', 'users:*']),
+    );
     return this.workspaceRepo.listChatContacts(
       RequestContext.getTenantId() || 'system',
       Boolean(user?.isSuperAdmin),
+      canReadEmails,
     );
   }
 
@@ -81,25 +86,41 @@ export class WorkspaceController {
   @Get('notes')
   @RequirePermissions('clinic:dashboard:read')
   listNotes() {
-    return this.workspaceRepo.listNotes(RequestContext.getTenantId() || 'system');
+    const user = RequestContext.getUser();
+    return this.workspaceRepo.listNotes(
+      RequestContext.getTenantId() || 'system',
+      user?.isSuperAdmin ? undefined : user?.id,
+    );
   }
 
   @Post('notes')
   @RequirePermissions('clinic:workspace:write')
   createNote(@Body() body: Record<string, unknown>) {
-    return this.workspaceRepo.createNote(RequestContext.getTenantId() || 'system', body);
+    const user = RequestContext.getUser();
+    return this.workspaceRepo.createNote(RequestContext.getTenantId() || 'system', body, user?.id);
   }
 
   @Patch('notes/:id')
   @RequirePermissions('clinic:workspace:write')
   updateNote(@Param('id') id: string, @Body() body: Record<string, unknown>) {
-    return this.workspaceRepo.updateNote(RequestContext.getTenantId() || 'system', id, body);
+    const user = RequestContext.getUser();
+    return this.workspaceRepo.updateNote(
+      RequestContext.getTenantId() || 'system',
+      id,
+      body,
+      user?.isSuperAdmin ? undefined : user?.id,
+    );
   }
 
   @Delete('notes/:id')
   @RequirePermissions('clinic:workspace:write')
   deleteNote(@Param('id') id: string) {
-    return this.workspaceRepo.deleteNote(RequestContext.getTenantId() || 'system', id);
+    const user = RequestContext.getUser();
+    return this.workspaceRepo.deleteNote(
+      RequestContext.getTenantId() || 'system',
+      id,
+      user?.isSuperAdmin ? undefined : user?.id,
+    );
   }
 
   @Get('kanban')

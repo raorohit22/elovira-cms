@@ -136,6 +136,42 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /**
+   * Atomically increments an integer counter key in Redis or memory fallback.
+   * Ensures multi-pod permission cache revisions advance monotonically without overwriting.
+   */
+  async incr(key: string, ttlSeconds?: number): Promise<number> {
+    if (this.useMemoryFallback || !this.client) {
+      const existing = this.memoryStore.get(key);
+      const current = existing && (!existing.expiresAt || Date.now() <= existing.expiresAt)
+        ? parseInt(existing.value, 10) || 0
+        : 0;
+      const next = current + 1;
+      this.memoryStore.set(key, {
+        value: String(next),
+        expiresAt: ttlSeconds ? Date.now() + ttlSeconds * 1000 : existing?.expiresAt,
+      });
+      return next;
+    }
+
+    try {
+      const next = await this.client.incr(key);
+      if (ttlSeconds && next > 0) {
+        await this.client.expire(key, ttlSeconds);
+      }
+      return next;
+    } catch (err: any) {
+      this.logger.error(`Redis incr error for key ${key}: ${err.message}`);
+      const current = parseInt(this.memoryStore.get(key)?.value || '0', 10) || 0;
+      const next = current + 1;
+      this.memoryStore.set(key, {
+        value: String(next),
+        expiresAt: ttlSeconds ? Date.now() + ttlSeconds * 1000 : undefined,
+      });
+      return next;
+    }
+  }
+
   /** Reports cache backend mode and key count telemetry without blocking. */
   async getStats(): Promise<{ mode: 'redis' | 'memory'; cachedKeys: number }> {
     if (this.useMemoryFallback || !this.client) {

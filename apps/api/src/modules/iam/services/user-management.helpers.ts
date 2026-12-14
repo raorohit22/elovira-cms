@@ -10,6 +10,8 @@ import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PoolClient } from 'pg';
 import { DatabaseService } from '../../../infrastructure/database/database.service';
+import { AuthenticatedUser } from '../../../common/types/auth.types';
+import { assertCallerCanAssignPermissions } from './iam-security.helpers';
 
 export interface UserSummary {
   id: string;
@@ -79,6 +81,7 @@ export async function resolveTenantRoleIds(
   tenantId: string,
   roleInputs: readonly string[] | undefined,
   callerIsSuperAdmin: boolean,
+  actor?: AuthenticatedUser,
 ): Promise<string[]> {
   const cleaned = Array.from(
     new Set((roleInputs || []).map((item) => item.trim()).filter(Boolean)),
@@ -115,7 +118,20 @@ export async function resolveTenantRoleIds(
     resolved.push(matchedId);
   }
 
-  return Array.from(new Set(resolved));
+  const uniqueRoleIds = Array.from(new Set(resolved));
+  if (actor && !actor.isSuperAdmin && uniqueRoleIds.length > 0) {
+    const permRes = await dbService.query<{ permission: string }>(
+      `SELECT DISTINCT permission FROM role_permissions WHERE role_id = ANY($1::text[])`,
+      [uniqueRoleIds],
+      tenantId,
+    );
+    assertCallerCanAssignPermissions(
+      actor,
+      permRes.rows.map((r) => r.permission),
+    );
+  }
+
+  return uniqueRoleIds;
 }
 
 /**

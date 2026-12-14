@@ -7,6 +7,7 @@ import { Injectable, Logger, OnModuleDestroy, Optional } from '@nestjs/common';
 import type { IncomingMessage, Server as HttpServer } from 'http';
 import type { Duplex } from 'stream';
 import { WebSocket, WebSocketServer } from 'ws';
+import { hasAnyPermission } from '../../../../common/utils/permission-matcher';
 import { IamService } from '../../../../modules/iam/iam.service';
 import { TeleconsultationRepository } from './teleconsultation.repository';
 
@@ -63,6 +64,40 @@ export class TeleconsultationSignalingGateway implements OnModuleDestroy {
       socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
       socket.destroy();
       return;
+    }
+
+    const canAccessTelehealth = Boolean(
+      user.isSuperAdmin
+      || hasAnyPermission(user.permissions || [], [
+        '*',
+        'clinic:*',
+        'clinic:telehealth:read',
+        'clinic:doctor-portal:read',
+      ]),
+    );
+    if (!canAccessTelehealth) {
+      socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+      socket.destroy();
+      return;
+    }
+
+    const isStaffReader = Boolean(
+      user.isSuperAdmin
+      || hasAnyPermission(user.permissions || [], [
+        'clinic:*',
+        'clinic:encounters:read',
+        'clinic:doctor-portal:read',
+        'clinic:appointments:read',
+      ]),
+    );
+    if (!isStaffReader && this.teleRepo) {
+      const sessions = await this.teleRepo.listSessions(user.tenantId || 'system');
+      const room = sessions.find((s) => s.meetingRoomId === roomId || s.id === roomId);
+      if (!room || !user.patientId || room.patientId !== user.patientId) {
+        socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+        socket.destroy();
+        return;
+      }
     }
 
     this.wss?.handleUpgrade(req, socket, head, (ws) => {

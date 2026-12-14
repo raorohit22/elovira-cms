@@ -3,7 +3,7 @@
  * @module apps/clinic/modules/queue/public-queue.repository
  */
 
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { DatabaseService } from '../../../../infrastructure/database/database.service';
 
 export interface PublicDisplayTicket {
@@ -18,6 +18,22 @@ export interface PublicDisplayTicket {
 @Injectable()
 export class PublicQueueRepository {
   constructor(private readonly dbService: DatabaseService) {}
+
+  /** Verifies that the requested kiosk tenant partition exists and is active. */
+  async assertTenantActive(tenantId: string): Promise<string> {
+    const clean = (tenantId || '').trim();
+    if (!clean) {
+      throw new ForbiddenException('Active tenant partition is required for queue kiosk access');
+    }
+    const res = await this.dbService.query<{ id: string; is_active: boolean }>(
+      `SELECT id, is_active FROM tenants WHERE id = $1 LIMIT 1`,
+      [clean],
+    );
+    if (!res.rows[0] || !res.rows[0].is_active) {
+      throw new ForbiddenException('Target clinic partition is unavailable for public kiosk access');
+    }
+    return clean;
+  }
 
   async listPublicBranches(tenantId: string): Promise<Array<{ id: string; name: string; city: string | null }>> {
     const res = await this.dbService.query<Record<string, unknown>>(
@@ -95,11 +111,11 @@ export class PublicQueueRepository {
     );
 
     const tickets: PublicDisplayTicket[] = res.rows.map((r) => {
-      const first = String(r.first_name || 'Patient');
+      const firstInitial = r.first_name ? `${String(r.first_name).charAt(0)}.` : 'P.';
       const lastInitial = r.last_name ? `${String(r.last_name).charAt(0)}.` : '';
       return {
         tokenNumber: String(r.token_number),
-        displayLabel: `${first} ${lastInitial}`.trim(),
+        displayLabel: `${firstInitial} ${lastInitial}`.trim(),
         status: String(r.status),
         priority: String(r.priority || 'NORMAL'),
         roomNumber: String(r.room_number || 'Counter 1'),

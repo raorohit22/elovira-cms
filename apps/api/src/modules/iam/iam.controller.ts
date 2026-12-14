@@ -33,9 +33,15 @@ import { CreateRoleDto } from './dtos/create-role.dto';
 import { AssignRoleDto } from './dtos/assign-role.dto';
 import { CreateApiKeyDto } from './dtos/create-api-key.dto';
 import { CreateUserDto } from './dtos/create-user.dto';
+import { CANONICAL_PERMISSION_CATALOG } from './constants/permission-catalog';
 import { UpdateUserDto } from './dtos/update-user.dto';
+import { UpdateMyProfileDto } from './dtos/update-my-profile.dto';
 import { Public } from '../../common/decorators/public.decorator';
-import { RequirePermissions, SelfService } from '../../common/decorators/require-permissions.decorator';
+import {
+  RequireAnyPermission,
+  RequirePermissions,
+  SelfService,
+} from '../../common/decorators/require-permissions.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { CurrentTenant } from '../../common/decorators/current-tenant.decorator';
 import { AuthenticatedUser } from '../../common/types/auth.types';
@@ -121,13 +127,23 @@ export class IamController {
   @ApiBearerAuth()
   @SelfService()
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Switch active tenant membership and re-issue access token' })
+  @ApiOperation({ summary: 'Switch active tenant membership, revoke old tokens, and re-issue access token' })
   async switchTenant(
     @CurrentUser() user: AuthenticatedUser,
     @Body('tenantId') tenantId: string,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
+    @Headers('authorization') authHeader?: string,
   ) {
-    const session = await this.iamService.switchTenant(user.id, tenantId);
+    const currentAccessToken =
+      authHeader && authHeader.startsWith('Bearer ') ? authHeader.substring(7).trim() : '';
+    const currentRefreshToken = extractCookie(req, REFRESH_COOKIE_NAME);
+    const session = await this.iamService.switchTenant(
+      user.id,
+      tenantId,
+      currentAccessToken,
+      currentRefreshToken,
+    );
     return this.attachRefreshCookie(res, session);
   }
 
@@ -142,20 +158,14 @@ export class IamController {
     return (await this.iamService.getUserById(user.id)) || user;
   }
 
-  /** Updates the authenticated user's profile and metadata in PostgreSQL. */
+  /** Updates the authenticated user's profile and non-privileged metadata in PostgreSQL. */
   @Patch('me')
   @ApiBearerAuth()
   @SelfService()
   @ApiOperation({ summary: 'Update profile metadata of authenticated user' })
   async updateMe(
     @CurrentUser() user: AuthenticatedUser,
-    @Body()
-    body: {
-      firstName?: string;
-      lastName?: string;
-      fullName?: string;
-      metadata?: Record<string, unknown>;
-    },
+    @Body() body: UpdateMyProfileDto,
   ) {
     return this.iamService.updateMyProfile(user.id, body);
   }
@@ -224,7 +234,7 @@ export class IamController {
    */
   @Patch('roles/:id')
   @ApiBearerAuth()
-  @RequirePermissions('iam:roles:create')
+  @RequireAnyPermission('iam:roles:write', 'iam:roles:create')
   @ApiOperation({ summary: 'Update an existing role' })
   async updateRole(
     @Param('id') id: string,
@@ -239,6 +249,7 @@ export class IamController {
       dto.description,
       dto.permissions,
       Boolean(actor?.isSuperAdmin),
+      actor,
     );
   }
 
@@ -247,7 +258,7 @@ export class IamController {
    */
   @Delete('roles/:id')
   @ApiBearerAuth()
-  @RequirePermissions('iam:roles:create')
+  @RequireAnyPermission('iam:roles:delete', 'iam:roles:write', 'iam:roles:create')
   @ApiOperation({ summary: 'Delete a custom non-system role' })
   async deleteRole(
     @Param('id') id: string,
@@ -282,7 +293,7 @@ export class IamController {
    */
   @Put('roles/:roleNameOrId/matrix')
   @ApiBearerAuth()
-  @RequirePermissions('iam:roles:create')
+  @RequireAnyPermission('iam:roles:write', 'iam:roles:create')
   @ApiOperation({ summary: 'Save granular permissions matrix for a role' })
   async saveRolePermissionsMatrix(
     @Param('roleNameOrId') roleNameOrId: string,
@@ -295,58 +306,38 @@ export class IamController {
       roleNameOrId,
       sections,
       Boolean(actor?.isSuperAdmin),
+      actor,
     );
   }
 
   /**
-   * Lists system catalog permissions (canonical 3-part domain:resource:action).
+   * Lists system catalog permissions (canonical domain.resource.action + legacy domain:resource:action keys).
    */
   @Get('permissions')
   @ApiBearerAuth()
   @RequirePermissions('iam:roles:read')
   @ApiOperation({ summary: 'List system catalog permissions' })
   async listPermissions() {
-    return [
-      'clinic:dashboard:read',
-      'clinic:patients:read', 'clinic:patients:write', 'clinic:patients:delete',
-      'clinic:appointments:read', 'clinic:appointments:write',
-      'clinic:queue:read', 'clinic:queue:write',
-      'clinic:practitioners:read', 'clinic:practitioners:write',
+    const set = new Set<string>();
+    for (const item of CANONICAL_PERMISSION_CATALOG) {
+      set.add(item.key);
+      if (item.legacyKey) {
+        set.add(item.legacyKey);
+      }
+    }
+    for (const extra of [
+      'clinic:dashboard:read', 'clinic:practitioners:write',
       'clinic:doctor-portal:read', 'clinic:doctor-portal:write',
-      'clinic:encounters:read', 'clinic:encounters:write',
-      'clinic:ehr:read',
-      'clinic:vitals:read', 'clinic:vitals:write',
-      'clinic:diagnoses:read', 'clinic:diagnoses:write',
-      'clinic:prescriptions:read', 'clinic:prescriptions:write',
-      'clinic:lab:read', 'clinic:lab:write', 'clinic:lab:verify',
-      'clinic:pharmacy:read', 'clinic:pharmacy:write',
-      'clinic:radiology:read', 'clinic:radiology:write',
-      'clinic:invoices:read', 'clinic:invoices:write',
-      'clinic:packages:read', 'clinic:packages:write',
-      'clinic:tariffs:read', 'clinic:tariffs:write',
-      'clinic:finance:read', 'clinic:finance:write',
-      'clinic:portal:read', 'clinic:portal:write',
-      'clinic:telehealth:read', 'clinic:telehealth:write',
-      'clinic:documents:read', 'clinic:documents:write',
-      'clinic:forms:read', 'clinic:forms:write',
-      'clinic:consents:read', 'clinic:consents:write',
-      'clinic:staff:read', 'clinic:staff:write',
-      'clinic:branches:read', 'clinic:branches:write',
-      'clinic:reports:read',
-      'clinic:support:write',
-      'accounting:read', 'accounting:write',
-      'regional:tax:read', 'regional:tax:write',
-      'users:read', 'users:write',
+      'clinic:lab:verify', 'clinic:support:write',
       'iam:roles:read', 'iam:roles:create', 'iam:roles:write', 'iam:users:assign-role',
-      'branding:read', 'branding:write',
-      'settings:read', 'settings:write',
-      'notifications:read', 'notifications:write',
+      'iam:me:read', 'iam:self:read', 'iam:self:write',
       'localization:read', 'localization:write',
       'metadata:read', 'metadata:write',
       'backup:read', 'backup:write',
-      'audit:read',
-      'iam:me:read', 'iam:self:read', 'iam:self:write',
-    ];
+    ]) {
+      set.add(extra);
+    }
+    return Array.from(set);
   }
 
   /**
@@ -407,6 +398,7 @@ export class IamController {
       tenantId || 'system',
       dto,
       Boolean(actor?.isSuperAdmin),
+      actor,
     );
   }
 
@@ -429,6 +421,7 @@ export class IamController {
       dto,
       actor?.id,
       Boolean(actor?.isSuperAdmin),
+      actor,
     );
   }
 

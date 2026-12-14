@@ -3,16 +3,35 @@
  * @module common/utils/permission-matcher
  * @description
  * Single authoritative RBAC permission evaluation helper shared across guards and policy engines.
- * Enforces colon-delimited namespace wildcard boundaries so granting `clinic:patients:*`
- * satisfies `clinic:patients:read` without accidentally matching `clinic:patients-archive:read`.
+ * Supports both colon-delimited (`clinic:patients:*`) and dot-delimited (`patients.patient.*`)
+ * wildcard matching strictly along segment boundaries plus legacy/canonical alias normalization.
  */
 
+import { expandPermissionTokenAliases } from './permission-aliases';
+
+function matchesSingleToken(
+  granted: ReadonlySet<string>,
+  token: string,
+): boolean {
+  if (granted.has(token)) {
+    return true;
+  }
+
+  for (const delimiter of [':', '.'] as const) {
+    if (!token.includes(delimiter)) continue;
+    const segments = token.split(delimiter);
+    for (let i = segments.length - 1; i >= 1; i -= 1) {
+      const wildcard = `${segments.slice(0, i).join(delimiter)}${delimiter}*`;
+      if (granted.has(wildcard)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 /**
- * Evaluates whether a set of granted permission tokens satisfies a required permission string.
- *
- * @param grantedPermissions - Granted exact or wildcard permission tokens.
- * @param requiredPermission - Target permission string to check (e.g. `clinic:patients:read`).
- * @returns True if an explicit match or valid hierarchical wildcard grants access.
+ * Evaluates whether granted permission tokens satisfy a required permission string.
  */
 export function matchesPermissionPattern(
   grantedPermissions: Iterable<string> | ReadonlySet<string>,
@@ -22,38 +41,48 @@ export function matchesPermissionPattern(
     return false;
   }
 
-  const granted =
-    grantedPermissions instanceof Set
-      ? grantedPermissions
-      : new Set(grantedPermissions);
-
-  // Platform wildcard grants unrestricted access
-  if (granted.has('*')) {
+  const rawGranted =
+    grantedPermissions instanceof Set ? grantedPermissions : new Set(grantedPermissions);
+  if (rawGranted.has('*')) {
     return true;
   }
 
-  if (granted.has(requiredPermission)) {
-    return true;
-  }
-
-  // Evaluate hierarchical colon-delimited wildcards from most specific to domain root
-  const segments = requiredPermission.split(':');
-  for (let i = segments.length - 1; i >= 1; i -= 1) {
-    const wildcard = `${segments.slice(0, i).join(':')}:*`;
-    if (granted.has(wildcard)) {
-      return true;
+  const expandedGranted = new Set<string>();
+  for (const grant of rawGranted) {
+    for (const alias of expandPermissionTokenAliases(grant)) {
+      expandedGranted.add(alias);
     }
   }
 
-  return false;
+  const requiredCandidates = expandPermissionTokenAliases(requiredPermission);
+  return requiredCandidates.some((candidate) => matchesSingleToken(expandedGranted, candidate));
 }
 
 /**
- * Checks whether ALL required permissions are satisfied by the granted permission collection.
+ * Checks whether an explicit DENY rule blocks a target permission (ignoring `*`).
+ */
+export function isExplicitlyDenied(
+  deniedPermissions: Iterable<string> | ReadonlySet<string> | undefined,
+  requiredPermission: string,
+): boolean {
+  if (!deniedPermissions || !requiredPermission) {
+    return false;
+  }
+  const deniedSet =
+    deniedPermissions instanceof Set ? deniedPermissions : new Set(deniedPermissions);
+  if (deniedSet.size === 0) {
+    return false;
+  }
+  return matchesPermissionPattern(deniedSet, requiredPermission);
+}
+
+/**
+ * Checks whether ALL required permissions are satisfied and not explicitly denied.
  */
 export function hasAllPermissions(
   grantedPermissions: Iterable<string> | ReadonlySet<string>,
   requiredPermissions: readonly string[],
+  deniedPermissions?: Iterable<string> | ReadonlySet<string>,
 ): boolean {
   if (!requiredPermissions || requiredPermissions.length === 0) {
     return false;
@@ -62,16 +91,25 @@ export function hasAllPermissions(
     grantedPermissions instanceof Set
       ? grantedPermissions
       : new Set(grantedPermissions);
+  const deniedSet =
+    deniedPermissions instanceof Set
+      ? deniedPermissions
+      : deniedPermissions
+        ? new Set(deniedPermissions)
+        : undefined;
 
-  return requiredPermissions.every((req) => matchesPermissionPattern(grantedSet, req));
+  return requiredPermissions.every(
+    (req) => !isExplicitlyDenied(deniedSet, req) && matchesPermissionPattern(grantedSet, req),
+  );
 }
 
 /**
- * Checks whether AT LEAST ONE candidate permission is satisfied by the granted permission collection.
+ * Checks whether AT LEAST ONE candidate permission is satisfied and not explicitly denied.
  */
 export function hasAnyPermission(
   grantedPermissions: Iterable<string> | ReadonlySet<string>,
   candidatePermissions: readonly string[],
+  deniedPermissions?: Iterable<string> | ReadonlySet<string>,
 ): boolean {
   if (!candidatePermissions || candidatePermissions.length === 0) {
     return false;
@@ -80,6 +118,16 @@ export function hasAnyPermission(
     grantedPermissions instanceof Set
       ? grantedPermissions
       : new Set(grantedPermissions);
+  const deniedSet =
+    deniedPermissions instanceof Set
+      ? deniedPermissions
+      : deniedPermissions
+        ? new Set(deniedPermissions)
+        : undefined;
 
-  return candidatePermissions.some((candidate) => matchesPermissionPattern(grantedSet, candidate));
+  return candidatePermissions.some(
+    (candidate) =>
+      !isExplicitlyDenied(deniedSet, candidate)
+      && matchesPermissionPattern(grantedSet, candidate),
+  );
 }

@@ -121,13 +121,16 @@ export class ApiKeyService {
     const secret = parts[3];
     const incomingHashedSecret = crypto.createHash('sha256').update(secret).digest('hex');
 
-    // DB query if connected
+    // DB query inside bypass_rls transaction because raw machine key arrives before tenant is known
     if (this.dbService?.getPool?.()) {
       try {
-        const res = await this.dbService.query(
-          `SELECT * FROM api_keys WHERE key_prefix = $1 AND is_active = true`,
-          [prefix],
-        );
+        const res = await this.dbService.transaction(async (client) => {
+          await client.query("SET LOCAL app.bypass_rls = 'on';");
+          return client.query(
+            `SELECT * FROM api_keys WHERE key_prefix = $1 AND is_active = true`,
+            [prefix],
+          );
+        });
         for (const row of res.rows) {
           if (row.expires_at && new Date(row.expires_at) < new Date()) {
             continue;

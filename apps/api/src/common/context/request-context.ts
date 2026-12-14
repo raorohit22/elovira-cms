@@ -32,6 +32,11 @@ export interface RequestStore {
   tenantId?: string;
 
   /**
+   * Active authorized clinic branch identifier for the current execution thread.
+   */
+  branchId?: string;
+
+  /**
    * Identity of the authenticated caller, if authenticated.
    */
   user?: AuthenticatedUser;
@@ -116,6 +121,23 @@ export class RequestContext {
     const store = this.getStore();
     if (store) {
       store.tenantId = tenantId;
+    }
+  }
+
+  /**
+   * Extracts the active authorized branch identifier for the current request.
+   */
+  static getBranchId(): string | undefined {
+    return this.getStore()?.branchId;
+  }
+
+  /**
+   * Pins the active authorized branch identifier into request context.
+   */
+  static setBranchId(branchId?: string): void {
+    const store = this.getStore();
+    if (store) {
+      store.branchId = branchId;
     }
   }
 }

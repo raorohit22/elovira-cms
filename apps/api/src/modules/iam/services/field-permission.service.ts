@@ -77,6 +77,43 @@ export class FieldPermissionService {
     return rule;
   }
 
+  /** Hydrates tenant/entity field rules from PostgreSQL when the pod cache has not loaded them yet. */
+  private async hydrateEntityRules(tenantId: string, entityType: string): Promise<void> {
+    if (!this.dbService?.getPool?.()) return;
+    try {
+      const res = await this.dbService.query<{
+        id: string;
+        tenant_id: string;
+        role_id: string;
+        entity_type: string;
+        field_name: string;
+        perm_level: number;
+        allow_read: boolean;
+        allow_write: boolean;
+      }>(
+        `SELECT id, tenant_id, role_id, entity_type, field_name, perm_level, allow_read, allow_write
+         FROM field_permissions WHERE tenant_id = $1 AND entity_type = $2`,
+        [tenantId, entityType],
+        tenantId,
+      );
+      for (const row of res.rows) {
+        const key = `${row.tenant_id}:${row.role_id}:${row.entity_type}:${row.field_name}`;
+        this.rules.set(key, {
+          id: row.id,
+          tenantId: row.tenant_id,
+          roleId: row.role_id,
+          entityType: row.entity_type,
+          fieldName: row.field_name,
+          permLevel: Number(row.perm_level ?? 0),
+          allowRead: Boolean(row.allow_read),
+          allowWrite: Boolean(row.allow_write),
+        });
+      }
+    } catch (err) {
+      this.logger.warn(`[FieldPermissionService] DB hydrate error: ${(err as Error).message}`);
+    }
+  }
+
   /**
    * Redacts fields from read output if the caller roles do not meet the field's PermLevel requirement.
    * By default, Level 0 is visible to all authenticated roles.
@@ -87,6 +124,7 @@ export class FieldPermissionService {
     entityType: string,
     payload: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
+    await this.hydrateEntityRules(tenantId, entityType);
     const sanitized: Record<string, unknown> = { ...payload };
 
     for (const [field] of Object.entries(payload)) {
@@ -119,6 +157,7 @@ export class FieldPermissionService {
     entityType: string,
     payload: Record<string, unknown>,
   ): Promise<void> {
+    await this.hydrateEntityRules(tenantId, entityType);
     for (const [field] of Object.entries(payload)) {
       const fieldRules = Array.from(this.rules.values()).filter(
         (r) => r.tenantId === tenantId && r.entityType === entityType && r.fieldName === field,
@@ -137,6 +176,7 @@ export class FieldPermissionService {
    * Lists all field permissions configured for an entity type in the tenant.
    */
   async listRules(tenantId: string, entityType: string): Promise<FieldPermissionRule[]> {
+    await this.hydrateEntityRules(tenantId, entityType);
     return Array.from(this.rules.values()).filter(
       (r) => r.tenantId === tenantId && r.entityType === entityType,
     );

@@ -14,6 +14,12 @@ import { UserPermissionController } from './controllers/user-permission.controll
 import { ImpersonationService } from './services/impersonation.service';
 import { ImpersonationController } from './controllers/impersonation.controller';
 import { UserManagementService } from './services/user-management.service';
+import { AuthorizationEngineService } from './services/authorization-engine.service';
+import { DynamicRoleService } from './services/dynamic-role.service';
+import { AccessGovernanceService } from './services/access-governance.service';
+import { BreakGlassService } from './services/break-glass.service';
+import { EnterpriseIamController } from './controllers/enterprise-iam.controller';
+import { BreakGlassController } from './controllers/break-glass.controller';
 
 @Global()
 @Module({
@@ -22,6 +28,8 @@ import { UserManagementService } from './services/user-management.service';
     FieldPermissionController,
     UserPermissionController,
     ImpersonationController,
+    EnterpriseIamController,
+    BreakGlassController,
   ],
   providers: [
     IamRepository,
@@ -35,6 +43,10 @@ import { UserManagementService } from './services/user-management.service';
     UserPermissionService,
     ImpersonationService,
     UserManagementService,
+    AuthorizationEngineService,
+    DynamicRoleService,
+    AccessGovernanceService,
+    BreakGlassService,
   ],
   exports: [
     IamRepository,
@@ -48,6 +60,10 @@ import { UserManagementService } from './services/user-management.service';
     UserPermissionService,
     ImpersonationService,
     UserManagementService,
+    AuthorizationEngineService,
+    DynamicRoleService,
+    AccessGovernanceService,
+    BreakGlassService,
   ],
 })
 export class IamModule {}

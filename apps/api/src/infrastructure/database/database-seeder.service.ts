@@ -28,6 +28,7 @@ import { SettingsSeederService } from './settings-seeder.service';
 import { CmsWorkspaceSeederService } from './cms-workspace-seeder.service';
 import { SpecialtyClinicalSeederService } from './specialty-clinical-seeder.service';
 import { OFFICIAL_SYSTEM_ROLES } from '../../modules/iam/constants/system-roles';
+import { CANONICAL_PERMISSION_CATALOG } from '../../modules/iam/constants/permission-catalog';
 
 @Injectable()
 export class DatabaseSeederService {
@@ -108,19 +109,41 @@ export class DatabaseSeederService {
             tenant_id = 'system';
       `);
 
-      // Reconcile official system role permissions safely without deleting custom roles or custom grants
+      // Reconcile official system role baseline grants non-destructively (preserve admin customizations unless strict mode enabled)
+      const strictReconcile = process.env.SEED_RECONCILE_STRICT === 'true';
       for (const roleDef of OFFICIAL_SYSTEM_ROLES) {
         const permList = [...roleDef.permissions];
-        await client.query(
-          `DELETE FROM role_permissions WHERE role_id = $1 AND NOT (permission = ANY($2::text[]))`,
-          [roleDef.id, permList],
-        );
+        if (strictReconcile) {
+          await client.query(
+            `DELETE FROM role_permissions WHERE role_id = $1 AND NOT (permission = ANY($2::text[]))`,
+            [roleDef.id, permList],
+          );
+        }
         for (const permission of permList) {
           await client.query(
             `INSERT INTO role_permissions (role_id, permission, tenant_id)
              VALUES ($1, $2, 'system')
              ON CONFLICT (role_id, permission) DO NOTHING`,
             [roleDef.id, permission],
+          );
+        }
+      }
+
+      // 2b. Synchronize canonical permission catalog into iam_permissions when migration 096+ is active
+      const hasCatalogTable = await client.query<{ tbl: string | null }>(
+        `SELECT to_regclass('public.iam_permissions') AS tbl`,
+      );
+      if (hasCatalogTable?.rows?.[0]?.tbl) {
+        for (const spec of CANONICAL_PERMISSION_CATALOG) {
+          await client.query(
+            `INSERT INTO iam_permissions (key, domain, module, resource, action, legacy_key, sensitivity, supports_scope, description)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+             ON CONFLICT (key) DO UPDATE SET
+               domain = EXCLUDED.domain, module = EXCLUDED.module, resource = EXCLUDED.resource,
+               action = EXCLUDED.action, legacy_key = EXCLUDED.legacy_key,
+               sensitivity = EXCLUDED.sensitivity, supports_scope = EXCLUDED.supports_scope,
+               description = EXCLUDED.description`,
+            [spec.key, spec.domain, spec.module, spec.resource, spec.action, spec.legacyKey || null, spec.sensitivity, spec.supportsScope, spec.description],
           );
         }
       }
@@ -168,6 +191,17 @@ export class DatabaseSeederService {
            ON CONFLICT (user_id, tenant_id, role_id) DO NOTHING;`,
           [rootAdminId],
         );
+        const hasScopedTableAdmin = await client.query<{ tbl: string | null }>(
+          `SELECT to_regclass('public.iam_user_role_assignments') AS tbl`,
+        );
+        if (hasScopedTableAdmin?.rows?.[0]?.tbl) {
+          await client.query(
+            `INSERT INTO iam_user_role_assignments (id, tenant_id, user_id, role_id, is_active, reason)
+             VALUES ('ura_superadmin_system', 'system', $1, 'role_superadmin', true, 'Initial root admin bootstrap')
+             ON CONFLICT DO NOTHING;`,
+            [rootAdminId],
+          );
+        }
       }
 
       const allowDemoSeed =
@@ -197,7 +231,6 @@ export class DatabaseSeederService {
               metadata = COALESCE(users.metadata, EXCLUDED.metadata);
         `, [passwordHash]);
 
-        const systemRoleIds = OFFICIAL_SYSTEM_ROLES.map((r) => r.id);
         const officialSeedRoles: Array<[string, string]> = [
           ['usr_superadmin_system', 'role_superadmin'],
           ['usr_orgadmin_system', 'role_org_admin'],
@@ -209,15 +242,18 @@ export class DatabaseSeederService {
           ['usr_lab_tech', 'role_lab_tech'],
           ['usr_patient_eleanor', 'role_patient'],
         ];
-        for (const [uid, expectedRoleId] of officialSeedRoles) {
-          await client.query(
-            `DELETE FROM user_roles WHERE user_id = $1 AND role_id <> $2 AND role_id = ANY($3::text[])`,
-            [uid, expectedRoleId, systemRoleIds],
-          );
-          await client.query(
-            `DELETE FROM user_tenant_memberships WHERE user_id = $1 AND tenant_id = 'system' AND role_id <> $2 AND role_id = ANY($3::text[])`,
-            [uid, expectedRoleId, systemRoleIds],
-          );
+        if (strictReconcile) {
+          const systemRoleIds = OFFICIAL_SYSTEM_ROLES.map((r) => r.id);
+          for (const [uid, expectedRoleId] of officialSeedRoles) {
+            await client.query(
+              `DELETE FROM user_roles WHERE user_id = $1 AND role_id <> $2 AND role_id = ANY($3::text[])`,
+              [uid, expectedRoleId, systemRoleIds],
+            );
+            await client.query(
+              `DELETE FROM user_tenant_memberships WHERE user_id = $1 AND tenant_id = 'system' AND role_id <> $2 AND role_id = ANY($3::text[])`,
+              [uid, expectedRoleId, systemRoleIds],
+            );
+          }
         }
 
         await client.query(`
@@ -249,6 +285,26 @@ export class DatabaseSeederService {
             ('utm_patient_eleanor', 'usr_patient_eleanor', 'system', 'role_patient', true, true)
           ON CONFLICT (user_id, tenant_id, role_id) DO NOTHING;
         `);
+
+        const hasScopedTable = await client.query<{ tbl: string | null }>(
+          `SELECT to_regclass('public.iam_user_role_assignments') AS tbl`,
+        );
+        if (hasScopedTable?.rows?.[0]?.tbl) {
+          await client.query(`
+            INSERT INTO iam_user_role_assignments (id, tenant_id, user_id, role_id, is_active, reason)
+            VALUES
+              ('ura_superadmin_system', 'system', 'usr_superadmin_system', 'role_superadmin', true, 'Baseline system seed'),
+              ('ura_orgadmin_system', 'system', 'usr_orgadmin_system', 'role_org_admin', true, 'Baseline system seed'),
+              ('ura_doctor_smith', 'system', 'usr_doctor_smith', 'role_doctor', true, 'Baseline system seed'),
+              ('ura_doctor_chen', 'system', 'usr_doctor_chen', 'role_doctor', true, 'Baseline system seed'),
+              ('ura_nurse_sarah', 'system', 'usr_nurse_sarah', 'role_nurse', true, 'Baseline system seed'),
+              ('ura_receptionist_john', 'system', 'usr_receptionist_john', 'role_receptionist', true, 'Baseline system seed'),
+              ('ura_pharmacist_elena', 'system', 'usr_pharmacist_elena', 'role_pharmacist', true, 'Baseline system seed'),
+              ('ura_lab_tech', 'system', 'usr_lab_tech', 'role_lab_tech', true, 'Baseline system seed'),
+              ('ura_patient_eleanor', 'system', 'usr_patient_eleanor', 'role_patient', true, 'Baseline system seed')
+            ON CONFLICT DO NOTHING;
+          `);
+        }
       } else {
         this.logger.log('[DatabaseSeeder] Clean product install: demo clinic accounts skipped (Organization Admin ready).');
       }

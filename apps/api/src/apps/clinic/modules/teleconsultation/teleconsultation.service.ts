@@ -265,9 +265,18 @@ export class TeleconsultationService {
   }
 
   /**
-   * Concludes an active teleconsultation session.
+   * Concludes an active teleconsultation session after validating caller ownership.
    */
   async endSession(tenantId: string, sessionId: string): Promise<{ success: boolean; message: string }> {
+    const user = RequestContext.getUser();
+    if (user && !hasClinicStaffAccess(user, ['clinic:encounters:write', 'clinic:doctor-portal:write']) && this.teleRepo) {
+      const ownPatientId = await this.resolveAuthorizedPatientId(tenantId);
+      const sessions = await this.teleRepo.listSessions(tenantId);
+      const matching = sessions.find((s) => s.id === sessionId || s.meetingRoomId === sessionId);
+      if (matching && matching.patientId !== ownPatientId) {
+        throw new ForbiddenException('Access denied: cannot conclude another patient teleconsultation');
+      }
+    }
     await this.repository.endTeleconsultation(tenantId, sessionId);
     return {
       success: true,

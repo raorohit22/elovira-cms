@@ -10,6 +10,7 @@ import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PoolClient } from 'pg';
 import { v4 as uuidv4 } from 'uuid';
 import { DatabaseService } from '../../../infrastructure/database/database.service';
+import { sanitizeSelfProfileMetadata } from '../services/iam-security.helpers';
 
 export interface TenantMembershipSummary {
   tenantId: string;
@@ -32,6 +33,10 @@ export interface PersistedUserRecord {
   isActive: boolean;
   patientId?: string;
   patientMrn?: string;
+  deniedPermissions?: string[];
+  allowedBranches?: string[];
+  allowedDepartments?: string[];
+  landingRoute?: string;
   profile?: Record<string, unknown>;
   availableTenants: TenantMembershipSummary[];
   createdAt: Date;
@@ -87,8 +92,20 @@ export class IamRepository {
     });
   }
 
-  /** Persists a newly registered user along with tenant, role, and membership rows. */
-  async createUserWithMembership(user: PersistedUserRecord): Promise<void> {
+  /** Checks if an organization tenant exists and is active. */
+  async findActiveTenantById(tenantId: string): Promise<{ id: string; isActive: boolean } | null> {
+    return this.withIamBypass(async (client) => {
+      const res = await client.query<{ id: string; is_active: boolean }>(
+        `SELECT id, is_active FROM tenants WHERE id = $1 LIMIT 1`,
+        [tenantId],
+      );
+      if (res.rows.length === 0) return null;
+      return { id: String(res.rows[0].id), isActive: Boolean(res.rows[0].is_active) };
+    });
+  }
+
+  /** Persists a newly registered user along with role and membership rows. */
+  async createUserWithMembership(user: PersistedUserRecord, allowCreateTenant = false): Promise<void> {
     const nameParts = (user.fullName || 'User').trim().split(/\s+/);
     const firstName = nameParts[0] || 'User';
     const lastName = nameParts.slice(1).join(' ') || '';
@@ -97,12 +114,14 @@ export class IamRepository {
       await client.query("SET LOCAL app.bypass_rls = 'on';");
       await client.query(`SELECT set_config('app.current_tenant_id', $1, true)`, [user.tenantId]);
 
-      await client.query(
-        `INSERT INTO tenants (id, name, slug, plan, is_active, created_at, updated_at)
-         VALUES ($1, $2, $3, 'standard', true, NOW(), NOW())
-         ON CONFLICT (id) DO NOTHING`,
-        [user.tenantId, user.tenantId, user.tenantId.toLowerCase()],
-      );
+      if (allowCreateTenant) {
+        await client.query(
+          `INSERT INTO tenants (id, name, slug, plan, is_active, created_at, updated_at)
+           VALUES ($1, $2, $3, 'standard', true, NOW(), NOW())
+           ON CONFLICT (id) DO NOTHING`,
+          [user.tenantId, user.tenantId, user.tenantId.toLowerCase()],
+        );
+      }
 
       await client.query(
         `INSERT INTO users (id, email, password_hash, first_name, last_name, status, failed_login_attempts, tenant_id, active_tenant_id, metadata, created_at, updated_at)
@@ -203,23 +222,32 @@ export class IamRepository {
     }
 
     if (membershipsMap.size === 0) {
-      const roleRes = await client.query<{ role_id: string; tenant_id: string }>(
-        `SELECT role_id, tenant_id FROM user_roles WHERE user_id = $1`,
+      // Only fall back to legacy user_roles if the user has zero rows in user_tenant_memberships.
+      // Explicitly deactivated memberships (`is_active = false`) must never fall back to user_roles.
+      const totalMemRes = await client.query<{ total: number }>(
+        `SELECT COUNT(*)::int AS total FROM user_tenant_memberships WHERE user_id = $1`,
         [userId],
       );
-      const roles = roleRes.rows.map((r) => r.role_id);
-      const fallbackTid = String(row.tenant_id);
-      membershipsMap.set(fallbackTid, {
-        tenantId: fallbackTid,
-        tenantName: fallbackTid,
-        roles,
-        isDefault: true,
-      });
+      if (Number(totalMemRes.rows[0]?.total || 0) === 0) {
+        const roleRes = await client.query<{ role_id: string; tenant_id: string }>(
+          `SELECT role_id, tenant_id FROM user_roles WHERE user_id = $1`,
+          [userId],
+        );
+        const legacyRoles = roleRes.rows.map((r) => r.role_id);
+        const fallbackTid = String(row.tenant_id);
+        membershipsMap.set(fallbackTid, {
+          tenantId: fallbackTid,
+          tenantName: fallbackTid,
+          roles: legacyRoles,
+          isDefault: true,
+        });
+      }
     }
 
     const activeMembership = membershipsMap.get(activeTenantId);
     const roles = activeMembership?.roles || [];
-    const isSuperAdmin = Boolean(meta.isSuperAdmin) || roles.includes('role_superadmin');
+    // Derive SuperAdmin strictly from authoritative role assignments — never untrusted JSONB flags.
+    const isSuperAdmin = roles.includes('role_superadmin');
 
     let permissions: string[] = isSuperAdmin ? ['*'] : [];
     if (!isSuperAdmin && roles.length > 0) {
@@ -338,7 +366,8 @@ export class IamRepository {
         firstName = parts[0] || '';
         lastName = parts.slice(1).join(' ');
       }
-      const metaPatch = JSON.stringify(payload.metadata || {});
+      const safeMeta = sanitizeSelfProfileMetadata(payload.metadata);
+      const metaPatch = JSON.stringify(safeMeta);
       await client.query(
         `UPDATE users
          SET first_name = COALESCE(NULLIF($2, ''), first_name),
