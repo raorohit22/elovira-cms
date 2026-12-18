@@ -8,7 +8,7 @@ import {
   OctagonXIcon,
   TriangleAlertIcon,
 } from "lucide-react";
-import { Toaster as Sonner, type ToasterProps } from "sonner";
+import { Toaster as Sonner, toast, type ToasterProps } from "sonner";
 
 function getDocumentThemeSnapshot(): "light" | "dark" {
   if (typeof document === "undefined") return "light";
@@ -68,3 +68,5 @@ export function Toaster({ theme, ...props }: ToasterProps) {
     />
   );
 }
+
+export { toast };

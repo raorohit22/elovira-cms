@@ -28,8 +28,12 @@ import {
   CardHeader,
   CardTitle,
   Checkbox,
+  ConfirmDialog,
+  EmptyState,
+  FormField,
   Input,
   Label,
+  LoadingState,
   Modal,
   Pagination,
   PaginationContent,
@@ -38,7 +42,13 @@ import {
   PaginationNext,
   PaginationPrevious,
   Progress,
+  RadioGroup,
+  RadioGroupItem,
+  Separator,
+  Skeleton,
+  Spinner,
   Switch,
+  toast,
   Table,
   TableBody,
   TableCell,
@@ -194,5 +204,42 @@ describe("@elovira/ui shared primitives & composed components", () => {
     expect(html).toContain('data-variant="line"');
     expect(html).toContain('data-slot="accordion"');
     expect(html).not.toContain("Hidden Body");
+  });
+
+  it("renders Separator, Skeleton, RadioGroup, Spinner, EmptyState, FormField, Button loading & ConfirmDialog", () => {
+    const html = renderToStaticMarkup(
+      <div>
+        <Separator />
+        <Skeleton className="h-6 w-24" />
+        <Spinner size="md" label="Loading patient chart" />
+        <LoadingState label="Loading lab results" />
+        <EmptyState title="No encounters" description="Adjust filter range" />
+        <FormField label="Patient MRN" htmlFor="mrn-field" required error="Required">
+          <Input id="mrn-field" aria-invalid="true" />
+        </FormField>
+        <RadioGroup defaultValue="staff">
+          <RadioGroupItem value="staff" aria-label="Staff" />
+          <RadioGroupItem value="doctor" aria-label="Doctor" />
+        </RadioGroup>
+        <Button loading>Saving</Button>
+        <Progress value={180} />
+        <ConfirmDialog isOpen={false} onClose={() => {}} onConfirm={() => {}} title="Archive" />
+      </div>
+    );
+
+    expect(html).toContain('data-slot="separator"');
+    expect(html).toContain('data-slot="skeleton"');
+    expect(html).toContain('data-slot="spinner"');
+    expect(html).toContain('data-slot="loading-state"');
+    expect(html).toContain('data-slot="empty-state"');
+    expect(html).toContain('data-slot="form-field"');
+    expect(html).toContain('role="alert"');
+    expect(html).toContain('data-slot="radio-group"');
+    expect(html).toContain('data-slot="radio-group-item"');
+    expect(html).toContain('data-loading="true"');
+    expect(html).toContain('aria-busy="true"');
+    expect(html).toContain('translateX(-0%)');
+    expect(html).not.toContain("Archive");
+    expect(typeof toast).toBe("function");
   });
 });
