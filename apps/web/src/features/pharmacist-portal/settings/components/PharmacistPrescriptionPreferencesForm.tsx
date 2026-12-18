@@ -5,9 +5,9 @@
  * @module features/pharmacist-portal/settings/components/PharmacistPrescriptionPreferencesForm
  */
 
-import React, { useEffect, useState } from "react";
-import { Button, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, Textarea } from "@elovira/ui";
-import { toast } from "sonner";
+import React from "react";
+import { Button, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, Textarea, toast } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useProfilePreference } from "@/lib/hooks/use-iam-profile";
 
 const DEFAULTS = {
@@ -19,12 +19,8 @@ const DEFAULTS = {
 };
 
 export const PharmacistPrescriptionPreferencesForm: React.FC = () => {
-  const { value, save, isSaving } = useProfilePreference("pharmacistRxPrefs", DEFAULTS);
-  const [form, setForm] = useState(DEFAULTS);
-
-  useEffect(() => {
-    setForm({ ...DEFAULTS, ...value });
-  }, [value]);
+  const { value, me, save, isSaving } = useProfilePreference("pharmacistRxPrefs", DEFAULTS);
+  const [form, setForm] = useServerDraft(value, me);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

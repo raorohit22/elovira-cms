@@ -12,7 +12,16 @@
  */
 
 import React from "react";
-import { Checkbox } from "@elovira/ui";
+import {
+  Checkbox,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  Label,
+} from "@elovira/ui";
 import type {
   PermissionSectionGroup,
   ModulePermissionItem,
@@ -63,144 +72,118 @@ export const PermissionSectionCard: React.FC<PermissionSectionCardProps> = ({
               onToggleSectionAllowAll(section.id, checked === true)
             }
           />
-          <label
+          <Label
             htmlFor={`section-${section.id}-allow-all`}
-            className="text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer select-none"
+            className="block text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer select-none"
           >
             Allow All
-          </label>
+          </Label>
         </div>
       </div>
 
       {/* Table Content */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/30">
-              <th className="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 min-w-[180px]">
-                Module
-              </th>
-              <th className="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center w-28">
-                Create
-              </th>
-              <th className="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center w-28">
-                Edit
-              </th>
-              <th className="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center w-28">
-                Delete
-              </th>
-              <th className="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center w-28">
-                View
-              </th>
-              <th className="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center w-32">
-                Allow All
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-            {section.modules.map((item: ModulePermissionItem) => {
-              const isRowAllAllowed =
-                item.create && item.edit && item.delete && item.view;
+      <Table>
+        <TableHeader>
+          <TableRow className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/30 hover:bg-slate-50/40">
+            <TableHead className="px-4 py-2.5 h-auto text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 min-w-[180px]">
+              Module
+            </TableHead>
+            <TableHead className="px-4 py-2.5 h-auto text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center w-28">
+              Create
+            </TableHead>
+            <TableHead className="px-4 py-2.5 h-auto text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center w-28">
+              Edit
+            </TableHead>
+            <TableHead className="px-4 py-2.5 h-auto text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center w-28">
+              Delete
+            </TableHead>
+            <TableHead className="px-4 py-2.5 h-auto text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center w-28">
+              View
+            </TableHead>
+            <TableHead className="px-4 py-2.5 h-auto text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center w-32">
+              Allow All
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+          {section.modules.map((item: ModulePermissionItem) => {
+            const isRowAllAllowed =
+              item.create && item.edit && item.delete && item.view;
 
-              return (
-                <tr
-                  key={item.id}
-                  className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors"
-                >
-                  {/* Module Name */}
-                  <td className="px-4 py-3 font-medium text-slate-800 dark:text-slate-200">
-                    {item.module}
-                  </td>
+            return (
+              <TableRow
+                key={item.id}
+                className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors"
+              >
+                {/* Module Name */}
+                <TableCell className="px-4 py-3 font-medium text-slate-800 dark:text-slate-200">
+                  {item.module}
+                </TableCell>
 
-                  {/* Create */}
-                  <td className="px-4 py-3 text-center">
-                    <div className="flex justify-center">
-                      <Checkbox
-                        checked={item.create}
-                        onCheckedChange={(checked) =>
-                          onToggleAction(
-                            section.id,
-                            item.id,
-                            "create",
-                            checked === true
-                          )
-                        }
-                      />
-                    </div>
-                  </td>
+                {/* Create */}
+                <TableCell className="px-4 py-3 text-center">
+                  <div className="flex justify-center">
+                    <Checkbox
+                      checked={item.create}
+                      onCheckedChange={(checked) =>
+                        onToggleAction(section.id, item.id, "create", checked === true)
+                      }
+                    />
+                  </div>
+                </TableCell>
 
-                  {/* Edit */}
-                  <td className="px-4 py-3 text-center">
-                    <div className="flex justify-center">
-                      <Checkbox
-                        checked={item.edit}
-                        onCheckedChange={(checked) =>
-                          onToggleAction(
-                            section.id,
-                            item.id,
-                            "edit",
-                            checked === true
-                          )
-                        }
-                      />
-                    </div>
-                  </td>
+                {/* Edit */}
+                <TableCell className="px-4 py-3 text-center">
+                  <div className="flex justify-center">
+                    <Checkbox
+                      checked={item.edit}
+                      onCheckedChange={(checked) =>
+                        onToggleAction(section.id, item.id, "edit", checked === true)
+                      }
+                    />
+                  </div>
+                </TableCell>
 
-                  {/* Delete */}
-                  <td className="px-4 py-3 text-center">
-                    <div className="flex justify-center">
-                      <Checkbox
-                        checked={item.delete}
-                        onCheckedChange={(checked) =>
-                          onToggleAction(
-                            section.id,
-                            item.id,
-                            "delete",
-                            checked === true
-                          )
-                        }
-                      />
-                    </div>
-                  </td>
+                {/* Delete */}
+                <TableCell className="px-4 py-3 text-center">
+                  <div className="flex justify-center">
+                    <Checkbox
+                      checked={item.delete}
+                      onCheckedChange={(checked) =>
+                        onToggleAction(section.id, item.id, "delete", checked === true)
+                      }
+                    />
+                  </div>
+                </TableCell>
 
-                  {/* View */}
-                  <td className="px-4 py-3 text-center">
-                    <div className="flex justify-center">
-                      <Checkbox
-                        checked={item.view}
-                        onCheckedChange={(checked) =>
-                          onToggleAction(
-                            section.id,
-                            item.id,
-                            "view",
-                            checked === true
-                          )
-                        }
-                      />
-                    </div>
-                  </td>
+                {/* View */}
+                <TableCell className="px-4 py-3 text-center">
+                  <div className="flex justify-center">
+                    <Checkbox
+                      checked={item.view}
+                      onCheckedChange={(checked) =>
+                        onToggleAction(section.id, item.id, "view", checked === true)
+                      }
+                    />
+                  </div>
+                </TableCell>
 
-                  {/* Row Allow All */}
-                  <td className="px-4 py-3 text-center">
-                    <div className="flex justify-center">
-                      <Checkbox
-                        checked={isRowAllAllowed}
-                        onCheckedChange={(checked) =>
-                          onToggleRowAllowAll(
-                            section.id,
-                            item.id,
-                            checked === true
-                          )
-                        }
-                      />
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                {/* Row Allow All */}
+                <TableCell className="px-4 py-3 text-center">
+                  <div className="flex justify-center">
+                    <Checkbox
+                      checked={isRowAllAllowed}
+                      onCheckedChange={(checked) =>
+                        onToggleRowAllowAll(section.id, item.id, checked === true)
+                      }
+                    />
+                  </div>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
     </div>
   );
 };

@@ -5,9 +5,9 @@
  * @module features/receptionist-portal/settings/components/ReceptionistAppointmentPreferencesForm
  */
 
-import React, { useEffect, useState } from "react";
-import { Button, Switch, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@elovira/ui";
-import { toast } from "sonner";
+import React from "react";
+import { Button, Switch, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, toast, Label } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useProfilePreference } from "@/lib/hooks/use-iam-profile";
 
 const DEFAULTS = {
@@ -22,12 +22,8 @@ const DEFAULTS = {
 };
 
 export const ReceptionistAppointmentPreferencesForm: React.FC = () => {
-  const { value, save, isSaving } = useProfilePreference("receptionistAppointmentPrefs", DEFAULTS);
-  const [form, setForm] = useState(DEFAULTS);
-
-  useEffect(() => {
-    setForm({ ...DEFAULTS, ...value });
-  }, [value]);
+  const { value, me, save, isSaving } = useProfilePreference("receptionistAppointmentPrefs", DEFAULTS);
+  const [form, setForm] = useServerDraft(value, me);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,7 +43,7 @@ export const ReceptionistAppointmentPreferencesForm: React.FC = () => {
       </div>
       <div className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-4">
-          <label className="text-xs font-semibold">Default Slot Duration</label>
+          <Label className="block text-xs font-semibold">Default Slot Duration</Label>
           <div className="sm:col-span-2 max-w-xs">
             <Select value={form.slotDuration} onValueChange={(slotDuration) => setForm((p) => ({ ...p, slotDuration }))}>
               <SelectTrigger className="h-9 text-xs rounded-xs"><SelectValue /></SelectTrigger>
@@ -58,7 +54,7 @@ export const ReceptionistAppointmentPreferencesForm: React.FC = () => {
           </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-4">
-          <label className="text-xs font-semibold">Reminder Lead Time (Hours)</label>
+          <Label className="block text-xs font-semibold">Reminder Lead Time (Hours)</Label>
           <div className="sm:col-span-2 max-w-xs">
             <Select value={form.reminderTime} onValueChange={(reminderTime) => setForm((p) => ({ ...p, reminderTime }))}>
               <SelectTrigger className="h-9 text-xs rounded-xs"><SelectValue /></SelectTrigger>

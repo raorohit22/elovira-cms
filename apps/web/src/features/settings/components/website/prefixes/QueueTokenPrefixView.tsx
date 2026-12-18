@@ -5,10 +5,9 @@
  * @module features/settings/components/website/prefixes/QueueTokenPrefixView
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo } from "react";
 import { Link } from "react-router";
 import { ArrowLeft } from "lucide-react";
-import { toast } from "sonner";
 import {
   Button,
   Input,
@@ -19,7 +18,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
 } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useTenantSetting } from "@/lib/hooks/use-settings";
 import { EMPTY_QUEUE_TOKEN_CONFIG } from "../../../constants/settings-defaults";
 import type { QueueTokenPrefixConfig } from "../../../types/settings";
@@ -29,11 +30,11 @@ export const QueueTokenPrefixView: React.FC = () => {
     "website.queue_token_prefix",
     EMPTY_QUEUE_TOKEN_CONFIG,
   );
-  const [config, setConfig] = useState<QueueTokenPrefixConfig>(EMPTY_QUEUE_TOKEN_CONFIG);
-
-  useEffect(() => {
-    if (savedConfig) setConfig({ ...EMPTY_QUEUE_TOKEN_CONFIG, ...savedConfig });
-  }, [savedConfig]);
+  const baseConfig = useMemo(
+    () => ({ ...EMPTY_QUEUE_TOKEN_CONFIG, ...savedConfig }),
+    [savedConfig],
+  );
+  const [config, setConfig, resetConfig] = useServerDraft(baseConfig, savedConfig);
 
   const updateField = <K extends keyof QueueTokenPrefixConfig>(
     field: K,
@@ -42,7 +43,7 @@ export const QueueTokenPrefixView: React.FC = () => {
     setConfig((prev) => ({ ...prev, [field]: val }));
   };
 
-  const handleCancel = () => setConfig({ ...EMPTY_QUEUE_TOKEN_CONFIG, ...savedConfig });
+  const handleCancel = () => resetConfig();
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();

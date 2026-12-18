@@ -13,7 +13,7 @@
  * @module features/hrm/leaves/components/EditLeaveModal
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { parse, format, differenceInCalendarDays, isValid } from "date-fns";
 import {
   Modal,
@@ -26,6 +26,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
 import { useClinicLeaveTypes, useClinicStaffList } from "@/lib/hooks/use-hrm";
 import type {
@@ -42,8 +43,41 @@ export interface EditLeaveModalProps {
   onSave: (updated: LeaveRequest) => void;
 }
 
+function parseLeaveDate(dateStr?: string): Date {
+  if (!dateStr) return new Date();
+  try {
+    const parsed = parse(dateStr, "dd MMM yyyy", new Date());
+    return isValid(parsed) ? parsed : new Date();
+  } catch {
+    return new Date();
+  }
+}
+
 export const EditLeaveModal: React.FC<EditLeaveModalProps> = ({
   isOpen,
+  leave,
+  onClose,
+  onSave,
+}) => (
+  <Modal
+    isOpen={isOpen}
+    onClose={onClose}
+    title="Edit Leave"
+    className="sm:max-w-lg"
+    bodyClassName="p-6 max-h-[85vh] overflow-y-auto"
+  >
+    {isOpen ? (
+      <EditLeaveForm
+        key={leave?.id ?? "empty"}
+        leave={leave}
+        onClose={onClose}
+        onSave={onSave}
+      />
+    ) : null}
+  </Modal>
+);
+
+const EditLeaveForm: React.FC<Omit<EditLeaveModalProps, "isOpen">> = ({
   leave,
   onClose,
   onSave,
@@ -63,42 +97,18 @@ export const EditLeaveModal: React.FC<EditLeaveModalProps> = ({
     () => leaveTypeRows.map((t) => t.leave_type_name || t.name || "").filter(Boolean),
     [leaveTypeRows],
   );
-  const [employeeName, setEmployeeName] = useState("");
-  const [leaveType, setLeaveType] = useState<LeaveCategory>("Sick Leave");
-  const [fromDate, setFromDate] = useState<Date | undefined>(new Date());
-  const [toDate, setToDate] = useState<Date | undefined>(new Date());
-  const [daysCount, setDaysCount] = useState<number>(1);
-  const [duration, setDuration] = useState<LeaveDuration>("Full Day");
-  const [status, setStatus] = useState<LeaveStatus>("Approved");
-  const [reason, setReason] = useState("");
-
-  useEffect(() => {
-    if (leave) {
-      setEmployeeName(leave.employeeName);
-      setLeaveType(leave.leaveType);
-
-      // Attempt parsing fromDate
-      try {
-        const parsedFrom = parse(leave.fromDate, "dd MMM yyyy", new Date());
-        setFromDate(isValid(parsedFrom) ? parsedFrom : new Date());
-      } catch {
-        setFromDate(new Date());
-      }
-
-      // Attempt parsing toDate
-      try {
-        const parsedTo = parse(leave.toDate, "dd MMM yyyy", new Date());
-        setToDate(isValid(parsedTo) ? parsedTo : new Date());
-      } catch {
-        setToDate(new Date());
-      }
-
-      setDaysCount(leave.daysCount || 1);
-      setDuration(leave.duration || "Full Day");
-      setStatus(leave.status);
-      setReason(leave.reason || "");
-    }
-  }, [leave]);
+  const [employeeName, setEmployeeName] = useState(leave?.employeeName ?? "");
+  const [leaveType, setLeaveType] = useState<LeaveCategory>(leave?.leaveType ?? "Sick Leave");
+  const [fromDate, setFromDate] = useState<Date | undefined>(() =>
+    parseLeaveDate(leave?.fromDate),
+  );
+  const [toDate, setToDate] = useState<Date | undefined>(() =>
+    parseLeaveDate(leave?.toDate),
+  );
+  const [daysCount, setDaysCount] = useState<number>(leave?.daysCount || 1);
+  const [duration, setDuration] = useState<LeaveDuration>(leave?.duration || "Full Day");
+  const [status, setStatus] = useState<LeaveStatus>(leave?.status ?? "Approved");
+  const [reason, setReason] = useState(leave?.reason || "");
 
   const handleFromDateChange = (date: Date | undefined) => {
     setFromDate(date);
@@ -137,19 +147,12 @@ export const EditLeaveModal: React.FC<EditLeaveModalProps> = ({
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title="Edit Leave"
-      className="sm:max-w-lg"
-      bodyClassName="p-6 max-h-[85vh] overflow-y-auto"
-    >
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Employee */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Employee <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Select value={employeeName} onValueChange={setEmployeeName}>
             <SelectTrigger className="h-9 text-xs rounded-sm border-slate-200 dark:border-slate-700">
               <SelectValue placeholder="Select Employee" />
@@ -171,9 +174,9 @@ export const EditLeaveModal: React.FC<EditLeaveModalProps> = ({
 
         {/* Leave Type */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Leave Type <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Select
             value={leaveType}
             onValueChange={(val) => setLeaveType(val as LeaveCategory)}
@@ -194,9 +197,9 @@ export const EditLeaveModal: React.FC<EditLeaveModalProps> = ({
         {/* From Date & To Date */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               From Date <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <DatePicker
               date={fromDate}
               setDate={handleFromDateChange}
@@ -206,9 +209,9 @@ export const EditLeaveModal: React.FC<EditLeaveModalProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               To Date <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <DatePicker
               date={toDate}
               setDate={handleToDateChange}
@@ -221,9 +224,9 @@ export const EditLeaveModal: React.FC<EditLeaveModalProps> = ({
         {/* Days count & Duration */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               No of Days <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               type="number"
               min="1"
@@ -235,9 +238,9 @@ export const EditLeaveModal: React.FC<EditLeaveModalProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               Leave Duration
-            </label>
+            </Label>
             <Select
               value={duration}
               onValueChange={(val) => setDuration(val as LeaveDuration)}
@@ -259,9 +262,9 @@ export const EditLeaveModal: React.FC<EditLeaveModalProps> = ({
 
         {/* Status Selector */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Approval Status
-          </label>
+          </Label>
           <Select
             value={status}
             onValueChange={(val) => setStatus(val as LeaveStatus)}
@@ -285,9 +288,9 @@ export const EditLeaveModal: React.FC<EditLeaveModalProps> = ({
 
         {/* Reason */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Reason for Leave
-          </label>
+          </Label>
           <Textarea
             value={reason}
             onChange={(e) => setReason(e.target.value)}
@@ -316,6 +319,5 @@ export const EditLeaveModal: React.FC<EditLeaveModalProps> = ({
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };

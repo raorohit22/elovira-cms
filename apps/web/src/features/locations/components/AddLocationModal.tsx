@@ -13,7 +13,9 @@ import { UserPlus, Image as ImageIcon } from "lucide-react";
 import {
   Modal,
   Button,
+  Checkbox,
   Input,
+  Label,
   Select,
   SelectContent,
   SelectItem,
@@ -131,9 +133,9 @@ export const AddLocationModal: React.FC<AddLocationModalProps> = ({
         <div className="overflow-y-auto px-6 py-4 space-y-4 max-h-[calc(90vh-130px)]">
           {/* Clinic Image Upload Section matching original template */}
           <div className="flex items-center gap-4 pb-2">
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300 w-16">
+            <Label className="block text-sm font-medium text-slate-700 dark:text-slate-300 w-16">
               Image
-            </label>
+            </Label>
             <div className="relative group">
               <div className="w-16 h-16 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center justify-center overflow-hidden">
                 {image ? (
@@ -164,9 +166,9 @@ export const AddLocationModal: React.FC<AddLocationModalProps> = ({
 
           {/* Name */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Name <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               placeholder="e.g. Harmony Health Clinic"
@@ -178,9 +180,9 @@ export const AddLocationModal: React.FC<AddLocationModalProps> = ({
 
           {/* Location Type */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Location Type <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Select
               value={locationType}
               onValueChange={(val) => setLocationType(val as LocationType)}
@@ -201,9 +203,9 @@ export const AddLocationModal: React.FC<AddLocationModalProps> = ({
           {/* Contact Details Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Email Address <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 type="email"
                 required
@@ -214,9 +216,9 @@ export const AddLocationModal: React.FC<AddLocationModalProps> = ({
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Phone Number <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 type="tel"
                 required
@@ -230,9 +232,9 @@ export const AddLocationModal: React.FC<AddLocationModalProps> = ({
 
           {/* Address Line 1 */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Address 1 <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               placeholder="Street address or P.O. Box"
@@ -244,9 +246,9 @@ export const AddLocationModal: React.FC<AddLocationModalProps> = ({
 
           {/* Address Line 2 */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Address 2
-            </label>
+            </Label>
             <Input
               placeholder="Apartment, suite, unit, building, floor, etc."
               value={address2}
@@ -258,9 +260,9 @@ export const AddLocationModal: React.FC<AddLocationModalProps> = ({
           {/* Country & State */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Country <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Select value={country} onValueChange={handleCountryChange}>
                 <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                   <SelectValue placeholder="Select Country" />
@@ -275,9 +277,9 @@ export const AddLocationModal: React.FC<AddLocationModalProps> = ({
               </Select>
             </div>
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 State <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Select value={state} onValueChange={handleStateChange}>
                 <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                   <SelectValue placeholder="Select State" />
@@ -296,9 +298,9 @@ export const AddLocationModal: React.FC<AddLocationModalProps> = ({
           {/* City & Pincode */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 City <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Select value={city} onValueChange={setCity}>
                 <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                   <SelectValue placeholder="Select City" />
@@ -313,9 +315,9 @@ export const AddLocationModal: React.FC<AddLocationModalProps> = ({
               </Select>
             </div>
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Pincode <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 required
                 placeholder="e.g. 90001"
@@ -328,19 +330,17 @@ export const AddLocationModal: React.FC<AddLocationModalProps> = ({
 
           {/* Default Clinic Location Toggle */}
           <div className="flex items-center gap-2 pt-1">
-            <input
-              type="checkbox"
+            <Checkbox
               id="is-default-location"
               checked={isDefault}
-              onChange={(e) => setIsDefault(e.target.checked)}
-              className="h-4 w-4 rounded-xs border-slate-300 text-primary focus:ring-primary cursor-pointer"
+              onCheckedChange={(checked) => setIsDefault(Boolean(checked))}
             />
-            <label
+            <Label
               htmlFor="is-default-location"
               className="text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer"
             >
               Set as Default Location
-            </label>
+            </Label>
           </div>
         </div>
 

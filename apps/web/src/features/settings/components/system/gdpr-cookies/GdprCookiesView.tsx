@@ -5,8 +5,7 @@
  * @module features/settings/components/system/gdpr-cookies/GdprCookiesView
  */
 
-import React, { useEffect, useState } from "react";
-import { toast } from "sonner";
+import React, { useMemo } from "react";
 import {
   Button,
   Input,
@@ -17,7 +16,10 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  Textarea,
+  toast,
 } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useTenantSetting } from "@/lib/hooks/use-settings";
 import { EMPTY_GDPR_COOKIES_CONFIG } from "../../../constants/settings-defaults";
 import type { GdprCookiesConfig } from "../../../types/settings";
@@ -27,11 +29,11 @@ export const GdprCookiesView: React.FC = () => {
     "system.gdpr_cookies",
     EMPTY_GDPR_COOKIES_CONFIG,
   );
-  const [config, setConfig] = useState<GdprCookiesConfig>(EMPTY_GDPR_COOKIES_CONFIG);
-
-  useEffect(() => {
-    if (savedConfig) setConfig({ ...EMPTY_GDPR_COOKIES_CONFIG, ...savedConfig });
-  }, [savedConfig]);
+  const baseConfig = useMemo(
+    () => ({ ...EMPTY_GDPR_COOKIES_CONFIG, ...savedConfig }),
+    [savedConfig],
+  );
+  const [config, setConfig] = useServerDraft(baseConfig, savedConfig);
 
   const updateField = <K extends keyof GdprCookiesConfig>(field: K, value: GdprCookiesConfig[K]) => {
     setConfig((prev) => ({ ...prev, [field]: value }));
@@ -97,11 +99,11 @@ export const GdprCookiesView: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 items-start gap-2">
           <Label className="lg:col-span-4 text-xs font-semibold text-slate-700 dark:text-slate-300 pt-2">Cookies Content Text</Label>
           <div className="lg:col-span-8">
-            <textarea
+            <Textarea
               value={config.cookiesContentText}
               onChange={(e) => updateField("cookiesContentText", e.target.value)}
               rows={4}
-              className="w-full text-xs rounded-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none"
+              className="text-xs rounded-xs resize-none"
             />
           </div>
         </div>

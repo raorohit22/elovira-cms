@@ -22,8 +22,20 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  toast,
+  Label,
 } from "@elovira/ui";
-import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
   useCancelToken,
@@ -171,106 +183,104 @@ export const NurseLiveQueue: React.FC = () => {
         </div>
         <div className="flex items-center gap-2">
           {["All", "Waiting", "In Consultation", "Completed"].map((st) => (
-            <button
+            <Button
               key={st}
+              type="button"
+              size="xs"
+              variant={statusFilter === st ? "default" : "outline"}
               onClick={() => setStatusFilter(st)}
-              className={cn(
-                "px-2.5 py-1 text-xs rounded-xs font-medium transition-colors border",
-                statusFilter === st ? "bg-primary text-white border-primary" : "bg-white dark:bg-slate-900 text-muted-foreground border-slate-200 dark:border-slate-800 hover:text-foreground",
-              )}
+              className="rounded-xs font-medium"
             >
               {st}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
 
       <Card className="border-slate-200 dark:border-slate-800 shadow-xs rounded-xs overflow-hidden">
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
-                <tr>
-                  <th className="px-4 py-3 font-semibold">Token / Check-In</th>
-                  <th className="px-4 py-3 font-semibold">Patient</th>
-                  <th className="px-4 py-3 font-semibold">Doctor</th>
-                  <th className="px-4 py-3 font-semibold">Priority</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
-                  <th className="px-4 py-3 font-semibold text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {filtered.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">
-                      {isLoading ? "Loading live queue..." : "No active tokens in queue."}
-                    </td>
-                  </tr>
-                ) : (
-                  filtered.map((item) => {
-                    const label = statusLabel(item.status);
-                    return (
-                      <tr key={item.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50 transition-colors">
-                        <td className="px-4 py-3">
-                          <span className="font-bold text-foreground mr-1.5">{item.tokenNumber}</span>
-                          <span className="text-muted-foreground">{new Date(item.checkInTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className="font-semibold text-foreground block">{item.patientName}</span>
-                          <span className="text-[11px] text-muted-foreground">{item.patientPhone || "--"}</span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className="font-medium text-foreground block">{item.doctorName || "Assigned Physician"}</span>
-                          <span className="text-[11px] text-muted-foreground">{item.doctorSpecialty || "Clinic"}</span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className={cn("px-2 py-0.5 rounded-xs text-[10px] font-semibold capitalize", item.priority !== "normal" ? "bg-rose-500/10 text-rose-600 border border-rose-500/20" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300")}>
-                            {item.priority}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className={cn("px-2 py-0.5 rounded-xs text-[10px] font-semibold", item.status === "served" ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20" : item.status === "serving" ? "bg-blue-500/10 text-blue-600 border border-blue-500/20" : "bg-amber-500/10 text-amber-600 border border-amber-500/20")}>
-                            {label}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon-xs" className="h-7 w-7 p-0"><MoreVertical className="h-3.5 w-3.5" /></Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="text-xs">
-                              {item.status === "waiting" && (
-                                <PermissionGate permission="clinic:queue:write">
-                                  <DropdownMenuItem onClick={() => callPatient.mutate(item.id)} className="cursor-pointer gap-2">
-                                    <Volume2 className="h-3.5 w-3.5" /> Call Patient
-                                  </DropdownMenuItem>
-                                </PermissionGate>
-                              )}
-                              {item.status === "serving" && (
-                                <PermissionGate permission="clinic:queue:write">
-                                  <DropdownMenuItem onClick={() => servePatient.mutate(item.id)} className="cursor-pointer gap-2">
-                                    <CheckCircle2 className="h-3.5 w-3.5" /> Complete Visit
-                                  </DropdownMenuItem>
-                                </PermissionGate>
-                              )}
-                              <DropdownMenuItem asChild className="cursor-pointer gap-2">
-                                <Link to={`/clinic/patients/patient-details?id=${item.patientId}`}><Eye className="h-3.5 w-3.5 text-muted-foreground" /> View Patient</Link>
-                              </DropdownMenuItem>
+          <Table className="text-xs">
+            <TableHeader className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="px-4 py-3 h-auto font-semibold">Token / Check-In</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Patient</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Doctor</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Priority</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Status</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {filtered.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="px-4 py-6 text-center text-muted-foreground">
+                    {isLoading ? "Loading live queue..." : "No active tokens in queue."}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filtered.map((item) => {
+                  const label = statusLabel(item.status);
+                  return (
+                    <TableRow key={item.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50 transition-colors">
+                      <TableCell className="px-4 py-3">
+                        <span className="font-bold text-foreground mr-1.5">{item.tokenNumber}</span>
+                        <span className="text-muted-foreground">{new Date(item.checkInTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        <span className="font-semibold text-foreground block">{item.patientName}</span>
+                        <span className="text-[11px] text-muted-foreground">{item.patientPhone || "--"}</span>
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        <span className="font-medium text-foreground block">{item.doctorName || "Assigned Physician"}</span>
+                        <span className="text-[11px] text-muted-foreground">{item.doctorSpecialty || "Clinic"}</span>
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        <span className={cn("px-2 py-0.5 rounded-xs text-[10px] font-semibold capitalize", item.priority !== "normal" ? "bg-rose-500/10 text-rose-600 border border-rose-500/20" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300")}>
+                          {item.priority}
+                        </span>
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        <span className={cn("px-2 py-0.5 rounded-xs text-[10px] font-semibold", item.status === "served" ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20" : item.status === "serving" ? "bg-blue-500/10 text-blue-600 border border-blue-500/20" : "bg-amber-500/10 text-amber-600 border border-amber-500/20")}>
+                          {label}
+                        </span>
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon-xs" className="h-7 w-7 p-0"><MoreVertical className="h-3.5 w-3.5" /></Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="text-xs">
+                            {item.status === "waiting" && (
                               <PermissionGate permission="clinic:queue:write">
-                                <DropdownMenuItem onClick={() => cancelToken.mutate(item.id)} className="cursor-pointer gap-2 text-rose-600 focus:text-rose-600">
-                                  <Trash2 className="h-3.5 w-3.5" /> Cancel Token
+                                <DropdownMenuItem onClick={() => callPatient.mutate(item.id)} className="cursor-pointer gap-2">
+                                  <Volume2 className="h-3.5 w-3.5" /> Call Patient
                                 </DropdownMenuItem>
                               </PermissionGate>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+                            )}
+                            {item.status === "serving" && (
+                              <PermissionGate permission="clinic:queue:write">
+                                <DropdownMenuItem onClick={() => servePatient.mutate(item.id)} className="cursor-pointer gap-2">
+                                  <CheckCircle2 className="h-3.5 w-3.5" /> Complete Visit
+                                </DropdownMenuItem>
+                              </PermissionGate>
+                            )}
+                            <DropdownMenuItem asChild className="cursor-pointer gap-2">
+                              <Link to={`/clinic/patients/patient-details?id=${item.patientId}`}><Eye className="h-3.5 w-3.5 text-muted-foreground" /> View Patient</Link>
+                            </DropdownMenuItem>
+                            <PermissionGate permission="clinic:queue:write">
+                              <DropdownMenuItem onClick={() => cancelToken.mutate(item.id)} className="cursor-pointer gap-2 text-rose-600 focus:text-rose-600">
+                                <Trash2 className="h-3.5 w-3.5" /> Cancel Token
+                              </DropdownMenuItem>
+                            </PermissionGate>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
 
@@ -279,25 +289,33 @@ export const NurseLiveQueue: React.FC = () => {
           <DialogHeader><DialogTitle className="text-base font-bold">Generate Queue Token</DialogTitle></DialogHeader>
           <form onSubmit={handleGenerateToken} className="space-y-3">
             <div>
-              <label className="text-xs font-semibold text-foreground mb-1 block">Patient <span className="text-destructive">*</span></label>
-              <select value={patientId} onChange={(e) => setPatientId(e.target.value)} className="w-full h-8 text-xs rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2 text-foreground" required>
-                <option value="">Select Registered Patient</option>
-                {patients.map((p) => (<option key={p.id} value={p.id}>{p.firstName} {p.lastName} ({p.mrn})</option>))}
-              </select>
+              <Label className="text-xs font-semibold text-foreground mb-1 block">Patient <span className="text-destructive">*</span></Label>
+              <Select value={patientId || undefined} onValueChange={setPatientId} disabled={patients.length === 0}>
+                <SelectTrigger className="w-full h-8 text-xs rounded-xs"><SelectValue placeholder="Select Registered Patient" /></SelectTrigger>
+                <SelectContent>
+                  {patients.map((p) => (<SelectItem key={p.id} value={p.id}>{p.firstName} {p.lastName} ({p.mrn})</SelectItem>))}
+                </SelectContent>
+              </Select>
             </div>
             <div>
-              <label className="text-xs font-semibold text-foreground mb-1 block">Practitioner</label>
-              <select value={doctorId} onChange={(e) => setDoctorId(e.target.value)} className="w-full h-8 text-xs rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2 text-foreground">
-                <option value="">Default On-Duty Doctor</option>
-                {doctors.map((d) => (<option key={d.id} value={d.id}>Dr. {d.firstName} {d.lastName} ({d.specialty})</option>))}
-              </select>
+              <Label className="text-xs font-semibold text-foreground mb-1 block">Practitioner</Label>
+              <Select value={doctorId || "__default__"} onValueChange={(v) => setDoctorId(v === "__default__" ? "" : v)}>
+                <SelectTrigger className="w-full h-8 text-xs rounded-xs"><SelectValue placeholder="Default On-Duty Doctor" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__default__">Default On-Duty Doctor</SelectItem>
+                  {doctors.map((d) => (<SelectItem key={d.id} value={d.id}>Dr. {d.firstName} {d.lastName} ({d.specialty})</SelectItem>))}
+                </SelectContent>
+              </Select>
             </div>
             <div>
-              <label className="text-xs font-semibold text-foreground mb-1 block">Priority</label>
-              <select value={priority} onChange={(e) => setPriority(e.target.value as "NORMAL" | "URGENT")} className="w-full h-8 text-xs rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2 text-foreground">
-                <option value="NORMAL">Normal</option>
-                <option value="URGENT">Urgent</option>
-              </select>
+              <Label className="text-xs font-semibold text-foreground mb-1 block">Priority</Label>
+              <Select value={priority} onValueChange={(v) => setPriority(v as "NORMAL" | "URGENT")}>
+                <SelectTrigger className="w-full h-8 text-xs rounded-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="NORMAL">Normal</SelectItem>
+                  <SelectItem value="URGENT">Urgent</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <DialogFooter className="pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsTokenOpen(false)} className="h-8 text-xs rounded-xs">Cancel</Button>

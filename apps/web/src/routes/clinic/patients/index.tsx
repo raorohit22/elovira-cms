@@ -7,11 +7,10 @@ import { Link, useNavigate } from "react-router";
 import { withSearch } from "@/router/navigation";
 import { useState, useMemo } from "react";
 import { Plus, Loader2, RefreshCw, AlertCircle, Users } from "lucide-react";
-import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { PermissionGate } from "@/components/auth/PermissionGate";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { PatientTableView } from "@/features/patients/components/PatientTableView";
 import type { Patient } from "@/features/patients/types/patient";

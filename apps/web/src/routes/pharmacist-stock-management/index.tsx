@@ -13,9 +13,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  toast,
 } from "@elovira/ui";
 import { PharmacistStockManagement } from "@/features/pharmacist-portal/inventory/components/PharmacistStockManagement";
-import { toast } from "sonner";
 
 export default function PharmacistStockManagementPage() {
   const handleExport = (format: string) => {

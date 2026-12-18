@@ -64,6 +64,7 @@ export default function PatientDetailsPage() {
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [selectedEncounter, setSelectedEncounter] = useState<Encounter | null>(null);
   const [breakGlassOpen, setBreakGlassOpen] = useState(false);
+  const [nowMs] = useState(() => Date.now());
 
   const ehr = ehrRaw as EhrSummaryView | undefined;
 
@@ -103,7 +104,7 @@ export default function PatientDetailsPage() {
 
   const fullName = `${patient.firstName} ${patient.lastName}`;
   const age = patient.dateOfBirth
-    ? Math.max(0, Math.floor((Date.now() - new Date(patient.dateOfBirth).getTime()) / (365.25 * 24 * 60 * 60 * 1000)))
+    ? Math.max(0, Math.floor((nowMs - new Date(patient.dateOfBirth).getTime()) / (365.25 * 24 * 60 * 60 * 1000)))
     : 0;
   const latestVitals = ehr?.latestVitals;
   const allergies = medHistory?.allergies || [];

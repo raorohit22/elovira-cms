@@ -77,14 +77,16 @@ export function NotificationDropdown() {
             Notifications {unreadCount > 0 ? `(${unreadCount})` : ""}
           </h6>
           {unreadCount > 0 && (
-            <button
+            <Button
               type="button"
+              variant="link"
+              size="xs"
               onClick={() => markAllRead.mutate()}
-              className="text-xs text-primary hover:underline flex items-center gap-1"
+              className="h-auto p-0 text-xs"
             >
               <CheckCheck className="h-3.5 w-3.5" />
               Mark all read
-            </button>
+            </Button>
           )}
         </div>
 
@@ -125,21 +127,29 @@ export function NotificationDropdown() {
                     </span>
                     <div className="flex items-center gap-2">
                       {!item.isRead && (
-                        <button
+                        <Button
                           type="button"
-                          className="h-2 w-2 rounded-full bg-danger"
+                          variant="ghost"
+                          size="icon-xxs"
+                          className="h-4 w-4 rounded-full p-0 hover:bg-danger/10"
                           title="Mark as Read"
+                          aria-label="Mark as Read"
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
                             markRead.mutate(item.id);
                           }}
-                        />
+                        >
+                          <span className="h-2 w-2 rounded-full bg-danger" />
+                        </Button>
                       )}
-                      <button
+                      <Button
                         type="button"
-                        className="text-[var(--color-muted-foreground)] hover:text-danger transition-colors"
+                        variant="ghost"
+                        size="icon-xxs"
+                        className="h-5 w-5 text-[var(--color-muted-foreground)] hover:text-danger"
                         title="Dismiss"
+                        aria-label="Dismiss notification"
                         onClick={(e) => {
                           e.preventDefault();
                           e.stopPropagation();
@@ -147,7 +157,7 @@ export function NotificationDropdown() {
                         }}
                       >
                         <X className="h-3.5 w-3.5" />
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </div>

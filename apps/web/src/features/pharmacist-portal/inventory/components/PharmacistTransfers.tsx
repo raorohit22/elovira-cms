@@ -7,8 +7,7 @@
 
 import React, { useState } from "react";
 import { ArrowRightLeft, Plus, Search } from "lucide-react";
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@elovira/ui";
-import { toast } from "sonner";
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, toast } from "@elovira/ui";
 import {
   PHARMACY_LOCATIONS,
   useCreateTransfer,
@@ -69,36 +68,34 @@ export const PharmacistTransfers: React.FC = () => {
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search transfer # or medication..." className="pl-8 h-8 text-xs rounded-xs" />
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500">
-              <tr>
-                <th className="px-4 py-3 font-semibold">Transfer #</th>
-                <th className="px-4 py-3 font-semibold">Medication</th>
-                <th className="px-4 py-3 font-semibold">Route</th>
-                <th className="px-4 py-3 font-semibold">Qty</th>
-                <th className="px-4 py-3 font-semibold">Date</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {filtered.length === 0 ? (
-                <tr><td colSpan={6} className="px-4 py-6 text-center text-slate-400">{isLoading ? "Loading transfers..." : "No stock transfers recorded."}</td></tr>
-              ) : (
-                filtered.map((t) => (
-                  <tr key={t.id}>
-                    <td className="px-4 py-3 font-mono font-semibold">{t.transferId}</td>
-                    <td className="px-4 py-3 font-semibold">{t.medicineName}</td>
-                    <td className="px-4 py-3 flex items-center gap-1.5">{t.fromLocation} <ArrowRightLeft className="w-3 h-3 text-slate-400" /> {t.toLocation}</td>
-                    <td className="px-4 py-3">{t.quantity}</td>
-                    <td className="px-4 py-3 text-slate-500">{t.date}</td>
-                    <td className="px-4 py-3"><span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-primary/10 text-primary">{t.status}</span></td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <Table className="text-xs">
+          <TableHeader className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500">
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="px-4 py-3 h-auto font-semibold">Transfer #</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Medication</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Route</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Qty</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Date</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+            {filtered.length === 0 ? (
+              <TableRow><TableCell colSpan={6} className="px-4 py-6 text-center text-slate-400">{isLoading ? "Loading transfers..." : "No stock transfers recorded."}</TableCell></TableRow>
+            ) : (
+              filtered.map((t) => (
+                <TableRow key={t.id}>
+                  <TableCell className="px-4 py-3 font-mono font-semibold">{t.transferId}</TableCell>
+                  <TableCell className="px-4 py-3 font-semibold">{t.medicineName}</TableCell>
+                  <TableCell className="px-4 py-3 flex items-center gap-1.5">{t.fromLocation} <ArrowRightLeft className="w-3 h-3 text-slate-400" /> {t.toLocation}</TableCell>
+                  <TableCell className="px-4 py-3">{t.quantity}</TableCell>
+                  <TableCell className="px-4 py-3 text-slate-500">{t.date}</TableCell>
+                  <TableCell className="px-4 py-3"><span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-primary/10 text-primary">{t.status}</span></TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
       </div>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>

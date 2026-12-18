@@ -8,8 +8,7 @@
 import React from "react";
 import { Link } from "react-router";
 import { AlertTriangle, Eye, CheckCircle2, Clock, FileText } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent, Button } from "@elovira/ui";
-import { toast } from "sonner";
+import { Card, CardHeader, CardTitle, CardContent, Button, toast } from "@elovira/ui";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth";
 import { useAcknowledgeCriticalAlert, useCriticalAlerts } from "@/lib/hooks/use-workspace";

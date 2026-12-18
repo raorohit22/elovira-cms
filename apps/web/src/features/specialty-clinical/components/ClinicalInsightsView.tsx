@@ -8,7 +8,16 @@
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, AlertTriangle, CheckCircle2, RefreshCw } from "lucide-react";
-import { Button, Badge, Input } from "@elovira/ui";
+import {
+  Button,
+  Badge,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@elovira/ui";
 import { apiClient } from "@/lib/api-client";
 
 interface InsightRow {
@@ -59,16 +68,17 @@ export const ClinicalInsightsView: React.FC = () => {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <select
-            value={severityFilter}
-            onChange={(e) => setSeverityFilter(e.target.value)}
-            className="h-8 rounded-xs border border-slate-200 dark:border-slate-700 bg-background px-2 text-xs"
-          >
-            <option value="ALL">All Severities</option>
-            <option value="CRITICAL">Critical</option>
-            <option value="HIGH">High</option>
-            <option value="WARNING">Warning</option>
-          </select>
+          <Select value={severityFilter} onValueChange={setSeverityFilter}>
+            <SelectTrigger className="h-8 w-36 rounded-xs text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Severities</SelectItem>
+              <SelectItem value="CRITICAL">Critical</SelectItem>
+              <SelectItem value="HIGH">High</SelectItem>
+              <SelectItem value="WARNING">Warning</SelectItem>
+            </SelectContent>
+          </Select>
           <Button size="sm" onClick={() => scanMutation.mutate()} disabled={scanMutation.isPending} className="bg-primary text-white text-xs h-8">
             <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${scanMutation.isPending ? "animate-spin" : ""}`} />
             Run Live CDS Scan

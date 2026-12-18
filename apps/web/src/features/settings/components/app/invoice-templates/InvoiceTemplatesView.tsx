@@ -7,8 +7,7 @@
 
 import React, { useState } from "react";
 import { Eye, FileSpreadsheet, Star } from "lucide-react";
-import { toast } from "sonner";
-import { Card, CardContent, Button } from "@elovira/ui";
+import { Card, CardContent, Button, toast } from "@elovira/ui";
 import { useTenantSetting } from "@/lib/hooks/use-settings";
 import type { InvoiceTemplateItem } from "../../../types/settings";
 import { InvoiceTemplateViewModal } from "./InvoiceTemplateViewModal";
@@ -86,16 +85,18 @@ export const InvoiceTemplatesView: React.FC = () => {
                 <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
                   {template.title}
                 </span>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-xs"
                   onClick={() => handleToggleStar(template.id)}
-                  className={`p-1 transition-colors rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 ${
+                  className={`h-6 w-6 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 ${
                     template.isStarred ? "text-amber-500" : "text-slate-400 hover:text-slate-600"
                   }`}
                   aria-label={template.isStarred ? "Default template" : "Set as default template"}
                 >
                   <Star className={`w-3.5 h-3.5 ${template.isStarred ? "fill-amber-500 text-amber-500" : ""}`} />
-                </button>
+                </Button>
               </div>
             </CardContent>
           </Card>

@@ -5,10 +5,10 @@
  * @module features/pharmacist-portal/settings/components/PharmacistPrinterSettingsForm
  */
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Printer } from "lucide-react";
-import { Button, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch } from "@elovira/ui";
-import { toast } from "sonner";
+import { Button, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, toast } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useProfilePreference } from "@/lib/hooks/use-iam-profile";
 
 const DEFAULTS = {
@@ -19,12 +19,8 @@ const DEFAULTS = {
 };
 
 export const PharmacistPrinterSettingsForm: React.FC = () => {
-  const { value, save, isSaving } = useProfilePreference("pharmacistPrinter", DEFAULTS);
-  const [form, setForm] = useState(DEFAULTS);
-
-  useEffect(() => {
-    setForm({ ...DEFAULTS, ...value });
-  }, [value]);
+  const { value, me, save, isSaving } = useProfilePreference("pharmacistPrinter", DEFAULTS);
+  const [form, setForm] = useServerDraft(value, me);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

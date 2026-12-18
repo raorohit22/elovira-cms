@@ -6,7 +6,7 @@
  */
 
 import React, { useState } from "react";
-import { Badge, Button, Checkbox, Input, Label, Modal, Switch } from "@elovira/ui";
+import { Alert, AlertDescription, Badge, Button, Checkbox, Input, Label, Modal, Switch } from "@elovira/ui";
 import type { Role, UpdateUserPayload, User } from "@/lib/hooks/use-users";
 
 export interface EditUserModalProps {
@@ -95,9 +95,9 @@ const EditUserForm: React.FC<EditUserFormProps> = ({
   return (
     <form onSubmit={handleFormSubmit} className="space-y-4">
       {errorMsg && (
-        <div className="p-2.5 text-xs text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-xs">
-          {errorMsg}
-        </div>
+        <Alert variant="destructive" className="py-2.5 px-3 bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900 rounded-xs">
+          <AlertDescription className="text-xs text-rose-700 dark:text-rose-300">{errorMsg}</AlertDescription>
+        </Alert>
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -163,7 +163,7 @@ const EditUserForm: React.FC<EditUserFormProps> = ({
           {rolesList.map((role) => {
             const checked = selectedRoleIds.includes(role.id);
             return (
-              <label
+              <Label
                 key={role.id}
                 className="flex items-start gap-2.5 p-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer"
               >
@@ -187,7 +187,7 @@ const EditUserForm: React.FC<EditUserFormProps> = ({
                     <p className="text-[11px] text-slate-500 truncate">{role.description}</p>
                   )}
                 </div>
-              </label>
+              </Label>
             );
           })}
         </div>

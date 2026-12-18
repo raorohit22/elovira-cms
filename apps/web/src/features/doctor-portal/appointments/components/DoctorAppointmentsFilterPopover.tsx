@@ -12,6 +12,12 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Label,
 } from "@elovira/ui";
 
 interface FilterPopoverProps {
@@ -56,20 +62,21 @@ export const DoctorAppointmentsFilterPopover: React.FC<FilterPopoverProps> = ({
 
         <div className="space-y-3 text-xs">
           <div>
-            <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">
+            <Label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">
               Status
-            </label>
-            <select
-              value={statusFilter}
-              onChange={(e) => onStatusChange(e.target.value)}
-              className="w-full h-8 border rounded-xs px-2 bg-transparent text-xs"
-            >
-              <option value="All">All Statuses</option>
-              <option value="Checked Out">Checked Out</option>
-              <option value="Checked in">Checked in</option>
-              <option value="Cancelled">Cancelled</option>
-              <option value="Schedule">Schedule</option>
-            </select>
+            </Label>
+            <Select value={statusFilter} onValueChange={onStatusChange}>
+              <SelectTrigger className="w-full h-8 text-xs rounded-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All">All Statuses</SelectItem>
+                <SelectItem value="Checked Out">Checked Out</SelectItem>
+                <SelectItem value="Checked in">Checked in</SelectItem>
+                <SelectItem value="Cancelled">Cancelled</SelectItem>
+                <SelectItem value="Schedule">Schedule</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="pt-2 flex items-center justify-between border-t">

@@ -86,13 +86,15 @@ export const ExpensesTableView: React.FC<ExpensesTableViewProps> = ({
           <DataTableColumnHeader column={column} title="Expense" />
         ),
         cell: ({ row }) => (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="xs"
             onClick={() => onEdit(row.original)}
-            className="font-semibold text-slate-900 dark:text-slate-100 hover:text-primary dark:hover:text-primary transition-colors text-xs text-left"
+            className="h-auto px-0 py-0 hover:bg-transparent font-semibold text-slate-900 dark:text-slate-100 hover:text-primary dark:hover:text-primary text-xs text-left justify-start"
           >
             {row.original.expenseName}
-          </button>
+          </Button>
         ),
         meta: {
           className: "min-w-[180px]",
@@ -272,7 +274,7 @@ export const ExpensesTableView: React.FC<ExpensesTableViewProps> = ({
   return (
     <DataTable
       tableName="Expenses"
-      columns={columns as any}
+      columns={columns}
       data={expenses}
       sorting={sorting}
       setSorting={setSorting}

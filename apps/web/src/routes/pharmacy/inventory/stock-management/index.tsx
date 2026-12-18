@@ -7,9 +7,8 @@
 
 import { useState, useMemo } from "react";
 import { ArrowRightLeft, SlidersHorizontal, Package, Barcode, AlertTriangle, XCircle } from "lucide-react";
-import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { StockLevelsChart } from "@/features/inventory/components/StockLevelsChart";
 import { StockTableView } from "@/features/inventory/components/StockTableView";
 import { AdjustStockModal } from "@/features/inventory/components/AdjustStockModal";

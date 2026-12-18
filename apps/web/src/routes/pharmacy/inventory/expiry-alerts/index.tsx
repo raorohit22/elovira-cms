@@ -8,9 +8,8 @@
 import { useNavigate } from "react-router";
 import { useState, useMemo } from "react";
 import { Package, XCircle, AlertTriangle, CalendarClock, DollarSign } from "lucide-react";
-import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { ExpiryAlertsTableView } from "@/features/inventory/components/ExpiryAlertsTableView";
 import { WriteOffModal } from "@/features/inventory/components/WriteOffModal";
 import {

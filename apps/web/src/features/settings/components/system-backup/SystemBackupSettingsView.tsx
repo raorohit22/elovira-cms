@@ -20,9 +20,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  toast,
 } from "@elovira/ui";
 import { Archive, CheckCircle2, Download, MoreVertical, Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { apiClient, downloadProtectedFile } from "@/lib/api-client";
 import type { BackupItem } from "../../types/settings";

@@ -332,13 +332,13 @@ export const PatientTableView: React.FC<PatientTableViewProps> = ({
         },
       }),
     ],
-    [columnHelper, onEdit, onDelete, onView]
+    [calendarRoute, columnHelper, onEdit, onDelete, onView]
   );
 
   return (
     <DataTable
       tableName="Patients"
-      columns={columns as any}
+      columns={columns}
       data={patients}
       sorting={sorting}
       setSorting={setSorting}

@@ -24,10 +24,10 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  toast,
 } from "@elovira/ui";
 import { useDoctorDashboard, useUpdateDoctorAppointmentStatus, type DoctorDashboardData } from "@/lib/hooks/use-doctor-portal";
 import doctor01 from "@/assets/img/doctors/doctor-01.jpg";
-import { toast } from "sonner";
 
 interface UpcomingAppointmentCardProps {
   appointment?: DoctorDashboardData["upcomingAppointment"];

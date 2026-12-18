@@ -186,7 +186,7 @@ export const DoctorBioSection: React.FC<DoctorBioSectionProps> = ({
                   <ShieldCheck className="w-4 h-4" />
                 </span>
                 <p className="text-sm font-medium text-slate-800 dark:text-slate-200 m-0">
-                  {typeof cert === "string" ? cert : (cert as any).title}
+                  {typeof cert === "string" ? cert : cert.title}
                 </p>
               </div>
             ))}

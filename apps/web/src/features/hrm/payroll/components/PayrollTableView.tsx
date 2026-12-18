@@ -93,13 +93,15 @@ export const PayrollTableView: React.FC<PayrollTableViewProps> = ({
               className="w-8 h-8 rounded-full object-cover border border-slate-200 dark:border-slate-700"
             />
             <div>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => onEdit(row.original)}
-                className="font-semibold text-slate-900 dark:text-slate-100 hover:text-primary dark:hover:text-primary transition-colors text-xs text-left block"
+                className="h-auto px-0 py-0 hover:bg-transparent font-semibold text-slate-900 dark:text-slate-100 hover:text-primary dark:hover:text-primary text-xs text-left justify-start block"
               >
                 {row.original.employeeName}
-              </button>
+              </Button>
               <span className="text-[11px] text-slate-400 block">
                 {row.original.employeeId}
               </span>
@@ -247,7 +249,7 @@ export const PayrollTableView: React.FC<PayrollTableViewProps> = ({
   return (
     <DataTable
       tableName="Payroll"
-      columns={columns as any}
+      columns={columns}
       data={payrollRecords}
       sorting={sorting}
       setSorting={setSorting}

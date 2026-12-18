@@ -12,7 +12,7 @@
  * @module features/assets/components/AddAssetModal
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Modal,
   Button,
@@ -26,6 +26,7 @@ import {
   Avatar,
   AvatarImage,
   AvatarFallback,
+  Label,
 } from "@elovira/ui";
 import { useClinicStaffList } from "@/lib/hooks/use-hrm";
 import type { AssetCondition, AssetFormData, AssetStatus } from "../types/asset";
@@ -67,15 +68,11 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
   const [status, setStatus] = useState<AssetStatus>("Approved");
   const [description, setDescription] = useState("");
 
-  useEffect(() => {
-    if (!userId && assetUsers[0]?.id) {
-      setUserId(assetUsers[0].id);
-    }
-  }, [assetUsers, userId]);
+  const resolvedUserId = userId || assetUsers[0]?.id || "";
 
   const resetForm = () => {
     setAssetName("");
-    setUserId(assetUsers[0]?.id || "");
+    setUserId("");
     setPurchaseDate(new Date().toISOString().slice(0, 10));
     setPurchaseFrom("");
     setManufacturer("");
@@ -93,11 +90,11 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
     e.preventDefault();
     if (!assetName.trim()) return;
 
-    const selectedUser = assetUsers.find((u) => u.id === userId);
+    const selectedUser = assetUsers.find((u) => u.id === resolvedUserId);
 
     onAdd({
       assetName: assetName.trim(),
-      userId: userId || assetUsers[0]?.id || "staff_system",
+      userId: resolvedUserId || "staff_system",
       userName: selectedUser?.name || "Clinic Staff",
       userAvatar: selectedUser?.avatar,
       purchaseDate,
@@ -133,9 +130,9 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Asset Name */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Asset Name <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 required
                 placeholder="e.g. VitalScan Monitor"
@@ -147,10 +144,10 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
 
             {/* Asset User */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Asset User <span className="text-rose-500">*</span>
-              </label>
-              <Select value={userId} onValueChange={setUserId}>
+              </Label>
+              <Select value={resolvedUserId} onValueChange={setUserId}>
                 <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                   <SelectValue placeholder="Select User" />
                 </SelectTrigger>
@@ -174,9 +171,9 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
 
             {/* Purchase Date */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Purchase Date <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 required
                 placeholder="dd/mm/yyyy"
@@ -188,9 +185,9 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
 
             {/* Purchase From */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Purchase From <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 required
                 placeholder="e.g. Medical Express Ltd"
@@ -202,9 +199,9 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
 
             {/* Manufacturer */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Manufacturer <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 required
                 placeholder="e.g. Endosys"
@@ -216,9 +213,9 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
 
             {/* Model */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Model <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 required
                 placeholder="e.g. CareKIT Pro"
@@ -230,9 +227,9 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
 
             {/* Serial Number */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Serial Number <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 required
                 placeholder="e.g. ENW12547E789"
@@ -244,9 +241,9 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
 
             {/* Supplier */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Supplier <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Select value={supplier} onValueChange={setSupplier}>
                 <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                   <SelectValue placeholder="Select Supplier" />
@@ -262,9 +259,9 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
 
             {/* Condition */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Condition <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Select value={condition} onValueChange={(val) => setCondition(val as AssetCondition)}>
                 <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                   <SelectValue placeholder="Select Condition" />
@@ -279,9 +276,9 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
 
             {/* Warranty */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Warranty <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 required
                 placeholder="e.g. 3 Years"
@@ -293,9 +290,9 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
 
             {/* Value (Amount) */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Value ($) <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 required
                 type="number"
@@ -310,9 +307,9 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
 
             {/* Status */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Status <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Select value={status} onValueChange={(val) => setStatus(val as AssetStatus)}>
                 <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                   <SelectValue placeholder="Select Status" />
@@ -328,9 +325,9 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({
 
           {/* Description */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Description <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Textarea
               required
               rows={3}

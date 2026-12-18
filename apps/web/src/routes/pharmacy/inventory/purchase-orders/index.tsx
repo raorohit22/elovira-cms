@@ -7,9 +7,8 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Clock, DollarSign, Plus, Truck } from "lucide-react";
-import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { NewPurchaseOrderModal } from "@/features/inventory/components/NewPurchaseOrderModal";
 import { PurchaseOrderTableView } from "@/features/inventory/components/PurchaseOrderTableView";
 import { ViewPurchaseOrderModal } from "@/features/inventory/components/ViewPurchaseOrderModal";

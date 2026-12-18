@@ -13,7 +13,7 @@
  * @module features/todo/components/AddTodoModal
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   Modal,
   Button,
@@ -24,6 +24,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
 import { useChatContacts } from "@/lib/hooks/use-workspace";
 import { TODO_TAGS, type TodoItem, type TodoPriority, type TodoStatus, type TodoTag } from "../types/todo";
@@ -48,17 +49,13 @@ export const AddTodoModal: React.FC<AddTodoModalProps> = ({
   const [status, setStatus] = useState<TodoStatus>("Pending");
   const [dueDate, setDueDate] = useState(() => new Date().toISOString().slice(0, 10));
 
-  useEffect(() => {
-    if (!assigneeId && contacts[0]?.id) {
-      setAssigneeId(contacts[0].id);
-    }
-  }, [contacts, assigneeId]);
+  const resolvedAssigneeId = assigneeId || contacts[0]?.id || "";
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
 
-    const selected = contacts.find((a) => a.id === assigneeId) || contacts[0];
+    const selected = contacts.find((a) => a.id === resolvedAssigneeId) || contacts[0];
     onAdd({
       title: title.trim(),
       description: description.trim(),
@@ -78,9 +75,9 @@ export const AddTodoModal: React.FC<AddTodoModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Title */}
         <div>
-          <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
             Todo Title <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -93,9 +90,9 @@ export const AddTodoModal: React.FC<AddTodoModalProps> = ({
         {/* Tag & Priority Grid */}
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Tag
-            </label>
+            </Label>
             <Select value={tag} onValueChange={(val) => setTag(val as TodoTag)}>
               <SelectTrigger className="w-full h-10">
                 <SelectValue placeholder="Select Tag" />
@@ -111,9 +108,9 @@ export const AddTodoModal: React.FC<AddTodoModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Priority
-            </label>
+            </Label>
             <Select
               value={priority}
               onValueChange={(val) => setPriority(val as TodoPriority)}
@@ -132,9 +129,9 @@ export const AddTodoModal: React.FC<AddTodoModalProps> = ({
 
         {/* Due Date */}
         <div>
-          <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
             Due Date
-          </label>
+          </Label>
           <Input
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
@@ -145,9 +142,9 @@ export const AddTodoModal: React.FC<AddTodoModalProps> = ({
 
         {/* Descriptions */}
         <div>
-          <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
             Descriptions
-          </label>
+          </Label>
           <Textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -160,10 +157,10 @@ export const AddTodoModal: React.FC<AddTodoModalProps> = ({
         {/* Assignee & Status Grid */}
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Add Assignee
-            </label>
-            <Select value={assigneeId} onValueChange={setAssigneeId}>
+            </Label>
+            <Select value={resolvedAssigneeId} onValueChange={setAssigneeId}>
               <SelectTrigger className="w-full h-10">
                 <SelectValue placeholder="Select Assignee" />
               </SelectTrigger>
@@ -178,9 +175,9 @@ export const AddTodoModal: React.FC<AddTodoModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Status
-            </label>
+            </Label>
             <Select
               value={status}
               onValueChange={(val) => setStatus(val as TodoStatus)}

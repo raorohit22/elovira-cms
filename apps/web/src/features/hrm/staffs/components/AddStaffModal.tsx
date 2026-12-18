@@ -227,9 +227,9 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Full Name */}
             <div className="space-y-1.5 sm:col-span-2">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Full Name <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 placeholder="e.g. James Adair"
                 value={name}
@@ -241,9 +241,9 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
 
             {/* Role */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Role <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Select value={role} onValueChange={(val) => setRole(val)}>
                 <SelectTrigger className="h-9 text-xs">
                   <SelectValue placeholder="Select Role" />
@@ -260,9 +260,9 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
 
             {/* Designation */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Designation <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Select
                 value={designation}
                 onValueChange={(val) => setDesignation(val)}
@@ -282,9 +282,9 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
 
             {/* Staff Type */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Staff Type
-              </label>
+              </Label>
               <Select
                 value={staffType}
                 onValueChange={(val) => setStaffType(val as StaffType)}
@@ -304,9 +304,9 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
 
             {/* Status */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Status
-              </label>
+              </Label>
               <Select
                 value={status}
                 onValueChange={(val) => setStatus(val as StaffStatus)}
@@ -335,9 +335,9 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Phone */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Phone Number <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 placeholder="+1 555-0199"
                 value={phone}
@@ -349,9 +349,9 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
 
             {/* Email */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Email Address <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 type="email"
                 placeholder="staff@elovira.dev"
@@ -364,9 +364,9 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
 
             {/* Date of Birth (DatePicker) */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Date of Birth (DOB) <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <DatePicker
                 date={dob}
                 setDate={setDob}
@@ -376,9 +376,9 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
 
             {/* Gender */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Gender <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Select
                 value={gender}
                 onValueChange={(val) => setGender(val as StaffGender)}
@@ -402,9 +402,9 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
 
             {/* Blood Group */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Blood Group <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Select
                 value={bloodGroup}
                 onValueChange={(val) => setBloodGroup(val as StaffBloodGroup)}
@@ -424,9 +424,9 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
 
             {/* Date of Joining (DatePicker) */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Date of Joining <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <DatePicker
                 date={joiningDate}
                 setDate={setJoiningDate}
@@ -438,7 +438,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
 
         {canCreateUsers && canReadRoles && (
           <div className="p-3.5 rounded-xs border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 space-y-3">
-            <label className="flex items-center gap-2.5 cursor-pointer">
+            <Label className="flex items-center gap-2.5 cursor-pointer">
               <Checkbox
                 checked={createLogin}
                 onCheckedChange={(checked) => setCreateLogin(Boolean(checked))}
@@ -447,7 +447,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                 <KeyRound className="w-3.5 h-3.5 text-primary" />
                 Provision Login Credentials & RBAC Access Role
               </span>
-            </label>
+            </Label>
 
             {createLogin && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -470,7 +470,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                   <Label className="text-xs font-medium">Assigned Access Roles</Label>
                   <div className="max-h-24 overflow-y-auto border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xs p-2 space-y-1">
                     {staffRbacRoles.map((rbacRole) => (
-                      <label key={rbacRole.id} className="flex items-center gap-2 text-xs cursor-pointer">
+                      <Label key={rbacRole.id} className="flex items-center gap-2 text-xs cursor-pointer">
                         <Checkbox
                           checked={assignedRoleIds.includes(rbacRole.id)}
                           onCheckedChange={() =>
@@ -482,7 +482,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                           }
                         />
                         <span>{rbacRole.name}</span>
-                      </label>
+                      </Label>
                     ))}
                   </div>
                 </div>
@@ -499,9 +499,9 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Address 1 */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Address Line 1
-              </label>
+              </Label>
               <Input
                 placeholder="Street address, P.O. box"
                 value={addressLine1}
@@ -512,9 +512,9 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
 
             {/* Address 2 */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Address Line 2
-              </label>
+              </Label>
               <Input
                 placeholder="Apartment, suite, unit, building, floor"
                 value={addressLine2}
@@ -525,9 +525,9 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
 
             {/* Country */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Country
-              </label>
+              </Label>
               <Select value={selectedCountry} onValueChange={(val) => setCountry(val)}>
                 <SelectTrigger className="h-9 text-xs">
                   <SelectValue placeholder="Select Country" />
@@ -544,9 +544,9 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
 
             {/* State */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 State / Province
-              </label>
+              </Label>
               <Input
                 placeholder="e.g. California"
                 value={state}
@@ -557,9 +557,9 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
 
             {/* City */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 City
-              </label>
+              </Label>
               <Input
                 placeholder="e.g. Los Angeles"
                 value={city}
@@ -570,9 +570,9 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
 
             {/* Pincode */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Pincode / Zip Code
-              </label>
+              </Label>
               <Input
                 placeholder="e.g. 90001"
                 value={pincode}

@@ -209,7 +209,7 @@ export const ServiceTableView: React.FC<ServiceTableViewProps> = ({
   return (
     <DataTable
       tableName="Services"
-      columns={columns as any}
+      columns={columns}
       data={services}
       sorting={sorting}
       setSorting={setSorting}

@@ -183,7 +183,7 @@ export const StatesTableView: React.FC<StatesTableViewProps> = ({
   return (
     <DataTable
       tableName="States"
-      columns={columns as any}
+      columns={columns}
       data={data}
       sorting={sorting}
       setSorting={setSorting}

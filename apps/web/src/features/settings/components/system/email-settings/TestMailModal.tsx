@@ -4,14 +4,14 @@
  * @module features/settings/components/system/email-settings/TestMailModal
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import {
   Button,
   Input,
   Label,
   Modal,
+  toast,
 } from "@elovira/ui";
 import { apiClient } from "@/lib/api-client";
 
@@ -20,14 +20,16 @@ interface TestMailModalProps {
   onClose: () => void;
 }
 
-export const TestMailModal: React.FC<TestMailModalProps> = ({ isOpen, onClose }) => {
+export const TestMailModal: React.FC<TestMailModalProps> = ({ isOpen, onClose }) => (
+  <Modal isOpen={isOpen} onClose={onClose} title="Send Verification Email" className="max-w-md">
+    {isOpen ? <TestMailForm onClose={onClose} /> : null}
+  </Modal>
+);
+
+const TestMailForm: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const qc = useQueryClient();
   const [emailAddress, setEmailAddress] = useState("");
   const [sending, setSending] = useState(false);
-
-  useEffect(() => {
-    if (isOpen) setEmailAddress("");
-  }, [isOpen]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,7 +54,6 @@ export const TestMailModal: React.FC<TestMailModalProps> = ({ isOpen, onClose })
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Send Verification Email" className="max-w-md">
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1.5">
           <Label className="text-xs font-semibold">
@@ -76,6 +77,5 @@ export const TestMailModal: React.FC<TestMailModalProps> = ({ isOpen, onClose })
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };

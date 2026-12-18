@@ -53,7 +53,7 @@ export const DoctorSettingsLayout: React.FC<DoctorSettingsLayoutProps> = ({
             return (
               <Link
                 key={tab.path}
-                to={tab.path as any}
+                to={tab.path}
                 className={cn(
                   "flex items-center gap-2.5 px-3 py-2 rounded-xs text-xs font-semibold transition-colors w-full",
                   isActive

@@ -5,9 +5,9 @@
  * @module features/pharmacist-portal/settings/components/PharmacistInventoryPreferencesForm
  */
 
-import React, { useEffect, useState } from "react";
-import { Button, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch } from "@elovira/ui";
-import { toast } from "sonner";
+import React from "react";
+import { Button, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, toast } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useProfilePreference } from "@/lib/hooks/use-iam-profile";
 import { usePharmacySuppliers } from "@/lib/hooks/use-pharmacy";
 
@@ -21,22 +21,15 @@ const DEFAULTS = {
 };
 
 export const PharmacistInventoryPreferencesForm: React.FC = () => {
-  const { value, save, isSaving } = useProfilePreference("pharmacistInventoryPrefs", DEFAULTS);
+  const { value, me, save, isSaving } = useProfilePreference("pharmacistInventoryPrefs", DEFAULTS);
   const { data: suppliers = [] } = usePharmacySuppliers();
-  const [form, setForm] = useState(DEFAULTS);
-
-  useEffect(() => {
-    setForm({
-      ...DEFAULTS,
-      ...value,
-      defaultSupplier: value.defaultSupplier || suppliers[0]?.name || "",
-    });
-  }, [value, suppliers]);
+  const [form, setForm] = useServerDraft(value, me);
+  const defaultSupplier = form.defaultSupplier || suppliers[0]?.name || "";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await save(form);
+      await save({ ...form, defaultSupplier });
       toast.success("Inventory preferences saved");
     } catch {
       toast.error("Failed to save inventory preferences");
@@ -78,7 +71,7 @@ export const PharmacistInventoryPreferencesForm: React.FC = () => {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
           <div><Label>Default Supplier</Label></div>
-          <Select value={form.defaultSupplier} onValueChange={(defaultSupplier) => setForm((p) => ({ ...p, defaultSupplier }))}>
+          <Select value={defaultSupplier} onValueChange={(defaultSupplier) => setForm((p) => ({ ...p, defaultSupplier }))}>
             <SelectTrigger className="h-8 text-xs rounded-xs"><SelectValue placeholder="Select supplier" /></SelectTrigger>
             <SelectContent>
               {suppliers.map((s) => (<SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>))}

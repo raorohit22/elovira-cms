@@ -7,7 +7,6 @@
 import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageSquare, Send, Settings } from "lucide-react";
-import { toast } from "sonner";
 import {
   Badge,
   Button,
@@ -15,6 +14,18 @@ import {
   CardContent,
   CardFooter,
   Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  toast,
 } from "@elovira/ui";
 import { apiClient } from "@/lib/api-client";
 import { SmsGatewayConfigModal } from "./SmsGatewayConfigModal";
@@ -108,46 +119,51 @@ export const SmsGatewaysView: React.FC = () => {
 
       <form onSubmit={handleTestSend} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xs p-4 flex flex-wrap items-center gap-3">
         <Input value={testPhone} onChange={(e) => setTestPhone(e.target.value)} placeholder="+15551234567" className="w-60 h-8 text-xs" />
-        <select value={testChannel} onChange={(e) => setTestChannel(e.target.value as "SMS" | "WHATSAPP")} className="h-8 rounded-xs border border-slate-200 dark:border-slate-700 bg-transparent px-2 text-xs">
-          <option value="SMS">SMS</option>
-          <option value="WHATSAPP">WhatsApp</option>
-        </select>
+        <Select value={testChannel} onValueChange={(value) => setTestChannel(value as "SMS" | "WHATSAPP")}>
+          <SelectTrigger className="h-8 w-32 rounded-xs text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="SMS">SMS</SelectItem>
+            <SelectItem value="WHATSAPP">WhatsApp</SelectItem>
+          </SelectContent>
+        </Select>
         <Button type="submit" size="sm" disabled={sending} className="h-8 text-xs bg-primary text-white gap-1.5">
           <Send className="w-3.5 h-3.5" /> {sending ? "Sending..." : "Send Test Message"}
         </Button>
       </form>
 
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xs overflow-x-auto">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xs overflow-hidden">
         <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 text-xs font-semibold">
           Recent Messaging Delivery Logs (PostgreSQL)
         </div>
-        <table className="w-full text-left text-xs">
-          <thead className="bg-slate-50 dark:bg-slate-800/50 text-slate-500">
-            <tr>
-              <th className="px-4 py-2">Channel</th>
-              <th className="px-4 py-2">Provider</th>
-              <th className="px-4 py-2">Recipient</th>
-              <th className="px-4 py-2">Status</th>
-              <th className="px-4 py-2">Details</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+        <Table className="text-xs">
+          <TableHeader className="bg-slate-50 dark:bg-slate-800/50 text-slate-500">
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="px-4 py-2 h-auto">Channel</TableHead>
+              <TableHead className="px-4 py-2 h-auto">Provider</TableHead>
+              <TableHead className="px-4 py-2 h-auto">Recipient</TableHead>
+              <TableHead className="px-4 py-2 h-auto">Status</TableHead>
+              <TableHead className="px-4 py-2 h-auto">Details</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
             {logs.filter((l) => l.channel === "SMS" || l.channel === "WHATSAPP").map((l) => (
-              <tr key={l.id}>
-                <td className="px-4 py-2 font-mono">{l.channel}</td>
-                <td className="px-4 py-2">{l.provider}</td>
-                <td className="px-4 py-2 font-mono">{l.recipient}</td>
-                <td className="px-4 py-2">
+              <TableRow key={l.id}>
+                <TableCell className="px-4 py-2 font-mono">{l.channel}</TableCell>
+                <TableCell className="px-4 py-2">{l.provider}</TableCell>
+                <TableCell className="px-4 py-2 font-mono">{l.recipient}</TableCell>
+                <TableCell className="px-4 py-2">
                   <Badge variant="outline" className={l.status === "DELIVERED" ? "text-emerald-600" : "text-rose-600"}>{l.status}</Badge>
-                </td>
-                <td className="px-4 py-2 text-slate-500">{l.errorMessage || "Sent"}</td>
-              </tr>
+                </TableCell>
+                <TableCell className="px-4 py-2 text-slate-500">{l.errorMessage || "Sent"}</TableCell>
+              </TableRow>
             ))}
             {logs.filter((l) => l.channel === "SMS" || l.channel === "WHATSAPP").length === 0 && (
-              <tr><td colSpan={5} className="px-4 py-6 text-center text-slate-400">No SMS/WhatsApp dispatches recorded yet.</td></tr>
+              <TableRow><TableCell colSpan={5} className="px-4 py-6 text-center text-slate-400">No SMS/WhatsApp dispatches recorded yet.</TableCell></TableRow>
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       <SmsGatewayConfigModal

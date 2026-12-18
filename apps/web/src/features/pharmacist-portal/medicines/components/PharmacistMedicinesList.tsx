@@ -21,8 +21,14 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  toast,
 } from "@elovira/ui";
-import { toast } from "sonner";
 import {
   MEDICINE_CATEGORIES,
   useCreateMedicine,
@@ -173,48 +179,46 @@ export const PharmacistMedicinesList: React.FC = () => {
           </Select>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500">
-              <tr>
-                <th className="px-4 py-3 font-semibold">SKU</th>
-                <th className="px-4 py-3 font-semibold">Medication</th>
-                <th className="px-4 py-3 font-semibold">Category</th>
-                <th className="px-4 py-3 font-semibold">Stock</th>
-                <th className="px-4 py-3 font-semibold">Unit Price</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
-                <th className="px-4 py-3 font-semibold text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {filtered.length === 0 ? (
-                <tr><td colSpan={7} className="px-4 py-6 text-center text-slate-400">{isLoading ? "Loading medicines..." : "No medicines found."}</td></tr>
-              ) : (
-                filtered.map((m) => (
-                  <tr key={m.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                    <td className="px-4 py-3 font-mono text-slate-500">{m.sku || m.id}</td>
-                    <td className="px-4 py-3">
-                      <div className="font-semibold text-foreground">{m.name}</div>
-                      {m.genericName && <div className="text-[11px] text-slate-400">{m.genericName}</div>}
-                    </td>
-                    <td className="px-4 py-3">{m.category}</td>
-                    <td className="px-4 py-3 font-semibold">{m.stock}</td>
-                    <td className="px-4 py-3">${Number(m.unitPrice || 0).toFixed(2)}</td>
-                    <td className="px-4 py-3">
-                      <span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-primary/10 text-primary">
-                        {m.stock <= 0 ? "Out of Stock" : m.stock <= m.reorderLevel ? "Low Stock" : "In Stock"}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right space-x-1">
-                      <Button variant="ghost" size="icon-xs" onClick={() => openEdit(m)}><Edit className="w-3.5 h-3.5" /></Button>
-                      <Button variant="ghost" size="icon-xs" className="text-rose-500" onClick={() => deleteMed.mutate(m.id)}><Trash2 className="w-3.5 h-3.5" /></Button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <Table className="text-xs">
+          <TableHeader className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500">
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="px-4 py-3 h-auto font-semibold">SKU</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Medication</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Category</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Stock</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Unit Price</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Status</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+            {filtered.length === 0 ? (
+              <TableRow><TableCell colSpan={7} className="px-4 py-6 text-center text-slate-400">{isLoading ? "Loading medicines..." : "No medicines found."}</TableCell></TableRow>
+            ) : (
+              filtered.map((m) => (
+                <TableRow key={m.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                  <TableCell className="px-4 py-3 font-mono text-slate-500">{m.sku || m.id}</TableCell>
+                  <TableCell className="px-4 py-3">
+                    <div className="font-semibold text-foreground">{m.name}</div>
+                    {m.genericName && <div className="text-[11px] text-slate-400">{m.genericName}</div>}
+                  </TableCell>
+                  <TableCell className="px-4 py-3">{m.category}</TableCell>
+                  <TableCell className="px-4 py-3 font-semibold">{m.stock}</TableCell>
+                  <TableCell className="px-4 py-3">${Number(m.unitPrice || 0).toFixed(2)}</TableCell>
+                  <TableCell className="px-4 py-3">
+                    <span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-primary/10 text-primary">
+                      {m.stock <= 0 ? "Out of Stock" : m.stock <= m.reorderLevel ? "Low Stock" : "In Stock"}
+                    </span>
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-right space-x-1">
+                    <Button variant="ghost" size="icon-xs" onClick={() => openEdit(m)}><Edit className="w-3.5 h-3.5" /></Button>
+                    <Button variant="ghost" size="icon-xs" className="text-rose-500" onClick={() => deleteMed.mutate(m.id)}><Trash2 className="w-3.5 h-3.5" /></Button>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
       </div>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>

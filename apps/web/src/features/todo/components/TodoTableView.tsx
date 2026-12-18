@@ -27,6 +27,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  StatusBadge,
 } from "@elovira/ui";
 import {
   Star,
@@ -37,7 +38,6 @@ import {
   Eye,
 } from "lucide-react";
 import { AvatarGroup } from "@/components/common/AvatarGroup";
-import { StatusBadge } from "@/components/common/StatusBadge";
 import type { TodoItem } from "../types/todo";
 import { cn } from "@/lib/utils";
 
@@ -112,11 +112,14 @@ export const TodoTableView: React.FC<TodoTableViewProps> = ({
               aria-label="Select task"
               className="border-slate-300 dark:border-slate-700"
             />
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon-xs"
               onClick={() => onToggleStar(row.original.id)}
-              className="text-slate-300 hover:text-amber-400 transition-colors"
+              className="h-auto w-auto p-0 hover:bg-transparent text-slate-300 hover:text-amber-400"
               data-title={row.original.isStarred ? "Unstar" : "Star"}
+              aria-label={row.original.isStarred ? "Unstar task" : "Star task"}
             >
               <Star
                 className={cn(
@@ -126,7 +129,7 @@ export const TodoTableView: React.FC<TodoTableViewProps> = ({
                     : "text-slate-300 dark:text-slate-600"
                 )}
               />
-            </button>
+            </Button>
             <Square
               className={cn(
                 "w-3.5 h-3.5 rounded-sm",
@@ -337,7 +340,7 @@ export const TodoTableView: React.FC<TodoTableViewProps> = ({
           </div>
         </div>
       }
-      columns={columns as any}
+      columns={columns}
       data={todos}
       sorting={sorting}
       setSorting={setSorting}

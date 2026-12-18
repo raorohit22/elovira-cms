@@ -6,8 +6,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Mic, MicOff, PhoneOff, Share2, Video, VideoOff, Wifi } from "lucide-react";
-import { toast } from "sonner";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { apiClient, resolveWebSocketUrl } from "@/lib/api-client";
 
 interface ConsultationVideoRoomProps {

@@ -4,7 +4,6 @@
  */
 
 import { useMemo, useState } from "react";
-import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { KanbanHeader } from "@/features/kanban/components/KanbanHeader";
 import { KanbanToolbar } from "@/features/kanban/components/KanbanToolbar";
@@ -19,6 +18,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
 } from "@elovira/ui";
 import type {
   KanbanColumnConfig,

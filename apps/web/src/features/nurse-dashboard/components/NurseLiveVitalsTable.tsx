@@ -13,6 +13,12 @@ import {
   CardHeader,
   CardTitle,
   CardContent,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@elovira/ui";
 import { cn } from "@/lib/utils";
 import { useNurseTelemetry } from "@/lib/hooks/use-dashboard-stats";
@@ -44,40 +50,38 @@ export const NurseLiveVitalsTable: React.FC = () => {
         ) : rows.length === 0 ? (
           <div className="py-10 text-center text-xs text-muted-foreground">No clinical vitals recorded yet.</div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-900 border-b text-slate-500">
-                <tr>
-                  <th className="px-4 py-3 font-semibold">Patient</th>
-                  <th className="px-4 py-3 font-semibold">Heart Rate</th>
-                  <th className="px-4 py-3 font-semibold">Blood Pressure</th>
-                  <th className="px-4 py-3 font-semibold">SpO2</th>
-                  <th className="px-4 py-3 font-semibold">Temp</th>
-                  <th className="px-4 py-3 font-semibold text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {rows.map((v) => (
-                  <tr key={v.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50">
-                    <td className="px-4 py-3 font-semibold">
-                      <Link to={withSearch("/clinic/patients/patient-details", { id: v.patientId })} className="hover:text-primary">
-                        {v.patientName}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">{v.pulseRate ? `${v.pulseRate} bpm` : "—"}</td>
-                    <td className="px-4 py-3">{v.bpSystolic ? `${v.bpSystolic}/${v.bpDiastolic ?? ""}` : "—"}</td>
-                    <td className="px-4 py-3">{v.spo2Percent ? `${v.spo2Percent}%` : "—"}</td>
-                    <td className="px-4 py-3">{v.temperatureCelsius ? `${v.temperatureCelsius}°C` : "—"}</td>
-                    <td className="px-4 py-3 text-right">
-                      <span className={cn("px-2 py-0.5 rounded-xs text-[10px] font-semibold", STATUS_CLASS[v.status])}>
-                        {v.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table className="text-xs">
+            <TableHeader className="bg-slate-50 dark:bg-slate-900 border-b text-slate-500">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="px-4 py-3 h-auto font-semibold">Patient</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Heart Rate</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Blood Pressure</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">SpO2</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Temp</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold text-right">Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {rows.map((v) => (
+                <TableRow key={v.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50">
+                  <TableCell className="px-4 py-3 font-semibold">
+                    <Link to={withSearch("/clinic/patients/patient-details", { id: v.patientId })} className="hover:text-primary">
+                      {v.patientName}
+                    </Link>
+                  </TableCell>
+                  <TableCell className="px-4 py-3">{v.pulseRate ? `${v.pulseRate} bpm` : "—"}</TableCell>
+                  <TableCell className="px-4 py-3">{v.bpSystolic ? `${v.bpSystolic}/${v.bpDiastolic ?? ""}` : "—"}</TableCell>
+                  <TableCell className="px-4 py-3">{v.spo2Percent ? `${v.spo2Percent}%` : "—"}</TableCell>
+                  <TableCell className="px-4 py-3">{v.temperatureCelsius ? `${v.temperatureCelsius}°C` : "—"}</TableCell>
+                  <TableCell className="px-4 py-3 text-right">
+                    <span className={cn("px-2 py-0.5 rounded-xs text-[10px] font-semibold", STATUS_CLASS[v.status])}>
+                      {v.status}
+                    </span>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )}
       </CardContent>
     </Card>

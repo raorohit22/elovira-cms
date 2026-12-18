@@ -23,6 +23,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
 import type { PaymentFormData } from "../types/payment";
 
@@ -62,9 +63,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
             {/* Invoice ID */}
             <div>
-              <label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
+              <Label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
                 Invoice ID <span className="text-red-500">*</span>
-              </label>
+              </Label>
               <Input
                 value={formData.invoiceId}
                 onChange={(e) =>
@@ -77,9 +78,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
             {/* Paid Date */}
             <div>
-              <label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
+              <Label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
                 Paid Date <span className="text-red-500">*</span>
-              </label>
+              </Label>
               <Input
                 type="date"
                 value={formData.paidDate}
@@ -95,9 +96,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
             {/* Patient Name */}
             <div>
-              <label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
+              <Label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
                 Patient Name <span className="text-red-500">*</span>
-              </label>
+              </Label>
               <Select
                 value={formData.patient}
                 onValueChange={(val) =>
@@ -119,9 +120,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
             {/* Doctor Name */}
             <div>
-              <label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
+              <Label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
                 Doctor Name <span className="text-red-500">*</span>
-              </label>
+              </Label>
               <Select
                 value={formData.doctor}
                 onValueChange={(val) =>
@@ -144,9 +145,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
             {/* Total Amount */}
             <div>
-              <label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
+              <Label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
                 Total Amount <span className="text-red-500">*</span>
-              </label>
+              </Label>
               <Input
                 type="number"
                 value={formData.amount}
@@ -161,9 +162,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
             {/* Payment Method */}
             <div>
-              <label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
+              <Label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
                 Payment Method <span className="text-red-500">*</span>
-              </label>
+              </Label>
               <Select
                 value={formData.paymentMethod}
                 onValueChange={(val) =>
@@ -185,9 +186,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           <div className="mb-3">
             {/* Payment Status */}
             <div>
-              <label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
+              <Label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
                 Payment Status <span className="text-red-500">*</span>
-              </label>
+              </Label>
               <Select
                 value={formData.status}
                 onValueChange={(val) =>
@@ -212,9 +213,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           <div className="mb-3">
             {/* Other Information */}
             <div>
-              <label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
+              <Label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
                 Other Information
-              </label>
+              </Label>
               <Textarea
                 value={formData.otherInfo ?? ""}
                 onChange={(e) =>

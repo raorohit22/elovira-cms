@@ -3,8 +3,7 @@
  * @module features/clinical/components/EncounterWorkspace
  */
 
-import React, { useEffect, useState } from "react";
-import { toast } from "sonner";
+import React, { useState } from "react";
 import { Lock, Play, Save, Stethoscope } from "lucide-react";
 
 import {
@@ -14,8 +13,15 @@ import {
   DialogTitle,
   Button,
   Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Textarea,
   Badge,
+  toast,
+  Label,
 } from "@elovira/ui";
 import { useDoctors } from "@/lib/hooks/use-doctors";
 import {
@@ -40,10 +46,31 @@ export const EncounterWorkspace: React.FC<EncounterWorkspaceProps> = ({
   patientId,
   patientName,
   initialEncounter,
+}) => (
+  <Dialog open={open} onOpenChange={onOpenChange}>
+    <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto rounded-sm p-5">
+      {open ? (
+        <EncounterWorkspaceBody
+          key={initialEncounter?.id ?? patientId}
+          onOpenChange={onOpenChange}
+          patientId={patientId}
+          patientName={patientName}
+          initialEncounter={initialEncounter}
+        />
+      ) : null}
+    </DialogContent>
+  </Dialog>
+);
+
+const EncounterWorkspaceBody: React.FC<Omit<EncounterWorkspaceProps, "open">> = ({
+  onOpenChange,
+  patientId,
+  patientName,
+  initialEncounter,
 }) => {
   const { data: doctors = [] } = useDoctors(1, 50);
   const [activeEncounter, setActiveEncounter] = useState<Encounter | null>(initialEncounter || null);
-  const [practitionerId, setPractitionerId] = useState("");
+  const [selectedPractitionerId, setSelectedPractitionerId] = useState("");
 
   const [chiefComplaint, setChiefComplaint] = useState(initialEncounter?.chiefComplaint || "");
   const [hpi, setHpi] = useState(initialEncounter?.historyOfPresentIllness || "");
@@ -55,21 +82,7 @@ export const EncounterWorkspace: React.FC<EncounterWorkspaceProps> = ({
   const updateEncounter = useUpdateEncounter(activeEncounter?.id || "");
   const finalizeEncounter = useFinalizeEncounter();
 
-  useEffect(() => {
-    setActiveEncounter(initialEncounter || null);
-    setChiefComplaint(initialEncounter?.chiefComplaint || "");
-    setHpi(initialEncounter?.historyOfPresentIllness || "");
-    setExam(initialEncounter?.examinationNotes || "");
-    setAssessment(initialEncounter?.assessmentNotes || "");
-    setPlan(initialEncounter?.clinicalPlan || "");
-  }, [initialEncounter, open]);
-
-  useEffect(() => {
-    if (!practitionerId && doctors.length > 0) {
-      setPractitionerId(doctors[0].id);
-    }
-  }, [doctors, practitionerId]);
-
+  const practitionerId = selectedPractitionerId || doctors[0]?.id || "";
   const isLocked = activeEncounter?.status === "FINALIZED";
 
   const handleStartEncounter = async (e: React.FormEvent) => {
@@ -126,8 +139,7 @@ export const EncounterWorkspace: React.FC<EncounterWorkspaceProps> = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto rounded-sm p-5">
+    <>
         <DialogHeader>
           <DialogTitle className="flex items-center justify-between text-sm font-bold">
             <span className="flex items-center gap-2">
@@ -145,21 +157,26 @@ export const EncounterWorkspace: React.FC<EncounterWorkspaceProps> = ({
         {!activeEncounter ? (
           <form onSubmit={handleStartEncounter} className="space-y-3 pt-2 text-xs">
             <div>
-              <label className="block font-medium mb-1">Attending Practitioner *</label>
-              <select
-                value={practitionerId}
-                onChange={(e) => setPractitionerId(e.target.value)}
-                className="w-full h-9 rounded-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5"
+              <Label className="block font-medium mb-1">Attending Practitioner *</Label>
+              <Select
+                value={practitionerId || undefined}
+                onValueChange={setSelectedPractitionerId}
+                disabled={doctors.length === 0}
               >
-                {doctors.map((doc) => (
-                  <option key={doc.id} value={doc.id}>
-                    Dr. {doc.firstName} {doc.lastName} ({doc.specialty})
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger className="w-full h-9 text-xs rounded-sm">
+                  <SelectValue placeholder="Select attending practitioner" />
+                </SelectTrigger>
+                <SelectContent className="z-[100]">
+                  {doctors.map((doc) => (
+                    <SelectItem key={doc.id} value={doc.id}>
+                      Dr. {doc.firstName} {doc.lastName} ({doc.specialty})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div>
-              <label className="block font-medium mb-1">Chief Complaint (Subjective) *</label>
+              <Label className="block font-medium mb-1">Chief Complaint (Subjective) *</Label>
               <Input
                 value={chiefComplaint}
                 onChange={(e) => setChiefComplaint(e.target.value)}
@@ -182,23 +199,23 @@ export const EncounterWorkspace: React.FC<EncounterWorkspaceProps> = ({
           <div className="space-y-4 pt-2 text-xs">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="md:col-span-2">
-                <label className="block font-semibold mb-1">Chief Complaint (S)</label>
+                <Label className="block font-semibold mb-1">Chief Complaint (S)</Label>
                 <Input value={chiefComplaint} onChange={(e) => setChiefComplaint(e.target.value)} disabled={isLocked} className="h-8 text-xs" />
               </div>
               <div>
-                <label className="block font-semibold mb-1">History of Present Illness (S)</label>
+                <Label className="block font-semibold mb-1">History of Present Illness (S)</Label>
                 <Textarea value={hpi} onChange={(e) => setHpi(e.target.value)} rows={2} disabled={isLocked} className="text-xs" />
               </div>
               <div>
-                <label className="block font-semibold mb-1">Physical Examination (O)</label>
+                <Label className="block font-semibold mb-1">Physical Examination (O)</Label>
                 <Textarea value={exam} onChange={(e) => setExam(e.target.value)} rows={2} disabled={isLocked} className="text-xs" />
               </div>
               <div>
-                <label className="block font-semibold mb-1">Clinical Assessment (A)</label>
+                <Label className="block font-semibold mb-1">Clinical Assessment (A)</Label>
                 <Textarea value={assessment} onChange={(e) => setAssessment(e.target.value)} rows={2} disabled={isLocked} className="text-xs" />
               </div>
               <div>
-                <label className="block font-semibold mb-1">Treatment Plan (P)</label>
+                <Label className="block font-semibold mb-1">Treatment Plan (P)</Label>
                 <Textarea value={plan} onChange={(e) => setPlan(e.target.value)} rows={2} disabled={isLocked} className="text-xs" />
               </div>
             </div>
@@ -219,7 +236,6 @@ export const EncounterWorkspace: React.FC<EncounterWorkspaceProps> = ({
             />
           </div>
         )}
-      </DialogContent>
-    </Dialog>
+    </>
   );
 };

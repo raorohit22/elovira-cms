@@ -181,7 +181,7 @@ export const DeleteAccountRequestsTableView: React.FC<
   return (
     <DataTable
       tableName="Delete Account Requests"
-      columns={columns as any}
+      columns={columns}
       data={requests}
       sorting={sorting}
       setSorting={setSorting}

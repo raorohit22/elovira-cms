@@ -10,7 +10,7 @@
  * @module features/services/components/EditServiceModal
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useMemo } from "react";
 import {
   Modal,
   Button,
@@ -20,7 +20,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import type { Service, ServiceStatus } from "../types/service";
 import { DEPARTMENTS } from "../types/service";
 
@@ -37,19 +39,17 @@ export const EditServiceModal: React.FC<EditServiceModalProps> = ({
   onClose,
   onSave,
 }) => {
-  const [name, setName] = useState("");
-  const [department, setDepartment] = useState<string>("General Medicine");
-  const [price, setPrice] = useState<string>("");
-  const [status, setStatus] = useState<ServiceStatus>("Active");
-
-  useEffect(() => {
-    if (service) {
-      setName(service.name);
-      setDepartment(service.department);
-      setPrice(service.price.toString());
-      setStatus(service.status);
-    }
-  }, [service]);
+  const baseService = useMemo(
+    () => ({
+      name: service?.name ?? "",
+      department: service?.department ?? "General Medicine",
+      price: service ? service.price.toString() : "",
+      status: (service?.status ?? "Active") as ServiceStatus,
+    }),
+    [service],
+  );
+  const [form, setForm] = useServerDraft(baseService, `${service?.id ?? ""}-${isOpen}`);
+  const { name, department, price, status } = form;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,24 +78,24 @@ export const EditServiceModal: React.FC<EditServiceModalProps> = ({
         <div className="px-6 py-4 space-y-4">
           {/* Service Name */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Service Name <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               placeholder="e.g. General Consultation"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
               className="h-9 text-sm rounded-sm"
             />
           </div>
 
           {/* Department */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Department <span className="text-rose-500">*</span>
-            </label>
-            <Select value={department} onValueChange={setDepartment}>
+            </Label>
+            <Select value={department} onValueChange={(v) => setForm((p) => ({ ...p, department: v }))}>
               <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                 <SelectValue placeholder="Select Department" />
               </SelectTrigger>
@@ -111,9 +111,9 @@ export const EditServiceModal: React.FC<EditServiceModalProps> = ({
 
           {/* Price */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Price ($) <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               type="number"
               min="0"
@@ -121,17 +121,17 @@ export const EditServiceModal: React.FC<EditServiceModalProps> = ({
               required
               placeholder="e.g. 200"
               value={price}
-              onChange={(e) => setPrice(e.target.value)}
+              onChange={(e) => setForm((p) => ({ ...p, price: e.target.value }))}
               className="h-9 text-sm rounded-sm"
             />
           </div>
 
           {/* Status */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Status <span className="text-rose-500">*</span>
-            </label>
-            <Select value={status} onValueChange={(val) => setStatus(val as ServiceStatus)}>
+            </Label>
+            <Select value={status} onValueChange={(val) => setForm((p) => ({ ...p, status: val as ServiceStatus }))}>
               <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                 <SelectValue placeholder="Select Status" />
               </SelectTrigger>

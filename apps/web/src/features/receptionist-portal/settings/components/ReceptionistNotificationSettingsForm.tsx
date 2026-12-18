@@ -5,10 +5,10 @@
  * @module features/receptionist-portal/settings/components/ReceptionistNotificationSettingsForm
  */
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Mail, Smartphone, Bell } from "lucide-react";
-import { Button, Switch } from "@elovira/ui";
-import { toast } from "sonner";
+import { Button, Switch, toast } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useProfilePreference } from "@/lib/hooks/use-iam-profile";
 
 const DEFAULTS = {
@@ -23,12 +23,8 @@ const DEFAULTS = {
 };
 
 export const ReceptionistNotificationSettingsForm: React.FC = () => {
-  const { value, save, isSaving } = useProfilePreference("receptionistNotifications", DEFAULTS);
-  const [form, setForm] = useState(DEFAULTS);
-
-  useEffect(() => {
-    setForm({ ...DEFAULTS, ...value });
-  }, [value]);
+  const { value, me, save, isSaving } = useProfilePreference("receptionistNotifications", DEFAULTS);
+  const [form, setForm] = useServerDraft(value, me);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

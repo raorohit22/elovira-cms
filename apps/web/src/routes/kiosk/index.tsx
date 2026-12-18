@@ -7,7 +7,6 @@
 import { Link } from "react-router";
 import { useEffect, useState } from "react";
 import { CheckCircle2, Monitor, Printer, Ticket } from "lucide-react";
-import { toast } from "sonner";
 import {
   Button,
   Card,
@@ -18,6 +17,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Label,
 } from "@elovira/ui";
 import { API_BASE_URL } from "@/lib/api-client";
 
@@ -127,7 +128,7 @@ export default function SelfCheckInKioskPage() {
             ) : (
               <form onSubmit={handleCheckIn} className="space-y-4">
                 <div>
-                  <label className="text-xs font-semibold block mb-1.5">Clinic Location</label>
+                  <Label className="text-xs font-semibold block mb-1.5">Clinic Location</Label>
                   <Select value={branchId} onValueChange={setBranchId}>
                     <SelectTrigger className="h-10 text-sm">
                       <SelectValue placeholder="Select clinic branch" />
@@ -147,9 +148,9 @@ export default function SelfCheckInKioskPage() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold block mb-1.5">
+                  <Label className="text-xs font-semibold block mb-1.5">
                     MRN or Registered Phone Number <span className="text-rose-500">*</span>
-                  </label>
+                  </Label>
                   <Input
                     value={mrnOrPhone}
                     onChange={(e) => setMrnOrPhone(e.target.value)}
@@ -160,7 +161,7 @@ export default function SelfCheckInKioskPage() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold block mb-1.5">Visit Urgency</label>
+                  <Label className="text-xs font-semibold block mb-1.5">Visit Urgency</Label>
                   <Select value={priority} onValueChange={(v) => setPriority(v as "NORMAL" | "URGENT")}>
                     <SelectTrigger className="h-10 text-sm">
                       <SelectValue />

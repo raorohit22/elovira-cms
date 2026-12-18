@@ -5,9 +5,11 @@
  * @module features/settings/components/account/security/PhoneVerificationModal
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Lock, Phone, Info } from "lucide-react";
 import {
+  Alert,
+  AlertDescription,
   Modal,
   Button,
   Input,
@@ -27,14 +29,9 @@ export const PhoneVerificationModal: React.FC<PhoneVerificationModalProps> = ({
   onClose,
   onSuccess,
 }) => {
-  const [phone, setPhone] = useState(currentPhone);
   const [newPhone, setNewPhone] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setPhone(currentPhone);
-  }, [currentPhone]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,9 +56,11 @@ export const PhoneVerificationModal: React.FC<PhoneVerificationModalProps> = ({
     <Modal isOpen={isOpen} onClose={onClose} title="Change Phone Number" className="max-w-md">
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="p-2.5 text-xs text-rose-600 bg-rose-50 dark:bg-rose-950/30 rounded-xs border border-rose-200 dark:border-rose-900">
-            {error}
-          </div>
+          <Alert variant="destructive" className="py-2.5 px-3 bg-rose-50 dark:bg-rose-950/30 rounded-xs border-rose-200 dark:border-rose-900">
+            <AlertDescription className="text-xs text-rose-600 dark:text-rose-400">
+              {error}
+            </AlertDescription>
+          </Alert>
         )}
 
         <div className="space-y-1.5">
@@ -74,7 +73,7 @@ export const PhoneVerificationModal: React.FC<PhoneVerificationModalProps> = ({
             </div>
             <Input
               type="text"
-              value={phone}
+              value={currentPhone}
               disabled
               className="pl-9 h-9 text-xs rounded-xs bg-slate-50 dark:bg-slate-900 text-slate-500"
             />

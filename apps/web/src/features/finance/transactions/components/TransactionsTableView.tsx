@@ -178,7 +178,7 @@ export const TransactionsTableView: React.FC<TransactionsTableViewProps> = ({
   return (
     <DataTable
       tableName="Transactions"
-      columns={columns as any}
+      columns={columns}
       data={transactions}
       sorting={sorting}
       setSorting={setSorting}

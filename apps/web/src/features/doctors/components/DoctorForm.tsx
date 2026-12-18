@@ -43,7 +43,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
-import type { Doctor } from "../types/doctor";
+import type { Doctor, DoctorSpecialization } from "../types/doctor";
 
 export interface DoctorFormProps {
   initialDoctor?: Partial<Doctor>;
@@ -67,7 +67,9 @@ export const DoctorForm: React.FC<DoctorFormProps> = ({
   const [email, setEmail] = useState(initialDoctor?.email || "");
   const [phone, setPhone] = useState(initialDoctor?.phone || "");
   const [department, setDepartment] = useState(initialDoctor?.department || "");
-  const [specialization, setSpecialization] = useState(initialDoctor?.specialization || "");
+  const [specialization, setSpecialization] = useState<DoctorSpecialization | "">(
+    initialDoctor?.specialization || ""
+  );
   const [qualification, setQualification] = useState(initialDoctor?.qualification || "");
   const [clinic, setClinic] = useState(initialDoctor?.clinic || "");
   const [consultationFee, setConsultationFee] = useState(
@@ -109,7 +111,7 @@ export const DoctorForm: React.FC<DoctorFormProps> = ({
       email,
       phone,
       department,
-      specialization: specialization as any,
+      specialization: specialization || undefined,
       qualification,
       clinic,
       consultationFee: Number(consultationFee),
@@ -314,7 +316,7 @@ export const DoctorForm: React.FC<DoctorFormProps> = ({
                 </Label>
                 <Select
                   value={specialization}
-                  onValueChange={(val) => setSpecialization(val as any)}
+                  onValueChange={(val) => setSpecialization(val as DoctorSpecialization)}
                 >
                   <SelectTrigger className="mt-1.5 w-full h-9 rounded-sm border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm shadow-xs">
                     <SelectValue placeholder="Select Specialization" />

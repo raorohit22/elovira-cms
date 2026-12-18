@@ -5,13 +5,14 @@
  * @module features/settings/components/account/integrations/IntegrationConfigModal
  */
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import {
   Modal,
   Button,
   Input,
   Label,
 } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import type { IntegrationItem } from "../../../types/settings";
 
 interface IntegrationConfigModalProps {
@@ -27,11 +28,10 @@ export const IntegrationConfigModal: React.FC<IntegrationConfigModalProps> = ({
   onClose,
   onSave,
 }) => {
-  const [formData, setFormData] = useState<IntegrationItem | null>(integration);
-
-  useEffect(() => {
-    setFormData(integration);
-  }, [integration]);
+  const [formData, setFormData] = useServerDraft<IntegrationItem | null>(
+    integration,
+    `${integration?.id ?? ""}-${isOpen}`,
+  );
 
   if (!formData) return null;
 

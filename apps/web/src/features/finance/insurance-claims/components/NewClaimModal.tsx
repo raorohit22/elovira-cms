@@ -13,7 +13,7 @@
  * @module features/finance/insurance-claims/components/NewClaimModal
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { UploadCloud, Send } from "lucide-react";
 import {
   Dialog,
@@ -73,33 +73,27 @@ export const NewClaimModal: React.FC<NewClaimModalProps> = ({
   );
 
   const [formData, setFormData] = useState<NewClaimFormData>(EMPTY_FORM);
-
-  useEffect(() => {
-    setFormData((prev) => ({
-      ...prev,
-      patientId: prev.patientId || patients[0]?.id || "",
-      relatedInvoice: prev.relatedInvoice || invoices[0]?.id || "",
-    }));
-  }, [patients, invoices]);
+  const resolvedPatientId = formData.patientId || patients[0]?.id || "";
+  const resolvedInvoiceId = formData.relatedInvoice || invoices[0]?.id || "";
 
   const filteredInvoices = useMemo(
     () =>
-      formData.patientId
-        ? invoices.filter((inv) => inv.patientId === formData.patientId)
+      resolvedPatientId
+        ? invoices.filter((inv) => inv.patientId === resolvedPatientId)
         : invoices,
-    [invoices, formData.patientId],
+    [invoices, resolvedPatientId],
   );
   const invoiceChoices = filteredInvoices.length > 0 ? filteredInvoices : invoices;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await onSubmit(formData);
-    onOpenChange(false);
-    setFormData({
-      ...EMPTY_FORM,
-      patientId: patients[0]?.id || "",
-      relatedInvoice: invoices[0]?.id || "",
+    await onSubmit({
+      ...formData,
+      patientId: resolvedPatientId,
+      relatedInvoice: resolvedInvoiceId,
     });
+    onOpenChange(false);
+    setFormData(EMPTY_FORM);
   };
 
   return (
@@ -125,7 +119,7 @@ export const NewClaimModal: React.FC<NewClaimModalProps> = ({
               Patient <span className="text-rose-500">*</span>
             </Label>
             <Select
-              value={formData.patientId}
+              value={resolvedPatientId}
               onValueChange={(val) => setFormData((prev) => ({ ...prev, patientId: val }))}
             >
               <SelectTrigger className="w-full text-xs h-9 rounded-xs">
@@ -147,7 +141,7 @@ export const NewClaimModal: React.FC<NewClaimModalProps> = ({
               Related Invoice
             </Label>
             <Select
-              value={formData.relatedInvoice}
+              value={resolvedInvoiceId}
               onValueChange={(val) => setFormData((prev) => ({ ...prev, relatedInvoice: val }))}
             >
               <SelectTrigger className="w-full text-xs h-9 rounded-xs">

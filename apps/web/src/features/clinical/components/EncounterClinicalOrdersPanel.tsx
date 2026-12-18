@@ -4,12 +4,20 @@
  */
 
 import React, { useState } from "react";
-import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, FilePlus, FlaskConical, Pill } from "lucide-react";
 
 import { apiClient } from "@/lib/api-client";
-import { Button, Input } from "@elovira/ui";
+import {
+  Button,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  toast,
+} from "@elovira/ui";
 import { useRecordVitals } from "@/lib/hooks/use-vitals";
 import {
   useAddEncounterDiagnosis,
@@ -194,22 +202,28 @@ export const EncounterClinicalOrdersPanel: React.FC<Props> = ({
           <FlaskConical className="w-3.5 h-3.5 text-primary" /> Order Diagnostic Lab Test
         </h6>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <select
-            value={selectedTestId || labTests[0]?.id || ""}
-            onChange={(e) => setSelectedTestId(e.target.value)}
+          <Select
+            value={labTests.length === 0 ? "__none__" : selectedTestId || labTests[0]?.id || undefined}
+            onValueChange={(value) => {
+              if (value !== "__none__") setSelectedTestId(value);
+            }}
             disabled={disabled || labTests.length === 0}
-            className="h-8 text-xs rounded-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2"
           >
-            {labTests.length === 0 ? (
-              <option value="">No catalog lab tests loaded</option>
-            ) : (
-              labTests.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.testCode || t.test_code || t.id} — {t.testName || t.test_name || "Lab Test"}
-                </option>
-              ))
-            )}
-          </select>
+            <SelectTrigger className="h-8 text-xs rounded-sm">
+              <SelectValue placeholder="Select diagnostic lab test" />
+            </SelectTrigger>
+            <SelectContent className="z-[100]">
+              {labTests.length === 0 ? (
+                <SelectItem value="__none__">No catalog lab tests loaded</SelectItem>
+              ) : (
+                labTests.map((t) => (
+                  <SelectItem key={t.id} value={t.id}>
+                    {t.testCode || t.test_code || t.id} — {t.testName || t.test_name || "Lab Test"}
+                  </SelectItem>
+                ))
+              )}
+            </SelectContent>
+          </Select>
           <Input value={labNotes} onChange={(e) => setLabNotes(e.target.value)} placeholder="Clinical notes for lab" className="h-8 text-xs" disabled={disabled} />
         </div>
         <Button type="button" size="sm" variant="outline" disabled={disabled || createLabOrder.isPending || labTests.length === 0} onClick={handleOrderLab} className="h-7 text-xs">

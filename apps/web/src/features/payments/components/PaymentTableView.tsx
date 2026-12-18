@@ -257,7 +257,7 @@ export const PaymentTableView: React.FC<PaymentTableViewProps> = ({
   return (
     <DataTable
       tableName="Payments"
-      columns={columns as any}
+      columns={columns}
       data={payments}
       sorting={sorting}
       setSorting={setSorting}

@@ -12,6 +12,7 @@
 
 import React from "react";
 import { FileText, Inbox, Star, Trash2 } from "lucide-react";
+import { Button } from "@elovira/ui";
 import type { NoteCategory, NotePriority, NoteTag } from "../types/note";
 
 export interface NotesSidebarProps {
@@ -72,23 +73,24 @@ export const NotesSidebar: React.FC<NotesSidebarProps> = ({
           {CATEGORIES.map(({ key, label, icon: Icon }) => {
             const isActive = currentCategory === key && !selectedTag && !selectedPriority;
             return (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 key={key}
                 onClick={() => {
                   onSelectCategory(key);
                   onSelectTag(null);
                   onSelectPriority(null);
                 }}
-                className={`w-full flex items-center p-2 rounded-sm text-sm font-medium transition-colors ${
+                className={`w-full h-auto justify-start flex items-center p-2 rounded-sm text-sm font-medium ${
                   isActive
-                    ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                    ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
                     : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-100"
                 }`}
               >
                 <Icon className="w-4 h-4 mr-2.5 text-slate-400 shrink-0" />
                 {label}
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -103,13 +105,14 @@ export const NotesSidebar: React.FC<NotesSidebarProps> = ({
               {TAGS.map(({ key, label, colorClass }) => {
                 const isSelected = selectedTag === key;
                 return (
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
                     key={key}
                     onClick={() => onSelectTag(isSelected ? null : key)}
-                    className={`flex items-center text-sm p-1.5 rounded-sm transition-colors text-left font-medium ${
+                    className={`w-full h-auto justify-start flex items-center text-sm p-1.5 rounded-sm text-left font-medium ${
                       isSelected
-                        ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                        ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
                         : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800/40"
                     }`}
                   >
@@ -119,7 +122,7 @@ export const NotesSidebar: React.FC<NotesSidebarProps> = ({
                       style={{ backgroundColor: "currentColor" }}
                     />
                     {label}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -134,13 +137,14 @@ export const NotesSidebar: React.FC<NotesSidebarProps> = ({
               {PRIORITIES.map(({ key, label, colorClass }) => {
                 const isSelected = selectedPriority === key;
                 return (
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
                     key={key}
                     onClick={() => onSelectPriority(isSelected ? null : key)}
-                    className={`flex items-center text-sm p-1.5 rounded-sm transition-colors text-left font-medium ${
+                    className={`w-full h-auto justify-start flex items-center text-sm p-1.5 rounded-sm text-left font-medium ${
                       isSelected
-                        ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                        ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
                         : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800/40"
                     }`}
                   >
@@ -149,7 +153,7 @@ export const NotesSidebar: React.FC<NotesSidebarProps> = ({
                       style={{ backgroundColor: "currentColor" }}
                     />
                     {label}
-                  </button>
+                  </Button>
                 );
               })}
             </div>

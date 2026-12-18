@@ -10,7 +10,7 @@
  * @module features/administration/roles-permissions/components/EditRoleModal
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -26,6 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import type { RoleItem, RoleStatus, RoleFormData } from "../types/role";
 
 export interface EditRoleModalProps {
@@ -41,15 +42,15 @@ export const EditRoleModal: React.FC<EditRoleModalProps> = ({
   onOpenChange,
   onSave,
 }) => {
-  const [roleName, setRoleName] = useState("");
-  const [status, setStatus] = useState<RoleStatus>("Active");
-
-  useEffect(() => {
-    if (role) {
-      setRoleName(role.name);
-      setStatus(role.status);
-    }
-  }, [role]);
+  const baseRole = useMemo(
+    () => ({
+      roleName: role?.name ?? "",
+      status: role?.status ?? ("Active" as RoleStatus),
+    }),
+    [role],
+  );
+  const [form, setForm] = useServerDraft(baseRole, `${role?.id ?? ""}-${open}`);
+  const { roleName, status } = form;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,7 +74,11 @@ export const EditRoleModal: React.FC<EditRoleModalProps> = ({
           </DialogTitle>
         </DialogHeader>
 
-        <form id="edit-role-form" onSubmit={handleSubmit} className="p-5 space-y-4">
+        <form
+          id="edit-role-form"
+          onSubmit={handleSubmit}
+          className="p-5 space-y-4"
+        >
           <div className="space-y-1.5">
             <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
               Role <span className="text-rose-500">*</span>
@@ -82,7 +87,9 @@ export const EditRoleModal: React.FC<EditRoleModalProps> = ({
               className="text-xs h-9 rounded-xs shadow-xs"
               placeholder="Enter role name"
               value={roleName}
-              onChange={(e) => setRoleName(e.target.value)}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, roleName: e.target.value }))
+              }
               required
             />
           </div>
@@ -93,7 +100,9 @@ export const EditRoleModal: React.FC<EditRoleModalProps> = ({
             </Label>
             <Select
               value={status}
-              onValueChange={(val) => setStatus(val as RoleStatus)}
+              onValueChange={(val) =>
+                setForm((p) => ({ ...p, status: val as RoleStatus }))
+              }
             >
               <SelectTrigger className="w-full text-xs h-9 rounded-xs shadow-xs">
                 <SelectValue placeholder="Select Status" />

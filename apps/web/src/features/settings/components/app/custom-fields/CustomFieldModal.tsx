@@ -5,7 +5,7 @@
  * @module features/settings/components/app/custom-fields/CustomFieldModal
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Modal,
   Button,
@@ -71,32 +71,41 @@ export const CustomFieldModal: React.FC<CustomFieldModalProps> = ({
   onClose,
   onSave,
   item,
-}) => {
-  const [entityType, setEntityType] = useState("Patient");
-  const [fieldType, setFieldType] = useState<StudioFieldType>("text");
-  const [label, setLabel] = useState("");
-  const [fieldName, setFieldName] = useState("");
-  const [optionsCsv, setOptionsCsv] = useState("");
-  const [validationRegex, setValidationRegex] = useState("");
-  const [defaultValue, setDefaultValue] = useState("");
-  const [isRequired, setIsRequired] = useState(false);
-  const [isActive, setIsActive] = useState(true);
-  const [error, setError] = useState("");
+}) => (
+  <Modal
+    isOpen={isOpen}
+    onClose={onClose}
+    title={item ? "Edit Custom Field" : "Add Custom Field"}
+    className="max-w-md"
+  >
+    {isOpen ? (
+      <CustomFieldForm
+        key={item?.id ?? "new"}
+        onClose={onClose}
+        onSave={onSave}
+        item={item}
+      />
+    ) : null}
+  </Modal>
+);
 
-  useEffect(() => {
-    if (isOpen) {
-      setEntityType(item?.entityType || "Patient");
-      setFieldType(item?.fieldType || "text");
-      setLabel(item?.label || "");
-      setFieldName(item?.fieldName || "");
-      setOptionsCsv((item?.options || []).join(", "));
-      setValidationRegex(item?.validationRegex || "");
-      setDefaultValue(item?.defaultValue !== undefined ? String(item.defaultValue) : "");
-      setIsRequired(Boolean(item?.isRequired));
-      setIsActive((item?.status || "Active") === "Active");
-      setError("");
-    }
-  }, [isOpen, item]);
+const CustomFieldForm: React.FC<Omit<CustomFieldModalProps, "isOpen">> = ({
+  onClose,
+  onSave,
+  item,
+}) => {
+  const [entityType, setEntityType] = useState(item?.entityType || "Patient");
+  const [fieldType, setFieldType] = useState<StudioFieldType>(item?.fieldType || "text");
+  const [label, setLabel] = useState(item?.label || "");
+  const [fieldName, setFieldName] = useState(item?.fieldName || "");
+  const [optionsCsv, setOptionsCsv] = useState((item?.options || []).join(", "));
+  const [validationRegex, setValidationRegex] = useState(item?.validationRegex || "");
+  const [defaultValue, setDefaultValue] = useState(
+    item?.defaultValue !== undefined ? String(item.defaultValue) : "",
+  );
+  const [isRequired, setIsRequired] = useState(Boolean(item?.isRequired));
+  const [isActive, setIsActive] = useState((item?.status || "Active") === "Active");
+  const [error, setError] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -139,7 +148,6 @@ export const CustomFieldModal: React.FC<CustomFieldModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={item ? "Edit Custom Field" : "Add Custom Field"} className="max-w-md">
       <form onSubmit={handleSubmit} className="space-y-3">
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
@@ -241,6 +249,5 @@ export const CustomFieldModal: React.FC<CustomFieldModalProps> = ({
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };

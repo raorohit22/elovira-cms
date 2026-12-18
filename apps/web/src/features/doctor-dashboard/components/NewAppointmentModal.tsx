@@ -20,8 +20,14 @@ import {
   DialogFooter,
   Button,
   Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  toast,
+  Label,
 } from "@elovira/ui";
-import { toast } from "sonner";
 
 interface NewAppointmentModalProps {
   open: boolean;
@@ -32,7 +38,7 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
   open,
   onOpenChange,
 }) => {
-  const [appointmentId] = useState("AP" + Math.floor(100000 + Math.random() * 900000));
+  const [appointmentId] = useState(() => "AP" + Math.floor(100000 + Math.random() * 900000));
   const [patientName, setPatientName] = useState("");
   const [department, setDepartment] = useState("Cardiology");
   const [consultationType, setConsultationType] = useState("Online Consultation");
@@ -60,9 +66,9 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
 
         <form onSubmit={handleSubmit} className="space-y-3.5 mt-2 text-xs">
           <div>
-            <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+            <Label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
               Appointment ID
-            </label>
+            </Label>
             <Input
               value={appointmentId}
               readOnly
@@ -71,9 +77,9 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
           </div>
 
           <div>
-            <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+            <Label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
               Patient Name <span className="text-danger">*</span>
-            </label>
+            </Label>
             <Input
               placeholder="e.g. Alberto Ripley"
               value={patientName}
@@ -85,42 +91,44 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <Label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Department
-              </label>
-              <select
-                value={department}
-                onChange={(e) => setDepartment(e.target.value)}
-                className="w-full h-8 text-xs rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2 text-slate-800 dark:text-slate-200"
-              >
-                <option value="Cardiology">Cardiology</option>
-                <option value="Neurology">Neurology</option>
-                <option value="Orthopedics">Orthopedics</option>
-                <option value="Dental">Dental</option>
-                <option value="General Medicine">General Medicine</option>
-              </select>
+              </Label>
+              <Select value={department} onValueChange={setDepartment}>
+                <SelectTrigger className="w-full h-8 text-xs rounded-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Cardiology">Cardiology</SelectItem>
+                  <SelectItem value="Neurology">Neurology</SelectItem>
+                  <SelectItem value="Orthopedics">Orthopedics</SelectItem>
+                  <SelectItem value="Dental">Dental</SelectItem>
+                  <SelectItem value="General Medicine">General Medicine</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div>
-              <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <Label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Consultation Type
-              </label>
-              <select
-                value={consultationType}
-                onChange={(e) => setConsultationType(e.target.value)}
-                className="w-full h-8 text-xs rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2 text-slate-800 dark:text-slate-200"
-              >
-                <option value="Online Consultation">Online Consultation</option>
-                <option value="In-Person">In-Person</option>
-              </select>
+              </Label>
+              <Select value={consultationType} onValueChange={setConsultationType}>
+                <SelectTrigger className="w-full h-8 text-xs rounded-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Online Consultation">Online Consultation</SelectItem>
+                  <SelectItem value="In-Person">In-Person</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <Label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Date
-              </label>
+              </Label>
               <Input
                 type="date"
                 value={date}
@@ -129,9 +137,9 @@ export const NewAppointmentModal: React.FC<NewAppointmentModalProps> = ({
               />
             </div>
             <div>
-              <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <Label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Time
-              </label>
+              </Label>
               <Input
                 type="text"
                 value={time}

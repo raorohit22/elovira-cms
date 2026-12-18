@@ -175,7 +175,7 @@ export const AnnouncementsTableView: React.FC<AnnouncementsTableViewProps> = ({
   return (
     <DataTable
       tableName="Announcements"
-      columns={columns as any}
+      columns={columns}
       data={data}
       sorting={sorting}
       setSorting={setSorting}

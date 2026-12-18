@@ -9,12 +9,14 @@
  * - Uses shared enterprise Modal primitive for smooth animations.
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { UserPlus, Image as ImageIcon } from "lucide-react";
 import {
   Modal,
   Button,
+  Checkbox,
   Input,
+  Label,
   Select,
   SelectContent,
   SelectItem,
@@ -36,37 +38,43 @@ export const EditLocationModal: React.FC<EditLocationModalProps> = ({
   location,
   onClose,
   onSave,
-}) => {
-  const [name, setName] = useState("");
-  const [image, setImage] = useState("");
-  const [locationType, setLocationType] = useState<LocationType>("In Person");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [address1, setAddress1] = useState("");
-  const [address2, setAddress2] = useState("");
-  const [country, setCountry] = useState("United States");
-  const [state, setState] = useState("California");
-  const [city, setCity] = useState("Los Angeles");
-  const [pincode, setPincode] = useState("");
-  const [isDefault, setIsDefault] = useState(false);
+}) => (
+  <Modal
+    isOpen={isOpen}
+    onClose={onClose}
+    title="Edit Location"
+    className="sm:max-w-xl max-h-[92vh] flex flex-col overflow-hidden"
+  >
+    {isOpen ? (
+      <EditLocationForm
+        key={location?.id ?? "empty"}
+        location={location}
+        onClose={onClose}
+        onSave={onSave}
+      />
+    ) : null}
+  </Modal>
+);
 
-  // Sync state whenever selected location changes
-  useEffect(() => {
-    if (location) {
-      setName(location.name);
-      setImage(location.image);
-      setLocationType(location.locationType);
-      setEmail(location.email);
-      setPhone(location.phone);
-      setAddress1(location.address1);
-      setAddress2(location.address2 || "");
-      setCountry(location.country || "United States");
-      setState(location.state || "California");
-      setCity(location.city || "Los Angeles");
-      setPincode(location.pincode || "");
-      setIsDefault(!!location.isDefault);
-    }
-  }, [location]);
+const EditLocationForm: React.FC<Omit<EditLocationModalProps, "isOpen">> = ({
+  location,
+  onClose,
+  onSave,
+}) => {
+  const [name, setName] = useState(location?.name ?? "");
+  const [image, setImage] = useState(location?.image ?? "");
+  const [locationType, setLocationType] = useState<LocationType>(
+    location?.locationType ?? "In Person",
+  );
+  const [email, setEmail] = useState(location?.email ?? "");
+  const [phone, setPhone] = useState(location?.phone ?? "");
+  const [address1, setAddress1] = useState(location?.address1 ?? "");
+  const [address2, setAddress2] = useState(location?.address2 || "");
+  const [country, setCountry] = useState(location?.country || "United States");
+  const [state, setState] = useState(location?.state || "California");
+  const [city, setCity] = useState(location?.city || "Los Angeles");
+  const [pincode, setPincode] = useState(location?.pincode || "");
+  const [isDefault, setIsDefault] = useState(Boolean(location?.isDefault));
 
   const availableStates = STATES_BY_COUNTRY[country] || ["Other"];
   const availableCities = CITIES_BY_STATE[state] || ["Other"];
@@ -122,20 +130,14 @@ export const EditLocationModal: React.FC<EditLocationModalProps> = ({
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title="Edit Location"
-      className="sm:max-w-xl max-h-[92vh] flex flex-col overflow-hidden"
-    >
       <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
         {/* Scrollable Form Body */}
         <div className="overflow-y-auto px-6 py-4 space-y-4 max-h-[calc(90vh-130px)]">
           {/* Clinic Image Upload Section */}
           <div className="flex items-center gap-4 pb-2">
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300 w-16">
+            <Label className="block text-sm font-medium text-slate-700 dark:text-slate-300 w-16">
               Image
-            </label>
+            </Label>
             <div className="relative group">
               <div className="w-16 h-16 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center justify-center overflow-hidden">
                 {image ? (
@@ -166,9 +168,9 @@ export const EditLocationModal: React.FC<EditLocationModalProps> = ({
 
           {/* Name */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Name <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               placeholder="e.g. Harmony Health Clinic"
@@ -180,9 +182,9 @@ export const EditLocationModal: React.FC<EditLocationModalProps> = ({
 
           {/* Location Type */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Location Type <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Select
               value={locationType}
               onValueChange={(val) => setLocationType(val as LocationType)}
@@ -203,9 +205,9 @@ export const EditLocationModal: React.FC<EditLocationModalProps> = ({
           {/* Contact Details Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Email Address <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 type="email"
                 required
@@ -216,9 +218,9 @@ export const EditLocationModal: React.FC<EditLocationModalProps> = ({
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Phone Number <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 type="tel"
                 required
@@ -232,9 +234,9 @@ export const EditLocationModal: React.FC<EditLocationModalProps> = ({
 
           {/* Address Line 1 */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Address 1 <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               placeholder="Street address or P.O. Box"
@@ -246,9 +248,9 @@ export const EditLocationModal: React.FC<EditLocationModalProps> = ({
 
           {/* Address Line 2 */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Address 2
-            </label>
+            </Label>
             <Input
               placeholder="Apartment, suite, unit, building, floor, etc."
               value={address2}
@@ -260,9 +262,9 @@ export const EditLocationModal: React.FC<EditLocationModalProps> = ({
           {/* Country & State */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Country <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Select value={country} onValueChange={handleCountryChange}>
                 <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                   <SelectValue placeholder="Select Country" />
@@ -277,9 +279,9 @@ export const EditLocationModal: React.FC<EditLocationModalProps> = ({
               </Select>
             </div>
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 State <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Select value={state} onValueChange={handleStateChange}>
                 <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                   <SelectValue placeholder="Select State" />
@@ -298,9 +300,9 @@ export const EditLocationModal: React.FC<EditLocationModalProps> = ({
           {/* City & Pincode */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 City <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Select value={city} onValueChange={setCity}>
                 <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                   <SelectValue placeholder="Select City" />
@@ -315,9 +317,9 @@ export const EditLocationModal: React.FC<EditLocationModalProps> = ({
               </Select>
             </div>
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Pincode <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 required
                 placeholder="e.g. 90001"
@@ -330,19 +332,17 @@ export const EditLocationModal: React.FC<EditLocationModalProps> = ({
 
           {/* Default Clinic Location Toggle */}
           <div className="flex items-center gap-2 pt-1">
-            <input
-              type="checkbox"
+            <Checkbox
               id="edit-is-default-location"
               checked={isDefault}
-              onChange={(e) => setIsDefault(e.target.checked)}
-              className="h-4 w-4 rounded-xs border-slate-300 text-primary focus:ring-primary cursor-pointer"
+              onCheckedChange={(checked) => setIsDefault(Boolean(checked))}
             />
-            <label
+            <Label
               htmlFor="edit-is-default-location"
               className="text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer"
             >
               Set as Default Location
-            </label>
+            </Label>
           </div>
         </div>
 
@@ -366,6 +366,5 @@ export const EditLocationModal: React.FC<EditLocationModalProps> = ({
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };

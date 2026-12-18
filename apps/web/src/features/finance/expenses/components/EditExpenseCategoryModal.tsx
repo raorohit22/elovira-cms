@@ -9,7 +9,7 @@
  * @module features/finance/expenses/components/EditExpenseCategoryModal
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo } from "react";
 import {
   Modal,
   Button,
@@ -19,7 +19,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import type { CategoryStatus, ExpenseCategory } from "../types/expense";
 
 export interface EditExpenseCategoryModalProps {
@@ -32,15 +34,15 @@ export interface EditExpenseCategoryModalProps {
 export const EditExpenseCategoryModal: React.FC<
   EditExpenseCategoryModalProps
 > = ({ isOpen, category, onClose, onSave }) => {
-  const [name, setName] = useState("");
-  const [status, setStatus] = useState<CategoryStatus>("Active");
-
-  useEffect(() => {
-    if (category) {
-      setName(category.name);
-      setStatus(category.status);
-    }
-  }, [category]);
+  const baseCategory = useMemo(
+    () => ({
+      name: category?.name ?? "",
+      status: category?.status ?? ("Active" as CategoryStatus),
+    }),
+    [category],
+  );
+  const [form, setForm] = useServerDraft(baseCategory, `${category?.id ?? ""}-${isOpen}`);
+  const { name, status } = form;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,13 +68,13 @@ export const EditExpenseCategoryModal: React.FC<
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Category Name */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Category Name <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Input
             type="text"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
             className="h-9 text-xs"
             required
           />
@@ -80,12 +82,12 @@ export const EditExpenseCategoryModal: React.FC<
 
         {/* Status */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Status <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Select
             value={status}
-            onValueChange={(val) => setStatus(val as CategoryStatus)}
+            onValueChange={(val) => setForm((p) => ({ ...p, status: val as CategoryStatus }))}
           >
             <SelectTrigger className="h-9 text-xs">
               <SelectValue placeholder="Select Status" />

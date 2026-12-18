@@ -1,12 +1,14 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { MemoryRouter } from "react-router";
+import { StatusBadge } from "@elovira/ui";
 import {
   AvatarGroup,
   type AvatarItem,
 } from "../AvatarGroup";
 import { DeleteConfirmModal } from "../DeleteConfirmModal";
 import { MetricProgressCard } from "../MetricProgressCard";
-import { StatusBadge } from "../StatusBadge";
+import { PageHeader } from "../PageHeader";
 
 describe("@elovira/web common components", () => {
   it("renders AvatarGroup using shared Avatar primitives and overflow count", () => {
@@ -24,7 +26,7 @@ describe("@elovira/web common components", () => {
     expect(html).toContain("+1");
   });
 
-  it("renders MetricProgressCard with clamped bar width and semantic trend tone", () => {
+  it("renders MetricProgressCard via Card + clamped Progress with semantic trend tone", () => {
     const html = renderToStaticMarkup(
       <MetricProgressCard
         title="Total Revenue"
@@ -34,10 +36,26 @@ describe("@elovira/web common components", () => {
         trendType="positive"
       />
     );
+    expect(html).toContain('data-slot="card"');
+    expect(html).toContain('data-slot="progress-indicator"');
+    expect(html).toContain("translateX(-0%)");
     expect(html).toContain("Total Revenue");
     expect(html).toContain("$12,450");
-    expect(html).toContain("width:100%");
     expect(html).toContain("text-success");
+  });
+
+  it("renders PageHeader breadcrumbs via shared Breadcrumb primitives", () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <PageHeader
+          title="Invoices"
+          breadcrumb={[{ title: "Dashboard", path: "/" }, { title: "Invoices" }]}
+        />
+      </MemoryRouter>
+    );
+    expect(html).toContain('aria-label="breadcrumb"');
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain("Invoices");
   });
 
   it("renders unified StatusBadge via @elovira/ui", () => {

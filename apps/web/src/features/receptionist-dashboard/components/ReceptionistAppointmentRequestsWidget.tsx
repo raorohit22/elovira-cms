@@ -8,7 +8,6 @@ import React from "react";
 import { Link } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, X } from "lucide-react";
-import { toast } from "sonner";
 
 import {
   Card,
@@ -16,6 +15,7 @@ import {
   CardTitle,
   CardContent,
   Button,
+  toast,
 } from "@elovira/ui";
 import { apiClient } from "@/lib/api-client";
 import { useReceptionistTelemetry } from "@/lib/hooks/use-dashboard-stats";

@@ -8,6 +8,7 @@
 
 import React from "react";
 import { UserCheck } from "lucide-react";
+import { Button } from "@elovira/ui";
 import { cn } from "@/lib/utils";
 import { DEMO_ACCOUNT_PRESETS } from "../constants/demo-accounts";
 
@@ -46,21 +47,23 @@ export const DemoRoleQuickSelect: React.FC<DemoRoleQuickSelectProps> = ({
         {DEMO_ACCOUNT_PRESETS.map((preset) => {
           const isSelected = selectedEmail.trim().toLowerCase() === preset.email;
           return (
-            <button
+            <Button
               key={preset.id}
               type="button"
+              variant="outline"
+              size="xs"
               aria-pressed={isSelected}
               onClick={() => onSelect(preset.email, preset.credential)}
               title={`${preset.label} (${preset.email})`}
               className={cn(
-                "px-2 py-1.5 rounded-xs border text-[11px] font-medium truncate transition-colors cursor-pointer text-center",
+                "w-full h-auto px-2 py-1.5 rounded-xs text-[11px] font-medium truncate justify-center",
                 isSelected
-                  ? "border-primary bg-primary/10 text-primary dark:bg-primary/20"
+                  ? "border-primary bg-primary/10 text-primary hover:bg-primary/15 dark:bg-primary/20"
                   : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-primary/50 hover:text-primary",
               )}
             >
               {preset.label}
-            </button>
+            </Button>
           );
         })}
       </div>

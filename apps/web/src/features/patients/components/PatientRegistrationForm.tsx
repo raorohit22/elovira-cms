@@ -5,13 +5,22 @@
 
 import React, { useEffect } from "react";
 import { Link, useNavigate } from "react-router";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ChevronLeft, Loader2, Save, UserPlus } from "lucide-react";
-import { toast } from "sonner";
-
-import { Button, Input, Textarea } from "@elovira/ui";
+import {
+  Button,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+  toast,
+  Label,
+} from "@elovira/ui";
 import {
   useCreatePatient,
   usePatient,
@@ -83,11 +92,15 @@ export const PatientRegistrationForm: React.FC<PatientRegistrationFormProps> = (
     register,
     handleSubmit,
     reset,
+    control,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<PatientFormValues>({
     resolver: zodResolver(patientSchema),
     defaultValues: toDefaults(),
   });
+
+  const gender = useWatch({ control, name: "gender" });
 
   useEffect(() => {
     if (existingPatient) {
@@ -159,68 +172,77 @@ export const PatientRegistrationForm: React.FC<PatientRegistrationFormProps> = (
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium mb-1">First Name *</label>
+              <Label className="block text-xs font-medium mb-1">First Name *</Label>
               <Input {...register("firstName")} placeholder="First name" className="h-9 text-xs rounded-sm" />
               {errors.firstName && <p className="text-[11px] text-rose-500 mt-1">{errors.firstName.message}</p>}
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Last Name *</label>
+              <Label className="block text-xs font-medium mb-1">Last Name *</Label>
               <Input {...register("lastName")} placeholder="Last name" className="h-9 text-xs rounded-sm" />
               {errors.lastName && <p className="text-[11px] text-rose-500 mt-1">{errors.lastName.message}</p>}
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Date of Birth *</label>
+              <Label className="block text-xs font-medium mb-1">Date of Birth *</Label>
               <Input type="date" {...register("dateOfBirth")} className="h-9 text-xs rounded-sm" />
               {errors.dateOfBirth && <p className="text-[11px] text-rose-500 mt-1">{errors.dateOfBirth.message}</p>}
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Gender *</label>
-              <select
-                {...register("gender")}
-                className="w-full h-9 text-xs rounded-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5"
+              <Label className="block text-xs font-medium mb-1">Gender *</Label>
+              <Select
+                value={gender || "UNKNOWN"}
+                onValueChange={(value) =>
+                  setValue("gender", value as PatientFormValues["gender"], {
+                    shouldValidate: true,
+                  })
+                }
               >
-                <option value="MALE">Male</option>
-                <option value="FEMALE">Female</option>
-                <option value="OTHER">Other</option>
-                <option value="UNKNOWN">Prefer not to disclose</option>
-              </select>
+                <SelectTrigger className="w-full h-9 text-xs rounded-sm">
+                  <SelectValue placeholder="Select gender" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="MALE">Male</SelectItem>
+                  <SelectItem value="FEMALE">Female</SelectItem>
+                  <SelectItem value="OTHER">Other</SelectItem>
+                  <SelectItem value="UNKNOWN">Prefer not to disclose</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Phone Number *</label>
+              <Label className="block text-xs font-medium mb-1">Phone Number *</Label>
               <Input {...register("phone")} placeholder="+1 555 234 5678" className="h-9 text-xs rounded-sm" />
               {errors.phone && <p className="text-[11px] text-rose-500 mt-1">{errors.phone.message}</p>}
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Email Address</label>
+              <Label className="block text-xs font-medium mb-1">Email Address</Label>
               <Input type="email" {...register("email")} placeholder="patient@example.com" className="h-9 text-xs rounded-sm" />
               {errors.email && <p className="text-[11px] text-rose-500 mt-1">{errors.email.message}</p>}
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Blood Group</label>
+              <Label className="block text-xs font-medium mb-1">Blood Group</Label>
               <Input {...register("bloodGroup")} placeholder="O+, A-, B+..." className="h-9 text-xs rounded-sm" />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">City</label>
+              <Label className="block text-xs font-medium mb-1">City</Label>
               <Input {...register("city")} placeholder="City" className="h-9 text-xs rounded-sm" />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium mb-1">Street Address</label>
+            <Label className="block text-xs font-medium mb-1">Street Address</Label>
             <Textarea {...register("address")} placeholder="Street address, apartment/suite" rows={2} className="text-xs rounded-sm" />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
             <div>
-              <label className="block text-xs font-medium mb-1">Emergency Contact Name</label>
+              <Label className="block text-xs font-medium mb-1">Emergency Contact Name</Label>
               <Input {...register("emergencyContactName")} placeholder="Contact full name" className="h-9 text-xs rounded-sm" />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Emergency Phone</label>
+              <Label className="block text-xs font-medium mb-1">Emergency Phone</Label>
               <Input {...register("emergencyContactPhone")} placeholder="+1 555 000 0000" className="h-9 text-xs rounded-sm" />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Relationship</label>
+              <Label className="block text-xs font-medium mb-1">Relationship</Label>
               <Input {...register("emergencyContactRelation")} placeholder="Spouse / Parent" className="h-9 text-xs rounded-sm" />
             </div>
           </div>

@@ -4,7 +4,7 @@
  * @module features/settings/components/finance/tax-rates/TaxRateModal
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   Modal,
   Button,
@@ -40,34 +40,36 @@ export const TaxRateModal: React.FC<TaxRateModalProps> = ({
   onClose,
   onSave,
   item,
-}) => {
-  const [ruleName, setRuleName] = useState("");
-  const [countryCode, setCountryCode] = useState("IN");
-  const [taxType, setTaxType] = useState("GST_CGST");
-  const [ratePercent, setRatePercent] = useState("");
-  const [hsnSacCode, setHsnSacCode] = useState("999311");
-  const [isInterState, setIsInterState] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+}) => (
+  <Modal
+    isOpen={isOpen}
+    onClose={onClose}
+    title={item ? "Edit Regional Tax Rule" : "Add Regional Tax Rule"}
+    className="max-w-md"
+  >
+    {isOpen ? (
+      <TaxRateForm
+        key={item?.id ?? "new"}
+        onClose={onClose}
+        onSave={onSave}
+        item={item}
+      />
+    ) : null}
+  </Modal>
+);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    if (item) {
-      setRuleName(item.ruleName);
-      setCountryCode(item.countryCode || "IN");
-      setTaxType(item.taxType || "GST_CGST");
-      setRatePercent(item.ratePercent);
-      setHsnSacCode(item.hsnSacCode || "");
-      setIsInterState(Boolean(item.isInterState));
-    } else {
-      setRuleName("");
-      setCountryCode("IN");
-      setTaxType("GST_CGST");
-      setRatePercent("9");
-      setHsnSacCode("999311");
-      setIsInterState(false);
-    }
-    setErrors({});
-  }, [isOpen, item]);
+const TaxRateForm: React.FC<Omit<TaxRateModalProps, "isOpen">> = ({
+  onClose,
+  onSave,
+  item,
+}) => {
+  const [ruleName, setRuleName] = useState(item?.ruleName ?? "");
+  const [countryCode, setCountryCode] = useState(item?.countryCode || "IN");
+  const [taxType, setTaxType] = useState(item?.taxType || "GST_CGST");
+  const [ratePercent, setRatePercent] = useState(item ? item.ratePercent : "9");
+  const [hsnSacCode, setHsnSacCode] = useState(item ? item.hsnSacCode || "" : "999311");
+  const [isInterState, setIsInterState] = useState(Boolean(item?.isInterState));
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,12 +101,6 @@ export const TaxRateModal: React.FC<TaxRateModalProps> = ({
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={item ? "Edit Regional Tax Rule" : "Add Regional Tax Rule"}
-      className="max-w-md"
-    >
       <form onSubmit={handleSubmit} className="space-y-3.5">
         <div className="space-y-1">
           <Label htmlFor="tax-name" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -203,6 +199,5 @@ export const TaxRateModal: React.FC<TaxRateModalProps> = ({
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };

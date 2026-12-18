@@ -4,7 +4,19 @@
  */
 
 import type { UnifiedDiagnosticsSection, UnifiedPatientsSection } from '@elovira/contracts';
-import { Badge, Card, CardContent, CardHeader, CardTitle } from '@elovira/ui';
+import {
+  Badge,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@elovira/ui';
 import { AlertCircle, FlaskConical, ScanLine, ShieldAlert, UserPlus, Users } from 'lucide-react';
 import { Link } from 'react-router';
 
@@ -58,39 +70,39 @@ export function DiagnosticsOverviewWidget({ data }: { data?: UnifiedDiagnosticsS
         </div>
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <div className="lg:col-span-8 overflow-x-auto rounded-xs border border-slate-200 dark:border-slate-800">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b text-muted-foreground">
-                <tr>
-                  <th className="px-3 py-2 font-semibold">Order #</th>
-                  <th className="px-3 py-2 font-semibold">Patient</th>
-                  <th className="px-3 py-2 font-semibold">Test</th>
-                  <th className="px-3 py-2 font-semibold text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="lg:col-span-8 rounded-xs border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <Table className="text-xs">
+              <TableHeader className="bg-slate-50 dark:bg-slate-800/60 border-b text-muted-foreground">
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="px-3 py-2 h-auto font-semibold">Order #</TableHead>
+                  <TableHead className="px-3 py-2 h-auto font-semibold">Patient</TableHead>
+                  <TableHead className="px-3 py-2 h-auto font-semibold">Test</TableHead>
+                  <TableHead className="px-3 py-2 h-auto font-semibold text-right">Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {(data?.recentLabOrders ?? []).length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="px-3 py-6 text-center text-muted-foreground">
+                  <TableRow>
+                    <TableCell colSpan={4} className="px-3 py-6 text-center text-muted-foreground">
                       No diagnostic lab orders in selected scope.
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   data?.recentLabOrders.slice(0, 6).map((ord) => (
-                    <tr key={ord.id}>
-                      <td className="px-3 py-2 font-mono font-medium">{ord.orderNumber}</td>
-                      <td className="px-3 py-2">{ord.patientName}</td>
-                      <td className="px-3 py-2">{ord.testName}</td>
-                      <td className="px-3 py-2 text-right">
+                    <TableRow key={ord.id}>
+                      <TableCell className="px-3 py-2 font-mono font-medium">{ord.orderNumber}</TableCell>
+                      <TableCell className="px-3 py-2">{ord.patientName}</TableCell>
+                      <TableCell className="px-3 py-2">{ord.testName}</TableCell>
+                      <TableCell className="px-3 py-2 text-right">
                         <Badge variant="outline" className="rounded-xs text-[10px]">
                           {ord.status.replace(/_/g, ' ')}
                         </Badge>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
 
           <div className="lg:col-span-4 rounded-xs border border-slate-200 p-3 dark:border-slate-800 space-y-2">

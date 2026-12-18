@@ -17,10 +17,12 @@ import timeGridPlugin from "@fullcalendar/timegrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import type { CalendarEvent } from "../types/calendar";
 
+type FullCalendarProps = React.ComponentProps<typeof FullCalendar>;
+
 export interface CalendarBoardProps {
   events: CalendarEvent[];
-  onDateClick: (arg: any) => void;
-  onEventClick: (arg: any) => void;
+  onDateClick: (arg: { dateStr: string }) => void;
+  onEventClick: (arg: { event: CalendarEvent }) => void;
 }
 
 /**
@@ -34,8 +36,22 @@ export const CalendarBoard: React.FC<CalendarBoardProps> = ({
   onDateClick,
   onEventClick,
 }) => {
-  const renderEventContent = (eventInfo: any) => {
-    const avatars = eventInfo.event.extendedProps?.avatars || [];
+  const handleEventClick: FullCalendarProps["eventClick"] = (info) => {
+    const ext = info.event.extendedProps as CalendarEvent["extendedProps"] | undefined;
+    onEventClick({
+      event: {
+        id: info.event.id,
+        title: info.event.title,
+        start: info.event.startStr,
+        end: info.event.endStr || undefined,
+        extendedProps: ext,
+      },
+    });
+  };
+
+  const renderEventContent: FullCalendarProps["eventContent"] = (eventInfo) => {
+    const avatars =
+      (eventInfo.event.extendedProps as CalendarEvent["extendedProps"] | undefined)?.avatars ?? [];
 
     if (avatars.length > 0) {
       return (
@@ -78,7 +94,7 @@ export const CalendarBoard: React.FC<CalendarBoardProps> = ({
             }}
             events={events}
             dateClick={onDateClick}
-            eventClick={onEventClick}
+            eventClick={handleEventClick}
             eventContent={renderEventContent}
             editable={true}
             selectable={true}

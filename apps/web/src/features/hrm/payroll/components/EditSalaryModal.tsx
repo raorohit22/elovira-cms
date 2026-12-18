@@ -11,8 +11,8 @@
  * @module features/hrm/payroll/components/EditSalaryModal
  */
 
-import React, { useEffect, useState } from "react";
-import { Modal, Button, Input } from "@elovira/ui";
+import React, { useState } from "react";
+import { Modal, Button, Input, Label } from "@elovira/ui";
 import type { PayrollRecord } from "../types/payroll";
 
 export interface EditSalaryModalProps {
@@ -27,38 +27,43 @@ export const EditSalaryModal: React.FC<EditSalaryModalProps> = ({
   payroll,
   onClose,
   onSave,
+}) => (
+  <Modal
+    isOpen={isOpen}
+    onClose={onClose}
+    title="Edit Employee Salary"
+    className="sm:max-w-2xl"
+    bodyClassName="p-6 max-h-[85vh] overflow-y-auto"
+  >
+    {isOpen ? (
+      <EditSalaryForm
+        key={payroll?.id ?? "empty"}
+        payroll={payroll}
+        onClose={onClose}
+        onSave={onSave}
+      />
+    ) : null}
+  </Modal>
+);
+
+const EditSalaryForm: React.FC<Omit<EditSalaryModalProps, "isOpen">> = ({
+  payroll,
+  onClose,
+  onSave,
 }) => {
-  const [basicSalary, setBasicSalary] = useState(1200);
-  const [da, setDa] = useState(480);
-  const [hra, setHra] = useState(180);
-  const [conveyance, setConveyance] = useState(60);
-  const [medicalAllowance, setMedicalAllowance] = useState(50);
-  const [otherEarnings, setOtherEarnings] = useState(30);
+  const [basicSalary, setBasicSalary] = useState(payroll?.earnings.basicSalary ?? 1200);
+  const [da, setDa] = useState(payroll?.earnings.da ?? 480);
+  const [hra, setHra] = useState(payroll?.earnings.hra ?? 180);
+  const [conveyance, setConveyance] = useState(payroll?.earnings.conveyance ?? 60);
+  const [medicalAllowance, setMedicalAllowance] = useState(payroll?.earnings.medicalAllowance ?? 50);
+  const [otherEarnings, setOtherEarnings] = useState(payroll?.earnings.others ?? 30);
 
-  const [tds, setTds] = useState(240);
-  const [esi, setEsi] = useState(110);
-  const [pf, setPf] = useState(90);
-  const [profTax, setProfTax] = useState(40);
-  const [labourWelfare, setLabourWelfare] = useState(20);
-  const [otherDeductions, setOtherDeductions] = useState(0);
-
-  useEffect(() => {
-    if (payroll) {
-      setBasicSalary(payroll.earnings.basicSalary);
-      setDa(payroll.earnings.da);
-      setHra(payroll.earnings.hra);
-      setConveyance(payroll.earnings.conveyance);
-      setMedicalAllowance(payroll.earnings.medicalAllowance);
-      setOtherEarnings(payroll.earnings.others);
-
-      setTds(payroll.deductions.tds);
-      setEsi(payroll.deductions.esi);
-      setPf(payroll.deductions.pf);
-      setProfTax(payroll.deductions.profTax);
-      setLabourWelfare(payroll.deductions.labourWelfare);
-      setOtherDeductions(payroll.deductions.others);
-    }
-  }, [payroll]);
+  const [tds, setTds] = useState(payroll?.deductions.tds ?? 240);
+  const [esi, setEsi] = useState(payroll?.deductions.esi ?? 110);
+  const [pf, setPf] = useState(payroll?.deductions.pf ?? 90);
+  const [profTax, setProfTax] = useState(payroll?.deductions.profTax ?? 40);
+  const [labourWelfare, setLabourWelfare] = useState(payroll?.deductions.labourWelfare ?? 20);
+  const [otherDeductions, setOtherDeductions] = useState(payroll?.deductions.others ?? 0);
 
   const totalEarnings =
     basicSalary + da + hra + conveyance + medicalAllowance + otherEarnings;
@@ -95,20 +100,13 @@ export const EditSalaryModal: React.FC<EditSalaryModalProps> = ({
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title="Edit Employee Salary"
-      className="sm:max-w-2xl"
-      bodyClassName="p-6 max-h-[85vh] overflow-y-auto"
-    >
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Employee Summary & Net Salary */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               Employee
-            </label>
+            </Label>
             <div className="flex items-center gap-2 p-2 rounded-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40">
               <img
                 src={payroll?.employeeAvatar}
@@ -123,9 +121,9 @@ export const EditSalaryModal: React.FC<EditSalaryModalProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               Net Monthly Salary ($)
-            </label>
+            </Label>
             <Input
               type="text"
               readOnly
@@ -144,9 +142,9 @@ export const EditSalaryModal: React.FC<EditSalaryModalProps> = ({
             </h6>
             <div className="space-y-2">
               <div>
-                <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                <Label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
                   Basic Salary *
-                </label>
+                </Label>
                 <Input
                   type="number"
                   min="0"
@@ -157,9 +155,9 @@ export const EditSalaryModal: React.FC<EditSalaryModalProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                <Label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
                   DA (40%) *
-                </label>
+                </Label>
                 <Input
                   type="number"
                   min="0"
@@ -170,9 +168,9 @@ export const EditSalaryModal: React.FC<EditSalaryModalProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                <Label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
                   HRA (15%) *
-                </label>
+                </Label>
                 <Input
                   type="number"
                   min="0"
@@ -183,9 +181,9 @@ export const EditSalaryModal: React.FC<EditSalaryModalProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                <Label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
                   Conveyance *
-                </label>
+                </Label>
                 <Input
                   type="number"
                   min="0"
@@ -196,9 +194,9 @@ export const EditSalaryModal: React.FC<EditSalaryModalProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                <Label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
                   Medical Allowance *
-                </label>
+                </Label>
                 <Input
                   type="number"
                   min="0"
@@ -209,9 +207,9 @@ export const EditSalaryModal: React.FC<EditSalaryModalProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                <Label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
                   Others *
-                </label>
+                </Label>
                 <Input
                   type="number"
                   min="0"
@@ -231,9 +229,9 @@ export const EditSalaryModal: React.FC<EditSalaryModalProps> = ({
             </h6>
             <div className="space-y-2">
               <div>
-                <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                <Label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
                   TDS *
-                </label>
+                </Label>
                 <Input
                   type="number"
                   min="0"
@@ -244,9 +242,9 @@ export const EditSalaryModal: React.FC<EditSalaryModalProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                <Label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
                   ESI
-                </label>
+                </Label>
                 <Input
                   type="number"
                   min="0"
@@ -256,9 +254,9 @@ export const EditSalaryModal: React.FC<EditSalaryModalProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                <Label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
                   PF *
-                </label>
+                </Label>
                 <Input
                   type="number"
                   min="0"
@@ -269,9 +267,9 @@ export const EditSalaryModal: React.FC<EditSalaryModalProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                <Label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
                   Prof Tax *
-                </label>
+                </Label>
                 <Input
                   type="number"
                   min="0"
@@ -282,9 +280,9 @@ export const EditSalaryModal: React.FC<EditSalaryModalProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                <Label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
                   Labour Welfare *
-                </label>
+                </Label>
                 <Input
                   type="number"
                   min="0"
@@ -295,9 +293,9 @@ export const EditSalaryModal: React.FC<EditSalaryModalProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                <Label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
                   Others *
-                </label>
+                </Label>
                 <Input
                   type="number"
                   min="0"
@@ -331,6 +329,5 @@ export const EditSalaryModal: React.FC<EditSalaryModalProps> = ({
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };

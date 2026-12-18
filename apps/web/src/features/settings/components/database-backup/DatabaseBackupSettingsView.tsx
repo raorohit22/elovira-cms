@@ -4,7 +4,7 @@
  * @module features/settings/components/database-backup/DatabaseBackupSettingsView
  */
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CheckCircle2,
@@ -58,10 +58,10 @@ export const DatabaseBackupSettingsView: React.FC = () => {
   const [deletingItem, setDeletingItem] = useState<BackupItem | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  const notify = (msg: string) => {
+  const notify = useCallback((msg: string) => {
     setFeedback(msg);
     setTimeout(() => setFeedback(null), 4000);
-  };
+  }, []);
 
   const { data: snapshots = [] } = useQuery<ApiBackupSnapshot[]>({
     queryKey: ["backup-snapshots"],
@@ -114,13 +114,13 @@ export const DatabaseBackupSettingsView: React.FC = () => {
     },
   });
 
-  const verifySnapshot = async (item: BackupItem) => {
+  const verifySnapshot = useCallback(async (item: BackupItem) => {
     await apiClient.post(`/backup/snapshots/${item.id}/verify`, {});
     qc.invalidateQueries({ queryKey: ["backup-snapshots"] });
     notify(`Verified cryptographic SHA-256 checksum for ${item.name}.`);
-  };
+  }, [notify, qc]);
 
-  const simulateRestore = async (item: BackupItem) => {
+  const simulateRestore = useCallback(async (item: BackupItem) => {
     const res = await apiClient.post<{ tablesRestored?: number; scratchDatabase?: string }>(
       `/backup/snapshots/${item.id}/simulate-restore`,
       { forceLiveDrill: true },
@@ -128,15 +128,15 @@ export const DatabaseBackupSettingsView: React.FC = () => {
     notify(
       `Restore rehearsal verified (${res.tablesRestored ?? 0} tables into ${res.scratchDatabase || "scratch DB"}).`,
     );
-  };
+  }, [notify]);
 
-  const handleDownload = async (item: BackupItem) => {
+  const handleDownload = useCallback(async (item: BackupItem) => {
     await downloadProtectedFile(
       `/backup/snapshots/${item.id}/download`,
       item.name.endsWith(".sql") ? item.name : `${item.name}.sql`,
     );
     notify(`Downloaded ${item.name}.`);
-  };
+  }, [notify]);
 
   const columnHelper = createColumnHelper<typeof stockFeatures, BackupItem>();
 
@@ -224,7 +224,7 @@ export const DatabaseBackupSettingsView: React.FC = () => {
         meta: { className: "w-[80px] text-right" },
       }),
     ],
-    [columnHelper],
+    [columnHelper, handleDownload, simulateRestore, verifySnapshot],
   );
 
   return (

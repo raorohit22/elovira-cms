@@ -79,21 +79,22 @@ export const DoctorAvailability: React.FC<DoctorAvailabilityProps> = ({
           {DAYS.map(({ key, label }) => {
             const isActive = activeDay === key;
             return (
-              <button
+              <Button
                 key={key}
                 type="button"
+                variant="ghost"
                 onClick={() => {
                   setActiveDay(key);
                   setSelectedSlot(null);
                 }}
-                className={`flex-1 py-2.5 px-3 text-sm text-center transition-colors cursor-pointer border-b-2 bg-transparent outline-none focus:outline-none ${
+                className={`flex-1 h-auto py-2.5 px-3 rounded-none text-sm text-center border-b-2 bg-transparent hover:bg-transparent ${
                   isActive
-                    ? "border-primary text-primary font-semibold"
+                    ? "border-primary text-primary hover:text-primary font-semibold"
                     : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 font-medium"
                 }`}
               >
                 {label}
-              </button>
+              </Button>
             );
           })}
         </div>

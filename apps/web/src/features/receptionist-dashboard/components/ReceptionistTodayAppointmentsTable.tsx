@@ -8,7 +8,6 @@ import React from "react";
 import { Link } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
-import { toast } from "sonner";
 
 import {
   Card,
@@ -16,6 +15,13 @@ import {
   CardTitle,
   CardContent,
   Button,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  toast,
 } from "@elovira/ui";
 import { cn } from "@/lib/utils";
 import { apiClient } from "@/lib/api-client";
@@ -65,66 +71,64 @@ export const ReceptionistTodayAppointmentsTable: React.FC = () => {
         </Button>
       </CardHeader>
       <CardContent className="p-0">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-slate-50 dark:bg-slate-900 border-b text-slate-500">
-              <tr>
-                <th className="px-4 py-3 font-semibold">Patient</th>
-                <th className="px-4 py-3 font-semibold">Doctor</th>
-                <th className="px-4 py-3 font-semibold">Time</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
-                <th className="px-4 py-3 font-semibold text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {isLoading ? (
-                <tr>
-                  <td colSpan={5} className="py-8 text-center text-muted-foreground">
-                    <div className="flex items-center justify-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Loading...</div>
-                  </td>
-                </tr>
-              ) : appointments.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-8 text-center text-muted-foreground">No appointments scheduled.</td>
-                </tr>
-              ) : (
-                appointments.slice(0, 6).map((row) => {
-                  const { label, badgeClass } = getStatusBadge(row.status);
-                  const canCheckIn = row.status === "SCHEDULED" || row.status === "CONFIRMED";
-                  return (
-                    <tr key={row.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50">
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2.5">
-                          <img src={avatar06} alt={row.patientName || "Patient"} className="h-8 w-8 rounded-full object-cover" />
-                          <div>
-                            <span className="font-semibold block">{row.patientName || "Patient"}</span>
-                            <span className="text-[11px] text-muted-foreground">{row.appointmentNumber}</span>
-                          </div>
+        <Table className="text-xs">
+          <TableHeader className="bg-slate-50 dark:bg-slate-900 border-b text-slate-500">
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="px-4 py-3 h-auto font-semibold">Patient</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Doctor</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Time</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Status</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold text-right">Action</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+            {isLoading ? (
+              <TableRow>
+                <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
+                  <div className="flex items-center justify-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Loading...</div>
+                </TableCell>
+              </TableRow>
+            ) : appointments.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">No appointments scheduled.</TableCell>
+              </TableRow>
+            ) : (
+              appointments.slice(0, 6).map((row) => {
+                const { label, badgeClass } = getStatusBadge(row.status);
+                const canCheckIn = row.status === "SCHEDULED" || row.status === "CONFIRMED";
+                return (
+                  <TableRow key={row.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50">
+                    <TableCell className="px-4 py-3">
+                      <div className="flex items-center gap-2.5">
+                        <img src={avatar06} alt={row.patientName || "Patient"} className="h-8 w-8 rounded-full object-cover" />
+                        <div>
+                          <span className="font-semibold block">{row.patientName || "Patient"}</span>
+                          <span className="text-[11px] text-muted-foreground">{row.appointmentNumber}</span>
                         </div>
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">{row.doctorName || "Practitioner"}</td>
-                      <td className="px-4 py-3">{new Date(row.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</td>
-                      <td className="px-4 py-3">
-                        <span className={cn("px-2 py-0.5 rounded-xs text-[10px] font-semibold border", badgeClass)}>{label}</span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        {canCheckIn ? (
-                          <Button onClick={() => handleCheckIn(row)} size="sm" disabled={generateToken.isPending} className="h-7 px-2.5 text-xs bg-primary text-white">
-                            Check In
-                          </Button>
-                        ) : (
-                          <Button asChild variant="outline" size="sm" className="h-7 px-2.5 text-xs">
-                            <Link to="/receptionist-appointments">View</Link>
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-muted-foreground">{row.doctorName || "Practitioner"}</TableCell>
+                    <TableCell className="px-4 py-3">{new Date(row.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</TableCell>
+                    <TableCell className="px-4 py-3">
+                      <span className={cn("px-2 py-0.5 rounded-xs text-[10px] font-semibold border", badgeClass)}>{label}</span>
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-right">
+                      {canCheckIn ? (
+                        <Button onClick={() => handleCheckIn(row)} size="sm" disabled={generateToken.isPending} className="h-7 px-2.5 text-xs bg-primary text-white">
+                          Check In
+                        </Button>
+                      ) : (
+                        <Button asChild variant="outline" size="sm" className="h-7 px-2.5 text-xs">
+                          <Link to="/receptionist-appointments">View</Link>
+                        </Button>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
       </CardContent>
     </Card>
   );

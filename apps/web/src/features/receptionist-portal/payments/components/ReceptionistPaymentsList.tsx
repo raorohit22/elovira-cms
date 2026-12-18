@@ -17,8 +17,20 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  toast,
+  Label,
 } from "@elovira/ui";
-import { toast } from "sonner";
 import { useFinanceTransactions } from "@/lib/hooks/use-finance";
 import { useInvoices, useRecordPayment, type RecordPaymentPayload } from "@/lib/hooks/use-billing";
 
@@ -109,38 +121,36 @@ export const ReceptionistPaymentsList: React.FC = () => {
 
       <Card className="border-slate-200 dark:border-slate-800 shadow-xs rounded-xs overflow-hidden">
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-500">
-                <tr>
-                  <th className="px-4 py-3 font-semibold">Transaction</th>
-                  <th className="px-4 py-3 font-semibold">Patient</th>
-                  <th className="px-4 py-3 font-semibold">Description</th>
-                  <th className="px-4 py-3 font-semibold">Paid Date</th>
-                  <th className="px-4 py-3 font-semibold">Method</th>
-                  <th className="px-4 py-3 font-semibold">Amount</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {filtered.length === 0 ? (
-                  <tr><td colSpan={7} className="px-4 py-6 text-center text-muted-foreground">{isLoading ? "Loading payments..." : "No payments found."}</td></tr>
-                ) : (
-                  filtered.map((item) => (
-                    <tr key={item.id}>
-                      <td className="px-4 py-3 font-mono font-semibold">{item.transactionId}</td>
-                      <td className="px-4 py-3 font-semibold">{item.patient.name}</td>
-                      <td className="px-4 py-3 text-muted-foreground">{item.description}</td>
-                      <td className="px-4 py-3">{item.paidDate}</td>
-                      <td className="px-4 py-3">{item.paymentMethod}</td>
-                      <td className="px-4 py-3 font-semibold">${Number(item.amount || 0).toFixed(2)}</td>
-                      <td className="px-4 py-3"><span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-emerald-500/10 text-emerald-600">{item.status}</span></td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+          <Table className="text-xs">
+            <TableHeader className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-500">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="px-4 py-3 h-auto font-semibold">Transaction</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Patient</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Description</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Paid Date</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Method</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Amount</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {filtered.length === 0 ? (
+                <TableRow><TableCell colSpan={7} className="px-4 py-6 text-center text-muted-foreground">{isLoading ? "Loading payments..." : "No payments found."}</TableCell></TableRow>
+              ) : (
+                filtered.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell className="px-4 py-3 font-mono font-semibold">{item.transactionId}</TableCell>
+                    <TableCell className="px-4 py-3 font-semibold">{item.patient.name}</TableCell>
+                    <TableCell className="px-4 py-3 text-muted-foreground">{item.description}</TableCell>
+                    <TableCell className="px-4 py-3">{item.paidDate}</TableCell>
+                    <TableCell className="px-4 py-3">{item.paymentMethod}</TableCell>
+                    <TableCell className="px-4 py-3 font-semibold">${Number(item.amount || 0).toFixed(2)}</TableCell>
+                    <TableCell className="px-4 py-3"><span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-emerald-500/10 text-emerald-600">{item.status}</span></TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
 
@@ -149,23 +159,45 @@ export const ReceptionistPaymentsList: React.FC = () => {
           <DialogHeader><DialogTitle className="text-base font-bold">Record Invoice Payment</DialogTitle></DialogHeader>
           <form onSubmit={handleRecordPayment} className="space-y-3 text-xs">
             <div>
-              <label className="font-semibold block mb-1">Open Invoice *</label>
-              <select value={invoiceId || unpaidInvoices[0]?.id || ""} onChange={(e) => setInvoiceId(e.target.value)} className="w-full h-8 rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2" required>
-                {unpaidInvoices.length === 0 ? <option value="">No unpaid invoices</option> : unpaidInvoices.map((inv) => (
-                  <option key={inv.id} value={inv.id}>#{inv.invoiceNumber} — {inv.patientName || inv.patientId} (${Number(inv.balanceAmount ?? inv.totalAmount).toFixed(2)} due)</option>
-                ))}
-              </select>
+              <Label className="font-semibold block mb-1">Open Invoice *</Label>
+              <Select
+                value={unpaidInvoices.length === 0 ? "__none__" : invoiceId || unpaidInvoices[0]?.id || undefined}
+                onValueChange={(value) => {
+                  if (value !== "__none__") setInvoiceId(value);
+                }}
+                disabled={unpaidInvoices.length === 0}
+              >
+                <SelectTrigger className="w-full h-8 text-xs rounded-xs">
+                  <SelectValue placeholder="Select unpaid invoice" />
+                </SelectTrigger>
+                <SelectContent>
+                  {unpaidInvoices.length === 0 ? (
+                    <SelectItem value="__none__">No unpaid invoices</SelectItem>
+                  ) : (
+                    unpaidInvoices.map((inv) => (
+                      <SelectItem key={inv.id} value={inv.id}>
+                        #{inv.invoiceNumber} — {inv.patientName || inv.patientId} (${Number(inv.balanceAmount ?? inv.totalAmount).toFixed(2)} due)
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <div><label className="font-semibold block mb-1">Amount ($) *</label><Input type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} className="h-8 text-xs" required /></div>
+              <div><Label className="font-semibold block mb-1">Amount ($) *</Label><Input type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} className="h-8 text-xs" required /></div>
               <div>
-                <label className="font-semibold block mb-1">Method</label>
-                <select value={method} onChange={(e) => setMethod(e.target.value as RecordPaymentPayload["paymentMethod"])} className="w-full h-8 rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2">
-                  <option value="CREDIT_CARD">Credit Card</option>
-                  <option value="CASH">Cash</option>
-                  <option value="UPI">UPI</option>
-                  <option value="INSURANCE">Insurance</option>
-                </select>
+                <Label className="font-semibold block mb-1">Method</Label>
+                <Select value={method} onValueChange={(value) => setMethod(value as RecordPaymentPayload["paymentMethod"])}>
+                  <SelectTrigger className="w-full h-8 text-xs rounded-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="CREDIT_CARD">Credit Card</SelectItem>
+                    <SelectItem value="CASH">Cash</SelectItem>
+                    <SelectItem value="UPI">UPI</SelectItem>
+                    <SelectItem value="INSURANCE">Insurance</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
             <DialogFooter className="pt-2">

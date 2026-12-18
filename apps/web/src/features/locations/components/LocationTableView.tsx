@@ -187,7 +187,7 @@ export const LocationTableView: React.FC<LocationTableViewProps> = ({
   return (
     <DataTable
       tableName="Locations"
-      columns={columns as any}
+      columns={columns}
       data={locations}
       sorting={sorting}
       setSorting={setSorting}

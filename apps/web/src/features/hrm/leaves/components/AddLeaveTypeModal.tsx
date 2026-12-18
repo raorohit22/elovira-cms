@@ -23,6 +23,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
 import type { LeaveTypeFormData, LeaveTypeStatus } from "../types/leave";
 
@@ -78,9 +79,9 @@ export const AddLeaveTypeModal: React.FC<AddLeaveTypeModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Leave Type Name */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Leave Type <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Input
             placeholder="e.g. Parental Leave"
             value={name}
@@ -92,9 +93,9 @@ export const AddLeaveTypeModal: React.FC<AddLeaveTypeModalProps> = ({
 
         {/* Leave Quota */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Leave Quota (Days) <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Input
             type="number"
             min="1"
@@ -107,9 +108,9 @@ export const AddLeaveTypeModal: React.FC<AddLeaveTypeModalProps> = ({
 
         {/* Status */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Status
-          </label>
+          </Label>
           <Select
             value={status}
             onValueChange={(val) => setStatus(val as LeaveTypeStatus)}
@@ -130,9 +131,9 @@ export const AddLeaveTypeModal: React.FC<AddLeaveTypeModalProps> = ({
 
         {/* Description */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Description
-          </label>
+          </Label>
           <Textarea
             placeholder="Describe policy details or eligibility requirements..."
             value={description}

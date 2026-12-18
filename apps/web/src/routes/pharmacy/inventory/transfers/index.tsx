@@ -7,9 +7,8 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftRight, Building2, CheckCircle2, Clock, Plus } from "lucide-react";
-import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { TransferStockModal } from "@/features/inventory/components/TransferStockModal";
 import { TransfersTableView } from "@/features/inventory/components/TransfersTableView";
 import { ViewTransferModal } from "@/features/inventory/components/ViewTransferModal";

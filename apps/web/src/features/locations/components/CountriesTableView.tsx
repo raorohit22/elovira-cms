@@ -168,7 +168,7 @@ export const CountriesTableView: React.FC<CountriesTableViewProps> = ({
   return (
     <DataTable
       tableName="Countries"
-      columns={columns as any}
+      columns={columns}
       data={data}
       sorting={sorting}
       setSorting={setSorting}

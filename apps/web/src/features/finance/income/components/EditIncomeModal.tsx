@@ -9,7 +9,7 @@
  * @module features/finance/income/components/EditIncomeModal
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import {
   Modal,
   Button,
@@ -19,7 +19,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { usePatients } from "@/lib/hooks/use-patients";
 import type {
   IncomeItem,
@@ -60,24 +62,19 @@ export const EditIncomeModal: React.FC<EditIncomeModalProps> = ({
     [patients],
   );
 
-  const [incomeName, setIncomeName] = useState("");
-  const [amount, setAmount] = useState<number | "">("");
-  const [date, setDate] = useState("");
-  const [receivedFromId, setReceivedFromId] = useState("");
-  const [paymentMethod, setPaymentMethod] =
-    useState<IncomePaymentMethod>("PayPal");
-  const [status, setStatus] = useState<IncomeStatus>("Received");
-
-  useEffect(() => {
-    if (income) {
-      setIncomeName(income.incomeName);
-      setAmount(income.amount);
-      setDate(income.date);
-      setReceivedFromId(income.receivedFrom.id);
-      setPaymentMethod(income.paymentMethod);
-      setStatus(income.status);
-    }
-  }, [income]);
+  const baseIncome = useMemo(
+    () => ({
+      incomeName: income?.incomeName ?? "",
+      amount: (income?.amount ?? "") as number | "",
+      date: income?.date ?? "",
+      receivedFromId: income?.receivedFrom.id ?? "",
+      paymentMethod: income?.paymentMethod ?? ("PayPal" as IncomePaymentMethod),
+      status: income?.status ?? ("Received" as IncomeStatus),
+    }),
+    [income],
+  );
+  const [form, setForm] = useServerDraft(baseIncome, `${income?.id ?? ""}-${isOpen}`);
+  const { incomeName, amount, date, receivedFromId, paymentMethod, status } = form;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -111,13 +108,13 @@ export const EditIncomeModal: React.FC<EditIncomeModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Income Name */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Income Name <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Input
             type="text"
             value={incomeName}
-            onChange={(e) => setIncomeName(e.target.value)}
+            onChange={(e) => setForm((p) => ({ ...p, incomeName: e.target.value }))}
             className="h-9 text-xs"
             required
           />
@@ -126,16 +123,19 @@ export const EditIncomeModal: React.FC<EditIncomeModalProps> = ({
         {/* Amount & Date */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               Amount ($) <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               type="number"
               min="0"
               step="any"
               value={amount}
               onChange={(e) =>
-                setAmount(e.target.value === "" ? "" : Number(e.target.value))
+                setForm((p) => ({
+                  ...p,
+                  amount: e.target.value === "" ? "" : Number(e.target.value),
+                }))
               }
               className="h-9 text-xs"
               required
@@ -143,14 +143,14 @@ export const EditIncomeModal: React.FC<EditIncomeModalProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               Date <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               type="text"
               placeholder="e.g. 30 Apr 2025"
               value={date}
-              onChange={(e) => setDate(e.target.value)}
+              onChange={(e) => setForm((p) => ({ ...p, date: e.target.value }))}
               className="h-9 text-xs"
               required
             />
@@ -159,10 +159,13 @@ export const EditIncomeModal: React.FC<EditIncomeModalProps> = ({
 
         {/* Received From */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Received From <span className="text-rose-500">*</span>
-          </label>
-          <Select value={receivedFromId} onValueChange={setReceivedFromId}>
+          </Label>
+          <Select
+            value={receivedFromId}
+            onValueChange={(val) => setForm((p) => ({ ...p, receivedFromId: val }))}
+          >
             <SelectTrigger className="h-9 text-xs">
               <SelectValue placeholder="Select Patient / Client" />
             </SelectTrigger>
@@ -187,13 +190,13 @@ export const EditIncomeModal: React.FC<EditIncomeModalProps> = ({
         {/* Payment Method & Status */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               Payment Method <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Select
               value={paymentMethod}
               onValueChange={(val) =>
-                setPaymentMethod(val as IncomePaymentMethod)
+                setForm((p) => ({ ...p, paymentMethod: val as IncomePaymentMethod }))
               }
             >
               <SelectTrigger className="h-9 text-xs">
@@ -220,12 +223,12 @@ export const EditIncomeModal: React.FC<EditIncomeModalProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               Status <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Select
               value={status}
-              onValueChange={(val) => setStatus(val as IncomeStatus)}
+              onValueChange={(val) => setForm((p) => ({ ...p, status: val as IncomeStatus }))}
             >
               <SelectTrigger className="h-9 text-xs">
                 <SelectValue placeholder="Select Status" />

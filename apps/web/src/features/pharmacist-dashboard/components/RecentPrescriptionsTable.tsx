@@ -14,6 +14,12 @@ import {
   CardHeader,
   CardTitle,
   CardContent,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@elovira/ui";
 import { usePharmacistTelemetry } from "@/lib/hooks/use-dashboard-stats";
 
@@ -37,32 +43,30 @@ export const RecentPrescriptionsTable: React.FC = () => {
         ) : prescriptions.length === 0 ? (
           <div className="py-10 text-center text-xs text-muted-foreground">No prescriptions queued yet.</div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-900 border-b text-slate-500">
-                <tr>
-                  <th className="px-4 py-3 font-semibold">Rx Number</th>
-                  <th className="px-4 py-3 font-semibold">Patient</th>
-                  <th className="px-4 py-3 font-semibold">Medications</th>
-                  <th className="px-4 py-3 font-semibold">Prescriber</th>
-                  <th className="px-4 py-3 font-semibold text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {prescriptions.map((rx) => (
-                  <tr key={rx.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50">
-                    <td className="px-4 py-3 font-semibold text-primary">{rx.prescriptionNumber}</td>
-                    <td className="px-4 py-3">{rx.patientName}</td>
-                    <td className="px-4 py-3 max-w-[220px] truncate">{rx.medicationSummary}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{rx.prescribedBy}</td>
-                    <td className="px-4 py-3 text-right">
-                      <Badge variant="outline" className="text-[10px]">{rx.status}</Badge>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table className="text-xs">
+            <TableHeader className="bg-slate-50 dark:bg-slate-900 border-b text-slate-500">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="px-4 py-3 h-auto font-semibold">Rx Number</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Patient</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Medications</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Prescriber</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold text-right">Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {prescriptions.map((rx) => (
+                <TableRow key={rx.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50">
+                  <TableCell className="px-4 py-3 font-semibold text-primary">{rx.prescriptionNumber}</TableCell>
+                  <TableCell className="px-4 py-3">{rx.patientName}</TableCell>
+                  <TableCell className="px-4 py-3 max-w-[220px] truncate">{rx.medicationSummary}</TableCell>
+                  <TableCell className="px-4 py-3 text-muted-foreground">{rx.prescribedBy}</TableCell>
+                  <TableCell className="px-4 py-3 text-right">
+                    <Badge variant="outline" className="text-[10px]">{rx.status}</Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )}
       </CardContent>
     </Card>

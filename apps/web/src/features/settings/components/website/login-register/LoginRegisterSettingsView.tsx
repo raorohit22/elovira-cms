@@ -7,8 +7,7 @@
 
 import React, { useState } from "react";
 import { Settings, ShieldCheck, Trash2 } from "lucide-react";
-import { toast } from "sonner";
-import { Button, Card, CardContent, CardFooter, Switch } from "@elovira/ui";
+import { Button, Card, CardContent, CardFooter, Switch, toast } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { useTenantSetting } from "@/lib/hooks/use-settings";
 import type { SocialAuthProviderItem } from "../../../types/settings";

@@ -16,6 +16,8 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Lock, Eye, EyeOff } from "lucide-react";
 import {
+  Alert,
+  AlertDescription,
   Card,
   CardContent,
   Input,
@@ -73,9 +75,14 @@ export const ResetPasswordForm: React.FC<ResetPasswordFormProps> = ({
         </div>
 
         {errorMessage && (
-          <div className="p-2.5 mb-4 text-xs rounded-xs bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-900 shadow-xs">
-            {errorMessage}
-          </div>
+          <Alert
+            variant="destructive"
+            className="mb-4 py-2.5 px-3 rounded-xs bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900 shadow-xs"
+          >
+            <AlertDescription className="text-xs text-rose-700 dark:text-rose-400">
+              {errorMessage}
+            </AlertDescription>
+          </Alert>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -99,10 +106,12 @@ export const ResetPasswordForm: React.FC<ResetPasswordFormProps> = ({
                 placeholder="****************"
                 className="h-10 text-xs pl-9 pr-9 rounded-xs border-slate-200 dark:border-slate-800 bg-transparent shadow-xs focus-visible:ring-1 focus-visible:ring-primary"
               />
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-xs"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-transparent"
                 aria-label={showPassword ? "Hide password" : "Show password"}
               >
                 {showPassword ? (
@@ -110,7 +119,7 @@ export const ResetPasswordForm: React.FC<ResetPasswordFormProps> = ({
                 ) : (
                   <Eye className="w-4 h-4" />
                 )}
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -134,10 +143,12 @@ export const ResetPasswordForm: React.FC<ResetPasswordFormProps> = ({
                 placeholder="****************"
                 className="h-10 text-xs pl-9 pr-9 rounded-xs border-slate-200 dark:border-slate-800 bg-transparent shadow-xs focus-visible:ring-1 focus-visible:ring-primary"
               />
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-xs"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-transparent"
                 aria-label={
                   showConfirmPassword
                     ? "Hide confirm password"
@@ -149,7 +160,7 @@ export const ResetPasswordForm: React.FC<ResetPasswordFormProps> = ({
                 ) : (
                   <Eye className="w-4 h-4" />
                 )}
-              </button>
+              </Button>
             </div>
           </div>
 

@@ -6,8 +6,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Contrast, Upload, ZoomIn, ZoomOut } from "lucide-react";
-import { toast } from "sonner";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { API_BASE_URL } from "@/lib/api-client";
 
 const API_BASE = API_BASE_URL;

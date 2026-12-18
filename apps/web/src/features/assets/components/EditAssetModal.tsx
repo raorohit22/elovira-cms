@@ -12,7 +12,7 @@
  * @module features/assets/components/EditAssetModal
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Modal,
   Button,
@@ -26,6 +26,7 @@ import {
   Avatar,
   AvatarImage,
   AvatarFallback,
+  Label,
 } from "@elovira/ui";
 import { useClinicStaffList } from "@/lib/hooks/use-hrm";
 import type { Asset, AssetCondition, AssetStatus } from "../types/asset";
@@ -42,6 +43,28 @@ export const EditAssetModal: React.FC<EditAssetModalProps> = ({
   asset,
   onClose,
   onSave,
+}) => (
+  <Modal
+    isOpen={isOpen}
+    onClose={onClose}
+    title="Edit Asset"
+    className="sm:max-w-2xl flex flex-col overflow-hidden max-h-[90vh]"
+  >
+    {isOpen ? (
+      <EditAssetForm
+        key={asset?.id ?? "empty"}
+        asset={asset}
+        onClose={onClose}
+        onSave={onSave}
+      />
+    ) : null}
+  </Modal>
+);
+
+const EditAssetForm: React.FC<Omit<EditAssetModalProps, "isOpen">> = ({
+  asset,
+  onClose,
+  onSave,
 }) => {
   const { data: staffRows = [] } = useClinicStaffList();
   const assetUsers = useMemo(
@@ -55,39 +78,22 @@ export const EditAssetModal: React.FC<EditAssetModalProps> = ({
     [staffRows],
   );
 
-  const [assetName, setAssetName] = useState("");
-  const [userId, setUserId] = useState("");
-  const [purchaseDate, setPurchaseDate] = useState("");
-  const [purchaseFrom, setPurchaseFrom] = useState("");
-  const [manufacturer, setManufacturer] = useState("");
-  const [model, setModel] = useState("");
-  const [serialNumber, setSerialNumber] = useState("");
-  const [supplier, setSupplier] = useState("New one");
-  const [condition, setCondition] = useState<AssetCondition>("Good one");
-  const [warranty, setWarranty] = useState("");
-  const [warrantyEnd, setWarrantyEnd] = useState("");
-  const [amount, setAmount] = useState<number | string>(0);
-  const [status, setStatus] = useState<AssetStatus>("Approved");
-  const [description, setDescription] = useState("");
+  const [assetName, setAssetName] = useState(asset?.assetName ?? "");
+  const [selectedUserId, setSelectedUserId] = useState(asset?.user.id ?? "");
+  const [purchaseDate, setPurchaseDate] = useState(asset?.purchaseDate ?? "");
+  const [purchaseFrom, setPurchaseFrom] = useState(asset?.purchaseFrom || "");
+  const [manufacturer, setManufacturer] = useState(asset?.manufacturer || "");
+  const [model, setModel] = useState(asset?.model || "");
+  const [serialNumber, setSerialNumber] = useState(asset?.serialNumber || "");
+  const [supplier, setSupplier] = useState(asset?.supplier || "New one");
+  const [condition, setCondition] = useState<AssetCondition>(asset?.condition || "Good one");
+  const [warranty, setWarranty] = useState(asset?.warranty ?? "");
+  const warrantyEnd = asset?.warrantyEnd ?? "";
+  const [amount, setAmount] = useState<number | string>(asset?.amount ?? 0);
+  const [status, setStatus] = useState<AssetStatus>(asset?.status ?? "Approved");
+  const [description, setDescription] = useState(asset?.description || "");
 
-  useEffect(() => {
-    if (asset) {
-      setAssetName(asset.assetName);
-      setUserId(asset.user.id || assetUsers[0]?.id || "");
-      setPurchaseDate(asset.purchaseDate);
-      setPurchaseFrom(asset.purchaseFrom || "");
-      setManufacturer(asset.manufacturer || "");
-      setModel(asset.model || "");
-      setSerialNumber(asset.serialNumber || "");
-      setSupplier(asset.supplier || "New one");
-      setCondition(asset.condition || "Good one");
-      setWarranty(asset.warranty);
-      setWarrantyEnd(asset.warrantyEnd);
-      setAmount(asset.amount);
-      setStatus(asset.status);
-      setDescription(asset.description || "");
-    }
-  }, [asset, assetUsers]);
+  const userId = selectedUserId || assetUsers[0]?.id || "";
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -122,21 +128,15 @@ export const EditAssetModal: React.FC<EditAssetModalProps> = ({
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title="Edit Asset"
-      className="sm:max-w-2xl flex flex-col overflow-hidden max-h-[90vh]"
-    >
       <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
         {/* Form Body with scroll */}
         <div className="px-6 py-4 overflow-y-auto space-y-4 max-h-[calc(90vh-130px)]">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Asset Name */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Asset Name <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 required
                 placeholder="e.g. VitalScan Monitor"
@@ -148,10 +148,10 @@ export const EditAssetModal: React.FC<EditAssetModalProps> = ({
 
             {/* Asset User */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Asset User <span className="text-rose-500">*</span>
-              </label>
-              <Select value={userId} onValueChange={setUserId}>
+              </Label>
+              <Select value={userId} onValueChange={setSelectedUserId}>
                 <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                   <SelectValue placeholder="Select User" />
                 </SelectTrigger>
@@ -175,9 +175,9 @@ export const EditAssetModal: React.FC<EditAssetModalProps> = ({
 
             {/* Purchase Date */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Purchase Date <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 required
                 placeholder="dd/mm/yyyy"
@@ -189,9 +189,9 @@ export const EditAssetModal: React.FC<EditAssetModalProps> = ({
 
             {/* Purchase From */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Purchase From <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 required
                 placeholder="e.g. Medical Express Ltd"
@@ -203,9 +203,9 @@ export const EditAssetModal: React.FC<EditAssetModalProps> = ({
 
             {/* Manufacturer */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Manufacturer <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 required
                 placeholder="e.g. Endosys"
@@ -217,9 +217,9 @@ export const EditAssetModal: React.FC<EditAssetModalProps> = ({
 
             {/* Model */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Model <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 required
                 placeholder="e.g. CareKIT Pro"
@@ -231,9 +231,9 @@ export const EditAssetModal: React.FC<EditAssetModalProps> = ({
 
             {/* Serial Number */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Serial Number <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 required
                 placeholder="e.g. ENW12547E789"
@@ -245,9 +245,9 @@ export const EditAssetModal: React.FC<EditAssetModalProps> = ({
 
             {/* Supplier */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Supplier <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Select value={supplier} onValueChange={setSupplier}>
                 <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                   <SelectValue placeholder="Select Supplier" />
@@ -263,9 +263,9 @@ export const EditAssetModal: React.FC<EditAssetModalProps> = ({
 
             {/* Condition */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Condition <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Select value={condition} onValueChange={(val) => setCondition(val as AssetCondition)}>
                 <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                   <SelectValue placeholder="Select Condition" />
@@ -280,9 +280,9 @@ export const EditAssetModal: React.FC<EditAssetModalProps> = ({
 
             {/* Warranty */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Warranty <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 required
                 placeholder="e.g. 3 Years"
@@ -294,9 +294,9 @@ export const EditAssetModal: React.FC<EditAssetModalProps> = ({
 
             {/* Value (Amount) */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Value ($) <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 required
                 type="number"
@@ -311,9 +311,9 @@ export const EditAssetModal: React.FC<EditAssetModalProps> = ({
 
             {/* Status */}
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Status <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Select value={status} onValueChange={(val) => setStatus(val as AssetStatus)}>
                 <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                   <SelectValue placeholder="Select Status" />
@@ -329,9 +329,9 @@ export const EditAssetModal: React.FC<EditAssetModalProps> = ({
 
           {/* Description */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Description <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Textarea
               required
               rows={3}
@@ -363,6 +363,5 @@ export const EditAssetModal: React.FC<EditAssetModalProps> = ({
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };

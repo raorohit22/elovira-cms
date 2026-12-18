@@ -6,7 +6,7 @@
 
 import { Link, useSearchParams } from "react-router";
 import { ChevronLeft } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@elovira/ui";
 import { PageHeader } from "@/components/common/PageHeader";
 import { InvoiceDetailCard } from "@/features/invoices/components/InvoiceDetailCard";
 import { downloadProtectedFile } from "@/lib/api-client";

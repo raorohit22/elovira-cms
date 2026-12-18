@@ -21,6 +21,8 @@ import React, { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import {
+  Alert,
+  AlertDescription,
   Card,
   CardContent,
   Input,
@@ -107,9 +109,14 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 
         {/* Authentication Error Banner */}
         {authError && (
-          <div className="mb-4 p-3 rounded-xs bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
-            <p className="text-xs text-red-600 dark:text-red-400">{authError}</p>
-          </div>
+          <Alert
+            variant="destructive"
+            className="mb-4 py-2.5 px-3 rounded-xs bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800"
+          >
+            <AlertDescription className="text-xs text-red-600 dark:text-red-400">
+              {authError}
+            </AlertDescription>
+          </Alert>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -158,10 +165,12 @@ export const LoginForm: React.FC<LoginFormProps> = ({
                 placeholder="****************"
                 className="h-10 text-xs pl-9 pr-9 rounded-xs border-slate-200 dark:border-slate-800 bg-transparent shadow-xs focus-visible:ring-1 focus-visible:ring-primary"
               />
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-xs"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-transparent"
                 aria-label={showPassword ? "Hide password" : "Show password"}
               >
                 {showPassword ? (
@@ -169,7 +178,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
                 ) : (
                   <Eye className="w-4 h-4" />
                 )}
-              </button>
+              </Button>
             </div>
           </div>
 

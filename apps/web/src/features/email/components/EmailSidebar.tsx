@@ -189,13 +189,14 @@ export const EmailSidebar: React.FC<EmailSidebarProps> = ({
                 const count = folderCount(item.key);
 
                 return (
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
                     key={item.key}
                     onClick={() => onSelectFolder?.(item.key)}
-                    className={`w-full flex items-center justify-between p-2 rounded-md text-sm font-medium transition-colors ${
+                    className={`w-full h-auto flex items-center justify-between p-2 rounded-md text-sm font-medium ${
                       isActive
-                        ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                        ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
                         : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900/50 hover:text-slate-900 dark:hover:text-slate-100"
                     }`}
                   >
@@ -216,18 +217,20 @@ export const EmailSidebar: React.FC<EmailSidebarProps> = ({
                         {String(count).padStart(2, "0")}
                       </span>
                     )}
-                  </button>
+                  </Button>
                 );
               })}
 
               {/* Show More / Show Less Toggle */}
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => setShowMoreEmails(!showMoreEmails)}
-                className="w-full text-left px-2 pt-1 text-xs text-slate-500 dark:text-slate-400 hover:text-primary transition-colors font-medium"
+                className="w-full h-auto justify-start text-left px-2 pt-1 pb-0 hover:bg-transparent text-xs text-slate-500 dark:text-slate-400 hover:text-primary font-medium"
               >
                 {showMoreEmails ? "Show Less" : "Show More"}
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -249,26 +252,29 @@ export const EmailSidebar: React.FC<EmailSidebarProps> = ({
 
             <div className="space-y-0.5">
               {displayedLabels.map((label) => (
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
                   key={label.name}
-                  className="w-full flex items-center p-2 rounded-md text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-900/50 hover:text-slate-900 dark:hover:text-slate-100 transition-colors font-medium"
+                  className="w-full h-auto justify-start flex items-center p-2 rounded-md text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-900/50 hover:text-slate-900 dark:hover:text-slate-100 font-medium"
                 >
                   <span
                     className={`w-2.5 h-2.5 rounded-xs ${label.colorClass} mr-2.5 shrink-0`}
                   />
                   {label.name}
-                </button>
+                </Button>
               ))}
 
               {/* Show More / Show Less Toggle */}
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => setShowMoreLabels(!showMoreLabels)}
-                className="w-full text-left px-2 pt-1 text-xs text-slate-500 dark:text-slate-400 hover:text-primary transition-colors font-medium"
+                className="w-full h-auto justify-start text-left px-2 pt-1 pb-0 hover:bg-transparent text-xs text-slate-500 dark:text-slate-400 hover:text-primary font-medium"
               >
                 {showMoreLabels ? "Show Less" : "Show More"}
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -290,24 +296,27 @@ export const EmailSidebar: React.FC<EmailSidebarProps> = ({
 
             <div className="space-y-0.5">
               {displayedFolders.map((fld, idx) => (
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
                   key={`${fld.name}-${idx}`}
-                  className="w-full flex items-center p-2 rounded-md text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-900/50 hover:text-slate-900 dark:hover:text-slate-100 transition-colors font-medium"
+                  className="w-full h-auto justify-start flex items-center p-2 rounded-md text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-900/50 hover:text-slate-900 dark:hover:text-slate-100 font-medium"
                 >
                   <Folder className={`w-4 h-4 mr-2.5 shrink-0 ${fld.colorClass}`} />
                   {fld.name}
-                </button>
+                </Button>
               ))}
 
               {/* Show More / Show Less Toggle */}
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => setShowMoreFolders(!showMoreFolders)}
-                className="w-full text-left px-2 pt-1 text-xs text-slate-500 dark:text-slate-400 hover:text-primary transition-colors font-medium"
+                className="w-full h-auto justify-start text-left px-2 pt-1 pb-0 hover:bg-transparent text-xs text-slate-500 dark:text-slate-400 hover:text-primary font-medium"
               >
                 {showMoreFolders ? "Show Less" : "Show More"}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

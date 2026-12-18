@@ -13,7 +13,16 @@
  */
 
 import React from "react";
-import { Badge, Button } from "@elovira/ui";
+import {
+  Badge,
+  Button,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@elovira/ui";
 import { Eye, FileText, Image as ImageIcon } from "lucide-react";
 import type { UploadedReport } from "../types/clinical";
 
@@ -33,22 +42,22 @@ export const RecentlyUploadedTableView: React.FC<RecentlyUploadedTableViewProps>
         <span className="text-xs text-slate-500 font-medium">{reports.length} files</span>
       </div>
 
-      <div className="overflow-x-auto flex-1">
-        <table className="w-full text-left text-sm border-collapse">
-          <thead>
-            <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-900/75">
-              <th className="py-3 px-4 font-semibold text-slate-700 dark:text-slate-300 text-xs">File</th>
-              <th className="py-3 px-4 font-semibold text-slate-700 dark:text-slate-300 text-xs">Patient</th>
-              <th className="py-3 px-4 font-semibold text-slate-700 dark:text-slate-300 text-xs">Category</th>
-              <th className="py-3 px-4 font-semibold text-slate-700 dark:text-slate-300 text-xs">Uploaded</th>
-              <th className="py-3 px-4 font-semibold text-slate-700 dark:text-slate-300 text-xs">Status</th>
-              <th className="py-3 px-4 font-semibold text-slate-700 dark:text-slate-300 text-xs text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+      <div className="flex-1">
+        <Table>
+          <TableHeader>
+            <TableRow className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-900/75 hover:bg-slate-50/75">
+              <TableHead className="py-3 px-4 h-auto font-semibold text-slate-700 dark:text-slate-300 text-xs">File</TableHead>
+              <TableHead className="py-3 px-4 h-auto font-semibold text-slate-700 dark:text-slate-300 text-xs">Patient</TableHead>
+              <TableHead className="py-3 px-4 h-auto font-semibold text-slate-700 dark:text-slate-300 text-xs">Category</TableHead>
+              <TableHead className="py-3 px-4 h-auto font-semibold text-slate-700 dark:text-slate-300 text-xs">Uploaded</TableHead>
+              <TableHead className="py-3 px-4 h-auto font-semibold text-slate-700 dark:text-slate-300 text-xs">Status</TableHead>
+              <TableHead className="py-3 px-4 h-auto font-semibold text-slate-700 dark:text-slate-300 text-xs text-right">Action</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
             {reports.map((report) => (
-              <tr key={report.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors">
-                <td className="py-3 px-4 whitespace-nowrap">
+              <TableRow key={report.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors">
+                <TableCell className="py-3 px-4 whitespace-nowrap">
                   <div className="flex items-center gap-2.5">
                     <div
                       className={`w-7 h-7 rounded-sm flex items-center justify-center shrink-0 ${
@@ -67,17 +76,17 @@ export const RecentlyUploadedTableView: React.FC<RecentlyUploadedTableViewProps>
                       {report.fileName}
                     </span>
                   </div>
-                </td>
-                <td className="py-3 px-4 whitespace-nowrap text-xs text-slate-700 dark:text-slate-300 font-medium">
+                </TableCell>
+                <TableCell className="py-3 px-4 whitespace-nowrap text-xs text-slate-700 dark:text-slate-300 font-medium">
                   {report.patient.name}
-                </td>
-                <td className="py-3 px-4 whitespace-nowrap text-xs text-slate-600 dark:text-slate-400">
+                </TableCell>
+                <TableCell className="py-3 px-4 whitespace-nowrap text-xs text-slate-600 dark:text-slate-400">
                   {report.category}
-                </td>
-                <td className="py-3 px-4 whitespace-nowrap text-xs text-slate-500">
+                </TableCell>
+                <TableCell className="py-3 px-4 whitespace-nowrap text-xs text-slate-500">
                   {report.uploadedTime}
-                </td>
-                <td className="py-3 px-4 whitespace-nowrap">
+                </TableCell>
+                <TableCell className="py-3 px-4 whitespace-nowrap">
                   <Badge
                     variant="outline"
                     className={`text-xs font-medium px-2 py-0.5 rounded-sm ${
@@ -88,8 +97,8 @@ export const RecentlyUploadedTableView: React.FC<RecentlyUploadedTableViewProps>
                   >
                     {report.status}
                   </Badge>
-                </td>
-                <td className="py-3 px-4 whitespace-nowrap text-right">
+                </TableCell>
+                <TableCell className="py-3 px-4 whitespace-nowrap text-right">
                   <Button
                     variant="ghost"
                     size="icon-sm"
@@ -99,11 +108,11 @@ export const RecentlyUploadedTableView: React.FC<RecentlyUploadedTableViewProps>
                   >
                     <Eye className="w-3.5 h-3.5" />
                   </Button>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

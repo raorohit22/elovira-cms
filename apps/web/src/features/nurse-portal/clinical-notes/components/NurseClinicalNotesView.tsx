@@ -12,13 +12,20 @@ import {
   CardContent,
   Button,
   Input,
+  Textarea,
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  toast,
+  Label,
 } from "@elovira/ui";
-import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth";
 import { usePatients } from "@/lib/hooks/use-patients";
@@ -123,18 +130,16 @@ export const NurseClinicalNotesView: React.FC = () => {
         </div>
         <div className="flex items-center gap-2">
           {["All", "Morning", "Afternoon", "Evening", "Night"].map((st) => (
-            <button
+            <Button
               key={st}
+              type="button"
+              size="xs"
+              variant={shiftFilter === st ? "default" : "outline"}
               onClick={() => setShiftFilter(st)}
-              className={cn(
-                "px-2.5 py-1 text-xs rounded-xs font-medium transition-colors border",
-                shiftFilter === st
-                  ? "bg-primary text-white border-primary"
-                  : "bg-white dark:bg-slate-900 text-muted-foreground border-slate-200 dark:border-slate-800 hover:text-foreground",
-              )}
+              className="rounded-xs font-medium"
             >
               {st}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -193,30 +198,32 @@ export const NurseClinicalNotesView: React.FC = () => {
           <form onSubmit={handleAddNote} className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-semibold text-foreground mb-1 block">
+                <Label className="text-xs font-semibold text-foreground mb-1 block">
                   Patient <span className="text-destructive">*</span>
-                </label>
-                <select
-                  value={newPatientId}
-                  onChange={(e) => {
-                    const id = e.target.value;
+                </Label>
+                <Select
+                  value={newPatientId || undefined}
+                  onValueChange={(id) => {
                     setNewPatientId(id);
                     const p = patients.find((x) => x.id === id);
                     setNewPatientName(p ? `${p.firstName} ${p.lastName}` : "");
                   }}
-                  className="w-full h-8 text-xs rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2 text-foreground"
-                  required
+                  disabled={patients.length === 0}
                 >
-                  <option value="">Select Patient</option>
-                  {patients.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.firstName} {p.lastName} ({p.mrn})
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="w-full h-8 text-xs rounded-xs">
+                    <SelectValue placeholder="Select Patient" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {patients.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.firstName} {p.lastName} ({p.mrn})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
-                <label className="text-xs font-semibold text-foreground mb-1 block">Bed / Room</label>
+                <Label className="text-xs font-semibold text-foreground mb-1 block">Bed / Room</Label>
                 <Input
                   value={newBed}
                   onChange={(e) => setNewBed(e.target.value)}
@@ -227,40 +234,38 @@ export const NurseClinicalNotesView: React.FC = () => {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-semibold text-foreground mb-1 block">Shift</label>
-                <select
-                  value={newShift}
-                  onChange={(e) => setNewShift(e.target.value as ShiftOption)}
-                  className="w-full h-8 text-xs rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2 text-foreground"
-                >
-                  <option value="Morning">Morning</option>
-                  <option value="Afternoon">Afternoon</option>
-                  <option value="Evening">Evening</option>
-                  <option value="Night">Night</option>
-                </select>
+                <Label className="text-xs font-semibold text-foreground mb-1 block">Shift</Label>
+                <Select value={newShift} onValueChange={(v) => setNewShift(v as ShiftOption)}>
+                  <SelectTrigger className="w-full h-8 text-xs rounded-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Morning">Morning</SelectItem>
+                    <SelectItem value="Afternoon">Afternoon</SelectItem>
+                    <SelectItem value="Evening">Evening</SelectItem>
+                    <SelectItem value="Night">Night</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div>
-                <label className="text-xs font-semibold text-foreground mb-1 block">Acuity Status</label>
-                <select
-                  value={newStatus}
-                  onChange={(e) => setNewStatus(e.target.value as StatusOption)}
-                  className="w-full h-8 text-xs rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2 text-foreground"
-                >
-                  <option value="Stable">Stable</option>
-                  <option value="Monitor">Monitor</option>
-                  <option value="Critical">Critical</option>
-                </select>
+                <Label className="text-xs font-semibold text-foreground mb-1 block">Acuity Status</Label>
+                <Select value={newStatus} onValueChange={(v) => setNewStatus(v as StatusOption)}>
+                  <SelectTrigger className="w-full h-8 text-xs rounded-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Stable">Stable</SelectItem>
+                    <SelectItem value="Monitor">Monitor</SelectItem>
+                    <SelectItem value="Critical">Critical</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
             <div>
-              <label className="text-xs font-semibold text-foreground mb-1 block">
+              <Label className="text-xs font-semibold text-foreground mb-1 block">
                 Clinical Observation / Notes <span className="text-destructive">*</span>
-              </label>
-              <textarea
+              </Label>
+              <Textarea
                 value={newContent}
                 onChange={(e) => setNewContent(e.target.value)}
                 rows={4}
-                className="w-full text-xs rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                className="text-xs rounded-xs"
                 required
               />
             </div>

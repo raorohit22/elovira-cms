@@ -7,11 +7,10 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Pill, Plus, XCircle } from "lucide-react";
-import { toast } from "sonner";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { PageHeader } from "@/components/common/PageHeader";
 import { PermissionGate } from "@/components/auth/PermissionGate";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { AddMedicineModal } from "@/features/pharmacy/components/AddMedicineModal";
 import { EditMedicineModal } from "@/features/pharmacy/components/EditMedicineModal";
 import { MedicineTableView } from "@/features/pharmacy/components/MedicineTableView";

@@ -13,7 +13,7 @@
  * @module features/notes/components/NoteFormDialog
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Modal,
   Button,
@@ -24,6 +24,7 @@ import {
   SelectValue,
   SelectContent,
   SelectItem,
+  Label,
 } from "@elovira/ui";
 import { format } from "date-fns";
 import { useChatContacts } from "@/lib/hooks/use-workspace";
@@ -45,37 +46,40 @@ export const NoteFormDialog: React.FC<NoteFormDialogProps> = ({
   onClose,
   noteToEdit,
   onSave,
+}) => (
+  <Modal
+    isOpen={isOpen}
+    onClose={onClose}
+    title={noteToEdit ? "Edit Notes" : "Add Notes"}
+    className="sm:max-w-lg"
+  >
+    {isOpen ? (
+      <NoteFormBody
+        key={noteToEdit?.id ?? "new"}
+        onClose={onClose}
+        noteToEdit={noteToEdit}
+        onSave={onSave}
+      />
+    ) : null}
+  </Modal>
+);
+
+const NoteFormBody: React.FC<Omit<NoteFormDialogProps, "isOpen">> = ({
+  onClose,
+  noteToEdit,
+  onSave,
 }) => {
   const { data: contacts = [] } = useChatContacts();
-  const todayFormatted = format(new Date(), "dd MMM yyyy");
 
-  const [title, setTitle] = useState("");
-  const [assigneeName, setAssigneeName] = useState("");
-  const [tag, setTag] = useState<NoteTag>("Personal");
-  const [priority, setPriority] = useState<NotePriority>("Medium");
-  const [date, setDate] = useState(todayFormatted);
-  const [status, setStatus] = useState<"Active" | "Inactive">("Active");
-  const [description, setDescription] = useState("");
+  const [title, setTitle] = useState(noteToEdit?.title ?? "");
+  const [assigneeName, setAssigneeName] = useState(noteToEdit?.assigneeName ?? "");
+  const [tag, setTag] = useState<NoteTag>(noteToEdit?.tag ?? "Personal");
+  const [priority, setPriority] = useState<NotePriority>(noteToEdit?.priority ?? "Medium");
+  const [date, setDate] = useState(() => noteToEdit?.date ?? format(new Date(), "dd MMM yyyy"));
+  const [status, setStatus] = useState<"Active" | "Inactive">(noteToEdit?.status ?? "Active");
+  const [description, setDescription] = useState(noteToEdit?.description ?? "");
 
-  useEffect(() => {
-    if (noteToEdit) {
-      setTitle(noteToEdit.title);
-      setAssigneeName(noteToEdit.assigneeName);
-      setTag(noteToEdit.tag);
-      setPriority(noteToEdit.priority);
-      setDate(noteToEdit.date);
-      setStatus(noteToEdit.status);
-      setDescription(noteToEdit.description);
-    } else {
-      setTitle("");
-      setAssigneeName(contacts[0]?.name || "");
-      setTag("Personal");
-      setPriority("Medium");
-      setDate(format(new Date(), "dd MMM yyyy"));
-      setStatus("Active");
-      setDescription("");
-    }
-  }, [noteToEdit, isOpen, contacts]);
+  const resolvedAssigneeName = assigneeName || contacts[0]?.name || "";
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,7 +87,7 @@ export const NoteFormDialog: React.FC<NoteFormDialogProps> = ({
 
     onSave({
       title,
-      assigneeName,
+      assigneeName: resolvedAssigneeName,
       tag,
       priority,
       date,
@@ -94,19 +98,13 @@ export const NoteFormDialog: React.FC<NoteFormDialogProps> = ({
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={noteToEdit ? "Edit Notes" : "Add Notes"}
-      className="sm:max-w-lg"
-    >
       <form onSubmit={handleSubmit} className="bg-white dark:bg-slate-900 h-full">
         <div className="p-2 space-y-4">
           {/* Note Title */}
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Note Title
-            </label>
+            </Label>
             <Input
               placeholder="Enter note title..."
               value={title}
@@ -118,10 +116,10 @@ export const NoteFormDialog: React.FC<NoteFormDialogProps> = ({
 
           {/* Assignee */}
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Assignee
-            </label>
-            <Select value={assigneeName} onValueChange={setAssigneeName}>
+            </Label>
+            <Select value={resolvedAssigneeName} onValueChange={setAssigneeName}>
               <SelectTrigger className="w-full h-9">
                 <SelectValue placeholder="Choose Assignee" />
               </SelectTrigger>
@@ -138,9 +136,9 @@ export const NoteFormDialog: React.FC<NoteFormDialogProps> = ({
           {/* Tag & Priority */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                 Tag
-              </label>
+              </Label>
               <Select value={tag} onValueChange={(val) => setTag(val as NoteTag)}>
                 <SelectTrigger className="w-full h-9">
                   <SelectValue placeholder="Select Tag" />
@@ -158,9 +156,9 @@ export const NoteFormDialog: React.FC<NoteFormDialogProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                 Priority
-              </label>
+              </Label>
               <Select
                 value={priority}
                 onValueChange={(val) => setPriority(val as NotePriority)}
@@ -180,9 +178,9 @@ export const NoteFormDialog: React.FC<NoteFormDialogProps> = ({
           {/* Due Date & Status */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                 Due Date
-              </label>
+              </Label>
               <Input
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
@@ -192,9 +190,9 @@ export const NoteFormDialog: React.FC<NoteFormDialogProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                 Status
-              </label>
+              </Label>
               <Select
                 value={status}
                 onValueChange={(val) => setStatus(val as "Active" | "Inactive")}
@@ -212,9 +210,9 @@ export const NoteFormDialog: React.FC<NoteFormDialogProps> = ({
 
           {/* Descriptions */}
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Descriptions
-            </label>
+            </Label>
             <Textarea
               rows={3}
               placeholder="Enter note description..."
@@ -244,6 +242,5 @@ export const NoteFormDialog: React.FC<NoteFormDialogProps> = ({
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };

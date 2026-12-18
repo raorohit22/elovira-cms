@@ -1,5 +1,6 @@
 import React from "react";
 import { CloudUpload, FileCheck } from "lucide-react";
+import { Label } from "@elovira/ui";
 
 interface ReportFileDropzoneProps {
   selectedFile: File | null;
@@ -18,9 +19,9 @@ export const ReportFileDropzone: React.FC<ReportFileDropzoneProps> = ({
   onSelectFile,
 }) => (
   <div>
-    <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+    <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
       Upload File <span className="text-rose-500">*</span>
-    </label>
+    </Label>
     <div
       onDragOver={(e) => {
         e.preventDefault();

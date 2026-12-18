@@ -8,8 +8,19 @@
 import React, { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { Search, Plus, UserCheck } from "lucide-react";
-import { Card, CardContent, Button, Input } from "@elovira/ui";
-import { toast } from "sonner";
+import {
+  Card,
+  CardContent,
+  Button,
+  Input,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  toast,
+} from "@elovira/ui";
 import { cn } from "@/lib/utils";
 import { useCallNextPatient, useQueue } from "@/lib/hooks/use-queue";
 
@@ -62,44 +73,42 @@ export const ReceptionistWaitingList: React.FC = () => {
 
       <Card className="border-slate-200 dark:border-slate-800 shadow-xs rounded-xs overflow-hidden">
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-500">
-                <tr>
-                  <th className="px-4 py-3 font-semibold">Token</th>
-                  <th className="px-4 py-3 font-semibold">Patient</th>
-                  <th className="px-4 py-3 font-semibold">Doctor</th>
-                  <th className="px-4 py-3 font-semibold">Check-In</th>
-                  <th className="px-4 py-3 font-semibold">Priority</th>
-                  <th className="px-4 py-3 font-semibold text-right">Dispatch</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {filtered.length === 0 ? (
-                  <tr><td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">{isLoading ? "Loading waiting list..." : "No patients currently waiting."}</td></tr>
-                ) : (
-                  filtered.map((item) => (
-                    <tr key={item.id}>
-                      <td className="px-4 py-3 font-bold text-foreground">{item.tokenNumber}</td>
-                      <td className="px-4 py-3 font-semibold">{item.patientName}</td>
-                      <td className="px-4 py-3">{item.doctorName || "Assigned Physician"}</td>
-                      <td className="px-4 py-3 text-muted-foreground">{new Date(item.checkInTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</td>
-                      <td className="px-4 py-3">
-                        <span className={cn("px-2 py-0.5 rounded-xs text-[10px] font-semibold capitalize", item.priority !== "normal" ? "bg-rose-500/10 text-rose-600" : "bg-slate-100 text-slate-700")}>
-                          {item.priority}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <Button size="sm" onClick={() => handleCall(item.id, item.tokenNumber, item.patientName)} disabled={callPatient.isPending} className="h-7 text-[11px] bg-primary text-white">
-                          <UserCheck className="h-3.5 w-3.5 mr-1" /> Call Patient
-                        </Button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+          <Table className="text-xs">
+            <TableHeader className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-500">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="px-4 py-3 h-auto font-semibold">Token</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Patient</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Doctor</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Check-In</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Priority</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold text-right">Dispatch</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {filtered.length === 0 ? (
+                <TableRow><TableCell colSpan={6} className="px-4 py-6 text-center text-muted-foreground">{isLoading ? "Loading waiting list..." : "No patients currently waiting."}</TableCell></TableRow>
+              ) : (
+                filtered.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell className="px-4 py-3 font-bold text-foreground">{item.tokenNumber}</TableCell>
+                    <TableCell className="px-4 py-3 font-semibold">{item.patientName}</TableCell>
+                    <TableCell className="px-4 py-3">{item.doctorName || "Assigned Physician"}</TableCell>
+                    <TableCell className="px-4 py-3 text-muted-foreground">{new Date(item.checkInTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</TableCell>
+                    <TableCell className="px-4 py-3">
+                      <span className={cn("px-2 py-0.5 rounded-xs text-[10px] font-semibold capitalize", item.priority !== "normal" ? "bg-rose-500/10 text-rose-600" : "bg-slate-100 text-slate-700")}>
+                        {item.priority}
+                      </span>
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-right">
+                      <Button size="sm" onClick={() => handleCall(item.id, item.tokenNumber, item.patientName)} disabled={callPatient.isPending} className="h-7 text-[11px] bg-primary text-white">
+                        <UserCheck className="h-3.5 w-3.5 mr-1" /> Call Patient
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
     </div>

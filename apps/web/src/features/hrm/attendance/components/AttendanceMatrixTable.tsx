@@ -12,7 +12,15 @@
  */
 
 import React from "react";
-import { Badge } from "@elovira/ui";
+import {
+  Badge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@elovira/ui";
 import type { StaffAttendance, AttendanceStatus } from "../types/attendance";
 
 export interface AttendanceMatrixTableProps {
@@ -73,120 +81,118 @@ export const AttendanceMatrixTable: React.FC<AttendanceMatrixTableProps> = ({
 
   return (
     <div className="w-full rounded-sm border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
-      <div className="overflow-x-auto relative">
-        <table className="w-full border-collapse text-left text-xs whitespace-nowrap">
-          {/* Table Header */}
-          <thead>
-            <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/80">
-              {/* Sticky Staff Header */}
-              <th
-                scope="col"
-                className="sticky left-0 z-30 bg-slate-50 dark:bg-slate-800 min-w-[210px] w-[210px] px-4 py-3 font-semibold text-slate-800 dark:text-slate-200 border-r border-slate-200 dark:border-slate-800 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]"
-              >
-                Staff
-              </th>
+      <Table className="text-xs whitespace-nowrap">
+        {/* Table Header */}
+        <TableHeader>
+          <TableRow className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/80 hover:bg-slate-50/90">
+            {/* Sticky Staff Header */}
+            <TableHead
+              scope="col"
+              className="sticky left-0 z-30 h-auto bg-slate-50 dark:bg-slate-800 min-w-[210px] w-[210px] px-4 py-3 font-semibold text-slate-800 dark:text-slate-200 border-r border-slate-200 dark:border-slate-800 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]"
+            >
+              Staff
+            </TableHead>
 
-              {/* Sticky % Header */}
-              <th
-                scope="col"
-                className="sticky left-[210px] z-30 bg-slate-50 dark:bg-slate-800 min-w-[75px] w-[75px] px-2 py-3 font-semibold text-center text-slate-800 dark:text-slate-200 border-r border-slate-200 dark:border-slate-800 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]"
-              >
-                %
-              </th>
+            {/* Sticky % Header */}
+            <TableHead
+              scope="col"
+              className="sticky left-[210px] z-30 h-auto bg-slate-50 dark:bg-slate-800 min-w-[75px] w-[75px] px-2 py-3 font-semibold text-center text-slate-800 dark:text-slate-200 border-r border-slate-200 dark:border-slate-800 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]"
+            >
+              %
+            </TableHead>
 
-              {/* Day Headers 01 - 30 */}
-              {days.map((day) => {
-                const isHoliday = holidayDays.includes(day);
-                const dayLabel = day < 10 ? `0${day}` : `${day}`;
-                return (
-                  <th
-                    key={day}
-                    scope="col"
-                    className={`min-w-[35px] w-[35px] text-center px-1 py-3 font-semibold border-r border-slate-100 dark:border-slate-800/70 text-[11px] ${
-                      isHoliday
-                        ? "text-sky-600 dark:text-sky-400 bg-sky-50/40 dark:bg-sky-950/20"
-                        : "text-slate-700 dark:text-slate-300"
-                    }`}
-                  >
-                    {dayLabel}
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-
-          {/* Table Body */}
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
-            {staffList.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={daysCount + 2}
-                  className="px-4 py-8 text-center text-slate-500 dark:text-slate-400"
+            {/* Day Headers 01 - 30 */}
+            {days.map((day) => {
+              const isHoliday = holidayDays.includes(day);
+              const dayLabel = day < 10 ? `0${day}` : `${day}`;
+              return (
+                <TableHead
+                  key={day}
+                  scope="col"
+                  className={`min-w-[35px] w-[35px] h-auto text-center px-1 py-3 font-semibold border-r border-slate-100 dark:border-slate-800/70 text-[11px] ${
+                    isHoliday
+                      ? "text-sky-600 dark:text-sky-400 bg-sky-50/40 dark:bg-sky-950/20"
+                      : "text-slate-700 dark:text-slate-300"
+                  }`}
                 >
-                  No staff attendance records found.
-                </td>
-              </tr>
-            ) : (
-              staffList.map((staff) => (
-                <tr
-                  key={staff.id}
-                  className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
-                >
-                  {/* Sticky Staff Cell */}
-                  <td className="sticky left-0 z-20 bg-white dark:bg-slate-900 min-w-[210px] w-[210px] px-4 py-2.5 border-r border-slate-200 dark:border-slate-800 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
-                    <div className="flex items-center gap-2.5">
-                      <img
-                        src={staff.avatar}
-                        alt={staff.name}
-                        className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700"
-                      />
-                      <div className="min-w-0">
-                        <span className="font-semibold text-slate-900 dark:text-slate-100 text-xs block leading-tight truncate">
-                          {staff.name}
-                        </span>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 block leading-tight truncate">
-                          {staff.role}
-                        </span>
-                      </div>
+                  {dayLabel}
+                </TableHead>
+              );
+            })}
+          </TableRow>
+        </TableHeader>
+
+        {/* Table Body */}
+        <TableBody className="divide-y divide-slate-100 dark:divide-slate-800/70">
+          {staffList.length === 0 ? (
+            <TableRow>
+              <TableCell
+                colSpan={daysCount + 2}
+                className="px-4 py-8 text-center text-slate-500 dark:text-slate-400"
+              >
+                No staff attendance records found.
+              </TableCell>
+            </TableRow>
+          ) : (
+            staffList.map((staff) => (
+              <TableRow
+                key={staff.id}
+                className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+              >
+                {/* Sticky Staff Cell */}
+                <TableCell className="sticky left-0 z-20 bg-white dark:bg-slate-900 min-w-[210px] w-[210px] px-4 py-2.5 border-r border-slate-200 dark:border-slate-800 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
+                  <div className="flex items-center gap-2.5">
+                    <img
+                      src={staff.avatar}
+                      alt={staff.name}
+                      className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700"
+                    />
+                    <div className="min-w-0">
+                      <span className="font-semibold text-slate-900 dark:text-slate-100 text-xs block leading-tight truncate">
+                        {staff.name}
+                      </span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 block leading-tight truncate">
+                        {staff.role}
+                      </span>
                     </div>
-                  </td>
+                  </div>
+                </TableCell>
 
-                  {/* Sticky % Cell */}
-                  <td className="sticky left-[210px] z-20 bg-white dark:bg-slate-900 min-w-[75px] w-[75px] px-2 py-2.5 text-center border-r border-slate-200 dark:border-slate-800 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
-                    <Badge
-                      variant="outline"
-                      className={`text-[11px] font-semibold px-2 py-0.5 rounded-sm whitespace-nowrap ${getPercentageBadgeClass(
-                        staff.percentage
-                      )}`}
+                {/* Sticky % Cell */}
+                <TableCell className="sticky left-[210px] z-20 bg-white dark:bg-slate-900 min-w-[75px] w-[75px] px-2 py-2.5 text-center border-r border-slate-200 dark:border-slate-800 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
+                  <Badge
+                    variant="outline"
+                    className={`text-[11px] font-semibold px-2 py-0.5 rounded-sm whitespace-nowrap ${getPercentageBadgeClass(
+                      staff.percentage
+                    )}`}
+                  >
+                    {staff.percentage}%
+                  </Badge>
+                </TableCell>
+
+                {/* Day Status Cells */}
+                {days.map((day) => {
+                  const status = staff.records[day] || "holiday";
+                  const isHoliday = holidayDays.includes(day);
+                  return (
+                    <TableCell
+                      key={day}
+                      onClick={() => onToggleStatus(staff.id, day)}
+                      className={`min-w-[35px] w-[35px] text-center px-1 py-2.5 border-r border-slate-100 dark:border-slate-800/60 transition-colors select-none ${
+                        isHoliday
+                          ? "bg-slate-50/30 dark:bg-slate-950/20"
+                          : "hover:bg-slate-100/60 dark:hover:bg-slate-800/80"
+                      }`}
                     >
-                      {staff.percentage}%
-                    </Badge>
-                  </td>
-
-                  {/* Day Status Cells */}
-                  {days.map((day) => {
-                    const status = staff.records[day] || "holiday";
-                    const isHoliday = holidayDays.includes(day);
-                    return (
-                      <td
-                        key={day}
-                        onClick={() => onToggleStatus(staff.id, day)}
-                        className={`min-w-[35px] w-[35px] text-center px-1 py-2.5 border-r border-slate-100 dark:border-slate-800/60 transition-colors select-none ${
-                          isHoliday
-                            ? "bg-slate-50/30 dark:bg-slate-950/20"
-                            : "hover:bg-slate-100/60 dark:hover:bg-slate-800/80"
-                        }`}
-                      >
-                        {renderStatusSquare(status, staff.name, day)}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+                      {renderStatusSquare(status, staff.name, day)}
+                    </TableCell>
+                  );
+                })}
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
     </div>
   );
 };

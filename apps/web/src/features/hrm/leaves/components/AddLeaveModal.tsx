@@ -14,7 +14,7 @@
  * @module features/hrm/leaves/components/AddLeaveModal
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { differenceInCalendarDays } from "date-fns";
 import {
   Modal,
@@ -27,6 +27,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
 import { useClinicLeaveTypes, useClinicStaffList } from "@/lib/hooks/use-hrm";
 import type {
@@ -70,14 +71,10 @@ export const AddLeaveModal: React.FC<AddLeaveModalProps> = ({
   const [duration, setDuration] = useState<LeaveDuration>("Full Day");
   const [reason, setReason] = useState("");
 
-  useEffect(() => {
-    if (!employeeName && employees[0]?.name) {
-      setEmployeeName(employees[0].name);
-    }
-  }, [employees, employeeName]);
+  const resolvedEmployeeName = employeeName || employees[0]?.name || "";
 
   const resetForm = () => {
-    setEmployeeName(employees[0]?.name || "");
+    setEmployeeName("");
     setLeaveType("Sick Leave");
     setFromDate(new Date());
     setToDate(new Date());
@@ -104,10 +101,10 @@ export const AddLeaveModal: React.FC<AddLeaveModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!employeeName.trim() || !fromDate || !toDate) return;
+    if (!resolvedEmployeeName.trim() || !fromDate || !toDate) return;
 
     onAdd({
-      employeeName,
+      employeeName: resolvedEmployeeName,
       leaveType,
       fromDate,
       toDate,
@@ -135,10 +132,10 @@ export const AddLeaveModal: React.FC<AddLeaveModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Employee Selection */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Employee <span className="text-rose-500">*</span>
-          </label>
-          <Select value={employeeName} onValueChange={setEmployeeName}>
+          </Label>
+          <Select value={resolvedEmployeeName} onValueChange={setEmployeeName}>
             <SelectTrigger className="h-9 text-xs rounded-sm border-slate-200 dark:border-slate-700">
               <SelectValue placeholder="Select Employee" />
             </SelectTrigger>
@@ -159,9 +156,9 @@ export const AddLeaveModal: React.FC<AddLeaveModalProps> = ({
 
         {/* Leave Type */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Leave Type <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Select
             value={leaveType}
             onValueChange={(val) => setLeaveType(val as LeaveCategory)}
@@ -182,9 +179,9 @@ export const AddLeaveModal: React.FC<AddLeaveModalProps> = ({
         {/* Date Ranges */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               From Date <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <DatePicker
               date={fromDate}
               setDate={handleFromDateChange}
@@ -194,9 +191,9 @@ export const AddLeaveModal: React.FC<AddLeaveModalProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               To Date <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <DatePicker
               date={toDate}
               setDate={handleToDateChange}
@@ -209,9 +206,9 @@ export const AddLeaveModal: React.FC<AddLeaveModalProps> = ({
         {/* No of Days & Duration */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               No of Days <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               type="number"
               min="1"
@@ -223,9 +220,9 @@ export const AddLeaveModal: React.FC<AddLeaveModalProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               Leave Duration
-            </label>
+            </Label>
             <Select
               value={duration}
               onValueChange={(val) => setDuration(val as LeaveDuration)}
@@ -247,9 +244,9 @@ export const AddLeaveModal: React.FC<AddLeaveModalProps> = ({
 
         {/* Reason for Leave */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Reason for Leave
-          </label>
+          </Label>
           <Textarea
             placeholder="Provide context or explanation for this leave request..."
             value={reason}

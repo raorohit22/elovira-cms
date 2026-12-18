@@ -19,9 +19,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  toast,
 } from "@elovira/ui";
 import { Edit2, FileCode, Globe, MoreVertical, Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { useTenantSetting } from "@/lib/hooks/use-settings";
 import type { SitemapItem } from "../../types/settings";

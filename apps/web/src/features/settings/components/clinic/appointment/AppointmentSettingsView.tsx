@@ -5,9 +5,8 @@
  * @module features/settings/components/clinic/appointment/AppointmentSettingsView
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
 import {
   Button,
   Label,
@@ -17,7 +16,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
 } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useTenantSetting } from "@/lib/hooks/use-settings";
 import { EMPTY_APPOINTMENT_SETTINGS } from "../../../constants/settings-defaults";
 import type { AppointmentReminderItem, AppointmentSettingsConfig } from "../../../types/settings";
@@ -36,19 +37,17 @@ export const AppointmentSettingsView: React.FC = () => {
     "clinic.appointment_settings",
     EMPTY_APPOINTMENT_SETTINGS,
   );
-  const [config, setConfig] = useState<AppointmentSettingsConfig>(EMPTY_APPOINTMENT_SETTINGS);
-
-  useEffect(() => {
-    if (savedConfig) {
-      setConfig({
-        ...EMPTY_APPOINTMENT_SETTINGS,
-        ...savedConfig,
-        automaticReminders: Array.isArray(savedConfig.automaticReminders)
-          ? savedConfig.automaticReminders
-          : [],
-      });
-    }
-  }, [savedConfig]);
+  const baseConfig = useMemo(
+    () => ({
+      ...EMPTY_APPOINTMENT_SETTINGS,
+      ...savedConfig,
+      automaticReminders: Array.isArray(savedConfig?.automaticReminders)
+        ? savedConfig.automaticReminders
+        : [],
+    }),
+    [savedConfig],
+  );
+  const [config, setConfig, resetConfig] = useServerDraft(baseConfig, savedConfig);
 
   const updateConfig = <K extends keyof AppointmentSettingsConfig>(
     field: K,
@@ -86,11 +85,7 @@ export const AppointmentSettingsView: React.FC = () => {
   };
 
   const handleCancel = () => {
-    setConfig({
-      ...EMPTY_APPOINTMENT_SETTINGS,
-      ...savedConfig,
-      automaticReminders: Array.isArray(savedConfig.automaticReminders) ? savedConfig.automaticReminders : [],
-    });
+    resetConfig();
   };
 
   const handleSave = async (e: React.FormEvent) => {

@@ -13,9 +13,11 @@
  * @module features/profile/components/ProfileForm
  */
 
-import React, { useEffect, useState, useRef } from "react";
+import React, { useState, useRef } from "react";
 import { Camera, Eye, EyeOff, CheckCircle2 } from "lucide-react";
 import {
+  Alert,
+  AlertDescription,
   Card,
   CardContent,
   Button,
@@ -27,6 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import {
   useGeographicCountries,
   useGeographicStates,
@@ -45,18 +48,15 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
   isSaving = false,
   onSave,
 }) => {
-  const [profile, setProfile] = useState<UserProfile>(initialProfile);
-  const [avatarPreview, setAvatarPreview] = useState<string>(initialProfile.avatar);
+  const [profile, setProfile, resetProfile] = useServerDraft<UserProfile>(
+    initialProfile,
+    initialProfile,
+  );
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: countriesData = [] } = useGeographicCountries();
   const { data: statesData = [] } = useGeographicStates();
   const { data: citiesData = [] } = useGeographicCities();
-
-  useEffect(() => {
-    setProfile(initialProfile);
-    setAvatarPreview(initialProfile.avatar);
-  }, [initialProfile]);
 
   const countryOptions = Array.from(
     new Set([
@@ -100,7 +100,6 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
     const file = e.target.files?.[0];
     if (file) {
       const url = URL.createObjectURL(file);
-      setAvatarPreview(url);
       setProfile((prev) => ({ ...prev, avatar: url }));
     }
   };
@@ -142,8 +141,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
   };
 
   const handleCancel = () => {
-    setProfile(initialProfile);
-    setAvatarPreview(initialProfile.avatar);
+    resetProfile();
     setCurrentPassword("");
     setNewPassword("");
     setConfirmPassword("");
@@ -155,16 +153,20 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
       <CardContent className="p-6">
         <form onSubmit={handleSubmit} className="space-y-6">
           {savedSuccess && (
-            <div className="flex items-center gap-2 p-3 text-xs rounded-xs bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800">
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
-              <span>Profile details updated successfully!</span>
-            </div>
+            <Alert className="py-3 px-3 rounded-xs bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <AlertDescription className="text-xs text-emerald-700 dark:text-emerald-400">
+                Profile details updated successfully!
+              </AlertDescription>
+            </Alert>
           )}
 
           {passwordError && (
-            <div className="p-3 text-xs rounded-xs bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800">
-              {passwordError}
-            </div>
+            <Alert variant="destructive" className="py-3 px-3 rounded-xs bg-rose-50 border-rose-200 dark:bg-rose-950/40 dark:border-rose-800">
+              <AlertDescription className="text-xs text-rose-700 dark:text-rose-400">
+                {passwordError}
+              </AlertDescription>
+            </Alert>
           )}
 
           {/* Section 1: Basic Information */}
@@ -178,9 +180,9 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
               </div>
               <div className="md:col-span-10">
                 <div className="relative inline-block group">
-                  {avatarPreview ? (
+                  {profile.avatar ? (
                     <img
-                      src={avatarPreview}
+                      src={profile.avatar}
                       alt="Profile Avatar"
                       className="w-20 h-20 rounded-full object-cover border-2 border-slate-200 dark:border-slate-700 shadow-xs"
                     />
@@ -189,14 +191,15 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
                       {`${profile.firstName?.[0] || ""}${profile.lastName?.[0] || ""}`.toUpperCase() || "U"}
                     </div>
                   )}
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
                     onClick={() => fileInputRef.current?.click()}
-                    className="absolute inset-0 rounded-full bg-slate-900/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-white cursor-pointer"
+                    className="absolute inset-0 h-full w-full p-0 rounded-full bg-slate-900/40 hover:bg-slate-900/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-white hover:text-white cursor-pointer"
                     title="Upload new image"
                   >
                     <Camera className="w-5 h-5" />
-                  </button>
+                  </Button>
                   <input
                     type="file"
                     ref={fileInputRef}
@@ -452,17 +455,20 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs pr-8"
                   />
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-xs"
                     onClick={() => setShowCurrentPassword((prev) => !prev)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    aria-label={showCurrentPassword ? "Hide current password" : "Show current password"}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-transparent"
                   >
                     {showCurrentPassword ? (
                       <EyeOff className="w-3.5 h-3.5" />
                     ) : (
                       <Eye className="w-3.5 h-3.5" />
                     )}
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -480,17 +486,20 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
                     onChange={(e) => setNewPassword(e.target.value)}
                     className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs pr-8"
                   />
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-xs"
                     onClick={() => setShowNewPassword((prev) => !prev)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-transparent"
                   >
                     {showNewPassword ? (
                       <EyeOff className="w-3.5 h-3.5" />
                     ) : (
                       <Eye className="w-3.5 h-3.5" />
                     )}
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -508,17 +517,20 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs pr-8"
                   />
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-xs"
                     onClick={() => setShowConfirmPassword((prev) => !prev)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-transparent"
                   >
                     {showConfirmPassword ? (
                       <EyeOff className="w-3.5 h-3.5" />
                     ) : (
                       <Eye className="w-3.5 h-3.5" />
                     )}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>

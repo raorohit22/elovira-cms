@@ -5,9 +5,9 @@
  * @module features/receptionist-portal/settings/components/ReceptionistQueuePreferencesForm
  */
 
-import React, { useEffect, useState } from "react";
-import { Button, Input, Switch, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@elovira/ui";
-import { toast } from "sonner";
+import React from "react";
+import { Button, Input, Switch, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, toast, Label } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useProfilePreference } from "@/lib/hooks/use-iam-profile";
 
 const DEFAULTS = {
@@ -21,12 +21,8 @@ const DEFAULTS = {
 };
 
 export const ReceptionistQueuePreferencesForm: React.FC = () => {
-  const { value, save, isSaving } = useProfilePreference("receptionistQueuePrefs", DEFAULTS);
-  const [form, setForm] = useState(DEFAULTS);
-
-  useEffect(() => {
-    setForm({ ...DEFAULTS, ...value });
-  }, [value]);
+  const { value, me, save, isSaving } = useProfilePreference("receptionistQueuePrefs", DEFAULTS);
+  const [form, setForm] = useServerDraft(value, me);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,7 +42,7 @@ export const ReceptionistQueuePreferencesForm: React.FC = () => {
       </div>
       <div className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-4">
-          <label className="text-xs font-semibold">Default Queue Capacity</label>
+          <Label className="block text-xs font-semibold">Default Queue Capacity</Label>
           <div className="sm:col-span-2 max-w-xs">
             <Select value={form.queueCapacity} onValueChange={(queueCapacity) => setForm((p) => ({ ...p, queueCapacity }))}>
               <SelectTrigger className="h-9 text-xs rounded-xs"><SelectValue /></SelectTrigger>
@@ -60,7 +56,7 @@ export const ReceptionistQueuePreferencesForm: React.FC = () => {
           </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-4">
-          <label className="text-xs font-semibold">Token Prefix</label>
+          <Label className="block text-xs font-semibold">Token Prefix</Label>
           <div className="sm:col-span-2 max-w-xs"><Input value={form.tokenPrefix} onChange={(e) => setForm((p) => ({ ...p, tokenPrefix: e.target.value }))} className="h-9 text-xs rounded-xs" /></div>
         </div>
         <div className="flex items-center justify-between"><span className="text-xs font-medium">Auto-Generate Check-in Token</span><Switch checked={Boolean(form.autoGenerateToken)} onCheckedChange={(autoGenerateToken) => setForm((p) => ({ ...p, autoGenerateToken }))} /></div>

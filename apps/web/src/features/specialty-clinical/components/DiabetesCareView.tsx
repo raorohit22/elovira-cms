@@ -9,10 +9,8 @@ import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, Droplet, Plus, UserCheck } from "lucide-react";
 import {
-  Button,
-  Input,
-  Badge,
-  Modal,
+  Button, Input, Badge, Modal, Label,
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@elovira/ui";
 import { apiClient } from "@/lib/api-client";
 
@@ -209,33 +207,42 @@ export const DiabetesCareView: React.FC = () => {
       <Modal isOpen={enrollOpen} onClose={() => setEnrollOpen(false)} title="Enroll Patient in Diabetes Care" className="max-w-md">
         <form onSubmit={(e) => { e.preventDefault(); enrollMutation.mutate(); }} className="space-y-3">
           <div>
-            <label className="text-xs font-semibold">Patient</label>
-            <select value={patientId || patients[0]?.id || ""} onChange={(e) => setPatientId(e.target.value)} className="mt-1 h-9 w-full rounded-xs border px-2 text-xs bg-background">
-              {patients.map((p) => <option key={p.id} value={p.id}>{p.first_name} {p.last_name} ({p.mrn})</option>)}
-            </select>
+            <Label className="block text-xs font-semibold">Patient</Label>
+            <Select value={patientId || patients[0]?.id || undefined} onValueChange={setPatientId} disabled={patients.length === 0}>
+              <SelectTrigger className="mt-1 h-9 w-full rounded-xs text-xs"><SelectValue placeholder="Select patient" /></SelectTrigger>
+              <SelectContent className="z-[1100]">
+                {patients.map((p) => <SelectItem key={p.id} value={p.id}>{p.first_name} {p.last_name} ({p.mrn})</SelectItem>)}
+              </SelectContent>
+            </Select>
           </div>
           <div>
-            <label className="text-xs font-semibold">Diabetologist</label>
-            <select value={doctorId || practitioners[0]?.id || ""} onChange={(e) => setDoctorId(e.target.value)} className="mt-1 h-9 w-full rounded-xs border px-2 text-xs bg-background">
-              {practitioners.map((d) => <option key={d.id} value={d.id}>Dr. {d.first_name} {d.last_name}</option>)}
-            </select>
+            <Label className="block text-xs font-semibold">Diabetologist</Label>
+            <Select value={doctorId || practitioners[0]?.id || undefined} onValueChange={setDoctorId} disabled={practitioners.length === 0}>
+              <SelectTrigger className="mt-1 h-9 w-full rounded-xs text-xs"><SelectValue placeholder="Select diabetologist" /></SelectTrigger>
+              <SelectContent className="z-[1100]">
+                {practitioners.map((d) => <SelectItem key={d.id} value={d.id}>Dr. {d.first_name} {d.last_name}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="text-xs font-semibold">Type</label>
-              <select value={diabetesType} onChange={(e) => setDiabetesType(e.target.value)} className="mt-1 h-9 w-full rounded-xs border px-2 text-xs bg-background">
-                <option value="TYPE_2">Type 2</option>
-                <option value="TYPE_1">Type 1</option>
-                <option value="GESTATIONAL">Gestational</option>
-              </select>
+              <Label className="block text-xs font-semibold">Type</Label>
+              <Select value={diabetesType} onValueChange={setDiabetesType}>
+                <SelectTrigger className="mt-1 h-9 w-full rounded-xs text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent className="z-[1100]">
+                  <SelectItem value="TYPE_2">Type 2</SelectItem>
+                  <SelectItem value="TYPE_1">Type 1</SelectItem>
+                  <SelectItem value="GESTATIONAL">Gestational</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div>
-              <label className="text-xs font-semibold">Target HbA1c (%)</label>
+              <Label className="block text-xs font-semibold">Target HbA1c (%)</Label>
               <Input type="number" step="0.1" value={targetHba1c} onChange={(e) => setTargetHba1c(e.target.value)} className="mt-1 h-9 text-xs" />
             </div>
           </div>
           <div>
-            <label className="text-xs font-semibold">Current Regimen</label>
+            <Label className="block text-xs font-semibold">Current Regimen</Label>
             <Input required value={regimen} onChange={(e) => setRegimen(e.target.value)} className="mt-1 h-9 text-xs" />
           </div>
           <div className="flex justify-end gap-2 pt-2">
@@ -248,26 +255,32 @@ export const DiabetesCareView: React.FC = () => {
       <Modal isOpen={logOpen} onClose={() => setLogOpen(false)} title="Record Glycemic Measurement" className="max-w-md">
         <form onSubmit={(e) => { e.preventDefault(); logMutation.mutate(); }} className="space-y-3">
           <div>
-            <label className="text-xs font-semibold">Enrolled Patient</label>
-            <select value={logPatientId || profiles[0]?.patient_id || ""} onChange={(e) => setLogPatientId(e.target.value)} className="mt-1 h-9 w-full rounded-xs border px-2 text-xs bg-background">
-              {profiles.map((p) => <option key={p.patient_id} value={p.patient_id}>{p.patient_name} ({p.patient_mrn})</option>)}
-            </select>
+            <Label className="block text-xs font-semibold">Enrolled Patient</Label>
+            <Select value={logPatientId || profiles[0]?.patient_id || undefined} onValueChange={setLogPatientId} disabled={profiles.length === 0}>
+              <SelectTrigger className="mt-1 h-9 w-full rounded-xs text-xs"><SelectValue placeholder="Select enrolled patient" /></SelectTrigger>
+              <SelectContent className="z-[1100]">
+                {profiles.map((p) => <SelectItem key={p.patient_id} value={p.patient_id}>{p.patient_name} ({p.patient_mrn})</SelectItem>)}
+              </SelectContent>
+            </Select>
           </div>
           <div className="grid grid-cols-3 gap-2">
             <div>
-              <label className="text-xs font-semibold">Reading</label>
-              <select value={readingType} onChange={(e) => setReadingType(e.target.value)} className="mt-1 h-9 w-full rounded-xs border px-2 text-xs bg-background">
-                <option value="FASTING">Fasting</option>
-                <option value="POSTPRANDIAL">Postprandial</option>
-                <option value="RANDOM">Random</option>
-              </select>
+              <Label className="block text-xs font-semibold">Reading</Label>
+              <Select value={readingType} onValueChange={setReadingType}>
+                <SelectTrigger className="mt-1 h-9 w-full rounded-xs text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent className="z-[1100]">
+                  <SelectItem value="FASTING">Fasting</SelectItem>
+                  <SelectItem value="POSTPRANDIAL">Postprandial</SelectItem>
+                  <SelectItem value="RANDOM">Random</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div>
-              <label className="text-xs font-semibold">Glucose mg/dL</label>
+              <Label className="block text-xs font-semibold">Glucose mg/dL</Label>
               <Input type="number" required value={glucoseVal} onChange={(e) => setGlucoseVal(e.target.value)} className="mt-1 h-9 text-xs" />
             </div>
             <div>
-              <label className="text-xs font-semibold">Insulin (U)</label>
+              <Label className="block text-xs font-semibold">Insulin (U)</Label>
               <Input type="number" value={insulinDose} onChange={(e) => setInsulinDose(e.target.value)} className="mt-1 h-9 text-xs" />
             </div>
           </div>

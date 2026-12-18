@@ -168,7 +168,7 @@ export const PatientReportTableView: React.FC<PatientReportTableViewProps> = ({
   return (
     <DataTable
       tableName="Patients Report"
-      columns={columns as any}
+      columns={columns}
       data={data}
       sorting={sorting}
       setSorting={setSorting}

@@ -7,9 +7,8 @@
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { Plus } from "lucide-react";
-import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { PayrollTableView } from "@/features/hrm/payroll/components/PayrollTableView";
 import { AddSalaryModal } from "@/features/hrm/payroll/components/AddSalaryModal";

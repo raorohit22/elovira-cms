@@ -3,8 +3,8 @@
  * @module routes/applications/chat/index
  */
 
-import { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
+import { useMemo, useState } from "react";
+import { toast } from "@elovira/ui";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ChatSidebar } from "@/features/chat/components/ChatSidebar";
 import { ChatMessageArea } from "@/features/chat/components/ChatMessageArea";
@@ -62,12 +62,6 @@ function ChatApplication() {
       };
     });
   }, [contacts, allMessages, currentUser?.id]);
-
-  useEffect(() => {
-    if (!selectedUserId && users[0]?.id) {
-      setSelectedUserId(users[0].id);
-    }
-  }, [users, selectedUserId]);
 
   const activeChat = users.find((u) => u.id === selectedUserId) ?? users[0] ?? null;
 

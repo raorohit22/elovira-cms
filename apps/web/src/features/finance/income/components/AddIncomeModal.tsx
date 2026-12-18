@@ -11,7 +11,7 @@
  * @module features/finance/income/components/AddIncomeModal
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Modal,
   Button,
@@ -21,6 +21,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
 import { usePatients } from "@/lib/hooks/use-patients";
 import type {
@@ -67,17 +68,13 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
     useState<IncomePaymentMethod>("PayPal");
   const [status, setStatus] = useState<IncomeStatus>("Received");
 
-  useEffect(() => {
-    if (!receivedFromId && payers[0]?.id) {
-      setReceivedFromId(payers[0].id);
-    }
-  }, [payers, receivedFromId]);
+  const resolvedReceivedFromId = receivedFromId || payers[0]?.id || "";
 
   const resetForm = () => {
     setIncomeName("");
     setAmount("");
     setDate(new Date().toISOString().slice(0, 10));
-    setReceivedFromId(payers[0]?.id || "");
+    setReceivedFromId("");
     setPaymentMethod("PayPal");
     setStatus("Received");
   };
@@ -90,7 +87,7 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
       incomeName: incomeName.trim(),
       amount: Number(amount) || 0,
       date,
-      receivedFromId,
+      receivedFromId: resolvedReceivedFromId,
       paymentMethod,
       status,
     });
@@ -113,9 +110,9 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Income Name */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Income Name <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Input
             type="text"
             placeholder="e.g. General Consultation"
@@ -129,9 +126,9 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
         {/* Amount & Date */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               Amount ($) <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               type="number"
               min="0"
@@ -147,9 +144,9 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               Date <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               type="date"
               value={date}
@@ -162,10 +159,10 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
 
         {/* Received From */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Received From <span className="text-rose-500">*</span>
-          </label>
-          <Select value={receivedFromId} onValueChange={setReceivedFromId}>
+          </Label>
+          <Select value={resolvedReceivedFromId} onValueChange={setReceivedFromId}>
             <SelectTrigger className="h-9 text-xs">
               <SelectValue placeholder="Select Patient / Client" />
             </SelectTrigger>
@@ -190,9 +187,9 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
         {/* Payment Method & Status */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               Payment Method <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Select
               value={paymentMethod}
               onValueChange={(val) =>
@@ -223,9 +220,9 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               Status <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Select
               value={status}
               onValueChange={(val) => setStatus(val as IncomeStatus)}

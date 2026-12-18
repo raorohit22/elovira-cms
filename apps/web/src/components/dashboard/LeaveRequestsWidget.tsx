@@ -16,7 +16,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@elovira/ui";
-import { toast } from "sonner";
+import { toast } from "@elovira/ui";
 import { useLeaveRequests, useUpdateLeaveStatus } from "@/lib/hooks/use-staff";
 
 import avatar16 from "@/assets/img/profiles/avatar-16.jpg";
@@ -115,22 +115,26 @@ export const LeaveRequestsWidget: React.FC = () => {
                 {/* Interactive Actions or Final Badge */}
                 {item.status === "pending" ? (
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon-xs"
                       onClick={() => handleAction(item.id, staffName, "rejected")}
                       aria-label={`Reject leave for ${staffName}`}
-                      className="w-7 h-7 rounded-full bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-600 flex items-center justify-center transition-colors"
+                      className="w-7 h-7 rounded-full bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-600"
                     >
                       <X className="w-3.5 h-3.5 stroke-[2.5]" />
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon-xs"
                       onClick={() => handleAction(item.id, staffName, "approved")}
                       aria-label={`Approve leave for ${staffName}`}
-                      className="w-7 h-7 rounded-full bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 text-emerald-600 flex items-center justify-center transition-colors"
+                      className="w-7 h-7 rounded-full bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 text-emerald-600"
                     >
                       <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                    </button>
+                    </Button>
                   </div>
                 ) : item.status === "approved" ? (
                   <Badge

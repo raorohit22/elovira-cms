@@ -19,6 +19,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
 import type { CategoryStatus, ExpenseCategoryFormData } from "../types/expense";
 
@@ -66,9 +67,9 @@ export const AddExpenseCategoryModal: React.FC<
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Category Name */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Category Name <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Input
             type="text"
             placeholder="e.g. Medical Supplies"
@@ -81,9 +82,9 @@ export const AddExpenseCategoryModal: React.FC<
 
         {/* Status */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Status <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Select
             value={status}
             onValueChange={(val) => setStatus(val as CategoryStatus)}

@@ -7,9 +7,18 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, Download, FileSpreadsheet, FileText } from "lucide-react";
-import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Badge, Button } from "@elovira/ui";
+import {
+  Badge,
+  Button,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  toast,
+} from "@elovira/ui";
 import { TransactionsTableView } from "@/features/finance/transactions/components/TransactionsTableView";
 import type { TransactionItem } from "@/features/finance/transactions/types/transaction";
 import { apiClient, downloadProtectedFile } from "@/lib/api-client";
@@ -108,69 +117,65 @@ function TransactionsPage() {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left border-collapse">
-                <thead className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
-                  <tr>
-                    <th className="py-2.5 px-3">Account #</th>
-                    <th className="py-2.5 px-3">Account Name</th>
-                    <th className="py-2.5 px-3">Type</th>
-                    <th className="py-2.5 px-3 text-right">Debit</th>
-                    <th className="py-2.5 px-3 text-right">Credit</th>
-                    <th className="py-2.5 px-3 text-right">Net Balance</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {(trialBalance?.accounts || []).map((acc) => (
-                    <tr key={acc.accountId}>
-                      <td className="py-2 px-3 font-mono">{acc.accountNumber}</td>
-                      <td className="py-2 px-3 font-medium">{acc.accountName}</td>
-                      <td className="py-2 px-3">{acc.rootType}</td>
-                      <td className="py-2 px-3 text-right font-mono">${acc.totalDebit.toFixed(2)}</td>
-                      <td className="py-2 px-3 text-right font-mono">${acc.totalCredit.toFixed(2)}</td>
-                      <td className="py-2 px-3 text-right font-mono font-semibold">${acc.netBalance.toFixed(2)}</td>
-                    </tr>
-                  ))}
-                  {(!trialBalance || trialBalance.accounts.length === 0) && (
-                    <tr>
-                      <td colSpan={6} className="py-6 text-center text-slate-400">
-                        No General Ledger entries posted yet. Issue an invoice to populate double-entry journals.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+            <Table className="text-xs">
+              <TableHeader className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="py-2.5 px-3 h-auto">Account #</TableHead>
+                  <TableHead className="py-2.5 px-3 h-auto">Account Name</TableHead>
+                  <TableHead className="py-2.5 px-3 h-auto">Type</TableHead>
+                  <TableHead className="py-2.5 px-3 h-auto text-right">Debit</TableHead>
+                  <TableHead className="py-2.5 px-3 h-auto text-right">Credit</TableHead>
+                  <TableHead className="py-2.5 px-3 h-auto text-right">Net Balance</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {(trialBalance?.accounts || []).map((acc) => (
+                  <TableRow key={acc.accountId}>
+                    <TableCell className="py-2 px-3 font-mono">{acc.accountNumber}</TableCell>
+                    <TableCell className="py-2 px-3 font-medium">{acc.accountName}</TableCell>
+                    <TableCell className="py-2 px-3">{acc.rootType}</TableCell>
+                    <TableCell className="py-2 px-3 text-right font-mono">${acc.totalDebit.toFixed(2)}</TableCell>
+                    <TableCell className="py-2 px-3 text-right font-mono">${acc.totalCredit.toFixed(2)}</TableCell>
+                    <TableCell className="py-2 px-3 text-right font-mono font-semibold">${acc.netBalance.toFixed(2)}</TableCell>
+                  </TableRow>
+                ))}
+                {(!trialBalance || trialBalance.accounts.length === 0) && (
+                  <TableRow>
+                    <TableCell colSpan={6} className="py-6 text-center text-slate-400">
+                      No General Ledger entries posted yet. Issue an invoice to populate double-entry journals.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
           </div>
 
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-sm p-4">
             <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-3">
               Submitted Journal Vouchers ({journalEntries.length})
             </h4>
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left border-collapse">
-                <thead className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
-                  <tr>
-                    <th className="py-2 px-3">Voucher #</th>
-                    <th className="py-2 px-3">Date</th>
-                    <th className="py-2 px-3">Description</th>
-                    <th className="py-2 px-3 text-right">Debit / Credit</th>
-                    <th className="py-2 px-3">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {journalEntries.map((je) => (
-                    <tr key={je.id}>
-                      <td className="py-2 px-3 font-mono font-semibold">{je.voucherNo}</td>
-                      <td className="py-2 px-3">{new Date(je.postingDate).toLocaleDateString()}</td>
-                      <td className="py-2 px-3">{je.userRemark || "-"}</td>
-                      <td className="py-2 px-3 text-right font-mono">${je.totalDebit.toFixed(2)}</td>
-                      <td className="py-2 px-3"><Badge variant="outline" className="text-[11px]">{je.status}</Badge></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Table className="text-xs">
+              <TableHeader className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="py-2 px-3 h-auto">Voucher #</TableHead>
+                  <TableHead className="py-2 px-3 h-auto">Date</TableHead>
+                  <TableHead className="py-2 px-3 h-auto">Description</TableHead>
+                  <TableHead className="py-2 px-3 h-auto text-right">Debit / Credit</TableHead>
+                  <TableHead className="py-2 px-3 h-auto">Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {journalEntries.map((je) => (
+                  <TableRow key={je.id}>
+                    <TableCell className="py-2 px-3 font-mono font-semibold">{je.voucherNo}</TableCell>
+                    <TableCell className="py-2 px-3">{new Date(je.postingDate).toLocaleDateString()}</TableCell>
+                    <TableCell className="py-2 px-3">{je.userRemark || "-"}</TableCell>
+                    <TableCell className="py-2 px-3 text-right font-mono">${je.totalDebit.toFixed(2)}</TableCell>
+                    <TableCell className="py-2 px-3"><Badge variant="outline" className="text-[11px]">{je.status}</Badge></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </div>
         </div>
       )}

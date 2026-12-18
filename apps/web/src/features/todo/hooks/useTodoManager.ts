@@ -4,7 +4,7 @@
  */
 
 import { useCallback, useMemo, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@elovira/ui";
 import {
   useWorkspaceTaskMutations,
   useWorkspaceTasks,

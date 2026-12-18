@@ -4,9 +4,9 @@
  * @module features/doctor-portal/consultations/components/OnlineConsultationsView
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Video } from "lucide-react";
-import { toast } from "sonner";
 import {
   Button,
   Select,
@@ -14,6 +14,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
 } from "@elovira/ui";
 import { apiClient } from "@/lib/api-client";
 import { useAppointments } from "@/lib/hooks/use-appointments";
@@ -40,45 +41,39 @@ interface ActiveTeleconsultationDto {
   medicines: ConsultationMedicineItem[];
 }
 
+const ACTIVE_TELECONSULTATION_KEY = ["clinic", "teleconsultations", "active"] as const;
+
 export const OnlineConsultationsView: React.FC = () => {
+  const queryClient = useQueryClient();
   const { data: appointments = [] } = useAppointments();
-  const [session, setSession] = useState<ActiveTeleconsultationDto | null>(null);
-  const [loading, setLoading] = useState(true);
+  const {
+    data: session = null,
+    isLoading: loading,
+  } = useQuery<ActiveTeleconsultationDto | null>({
+    queryKey: ACTIVE_TELECONSULTATION_KEY,
+    queryFn: async () => {
+      try {
+        return await apiClient.get<ActiveTeleconsultationDto>("/clinic/teleconsultations/active");
+      } catch {
+        return null;
+      }
+    },
+  });
   const [callActive, setCallActive] = useState(true);
   const [selectedApptId, setSelectedApptId] = useState("");
   const [starting, setStarting] = useState(false);
 
-  const fetchSession = async () => {
-    try {
-      setLoading(true);
-      const data = await apiClient.get<ActiveTeleconsultationDto>("/clinic/teleconsultations/active");
-      setSession(data);
-    } catch {
-      setSession(null);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void fetchSession();
-  }, []);
-
-  useEffect(() => {
-    if (!selectedApptId && appointments[0]?.id) {
-      setSelectedApptId(appointments[0].id);
-    }
-  }, [appointments, selectedApptId]);
+  const resolvedApptId = selectedApptId || appointments[0]?.id || "";
 
   const handleStartSession = async () => {
-    if (!selectedApptId) {
+    if (!resolvedApptId) {
       toast.error("Select an appointment first");
       return;
     }
     setStarting(true);
     try {
-      await apiClient.post("/clinic/teleconsultations", { appointmentId: selectedApptId });
-      await fetchSession();
+      await apiClient.post("/clinic/teleconsultations", { appointmentId: resolvedApptId });
+      await queryClient.invalidateQueries({ queryKey: ACTIVE_TELECONSULTATION_KEY });
       setCallActive(true);
       toast.success("Teleconsultation room created");
     } catch {
@@ -92,7 +87,9 @@ export const OnlineConsultationsView: React.FC = () => {
     if (!session) return;
     try {
       await apiClient.post("/clinic/teleconsultations/vitals", { patientId: session.patientId, ...vitals });
-      setSession((prev) => (prev ? { ...prev, vitals } : null));
+      queryClient.setQueryData<ActiveTeleconsultationDto | null>(ACTIVE_TELECONSULTATION_KEY, (prev) =>
+        prev ? { ...prev, vitals } : null,
+      );
       toast.success("Vitals saved to clinical record");
     } catch {
       toast.error("Failed to save patient vitals");
@@ -116,7 +113,9 @@ export const OnlineConsultationsView: React.FC = () => {
         frequency: "Once daily",
         duration: "7 Days",
       };
-      setSession((prev) => (prev ? { ...prev, medicines: [...prev.medicines, newMed] } : null));
+      queryClient.setQueryData<ActiveTeleconsultationDto | null>(ACTIVE_TELECONSULTATION_KEY, (prev) =>
+        prev ? { ...prev, medicines: [...prev.medicines, newMed] } : null,
+      );
       toast.success("Medication appended to digital prescription");
     } catch {
       toast.error("Failed to save prescription item");
@@ -148,7 +147,7 @@ export const OnlineConsultationsView: React.FC = () => {
           <p className="text-xs text-slate-500">Select a scheduled appointment to initiate a WebRTC video room.</p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2 max-w-md mx-auto">
-          <Select value={selectedApptId} onValueChange={setSelectedApptId}>
+          <Select value={resolvedApptId} onValueChange={setSelectedApptId}>
             <SelectTrigger className="w-64 h-9 text-xs">
               <SelectValue placeholder="Choose scheduled appointment" />
             </SelectTrigger>
@@ -160,7 +159,7 @@ export const OnlineConsultationsView: React.FC = () => {
               ))}
             </SelectContent>
           </Select>
-          <Button size="sm" onClick={handleStartSession} disabled={starting || !selectedApptId} className="bg-primary text-white text-xs h-9">
+          <Button size="sm" onClick={handleStartSession} disabled={starting || !resolvedApptId} className="bg-primary text-white text-xs h-9">
             {starting ? "Starting..." : "Start Room"}
           </Button>
         </div>
@@ -201,7 +200,9 @@ export const OnlineConsultationsView: React.FC = () => {
             onSaveVitals={handleSaveVitals}
             onAddMedicine={handleAddMedicine}
             onRemoveMedicine={(id) =>
-              setSession((prev) => (prev ? { ...prev, medicines: prev.medicines.filter((m) => m.id !== id) } : null))
+              queryClient.setQueryData<ActiveTeleconsultationDto | null>(ACTIVE_TELECONSULTATION_KEY, (prev) =>
+                prev ? { ...prev, medicines: prev.medicines.filter((m) => m.id !== id) } : null,
+              )
             }
           />
         </div>

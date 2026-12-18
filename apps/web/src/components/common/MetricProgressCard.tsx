@@ -7,7 +7,7 @@
  */
 
 import React from "react";
-import { cn } from "@elovira/ui";
+import { Card, CardContent, Progress, cn } from "@elovira/ui";
 
 export interface MetricProgressCardProps {
   /** Metric title */
@@ -38,50 +38,49 @@ const TREND_CLASSES: Record<
 };
 
 /**
- * Reusable metric card styled with semantic card, border, and status design tokens.
+ * Reusable metric card built with shared `@elovira/ui` Card & Progress primitives.
  */
 export const MetricProgressCard: React.FC<MetricProgressCardProps> = ({
   title,
   value,
   progress,
-  progressColor = "var(--color-primary)",
+  progressColor,
   trendText,
   trendType = "positive",
   trendSubtext = "from last month",
   className,
 }) => {
+  const clamped = Math.min(Math.max(progress, 0), 100);
+
   return (
-    <div
-      className={cn(
-        "flex flex-col justify-between rounded-sm border border-border bg-card p-6 text-card-foreground shadow-xs",
-        className
-      )}
-    >
-      <div>
-        <p className="mb-1 text-[14px] font-medium text-muted-foreground">
-          {title}
-        </p>
-        <h4 className="mb-6 text-[24px] font-bold text-foreground">{value}</h4>
-      </div>
-      <div>
-        <div className="mb-2 h-[5px] w-full rounded-full bg-muted">
-          <div
-            className="h-[5px] rounded-full transition-all duration-300"
-            style={{
-              width: `${Math.min(Math.max(progress, 0), 100)}%`,
-              backgroundColor: progressColor,
-            }}
-          />
-        </div>
-        {trendText && (
-          <p className={cn("m-0 text-[13px] font-medium", TREND_CLASSES[trendType])}>
-            ~ {trendText}{" "}
-            <span className="font-normal text-muted-foreground">
-              {trendSubtext}
-            </span>
+    <Card className={cn("justify-between rounded-sm py-0 shadow-xs", className)}>
+      <CardContent className="flex h-full flex-col justify-between p-6">
+        <div>
+          <p className="mb-1 text-[14px] font-medium text-muted-foreground">
+            {title}
           </p>
-        )}
-      </div>
-    </div>
+          <h4 className="mb-6 text-[24px] font-bold text-foreground">{value}</h4>
+        </div>
+        <div>
+          <Progress
+            value={clamped}
+            className="mb-2 h-[5px] bg-muted"
+            style={
+              progressColor
+                ? ({ "--primary": progressColor } as React.CSSProperties)
+                : undefined
+            }
+          />
+          {trendText && (
+            <p className={cn("m-0 text-[13px] font-medium", TREND_CLASSES[trendType])}>
+              ~ {trendText}{" "}
+              <span className="font-normal text-muted-foreground">
+                {trendSubtext}
+              </span>
+            </p>
+          )}
+        </div>
+      </CardContent>
+    </Card>
   );
 };

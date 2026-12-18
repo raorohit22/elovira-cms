@@ -12,7 +12,7 @@
  * @module features/hrm/holidays/components/EditHolidayModal
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo } from "react";
 import { format, parse, isValid } from "date-fns";
 import {
   Modal,
@@ -25,8 +25,20 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import type { Holiday, HolidayStatus } from "../types/holiday";
+
+function parseHolidayDate(dateStr?: string): Date {
+  if (!dateStr) return new Date();
+  try {
+    const parsed = parse(dateStr, "dd MMM yyyy", new Date());
+    return isValid(parsed) ? parsed : new Date();
+  } catch {
+    return new Date();
+  }
+}
 
 export interface EditHolidayModalProps {
   isOpen: boolean;
@@ -41,24 +53,17 @@ export const EditHolidayModal: React.FC<EditHolidayModalProps> = ({
   onClose,
   onSave,
 }) => {
-  const [name, setName] = useState("");
-  const [date, setDate] = useState<Date | undefined>(new Date());
-  const [status, setStatus] = useState<HolidayStatus>("Active");
-  const [description, setDescription] = useState("");
-
-  useEffect(() => {
-    if (holiday) {
-      setName(holiday.name);
-      try {
-        const parsed = parse(holiday.date, "dd MMM yyyy", new Date());
-        setDate(isValid(parsed) ? parsed : new Date());
-      } catch {
-        setDate(new Date());
-      }
-      setStatus(holiday.status);
-      setDescription(holiday.description || "");
-    }
-  }, [holiday]);
+  const baseHoliday = useMemo(
+    () => ({
+      name: holiday?.name ?? "",
+      date: parseHolidayDate(holiday?.date) as Date | undefined,
+      status: (holiday?.status ?? "Active") as HolidayStatus,
+      description: holiday?.description || "",
+    }),
+    [holiday],
+  );
+  const [form, setForm] = useServerDraft(baseHoliday, `${holiday?.id ?? ""}-${isOpen}`);
+  const { name, date, status, description } = form;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,12 +92,12 @@ export const EditHolidayModal: React.FC<EditHolidayModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Holiday Title */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Holiday Title <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Input
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
             required
             className="h-9 text-xs"
           />
@@ -100,12 +105,12 @@ export const EditHolidayModal: React.FC<EditHolidayModalProps> = ({
 
         {/* Date */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Date <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <DatePicker
             date={date}
-            setDate={setDate}
+            setDate={(d) => setForm((p) => ({ ...p, date: d }))}
             placeholder="Pick holiday date"
             className="h-9 text-xs"
           />
@@ -113,12 +118,12 @@ export const EditHolidayModal: React.FC<EditHolidayModalProps> = ({
 
         {/* Status */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Status
-          </label>
+          </Label>
           <Select
             value={status}
-            onValueChange={(val) => setStatus(val as HolidayStatus)}
+            onValueChange={(val) => setForm((p) => ({ ...p, status: val as HolidayStatus }))}
           >
             <SelectTrigger className="h-9 text-xs rounded-sm border-slate-200 dark:border-slate-700">
               <SelectValue placeholder="Select Status" />
@@ -136,12 +141,12 @@ export const EditHolidayModal: React.FC<EditHolidayModalProps> = ({
 
         {/* Description */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Description
-          </label>
+          </Label>
           <Textarea
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
             rows={3}
             className="text-xs resize-none"
           />

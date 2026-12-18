@@ -8,10 +8,9 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { SpecializationTableView } from "@/features/specializations/components/SpecializationTableView";
 import { AddSpecializationModal } from "@/features/specializations/components/AddSpecializationModal";

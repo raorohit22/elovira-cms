@@ -11,9 +11,8 @@
  */
 
 import React from "react";
-import { Modal, Badge } from "@elovira/ui";
+import { Modal, Badge, StatusBadge } from "@elovira/ui";
 import { AvatarGroup } from "@/components/common/AvatarGroup";
-import { StatusBadge } from "@/components/common/StatusBadge";
 import type { TodoItem } from "../types/todo";
 import { Square } from "lucide-react";
 

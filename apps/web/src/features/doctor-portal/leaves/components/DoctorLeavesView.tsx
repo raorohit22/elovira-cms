@@ -12,7 +12,15 @@
 
 import React, { useState } from "react";
 import { Plus, Clock, CheckCircle, XCircle } from "lucide-react";
-import { Button } from "@elovira/ui";
+import {
+  Button,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@elovira/ui";
 import {
   useDoctorLeaves,
   type DoctorLeaveRecord,
@@ -131,61 +139,59 @@ export const DoctorLeavesView: React.FC = () => {
 
       {/* Table */}
       <div className="border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 font-semibold">
-                <th className="py-2.5 px-4">Leave Type</th>
-                <th className="py-2.5 px-4">From</th>
-                <th className="py-2.5 px-4">To</th>
-                <th className="py-2.5 px-4">No. of Days</th>
-                <th className="py-2.5 px-4">Reason</th>
-                <th className="py-2.5 px-4">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {isLoading ? (
-                <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-500">
-                    Loading leave applications from database...
-                  </td>
-                </tr>
-              ) : leaves.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-500">
-                    No leave applications recorded.
-                  </td>
-                </tr>
-              ) : (
-                leaves.map((item) => (
-                  <tr
-                    key={item.id}
-                    className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
-                  >
-                    <td className="py-3 px-4 font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                      {item.leaveType}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                      {item.from}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                      {item.to}
-                    </td>
-                    <td className="py-3 px-4 font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                      {item.days} {item.days === 1 ? "Day" : "Days"}
-                    </td>
-                    <td className="py-3 px-4 text-slate-500 dark:text-slate-400 max-w-xs truncate">
-                      {item.reason}
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      {getStatusBadge(item.status)}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <Table className="text-xs">
+          <TableHeader>
+            <TableRow className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 font-semibold hover:bg-slate-50/75">
+              <TableHead className="py-2.5 px-4 h-auto">Leave Type</TableHead>
+              <TableHead className="py-2.5 px-4 h-auto">From</TableHead>
+              <TableHead className="py-2.5 px-4 h-auto">To</TableHead>
+              <TableHead className="py-2.5 px-4 h-auto">No. of Days</TableHead>
+              <TableHead className="py-2.5 px-4 h-auto">Reason</TableHead>
+              <TableHead className="py-2.5 px-4 h-auto">Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+            {isLoading ? (
+              <TableRow>
+                <TableCell colSpan={6} className="py-8 text-center text-slate-500">
+                  Loading leave applications from database...
+                </TableCell>
+              </TableRow>
+            ) : leaves.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} className="py-8 text-center text-slate-500">
+                  No leave applications recorded.
+                </TableCell>
+              </TableRow>
+            ) : (
+              leaves.map((item) => (
+                <TableRow
+                  key={item.id}
+                  className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
+                >
+                  <TableCell className="py-3 px-4 font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                    {item.leaveType}
+                  </TableCell>
+                  <TableCell className="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                    {item.from}
+                  </TableCell>
+                  <TableCell className="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                    {item.to}
+                  </TableCell>
+                  <TableCell className="py-3 px-4 font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                    {item.days} {item.days === 1 ? "Day" : "Days"}
+                  </TableCell>
+                  <TableCell className="py-3 px-4 text-slate-500 dark:text-slate-400 max-w-xs truncate">
+                    {item.reason}
+                  </TableCell>
+                  <TableCell className="py-3 px-4 whitespace-nowrap">
+                    {getStatusBadge(item.status)}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
       </div>
 
       {/* Add New Leave Modal */}

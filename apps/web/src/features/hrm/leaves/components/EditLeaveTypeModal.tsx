@@ -12,7 +12,7 @@
  * @module features/hrm/leaves/components/EditLeaveTypeModal
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo } from "react";
 import {
   Modal,
   Button,
@@ -23,7 +23,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import type { LeaveTypeItem, LeaveTypeStatus } from "../types/leave";
 
 export interface EditLeaveTypeModalProps {
@@ -39,19 +41,17 @@ export const EditLeaveTypeModal: React.FC<EditLeaveTypeModalProps> = ({
   onClose,
   onSave,
 }) => {
-  const [name, setName] = useState("");
-  const [quota, setQuota] = useState<number>(12);
-  const [status, setStatus] = useState<LeaveTypeStatus>("Active");
-  const [description, setDescription] = useState("");
-
-  useEffect(() => {
-    if (leaveType) {
-      setName(leaveType.name);
-      setQuota(leaveType.quota);
-      setStatus(leaveType.status);
-      setDescription(leaveType.description || "");
-    }
-  }, [leaveType]);
+  const baseLeaveType = useMemo(
+    () => ({
+      name: leaveType?.name ?? "",
+      quota: leaveType?.quota ?? 12,
+      status: (leaveType?.status ?? "Active") as LeaveTypeStatus,
+      description: leaveType?.description || "",
+    }),
+    [leaveType],
+  );
+  const [form, setForm] = useServerDraft(baseLeaveType, `${leaveType?.id ?? ""}-${isOpen}`);
+  const { name, quota, status, description } = form;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,12 +79,12 @@ export const EditLeaveTypeModal: React.FC<EditLeaveTypeModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Leave Type Name */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Leave Type <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Input
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
             required
             className="h-9 text-xs"
           />
@@ -92,14 +92,14 @@ export const EditLeaveTypeModal: React.FC<EditLeaveTypeModalProps> = ({
 
         {/* Leave Quota */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Leave Quota (Days) <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Input
             type="number"
             min="1"
             value={quota}
-            onChange={(e) => setQuota(parseInt(e.target.value) || 1)}
+            onChange={(e) => setForm((p) => ({ ...p, quota: parseInt(e.target.value) || 1 }))}
             required
             className="h-9 text-xs"
           />
@@ -107,12 +107,12 @@ export const EditLeaveTypeModal: React.FC<EditLeaveTypeModalProps> = ({
 
         {/* Status */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Status
-          </label>
+          </Label>
           <Select
             value={status}
-            onValueChange={(val) => setStatus(val as LeaveTypeStatus)}
+            onValueChange={(val) => setForm((p) => ({ ...p, status: val as LeaveTypeStatus }))}
           >
             <SelectTrigger className="h-9 text-xs rounded-sm border-slate-200 dark:border-slate-700">
               <SelectValue placeholder="Select Status" />
@@ -130,12 +130,12 @@ export const EditLeaveTypeModal: React.FC<EditLeaveTypeModalProps> = ({
 
         {/* Description */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Description
-          </label>
+          </Label>
           <Textarea
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
             rows={3}
             className="text-xs resize-none"
           />

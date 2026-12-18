@@ -9,7 +9,19 @@ import React, { useMemo } from "react";
 import { Link } from "react-router";
 import { Stethoscope, CheckCircle2, TrendingUp, AlertTriangle } from "lucide-react";
 import ReactECharts from "echarts-for-react";
-import { Card, CardHeader, CardTitle, CardContent, Button } from "@elovira/ui";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Button,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@elovira/ui";
 import { useLayoutStore } from "@/store/layout";
 import { useNurseTelemetry } from "@/lib/hooks/use-dashboard-stats";
 import { cn } from "@/lib/utils";
@@ -191,40 +203,38 @@ export const NurseBloodPressureView: React.FC = () => {
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
-                <tr>
-                  <th className="px-4 py-3 font-semibold">Patient</th>
-                  <th className="px-4 py-3 font-semibold">Reading</th>
-                  <th className="px-4 py-3 font-semibold">Recorded At</th>
-                  <th className="px-4 py-3 font-semibold text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {readings.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="px-4 py-6 text-center text-muted-foreground">
-                      {isLoading ? "Loading blood pressure readings..." : "No blood pressure observations recorded."}
-                    </td>
-                  </tr>
-                ) : (
-                  readings.map((r) => (
-                    <tr key={r.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50 transition-colors">
-                      <td className="px-4 py-3 font-semibold text-foreground">{r.patientName}</td>
-                      <td className={cn("px-4 py-3", r.textClass)}>{r.bp}</td>
-                      <td className="px-4 py-3 text-muted-foreground">{r.recordedAt}</td>
-                      <td className="px-4 py-3 text-right">
-                        <span className={cn("inline-block px-2 py-0.5 text-[10px] font-semibold rounded-xs", r.badgeClass)}>
-                          {r.category}
-                        </span>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+          <Table className="text-xs">
+            <TableHeader className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="px-4 py-3 h-auto font-semibold">Patient</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Reading</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Recorded At</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold text-right">Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {readings.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} className="px-4 py-6 text-center text-muted-foreground">
+                    {isLoading ? "Loading blood pressure readings..." : "No blood pressure observations recorded."}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                readings.map((r) => (
+                  <TableRow key={r.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50 transition-colors">
+                    <TableCell className="px-4 py-3 font-semibold text-foreground">{r.patientName}</TableCell>
+                    <TableCell className={cn("px-4 py-3", r.textClass)}>{r.bp}</TableCell>
+                    <TableCell className="px-4 py-3 text-muted-foreground">{r.recordedAt}</TableCell>
+                    <TableCell className="px-4 py-3 text-right">
+                      <span className={cn("inline-block px-2 py-0.5 text-[10px] font-semibold rounded-xs", r.badgeClass)}>
+                        {r.category}
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
     </div>

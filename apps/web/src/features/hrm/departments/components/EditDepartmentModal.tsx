@@ -13,7 +13,7 @@
  * @module features/hrm/departments/components/EditDepartmentModal
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo } from "react";
 import { format, parse } from "date-fns";
 import {
   Modal,
@@ -26,8 +26,23 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import type { Department, DepartmentStatus } from "../types/department";
+
+const parseSafeDate = (dateStr?: string): Date => {
+  if (!dateStr) return new Date();
+  try {
+    const parsed = parse(dateStr, "dd MMM yyyy", new Date());
+    if (!isNaN(parsed.getTime())) return parsed;
+    const direct = new Date(dateStr);
+    if (!isNaN(direct.getTime())) return direct;
+  } catch {
+    // Fallback
+  }
+  return new Date();
+};
 
 export interface EditDepartmentModalProps {
   isOpen: boolean;
@@ -42,35 +57,18 @@ export const EditDepartmentModal: React.FC<EditDepartmentModalProps> = ({
   onClose,
   onSave,
 }) => {
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [status, setStatus] = useState<DepartmentStatus>("Active");
-  const [createdDate, setCreatedDate] = useState<Date | undefined>(new Date());
-  const [doctorCount, setDoctorCount] = useState<number | string>(10);
-
-  // Helper to parse date strings safely
-  const parseSafeDate = (dateStr?: string): Date => {
-    if (!dateStr) return new Date();
-    try {
-      const parsed = parse(dateStr, "dd MMM yyyy", new Date());
-      if (!isNaN(parsed.getTime())) return parsed;
-      const direct = new Date(dateStr);
-      if (!isNaN(direct.getTime())) return direct;
-    } catch {
-      // Fallback
-    }
-    return new Date();
-  };
-
-  useEffect(() => {
-    if (department) {
-      setName(department.name);
-      setDescription(department.description || "");
-      setStatus(department.status);
-      setCreatedDate(parseSafeDate(department.createdDate));
-      setDoctorCount(department.doctorCount);
-    }
-  }, [department]);
+  const baseDept = useMemo(
+    () => ({
+      name: department?.name ?? "",
+      description: department?.description || "",
+      status: department?.status ?? ("Active" as DepartmentStatus),
+      createdDate: parseSafeDate(department?.createdDate) as Date | undefined,
+      doctorCount: (department?.doctorCount ?? 10) as number | string,
+    }),
+    [department],
+  );
+  const [form, setForm] = useServerDraft(baseDept, `${department?.id ?? ""}-${isOpen}`);
+  const { name, description, status, createdDate, doctorCount } = form;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,13 +103,13 @@ export const EditDepartmentModal: React.FC<EditDepartmentModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Department Name */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Department Name <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Input
             placeholder="e.g. Cardiology"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
             required
             className="h-9 text-xs"
           />
@@ -119,12 +117,12 @@ export const EditDepartmentModal: React.FC<EditDepartmentModalProps> = ({
 
         {/* Status */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Status
-          </label>
+          </Label>
           <Select
             value={status}
-            onValueChange={(val) => setStatus(val as DepartmentStatus)}
+            onValueChange={(val) => setForm((p) => ({ ...p, status: val as DepartmentStatus }))}
           >
             <SelectTrigger className="h-9 text-xs">
               <SelectValue placeholder="Select Status" />
@@ -142,41 +140,41 @@ export const EditDepartmentModal: React.FC<EditDepartmentModalProps> = ({
 
         {/* Created Date (DatePicker) */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Created Date
-          </label>
+          </Label>
           <DatePicker
             date={createdDate}
-            setDate={setCreatedDate}
+            setDate={(d) => setForm((p) => ({ ...p, createdDate: d }))}
             placeholder="Select created date"
           />
         </div>
 
         {/* Doctor Count */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Doctor / Staff Headcount
-          </label>
+          </Label>
           <Input
             type="number"
             min={0}
             placeholder="e.g. 15"
             value={doctorCount}
-            onChange={(e) => setDoctorCount(e.target.value)}
+            onChange={(e) => setForm((p) => ({ ...p, doctorCount: e.target.value }))}
             className="h-9 text-xs font-mono"
           />
         </div>
 
         {/* Description */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Description
-          </label>
+          </Label>
           <Textarea
             rows={3}
             placeholder="Brief overview of department functions and services..."
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
             className="text-xs resize-none"
           />
         </div>

@@ -11,8 +11,7 @@
 
 import React, { useState } from "react";
 import { Star, MessageCircle, Reply } from "lucide-react";
-import { Button, Input } from "@elovira/ui";
-import { toast } from "sonner";
+import { Button, Input, toast } from "@elovira/ui";
 import {
   useDoctorReviews,
   useReplyDoctorReview,

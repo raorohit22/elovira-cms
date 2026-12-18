@@ -14,6 +14,8 @@
 import React, { useState } from "react";
 import { Lock, Eye, EyeOff } from "lucide-react";
 import {
+  Alert,
+  AlertDescription,
   Modal,
   Button,
   Input,
@@ -92,9 +94,14 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
     <Modal isOpen={isOpen} onClose={onClose} title="Change Password" className="max-w-md">
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="p-2.5 text-xs text-rose-600 bg-rose-50 dark:bg-rose-950/30 rounded-xs border border-rose-200 dark:border-rose-900">
-            {error}
-          </div>
+          <Alert
+            variant="destructive"
+            className="py-2.5 px-3 bg-rose-50 dark:bg-rose-950/30 rounded-xs border-rose-200 dark:border-rose-900"
+          >
+            <AlertDescription className="text-xs text-rose-600 dark:text-rose-400">
+              {error}
+            </AlertDescription>
+          </Alert>
         )}
 
         {/* Current Password */}
@@ -114,14 +121,16 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
               className="pl-9 pr-9 h-9 text-xs rounded-xs"
               required
             />
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon-xs"
               onClick={() => setShowCurrent(!showCurrent)}
               aria-label={showCurrent ? "Hide current password" : "Show current password"}
-              className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-transparent"
             >
               {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -142,14 +151,16 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
               className="pl-9 pr-9 h-9 text-xs rounded-xs"
               required
             />
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon-xs"
               onClick={() => setShowNew(!showNew)}
               aria-label={showNew ? "Hide new password" : "Show new password"}
-              className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-transparent"
             >
               {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
+            </Button>
           </div>
 
           {/* Password Strength Meter */}
@@ -207,14 +218,16 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
               className="pl-9 pr-9 h-9 text-xs rounded-xs"
               required
             />
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon-xs"
               onClick={() => setShowConfirm(!showConfirm)}
               aria-label={showConfirm ? "Hide confirm password" : "Show confirm password"}
-              className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-transparent"
             >
               {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
+            </Button>
           </div>
         </div>
 

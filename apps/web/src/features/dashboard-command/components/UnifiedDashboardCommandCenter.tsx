@@ -10,9 +10,8 @@ import type {
   DashboardViewId,
   DashboardWidgetPreference,
 } from '@elovira/contracts';
-import { Alert, AlertDescription, AlertTitle, Badge, Button } from '@elovira/ui';
+import { Alert, AlertDescription, AlertTitle, Badge, Button, toast } from "@elovira/ui";
 import { ShieldAlert, Sparkles } from 'lucide-react';
-import { toast } from 'sonner';
 import { MemberDashboardView } from '@/features/dashboard/components/MemberDashboardView';
 import {
   useDashboardBranchOptions,

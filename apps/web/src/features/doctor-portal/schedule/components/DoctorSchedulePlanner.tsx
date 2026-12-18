@@ -10,10 +10,21 @@
  * @module features/doctor-portal/schedule/components/DoctorSchedulePlanner
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useMemo } from "react";
 import { Clock, Building2, Save, RotateCcw } from "lucide-react";
-import { Button, Input, Switch } from "@elovira/ui";
-import { toast } from "sonner";
+import {
+  Button,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Switch,
+  toast,
+  Label,
+} from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import {
   useDoctorSchedule,
   useSaveDoctorSchedule,
@@ -26,30 +37,23 @@ export const DoctorSchedulePlanner: React.FC = () => {
   const { data: branches = [] } = useClinicBranches();
   const saveScheduleMutation = useSaveDoctorSchedule();
 
-  const [clinic, setClinic] = useState("");
-  const [slotDuration, setSlotDuration] = useState("30");
-  const [days, setDays] = useState<DoctorScheduleSlot[]>([]);
-
-  useEffect(() => {
-    if (scheduleData) {
-      if (scheduleData.clinic) setClinic(scheduleData.clinic);
-      if (scheduleData.slotDuration) setSlotDuration(scheduleData.slotDuration);
-      if (Array.isArray(scheduleData.days)) {
-        setDays(scheduleData.days);
-      }
-    }
-  }, [scheduleData]);
-
-  useEffect(() => {
-    if (!clinic && branches.length > 0) {
-      setClinic(branches[0].name);
-    }
-  }, [branches, clinic]);
+  const baseSchedule = useMemo(
+    () => ({
+      clinic: scheduleData?.clinic || "",
+      slotDuration: scheduleData?.slotDuration || "30",
+      days: Array.isArray(scheduleData?.days) ? scheduleData.days : ([] as DoctorScheduleSlot[]),
+    }),
+    [scheduleData],
+  );
+  const [form, setForm, resetSchedule] = useServerDraft(baseSchedule, scheduleData);
+  const resolvedClinic = form.clinic || branches[0]?.name || "";
+  const { slotDuration, days } = form;
 
   const toggleDay = (dayName: string) => {
-    setDays((prev) =>
-      prev.map((d) => (d.day === dayName ? { ...d, enabled: !d.enabled } : d))
-    );
+    setForm((prev) => ({
+      ...prev,
+      days: prev.days.map((d) => (d.day === dayName ? { ...d, enabled: !d.enabled } : d)),
+    }));
   };
 
   const updateTime = (
@@ -57,16 +61,17 @@ export const DoctorSchedulePlanner: React.FC = () => {
     field: "startTime" | "endTime" | "breakStart" | "breakEnd",
     val: string
   ) => {
-    setDays((prev) =>
-      prev.map((d) => (d.day === dayName ? { ...d, [field]: val } : d))
-    );
+    setForm((prev) => ({
+      ...prev,
+      days: prev.days.map((d) => (d.day === dayName ? { ...d, [field]: val } : d)),
+    }));
   };
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     saveScheduleMutation.mutate(
       {
-        clinic,
+        clinic: resolvedClinic,
         slotDuration,
         days,
       },
@@ -91,43 +96,54 @@ export const DoctorSchedulePlanner: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1 flex items-center gap-1.5">
+            <Label className="block text-slate-700 dark:text-slate-300 font-medium mb-1 flex items-center gap-1.5">
               <Building2 className="w-3.5 h-3.5 text-slate-400" />
               Practicing Clinic
-            </label>
-            <select
-              value={clinic}
-              onChange={(e) => setClinic(e.target.value)}
-              className="w-full h-8 border border-slate-200 dark:border-slate-800 rounded-xs px-2.5 bg-white dark:bg-slate-900 text-xs"
+            </Label>
+            <Select
+              value={branches.length === 0 ? "__none__" : resolvedClinic || undefined}
+              onValueChange={(value) =>
+                setForm((p) => ({ ...p, clinic: value === "__none__" ? "" : value }))
+              }
+              disabled={branches.length === 0}
             >
-              {branches.length === 0 ? (
-                <option value="">No clinic branches</option>
-              ) : (
-                branches.map((branch) => (
-                  <option key={branch.id} value={branch.name}>
-                    {branch.name}
-                    {branch.is_default ? " (Main Branch)" : ""}
-                  </option>
-                ))
-              )}
-            </select>
+              <SelectTrigger className="w-full h-8 text-xs rounded-xs">
+                <SelectValue placeholder="Select clinic branch" />
+              </SelectTrigger>
+              <SelectContent>
+                {branches.length === 0 ? (
+                  <SelectItem value="__none__">No clinic branches</SelectItem>
+                ) : (
+                  branches.map((branch) => (
+                    <SelectItem key={branch.id} value={branch.name}>
+                      {branch.name}
+                      {branch.is_default ? " (Main Branch)" : ""}
+                    </SelectItem>
+                  ))
+                )}
+              </SelectContent>
+            </Select>
           </div>
 
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1 flex items-center gap-1.5">
+            <Label className="block text-slate-700 dark:text-slate-300 font-medium mb-1 flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-slate-400" />
               Appointment Slot Duration
-            </label>
-            <select
+            </Label>
+            <Select
               value={slotDuration}
-              onChange={(e) => setSlotDuration(e.target.value)}
-              className="w-full h-8 border border-slate-200 dark:border-slate-800 rounded-xs px-2.5 bg-white dark:bg-slate-900 text-xs"
+              onValueChange={(value) => setForm((p) => ({ ...p, slotDuration: value }))}
             >
-              <option value="15">15 Minutes</option>
-              <option value="30">30 Minutes (Recommended)</option>
-              <option value="45">45 Minutes</option>
-              <option value="60">60 Minutes (1 Hour)</option>
-            </select>
+              <SelectTrigger className="w-full h-8 text-xs rounded-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="15">15 Minutes</SelectItem>
+                <SelectItem value="30">30 Minutes (Recommended)</SelectItem>
+                <SelectItem value="45">45 Minutes</SelectItem>
+                <SelectItem value="60">60 Minutes (1 Hour)</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </div>
@@ -240,7 +256,7 @@ export const DoctorSchedulePlanner: React.FC = () => {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => setDays(scheduleData?.days ?? [])}
+            onClick={resetSchedule}
             className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-700"
           >
             <RotateCcw className="w-3.5 h-3.5 mr-1" />

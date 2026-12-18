@@ -217,7 +217,7 @@ export const StockTableView: React.FC<StockTableViewProps> = ({
   return (
     <DataTable
       tableName="Stock Items"
-      columns={columns as any}
+      columns={columns}
       data={items}
       sorting={sorting}
       setSorting={setSorting}

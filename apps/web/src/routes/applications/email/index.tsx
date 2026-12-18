@@ -4,7 +4,7 @@
  */
 
 import { useMemo, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@elovira/ui";
 import { PageHeader } from "@/components/common/PageHeader";
 import { EmailSidebar } from "@/features/email/components/EmailSidebar";
 import { EmailList } from "@/features/email/components/EmailList";

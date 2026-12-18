@@ -7,10 +7,9 @@
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { Plus, Users, UserCheck, UserMinus, ShieldCheck } from "lucide-react";
-import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { PermissionGate } from "@/components/auth/PermissionGate";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { StaffsTableView } from "@/features/hrm/staffs/components/StaffsTableView";
 import { AddStaffModal } from "@/features/hrm/staffs/components/AddStaffModal";

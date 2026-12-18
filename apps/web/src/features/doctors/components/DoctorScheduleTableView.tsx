@@ -172,21 +172,23 @@ export const DoctorScheduleTableView: React.FC<DoctorScheduleTableViewProps> = (
               {WEEK_DAYS.map((dayChar, dayIdx) => {
                 const isActive = days[dayIdx];
                 return (
-                  <button
+                  <Button
                     key={dayIdx}
                     type="button"
+                    variant={isActive ? "default" : "outline"}
+                    size="icon-xs"
                     onClick={() => toggleDay(doctorId, dayIdx)}
                     title={`${isActive ? "Available" : "Unavailable"} on ${
                       ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][dayIdx]
                     }`}
-                    className={`w-7 h-7 rounded-full text-xs font-semibold flex items-center justify-center transition-all cursor-pointer border ${
+                    className={`w-7 h-7 rounded-full text-xs font-semibold ${
                       isActive
                         ? "bg-primary text-white border-primary shadow-xs"
                         : "bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700"
                     }`}
                   >
                     {dayChar}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -241,7 +243,7 @@ export const DoctorScheduleTableView: React.FC<DoctorScheduleTableViewProps> = (
   return (
     <DataTable
       tableName="Doctor Schedule"
-      columns={columns as any}
+      columns={columns}
       data={doctors}
       sorting={sorting}
       setSorting={setSorting}

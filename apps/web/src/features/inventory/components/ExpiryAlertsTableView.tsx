@@ -228,7 +228,7 @@ export const ExpiryAlertsTableView: React.FC<ExpiryAlertsTableViewProps> = ({
   return (
     <DataTable
       tableName="Expiry Alerts"
-      columns={columns as any}
+      columns={columns}
       data={items}
       sorting={sorting}
       setSorting={setSorting}

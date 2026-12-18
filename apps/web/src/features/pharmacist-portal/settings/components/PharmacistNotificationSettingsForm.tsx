@@ -5,10 +5,10 @@
  * @module features/pharmacist-portal/settings/components/PharmacistNotificationSettingsForm
  */
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { AlertTriangle, ArrowRightLeft, CalendarX, Pill, ShoppingCart } from "lucide-react";
-import { Button, Switch } from "@elovira/ui";
-import { toast } from "sonner";
+import { Button, Switch, toast } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useProfilePreference } from "@/lib/hooks/use-iam-profile";
 
 interface ChannelFlags { email: boolean; sms: boolean; inApp: boolean }
@@ -30,12 +30,8 @@ const DEFAULTS: Record<string, ChannelFlags> = {
 };
 
 export const PharmacistNotificationSettingsForm: React.FC = () => {
-  const { value, save, isSaving } = useProfilePreference("pharmacistNotifications", DEFAULTS);
-  const [channels, setChannels] = useState<Record<string, ChannelFlags>>(DEFAULTS);
-
-  useEffect(() => {
-    setChannels({ ...DEFAULTS, ...value });
-  }, [value]);
+  const { value, me, save, isSaving } = useProfilePreference("pharmacistNotifications", DEFAULTS);
+  const [channels, setChannels] = useServerDraft<Record<string, ChannelFlags>>(value, me);
 
   const toggle = (id: string, key: keyof ChannelFlags) => {
     setChannels((prev) => ({

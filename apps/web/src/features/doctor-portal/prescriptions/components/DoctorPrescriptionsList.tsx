@@ -12,8 +12,17 @@
 
 import React, { useState } from "react";
 import { Search, Printer, Eye } from "lucide-react";
-import { Button, Input } from "@elovira/ui";
-import { toast } from "sonner";
+import {
+  Button,
+  Input,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  toast,
+} from "@elovira/ui";
 import {
   useDoctorPrescriptions,
   type DoctorPrescriptionRecord,
@@ -44,99 +53,97 @@ export const DoctorPrescriptionsList: React.FC = () => {
 
       {/* Prescriptions Table */}
       <div className="border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 font-semibold">
-                <th className="py-2.5 px-4">Prescription ID</th>
-                <th className="py-2.5 px-4">Patient</th>
-                <th className="py-2.5 px-4">Date</th>
-                <th className="py-2.5 px-4">Medicines Prescribed</th>
-                <th className="py-2.5 px-4">Dosage / Instructions</th>
-                <th className="py-2.5 px-4 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {isLoading ? (
-                <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-500">
-                    Loading prescriptions from database...
-                  </td>
-                </tr>
-              ) : prescriptions.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-500">
-                    No prescription records found matching your search.
-                  </td>
-                </tr>
-              ) : (
-                prescriptions.map((item) => (
-                  <tr
-                    key={item.id}
-                    className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
-                  >
-                    <td className="py-3 px-4 font-bold text-primary whitespace-nowrap">
-                      {item.id}
-                    </td>
+        <Table className="text-xs">
+          <TableHeader>
+            <TableRow className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 font-semibold hover:bg-slate-50/75">
+              <TableHead className="py-2.5 px-4 h-auto">Prescription ID</TableHead>
+              <TableHead className="py-2.5 px-4 h-auto">Patient</TableHead>
+              <TableHead className="py-2.5 px-4 h-auto">Date</TableHead>
+              <TableHead className="py-2.5 px-4 h-auto">Medicines Prescribed</TableHead>
+              <TableHead className="py-2.5 px-4 h-auto">Dosage / Instructions</TableHead>
+              <TableHead className="py-2.5 px-4 h-auto text-right">Action</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+            {isLoading ? (
+              <TableRow>
+                <TableCell colSpan={6} className="py-8 text-center text-slate-500">
+                  Loading prescriptions from database...
+                </TableCell>
+              </TableRow>
+            ) : prescriptions.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} className="py-8 text-center text-slate-500">
+                  No prescription records found matching your search.
+                </TableCell>
+              </TableRow>
+            ) : (
+              prescriptions.map((item) => (
+                <TableRow
+                  key={item.id}
+                  className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
+                >
+                  <TableCell className="py-3 px-4 font-bold text-primary whitespace-nowrap">
+                    {item.id}
+                  </TableCell>
 
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-2.5">
-                        <img
-                          src={item.patientAvatar || user01}
-                          alt={item.patientName}
-                          className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700"
-                        />
-                        <div className="min-w-0">
-                          <p className="font-semibold text-slate-900 dark:text-slate-100 truncate mb-0.5">
-                            {item.patientName}
-                          </p>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mb-0">
-                            {item.patientPhone}
-                          </p>
-                        </div>
+                  <TableCell className="py-3 px-4">
+                    <div className="flex items-center gap-2.5">
+                      <img
+                        src={item.patientAvatar || user01}
+                        alt={item.patientName}
+                        className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700"
+                      />
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-900 dark:text-slate-100 truncate mb-0.5">
+                          {item.patientName}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mb-0">
+                          {item.patientPhone}
+                        </p>
                       </div>
-                    </td>
+                    </div>
+                  </TableCell>
 
-                    <td className="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                      {item.date}
-                    </td>
+                  <TableCell className="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                    {item.date}
+                  </TableCell>
 
-                    <td className="py-3 px-4 font-medium text-slate-900 dark:text-slate-100 max-w-xs truncate">
-                      {item.medicines}
-                    </td>
+                  <TableCell className="py-3 px-4 font-medium text-slate-900 dark:text-slate-100 max-w-xs truncate">
+                    {item.medicines}
+                  </TableCell>
 
-                    <td className="py-3 px-4 text-slate-500 dark:text-slate-400 max-w-xs truncate">
-                      {item.instructions}
-                    </td>
+                  <TableCell className="py-3 px-4 text-slate-500 dark:text-slate-400 max-w-xs truncate">
+                    {item.instructions}
+                  </TableCell>
 
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <Button
-                          variant="outline"
-                          size="icon"
-                          className="h-7 w-7 rounded-xs border-slate-200 dark:border-slate-700 shadow-xs"
-                          onClick={() => setViewItem(item)}
-                          title="View Details"
-                        >
-                          <Eye className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="icon"
-                          className="h-7 w-7 rounded-xs border-slate-200 dark:border-slate-700 shadow-xs"
-                          onClick={() => toast.success(`Printing prescription ${item.id}...`)}
-                          title="Print"
-                        >
-                          <Printer className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                  <TableCell className="py-3 px-4 text-right whitespace-nowrap">
+                    <div className="flex items-center justify-end gap-1.5">
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="h-7 w-7 rounded-xs border-slate-200 dark:border-slate-700 shadow-xs"
+                        onClick={() => setViewItem(item)}
+                        title="View Details"
+                      >
+                        <Eye className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="h-7 w-7 rounded-xs border-slate-200 dark:border-slate-700 shadow-xs"
+                        onClick={() => toast.success(`Printing prescription ${item.id}...`)}
+                        title="Print"
+                      >
+                        <Printer className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
       </div>
 
       {/* View Prescription Modal */}

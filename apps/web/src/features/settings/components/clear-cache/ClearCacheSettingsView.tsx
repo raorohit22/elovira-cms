@@ -8,8 +8,7 @@
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Database, Layers, RefreshCw, Server } from "lucide-react";
-import { toast } from "sonner";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { apiClient } from "@/lib/api-client";
 
 interface CacheStatsResponse {

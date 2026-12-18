@@ -287,7 +287,7 @@ export const AssetTableView: React.FC<AssetTableViewProps> = ({
   return (
     <DataTable
       tableName="Assets"
-      columns={columns as any}
+      columns={columns}
       data={assets}
       sorting={sorting}
       setSorting={setSorting}

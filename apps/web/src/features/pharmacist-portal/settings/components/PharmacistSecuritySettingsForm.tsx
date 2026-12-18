@@ -8,8 +8,7 @@
 import React from "react";
 import { Link } from "react-router";
 import { Fingerprint, KeyRound, Laptop, LogOut, Smartphone } from "lucide-react";
-import { Button, Switch } from "@elovira/ui";
-import { toast } from "sonner";
+import { Button, Switch, toast } from "@elovira/ui";
 import {
   useLogoutAllSessions,
   useMySessions,

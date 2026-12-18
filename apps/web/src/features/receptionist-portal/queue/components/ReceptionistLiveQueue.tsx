@@ -19,13 +19,18 @@ import {
   AlertCircle,
   RefreshCw,
 } from "lucide-react";
-import { toast } from "sonner";
-
 import {
   Card,
   CardContent,
   Button,
   Input,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  toast,
 } from "@elovira/ui";
 import { cn } from "@/lib/utils";
 import {
@@ -169,17 +174,16 @@ export const ReceptionistLiveQueue: React.FC = () => {
         </div>
         <div className="flex items-center gap-2">
           {(["all", "waiting", "serving"] as const).map((st) => (
-            <button
+            <Button
               key={st}
               type="button"
+              size="xs"
+              variant={statusFilter === st ? "default" : "outline"}
               onClick={() => setStatusFilter(st)}
-              className={cn(
-                "px-2.5 py-1 text-xs rounded-xs font-medium border capitalize",
-                statusFilter === st ? "bg-primary text-white border-primary" : "bg-white dark:bg-slate-900 text-muted-foreground",
-              )}
+              className="rounded-xs font-medium capitalize"
             >
               {st}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -198,62 +202,60 @@ export const ReceptionistLiveQueue: React.FC = () => {
           ) : filtered.length === 0 ? (
             <div className="py-10 text-center text-xs text-muted-foreground">No active patients in the queue.</div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-900 border-b text-slate-500">
-                  <tr>
-                    <th className="px-4 py-3 font-semibold">Token / Check-In</th>
-                    <th className="px-4 py-3 font-semibold">Patient</th>
-                    <th className="px-4 py-3 font-semibold">Doctor</th>
-                    <th className="px-4 py-3 font-semibold">Priority</th>
-                    <th className="px-4 py-3 font-semibold">Status</th>
-                    <th className="px-4 py-3 font-semibold text-right">Dispatch Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {filtered.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50">
-                      <td className="px-4 py-3">
-                        <span className="font-bold mr-1.5">{item.tokenNumber}</span>
-                        <span className="text-muted-foreground">{format(new Date(item.checkInTime), "hh:mm a")}</span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="font-semibold">{item.patientName}</div>
-                        <div className="text-[11px] text-muted-foreground">{item.patientPhone || "—"}</div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="font-medium">{item.doctorName || "Assigned Practitioner"}</div>
-                        <div className="text-[11px] text-muted-foreground">{item.doctorSpecialty || item.roomNumber || "Outpatient"}</div>
-                      </td>
-                      <td className="px-4 py-3 capitalize">{item.priority}</td>
-                      <td className="px-4 py-3">
-                        <span className={cn("px-2 py-0.5 rounded-xs text-[10px] font-semibold uppercase", STATUS_BADGE[item.status])}>
-                          {item.rawStatus.replace(/_/g, " ")}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right space-x-1">
-                        {item.status === "waiting" && (
-                          <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => handleAction(`Called ${item.tokenNumber}`, () => callMutation.mutateAsync(item.id))}>
-                            Call
-                          </Button>
-                        )}
-                        {item.status === "serving" && (
-                          <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => handleAction(`Serving ${item.tokenNumber}`, () => serveMutation.mutateAsync(item.id))}>
-                            Serve
-                          </Button>
-                        )}
-                        <Button size="sm" variant="ghost" className="h-7 text-[11px]" onClick={() => handleAction(`Skipped ${item.tokenNumber}`, () => skipMutation.mutateAsync(item.id))}>
-                          Skip
+            <Table className="text-xs">
+              <TableHeader className="bg-slate-50 dark:bg-slate-900 border-b text-slate-500">
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="px-4 py-3 h-auto font-semibold">Token / Check-In</TableHead>
+                  <TableHead className="px-4 py-3 h-auto font-semibold">Patient</TableHead>
+                  <TableHead className="px-4 py-3 h-auto font-semibold">Doctor</TableHead>
+                  <TableHead className="px-4 py-3 h-auto font-semibold">Priority</TableHead>
+                  <TableHead className="px-4 py-3 h-auto font-semibold">Status</TableHead>
+                  <TableHead className="px-4 py-3 h-auto font-semibold text-right">Dispatch Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {filtered.map((item) => (
+                  <TableRow key={item.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50">
+                    <TableCell className="px-4 py-3">
+                      <span className="font-bold mr-1.5">{item.tokenNumber}</span>
+                      <span className="text-muted-foreground">{format(new Date(item.checkInTime), "hh:mm a")}</span>
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
+                      <div className="font-semibold">{item.patientName}</div>
+                      <div className="text-[11px] text-muted-foreground">{item.patientPhone || "—"}</div>
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
+                      <div className="font-medium">{item.doctorName || "Assigned Practitioner"}</div>
+                      <div className="text-[11px] text-muted-foreground">{item.doctorSpecialty || item.roomNumber || "Outpatient"}</div>
+                    </TableCell>
+                    <TableCell className="px-4 py-3 capitalize">{item.priority}</TableCell>
+                    <TableCell className="px-4 py-3">
+                      <span className={cn("px-2 py-0.5 rounded-xs text-[10px] font-semibold uppercase", STATUS_BADGE[item.status])}>
+                        {item.rawStatus.replace(/_/g, " ")}
+                      </span>
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-right space-x-1">
+                      {item.status === "waiting" && (
+                        <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => handleAction(`Called ${item.tokenNumber}`, () => callMutation.mutateAsync(item.id))}>
+                          Call
                         </Button>
-                        <Button size="sm" variant="ghost" className="h-7 text-[11px] text-rose-600" onClick={() => handleAction(`Cancelled ${item.tokenNumber}`, () => cancelMutation.mutateAsync(item.id))}>
-                          Cancel
+                      )}
+                      {item.status === "serving" && (
+                        <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => handleAction(`Serving ${item.tokenNumber}`, () => serveMutation.mutateAsync(item.id))}>
+                          Serve
                         </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                      )}
+                      <Button size="sm" variant="ghost" className="h-7 text-[11px]" onClick={() => handleAction(`Skipped ${item.tokenNumber}`, () => skipMutation.mutateAsync(item.id))}>
+                        Skip
+                      </Button>
+                      <Button size="sm" variant="ghost" className="h-7 text-[11px] text-rose-600" onClick={() => handleAction(`Cancelled ${item.tokenNumber}`, () => cancelMutation.mutateAsync(item.id))}>
+                        Cancel
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           )}
         </CardContent>
       </Card>

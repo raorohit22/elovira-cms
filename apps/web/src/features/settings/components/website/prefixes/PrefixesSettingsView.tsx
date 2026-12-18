@@ -5,11 +5,11 @@
  * @module features/settings/components/website/prefixes/PrefixesSettingsView
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo } from "react";
 import { Link } from "react-router";
 import { ArrowRight } from "lucide-react";
-import { toast } from "sonner";
-import { Button, Input, Label } from "@elovira/ui";
+import { Button, Input, Label, toast } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useTenantSetting } from "@/lib/hooks/use-settings";
 import { EMPTY_PREFIXES_CONFIG } from "../../../constants/settings-defaults";
 import type { PrefixesConfig } from "../../../types/settings";
@@ -30,17 +30,17 @@ export const PrefixesSettingsView: React.FC = () => {
     "website.prefixes",
     EMPTY_PREFIXES_CONFIG,
   );
-  const [prefixes, setPrefixes] = useState<PrefixesConfig>(EMPTY_PREFIXES_CONFIG);
-
-  useEffect(() => {
-    if (savedPrefixes) setPrefixes({ ...EMPTY_PREFIXES_CONFIG, ...savedPrefixes });
-  }, [savedPrefixes]);
+  const basePrefixes = useMemo(
+    () => ({ ...EMPTY_PREFIXES_CONFIG, ...savedPrefixes }),
+    [savedPrefixes],
+  );
+  const [prefixes, setPrefixes, resetPrefixes] = useServerDraft(basePrefixes, savedPrefixes);
 
   const handleUpdate = (field: keyof PrefixesConfig, val: string) => {
     setPrefixes((prev) => ({ ...prev, [field]: val }));
   };
 
-  const handleCancel = () => setPrefixes({ ...EMPTY_PREFIXES_CONFIG, ...savedPrefixes });
+  const handleCancel = () => resetPrefixes();
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();

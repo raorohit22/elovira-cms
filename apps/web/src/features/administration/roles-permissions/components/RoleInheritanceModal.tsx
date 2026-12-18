@@ -7,6 +7,8 @@
 
 import React, { useState } from "react";
 import {
+  Alert,
+  AlertDescription,
   Badge,
   Button,
   Checkbox,
@@ -20,6 +22,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
 import type { ExtendedRole, RoleInheritanceSpec } from "@/lib/hooks/use-enterprise-iam";
 
@@ -127,9 +130,9 @@ export const RoleInheritanceModal: React.FC<RoleInheritanceModalProps> = ({
 
         <div className="p-5 space-y-3 max-h-[65vh] overflow-y-auto">
           {errorMsg && (
-            <div className="p-2.5 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xs">
-              {errorMsg}
-            </div>
+            <Alert variant="destructive" className="py-2.5 px-3 bg-rose-50 border-rose-200 rounded-xs">
+              <AlertDescription className="text-xs text-rose-700">{errorMsg}</AlertDescription>
+            </Alert>
           )}
           <p className="text-xs text-slate-500">
             Select parent roles whose permissions this role inherits. Circular inheritance and SuperAdmin platform wildcards are automatically blocked.
@@ -142,13 +145,13 @@ export const RoleInheritanceModal: React.FC<RoleInheritanceModalProps> = ({
               return (
                 <div key={parent.id} className="border border-slate-200 dark:border-slate-800 rounded-xs p-3 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <label className="flex items-center gap-2 cursor-pointer">
+                    <Label className="flex items-center gap-2 cursor-pointer">
                       <Checkbox checked={enabled} onCheckedChange={(c) => toggleParent(parent.id, c === true)} />
                       <span className="text-xs font-semibold text-slate-900 dark:text-white">{parent.name}</span>
                       <Badge variant="outline" className="text-[10px] rounded-xs">
                         {parent.permissions.length} grants
                       </Badge>
-                    </label>
+                    </Label>
                     {enabled && draft && (
                       <Select value={draft.inheritMode} onValueChange={(v) => updateMode(parent.id, v as "ALL" | "SELECTED")}>
                         <SelectTrigger className="h-7 w-40 text-xs rounded-xs">
@@ -165,13 +168,13 @@ export const RoleInheritanceModal: React.FC<RoleInheritanceModalProps> = ({
                   {enabled && draft?.inheritMode === "SELECTED" && (
                     <div className="pl-6 pt-1 grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto">
                       {parent.permissions.map((perm) => (
-                        <label key={perm} className="flex items-center gap-1.5 text-[11px] font-mono text-slate-600 dark:text-slate-300 cursor-pointer">
+                        <Label key={perm} className="flex items-center gap-1.5 text-[11px] font-mono text-slate-600 dark:text-slate-300 cursor-pointer">
                           <Checkbox
                             checked={draft.includedPermissions.includes(perm)}
                             onCheckedChange={(c) => toggleIncludedPerm(parent.id, perm, c === true)}
                           />
                           <span className="truncate">{perm}</span>
-                        </label>
+                        </Label>
                       ))}
                     </div>
                   )}

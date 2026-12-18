@@ -3,6 +3,7 @@
  * @module lib/hooks/use-iam-profile
  */
 
+import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 import { useAuthStore, type AuthUser } from '@/store/auth';
@@ -89,8 +90,11 @@ export function useProfilePreference<T extends Record<string, unknown>>(
 ) {
   const { data: me, isLoading } = useMyProfile();
   const updateProfile = useUpdateMyProfile();
-  const saved = (me?.profile?.[metaKey] as Partial<T> | undefined) || {};
-  const value: T = { ...defaults, ...saved };
+  const saved = me?.profile?.[metaKey] as Partial<T> | undefined;
+  const value: T = useMemo(
+    () => ({ ...defaults, ...saved }),
+    [defaults, saved],
+  );
   const save = (next: T) =>
     updateProfile.mutateAsync({ metadata: { [metaKey]: next } });
   return { value, isLoading, isSaving: updateProfile.isPending, save, me };

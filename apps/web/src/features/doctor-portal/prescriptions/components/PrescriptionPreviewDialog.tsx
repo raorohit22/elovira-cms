@@ -13,8 +13,8 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  toast,
 } from "@elovira/ui";
-import { toast } from "sonner";
 import type { DoctorPrescriptionRecord } from "@/lib/hooks/use-doctor-portal";
 
 interface PrescriptionPreviewDialogProps {

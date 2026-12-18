@@ -15,9 +15,8 @@
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { InsuranceClaimsStatsCards } from "@/features/finance/insurance-claims/components/InsuranceClaimsStatsCards";
 import { ClaimsTrendChart } from "@/features/finance/insurance-claims/components/ClaimsTrendChart";
 import { ClaimsByInsurerChart } from "@/features/finance/insurance-claims/components/ClaimsByInsurerChart";

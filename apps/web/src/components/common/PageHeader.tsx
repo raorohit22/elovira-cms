@@ -1,6 +1,14 @@
-import type { ReactNode } from "react";
+import React, { type ReactNode } from "react";
 import { Link } from "react-router";
-import { cn } from "@elovira/ui";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+  cn,
+} from "@elovira/ui";
 
 export interface BreadcrumbItem {
   title: string;
@@ -21,7 +29,7 @@ export interface PageHeaderProps {
 }
 
 /**
- * Application page title bar integrating TanStack Router breadcrumbs and action slots.
+ * Application page title bar integrating semantic React Router breadcrumbs and action slots.
  */
 export function PageHeader({
   title,
@@ -45,35 +53,29 @@ export function PageHeader({
             </h4>
           )}
           {breadcrumb && breadcrumb.length > 0 && (
-            <ol className="m-0 flex items-center p-0 text-[14px]">
-              {breadcrumb.map((item, index) => {
-                const isLast = index === breadcrumb.length - 1;
-                return (
-                  <li key={index} className="flex items-center">
-                    {item.path && !isLast ? (
-                      <Link
-                        to={item.path}
-                        className="text-muted-foreground transition-colors hover:text-primary"
-                      >
-                        {item.title}
-                      </Link>
-                    ) : (
-                      <span
-                        className={
-                          isLast ? "text-foreground" : "text-muted-foreground"
-                        }
-                      >
-                        {item.title}
-                      </span>
-                    )}
-
-                    {!isLast && (
-                      <span className="px-2 text-muted-foreground/70">/</span>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
+            <Breadcrumb>
+              <BreadcrumbList className="text-[14px] sm:gap-1.5">
+                {breadcrumb.map((item, index) => {
+                  const isLast = index === breadcrumb.length - 1;
+                  return (
+                    <React.Fragment key={`${item.title}-${index}`}>
+                      <BreadcrumbItem>
+                        {item.path && !isLast ? (
+                          <BreadcrumbLink asChild className="text-muted-foreground hover:text-primary">
+                            <Link to={item.path}>{item.title}</Link>
+                          </BreadcrumbLink>
+                        ) : (
+                          <BreadcrumbPage className={isLast ? "text-foreground" : "text-muted-foreground"}>
+                            {item.title}
+                          </BreadcrumbPage>
+                        )}
+                      </BreadcrumbItem>
+                      {!isLast && <BreadcrumbSeparator />}
+                    </React.Fragment>
+                  );
+                })}
+              </BreadcrumbList>
+            </Breadcrumb>
           )}
         </div>
 

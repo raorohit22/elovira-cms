@@ -25,6 +25,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
 import {
   MEDICINE_CATEGORIES,
@@ -102,9 +103,9 @@ export const AddMedicineModal: React.FC<AddMedicineModalProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Medicine Name */}
           <div className="md:col-span-2">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Medicine Name <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               placeholder="e.g. Paracetamol 500mg"
@@ -116,9 +117,9 @@ export const AddMedicineModal: React.FC<AddMedicineModalProps> = ({
 
           {/* Category */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Category <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Select
               value={category}
               onValueChange={(val) => setCategory(val as MedicineCategory)}
@@ -138,9 +139,9 @@ export const AddMedicineModal: React.FC<AddMedicineModalProps> = ({
 
           {/* Manufacturer */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Manufacturer <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               list="add-med-manufacturers"
@@ -158,9 +159,9 @@ export const AddMedicineModal: React.FC<AddMedicineModalProps> = ({
 
           {/* Unit Price */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Unit Price ($) <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               type="number"
@@ -175,9 +176,9 @@ export const AddMedicineModal: React.FC<AddMedicineModalProps> = ({
 
           {/* Opening Stock */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Opening Stock <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               type="number"
@@ -191,9 +192,9 @@ export const AddMedicineModal: React.FC<AddMedicineModalProps> = ({
 
           {/* Reorder Level */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Reorder Level <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               type="number"
@@ -207,9 +208,9 @@ export const AddMedicineModal: React.FC<AddMedicineModalProps> = ({
 
           {/* Expiry Date with DatePicker */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Expiry Date
-            </label>
+            </Label>
             <DatePicker
               date={expiryDate}
               setDate={setExpiryDate}
@@ -220,9 +221,9 @@ export const AddMedicineModal: React.FC<AddMedicineModalProps> = ({
 
           {/* Description */}
           <div className="md:col-span-2">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Description / Notes
-            </label>
+            </Label>
             <Textarea
               rows={3}
               placeholder="Indications, dosage recommendations, storage conditions..."

@@ -26,6 +26,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
 import type { SupplierFormData, SupplierStatus } from "../types/inventory";
 
@@ -107,9 +108,9 @@ export const AddSupplierModal: React.FC<AddSupplierModalProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Supplier Name */}
           <div className="md:col-span-2">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Supplier Name <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               placeholder="e.g. MedSupply Co."
@@ -121,9 +122,9 @@ export const AddSupplierModal: React.FC<AddSupplierModalProps> = ({
 
           {/* Category */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Supplier Type <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Select value={category} onValueChange={setCategory}>
               <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                 <SelectValue />
@@ -148,9 +149,9 @@ export const AddSupplierModal: React.FC<AddSupplierModalProps> = ({
 
           {/* Status */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Status <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Select
               value={status}
               onValueChange={(val) => setStatus(val as SupplierStatus)}
@@ -167,9 +168,9 @@ export const AddSupplierModal: React.FC<AddSupplierModalProps> = ({
 
           {/* Contact Person */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Contact Person / Representative
-            </label>
+            </Label>
             <Input
               placeholder="e.g. John Doe"
               value={contactPerson}
@@ -180,9 +181,9 @@ export const AddSupplierModal: React.FC<AddSupplierModalProps> = ({
 
           {/* Contract Date with DatePicker */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Contract Agreement Date
-            </label>
+            </Label>
             <DatePicker
               date={contractDate}
               setDate={setContractDate}
@@ -193,9 +194,9 @@ export const AddSupplierModal: React.FC<AddSupplierModalProps> = ({
 
           {/* Phone */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Phone Number <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               placeholder="+1 205 555 0176"
@@ -207,9 +208,9 @@ export const AddSupplierModal: React.FC<AddSupplierModalProps> = ({
 
           {/* Email */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Email Address <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               type="email"
@@ -222,9 +223,9 @@ export const AddSupplierModal: React.FC<AddSupplierModalProps> = ({
 
           {/* City */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               City / State
-            </label>
+            </Label>
             <Input
               placeholder="Ohio"
               value={city}
@@ -235,9 +236,9 @@ export const AddSupplierModal: React.FC<AddSupplierModalProps> = ({
 
           {/* Country */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Country
-            </label>
+            </Label>
             <Input
               placeholder="USA"
               value={country}
@@ -248,9 +249,9 @@ export const AddSupplierModal: React.FC<AddSupplierModalProps> = ({
 
           {/* Address */}
           <div className="md:col-span-2">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Physical Street Address
-            </label>
+            </Label>
             <Textarea
               rows={2}
               placeholder="Suite / Street, Logistics Park, Building 4"
@@ -262,9 +263,9 @@ export const AddSupplierModal: React.FC<AddSupplierModalProps> = ({
 
           {/* Notes */}
           <div className="md:col-span-2">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Vendor Terms & Notes
-            </label>
+            </Label>
             <Textarea
               rows={2}
               placeholder="Payment terms NET 30, preferential emergency fulfillment..."

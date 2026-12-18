@@ -8,12 +8,14 @@
 import React, { useMemo, useState } from "react";
 import {
   Badge,
+  Button,
   Checkbox,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { CatalogPermissionSpec, DataScope } from "@/lib/hooks/use-enterprise-iam";
@@ -78,10 +80,12 @@ export const CatalogMatrixCard: React.FC<CatalogMatrixCardProps> = ({
   return (
     <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 shadow-xs mb-4 overflow-hidden">
       <div className="flex items-center justify-between px-4 py-3 bg-slate-50/70 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800">
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="xs"
           onClick={() => setCollapsed((c) => !c)}
-          className="flex items-center gap-2 text-left"
+          className="h-auto p-0 hover:bg-transparent flex items-center gap-2 text-left"
         >
           {collapsed ? <ChevronRight className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
           <span className="text-sm font-bold uppercase tracking-wide text-slate-900 dark:text-white">
@@ -90,16 +94,16 @@ export const CatalogMatrixCard: React.FC<CatalogMatrixCardProps> = ({
           <Badge variant="outline" className="text-[10px] rounded-xs">
             {items.length} permissions
           </Badge>
-        </button>
+        </Button>
 
-        <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
+        <Label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
           <Checkbox
             checked={allDomainSelected}
             disabled={readOnly}
             onCheckedChange={(checked) => onToggleBulk(domainKeys, checked === true)}
           />
           Select Domain
-        </label>
+        </Label>
       </div>
 
       {!collapsed && (
@@ -114,14 +118,14 @@ export const CatalogMatrixCard: React.FC<CatalogMatrixCardProps> = ({
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                     {moduleName}
                   </span>
-                  <label className="flex items-center gap-1.5 text-[11px] text-slate-500 cursor-pointer">
+                  <Label className="flex items-center gap-1.5 text-[11px] text-slate-500 cursor-pointer">
                     <Checkbox
                       checked={allModChecked}
                       disabled={readOnly}
                       onCheckedChange={(checked) => onToggleBulk(modKeys, checked === true)}
                     />
                     Select Module
-                  </label>
+                  </Label>
                 </div>
 
                 <div className="divide-y divide-slate-100 dark:divide-slate-800/60 border border-slate-100 dark:border-slate-800 rounded-xs">
@@ -132,7 +136,7 @@ export const CatalogMatrixCard: React.FC<CatalogMatrixCardProps> = ({
 
                     return (
                       <div key={spec.key} className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 px-3 py-2 text-xs">
-                        <label className="flex items-start gap-2.5 cursor-pointer flex-1 min-w-0">
+                        <Label className="flex items-start gap-2.5 cursor-pointer flex-1 min-w-0">
                           <Checkbox
                             className="mt-0.5"
                             checked={checked}
@@ -155,7 +159,7 @@ export const CatalogMatrixCard: React.FC<CatalogMatrixCardProps> = ({
                             </div>
                             <p className="text-[11px] text-slate-500 truncate">{spec.description}</p>
                           </div>
-                        </label>
+                        </Label>
 
                         {spec.supportsScope && (
                           <Select

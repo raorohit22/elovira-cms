@@ -10,12 +10,13 @@
  * @module features/settings/components/ban-ip/BanIpModal
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Modal,
   Button,
   Input,
   Label,
+  Textarea,
 } from "@elovira/ui";
 import type { BanIpItem } from "../../types/settings";
 
@@ -31,18 +32,32 @@ export const BanIpModal: React.FC<BanIpModalProps> = ({
   onClose,
   onSave,
   item,
-}) => {
-  const [ipAddress, setIpAddress] = useState("");
-  const [reason, setReason] = useState("");
-  const [errors, setErrors] = useState<Record<string, string>>({});
+}) => (
+  <Modal
+    isOpen={isOpen}
+    onClose={onClose}
+    title={item ? "Edit Ban IP Address" : "Add Ban IP Address"}
+    className="max-w-md"
+  >
+    {isOpen ? (
+      <BanIpForm
+        key={item?.id ?? "new"}
+        onClose={onClose}
+        onSave={onSave}
+        item={item}
+      />
+    ) : null}
+  </Modal>
+);
 
-  useEffect(() => {
-    if (isOpen) {
-      setIpAddress(item ? item.ipAddress : "");
-      setReason(item ? item.reason : "");
-      setErrors({});
-    }
-  }, [isOpen, item]);
+const BanIpForm: React.FC<Omit<BanIpModalProps, "isOpen">> = ({
+  onClose,
+  onSave,
+  item,
+}) => {
+  const [ipAddress, setIpAddress] = useState(item ? item.ipAddress : "");
+  const [reason, setReason] = useState(item ? item.reason : "");
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,12 +80,6 @@ export const BanIpModal: React.FC<BanIpModalProps> = ({
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={item ? "Edit Ban IP Address" : "Add Ban IP Address"}
-      className="max-w-md"
-    >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1">
           <Label htmlFor="ban-ip" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -92,13 +101,13 @@ export const BanIpModal: React.FC<BanIpModalProps> = ({
           <Label htmlFor="ban-reason" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             Reason / Description <span className="text-rose-500">*</span>
           </Label>
-          <textarea
+          <Textarea
             id="ban-reason"
             rows={3}
             placeholder="Description for why this IP was banned..."
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            className="w-full text-xs rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 outline-none focus:ring-1 focus:ring-primary focus:border-primary text-slate-900 dark:text-white"
+            className="text-xs rounded-xs"
           />
           {errors.reason && <p className="text-[11px] text-rose-500">{errors.reason}</p>}
         </div>
@@ -122,6 +131,5 @@ export const BanIpModal: React.FC<BanIpModalProps> = ({
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };

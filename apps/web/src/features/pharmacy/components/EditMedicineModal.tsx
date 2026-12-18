@@ -12,7 +12,7 @@
  * @module features/pharmacy/components/EditMedicineModal
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { format } from "date-fns";
 import {
   Modal,
@@ -25,6 +25,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
 import {
   MEDICINE_CATEGORIES,
@@ -43,46 +44,68 @@ export interface EditMedicineModalProps {
   onSave: (updatedMedicine: Medicine) => void;
 }
 
+function parseMedicineExpiryDate(dateStr?: string): Date {
+  if (dateStr) {
+    try {
+      const parsed = new Date(dateStr);
+      if (!isNaN(parsed.getTime())) return parsed;
+    } catch {
+      // Fallback below
+    }
+  }
+  return new Date();
+}
+
 export const EditMedicineModal: React.FC<EditMedicineModalProps> = ({
   isOpen,
   medicine,
   onClose,
   onSave,
 }) => {
-  const { data: suppliers = [] } = usePharmacySuppliers();
-  const [name, setName] = useState("");
-  const [category, setCategory] = useState<MedicineCategory>("Tablet");
-  const [manufacturer, setManufacturer] = useState("");
-  const [unitPrice, setUnitPrice] = useState<number | string>("");
-  const [stock, setStock] = useState<number | string>("");
-  const [reorderLevel, setReorderLevel] = useState<number | string>(20);
-  const [expiryDate, setExpiryDate] = useState<Date | undefined>(new Date());
-  const [description, setDescription] = useState("");
-
-  useEffect(() => {
-    if (medicine) {
-      setName(medicine.name);
-      setCategory(medicine.category);
-      setManufacturer(medicine.manufacturer);
-      setUnitPrice(medicine.unitPrice);
-      setStock(medicine.stock);
-      setReorderLevel(medicine.reorderLevel || 20);
-      setDescription(medicine.description || "");
-
-      if (medicine.expiryDate) {
-        try {
-          const parsed = new Date(medicine.expiryDate);
-          if (!isNaN(parsed.getTime())) {
-            setExpiryDate(parsed);
-          }
-        } catch {
-          setExpiryDate(new Date());
-        }
-      }
-    }
-  }, [medicine]);
-
   if (!medicine) return null;
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Edit Medicine"
+      className="sm:max-w-xl"
+      bodyClassName="p-6 max-h-[80vh] overflow-y-auto"
+    >
+      {isOpen ? (
+        <EditMedicineForm
+          key={medicine.id}
+          medicine={medicine}
+          onClose={onClose}
+          onSave={onSave}
+        />
+      ) : null}
+    </Modal>
+  );
+};
+
+interface EditMedicineFormProps {
+  medicine: Medicine;
+  onClose: () => void;
+  onSave: (updatedMedicine: Medicine) => void;
+}
+
+const EditMedicineForm: React.FC<EditMedicineFormProps> = ({
+  medicine,
+  onClose,
+  onSave,
+}) => {
+  const { data: suppliers = [] } = usePharmacySuppliers();
+  const [name, setName] = useState(medicine.name);
+  const [category, setCategory] = useState<MedicineCategory>(medicine.category);
+  const [manufacturer, setManufacturer] = useState(medicine.manufacturer);
+  const [unitPrice, setUnitPrice] = useState<number | string>(medicine.unitPrice);
+  const [stock, setStock] = useState<number | string>(medicine.stock);
+  const [reorderLevel, setReorderLevel] = useState<number | string>(medicine.reorderLevel || 20);
+  const [expiryDate, setExpiryDate] = useState<Date | undefined>(() =>
+    parseMedicineExpiryDate(medicine.expiryDate),
+  );
+  const [description, setDescription] = useState(medicine.description || "");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,20 +143,13 @@ export const EditMedicineModal: React.FC<EditMedicineModalProps> = ({
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title="Edit Medicine"
-      className="sm:max-w-xl"
-      bodyClassName="p-6 max-h-[80vh] overflow-y-auto"
-    >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Medicine Name */}
           <div className="md:col-span-2">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Medicine Name <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               placeholder="e.g. Paracetamol 500mg"
@@ -145,9 +161,9 @@ export const EditMedicineModal: React.FC<EditMedicineModalProps> = ({
 
           {/* Category */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Category <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Select
               value={category}
               onValueChange={(val) => setCategory(val as MedicineCategory)}
@@ -167,9 +183,9 @@ export const EditMedicineModal: React.FC<EditMedicineModalProps> = ({
 
           {/* Manufacturer */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Manufacturer <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               list="edit-med-manufacturers"
@@ -187,9 +203,9 @@ export const EditMedicineModal: React.FC<EditMedicineModalProps> = ({
 
           {/* Unit Price */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Unit Price ($) <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               type="number"
@@ -204,9 +220,9 @@ export const EditMedicineModal: React.FC<EditMedicineModalProps> = ({
 
           {/* Current Stock */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Current Stock <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               type="number"
@@ -220,9 +236,9 @@ export const EditMedicineModal: React.FC<EditMedicineModalProps> = ({
 
           {/* Reorder Level */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Reorder Level <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               type="number"
@@ -236,9 +252,9 @@ export const EditMedicineModal: React.FC<EditMedicineModalProps> = ({
 
           {/* Expiry Date with DatePicker */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Expiry Date
-            </label>
+            </Label>
             <DatePicker
               date={expiryDate}
               setDate={setExpiryDate}
@@ -249,9 +265,9 @@ export const EditMedicineModal: React.FC<EditMedicineModalProps> = ({
 
           {/* Description */}
           <div className="md:col-span-2">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Description / Notes
-            </label>
+            </Label>
             <Textarea
               rows={3}
               placeholder="Indications, dosage recommendations, storage conditions..."
@@ -282,6 +298,5 @@ export const EditMedicineModal: React.FC<EditMedicineModalProps> = ({
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };

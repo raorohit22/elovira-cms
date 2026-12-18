@@ -6,9 +6,8 @@
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { AnnouncementsTableView } from "@/features/support/announcements/components/AnnouncementsTableView";
 import { AnnouncementModal } from "@/features/support/announcements/components/AnnouncementModal";
 import { DeleteAnnouncementModal } from "@/features/support/announcements/components/DeleteAnnouncementModal";

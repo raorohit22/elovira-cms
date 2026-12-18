@@ -7,8 +7,7 @@
 
 import React, { useState } from "react";
 import { CheckCircle2, Clock, Plus, Search, Truck } from "lucide-react";
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@elovira/ui";
-import { toast } from "sonner";
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, toast } from "@elovira/ui";
 import {
   usePharmacyInventory,
   usePharmacyPurchaseOrders,
@@ -87,42 +86,40 @@ export const PharmacistPurchaseOrders: React.FC = () => {
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search PO # or supplier..." className="pl-8 h-8 text-xs rounded-xs" />
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500">
-              <tr>
-                <th className="px-4 py-3 font-semibold">PO #</th>
-                <th className="px-4 py-3 font-semibold">Supplier</th>
-                <th className="px-4 py-3 font-semibold">Items</th>
-                <th className="px-4 py-3 font-semibold">Amount</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
-                <th className="px-4 py-3 font-semibold text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {filtered.length === 0 ? (
-                <tr><td colSpan={6} className="px-4 py-6 text-center text-slate-400">{isLoading ? "Loading POs..." : "No purchase orders found."}</td></tr>
-              ) : (
-                filtered.map((o) => (
-                  <tr key={o.id}>
-                    <td className="px-4 py-3 font-mono font-semibold">{o.orderId}</td>
-                    <td className="px-4 py-3">{o.supplier}</td>
-                    <td className="px-4 py-3">{o.items}</td>
-                    <td className="px-4 py-3 font-semibold">${Number(o.amount || 0).toFixed(2)}</td>
-                    <td className="px-4 py-3"><span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-primary/10 text-primary">{o.status}</span></td>
-                    <td className="px-4 py-3 text-right">
-                      {o.status !== "Delivered" && (
-                        <Button size="sm" variant="outline" onClick={() => updatePurchaseOrderStatus.mutate({ id: o.id, status: "DELIVERED" })} className="h-7 text-xs">
-                          Mark Delivered
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <Table className="text-xs">
+          <TableHeader className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500">
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="px-4 py-3 h-auto font-semibold">PO #</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Supplier</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Items</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Amount</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Status</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold text-right">Action</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+            {filtered.length === 0 ? (
+              <TableRow><TableCell colSpan={6} className="px-4 py-6 text-center text-slate-400">{isLoading ? "Loading POs..." : "No purchase orders found."}</TableCell></TableRow>
+            ) : (
+              filtered.map((o) => (
+                <TableRow key={o.id}>
+                  <TableCell className="px-4 py-3 font-mono font-semibold">{o.orderId}</TableCell>
+                  <TableCell className="px-4 py-3">{o.supplier}</TableCell>
+                  <TableCell className="px-4 py-3">{o.items}</TableCell>
+                  <TableCell className="px-4 py-3 font-semibold">${Number(o.amount || 0).toFixed(2)}</TableCell>
+                  <TableCell className="px-4 py-3"><span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-primary/10 text-primary">{o.status}</span></TableCell>
+                  <TableCell className="px-4 py-3 text-right">
+                    {o.status !== "Delivered" && (
+                      <Button size="sm" variant="outline" onClick={() => updatePurchaseOrderStatus.mutate({ id: o.id, status: "DELIVERED" })} className="h-7 text-xs">
+                        Mark Delivered
+                      </Button>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
       </div>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>

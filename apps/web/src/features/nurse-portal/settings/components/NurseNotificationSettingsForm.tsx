@@ -5,10 +5,10 @@
  * @module features/nurse-portal/settings/components/NurseNotificationSettingsForm
  */
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { UserPlus, Pill, AlertTriangle, Calendar } from "lucide-react";
-import { Button, Switch } from "@elovira/ui";
-import { toast } from "sonner";
+import { Button, Switch, toast } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useProfilePreference } from "@/lib/hooks/use-iam-profile";
 
 interface ChannelFlags {
@@ -32,12 +32,8 @@ const DEFAULT_CHANNELS: Record<string, ChannelFlags> = {
 };
 
 export const NurseNotificationSettingsForm: React.FC = () => {
-  const { value, save, isSaving } = useProfilePreference("nurseNotifications", DEFAULT_CHANNELS);
-  const [channels, setChannels] = useState<Record<string, ChannelFlags>>(DEFAULT_CHANNELS);
-
-  useEffect(() => {
-    setChannels({ ...DEFAULT_CHANNELS, ...value });
-  }, [value]);
+  const { value, me, save, isSaving } = useProfilePreference("nurseNotifications", DEFAULT_CHANNELS);
+  const [channels, setChannels] = useServerDraft<Record<string, ChannelFlags>>(value, me);
 
   const toggleChannel = (id: string, type: keyof ChannelFlags) => {
     setChannels((prev) => ({

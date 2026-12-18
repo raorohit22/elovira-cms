@@ -5,8 +5,7 @@
  * @module features/settings/components/app/invoice-settings/InvoiceSettingsView
  */
 
-import React, { useEffect, useState } from "react";
-import { toast } from "sonner";
+import React, { useMemo } from "react";
 import {
   Button,
   Input,
@@ -17,7 +16,10 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Textarea,
+  toast,
 } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useTenantSetting } from "@/lib/hooks/use-settings";
 import { EMPTY_INVOICE_CONFIG } from "../../../constants/settings-defaults";
 import type { InvoiceConfig } from "../../../types/settings";
@@ -27,11 +29,11 @@ export const InvoiceSettingsView: React.FC = () => {
     "app.invoice_settings",
     EMPTY_INVOICE_CONFIG,
   );
-  const [config, setConfig] = useState<InvoiceConfig>(EMPTY_INVOICE_CONFIG);
-
-  useEffect(() => {
-    if (savedConfig) setConfig({ ...EMPTY_INVOICE_CONFIG, ...savedConfig });
-  }, [savedConfig]);
+  const baseConfig = useMemo(
+    () => ({ ...EMPTY_INVOICE_CONFIG, ...savedConfig }),
+    [savedConfig],
+  );
+  const [config, setConfig, resetConfig] = useServerDraft(baseConfig, savedConfig);
 
   const updateField = <K extends keyof InvoiceConfig>(field: K, value: InvoiceConfig[K]) => {
     setConfig((prev) => ({ ...prev, [field]: value }));
@@ -48,7 +50,7 @@ export const InvoiceSettingsView: React.FC = () => {
   };
 
   const handleCancel = () => {
-    setConfig({ ...EMPTY_INVOICE_CONFIG, ...savedConfig });
+    resetConfig();
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -147,11 +149,11 @@ export const InvoiceSettingsView: React.FC = () => {
             Invoice Terms
           </Label>
           <div className="lg:col-span-9">
-            <textarea
+            <Textarea
               value={config.invoiceTerms}
               onChange={(e) => updateField("invoiceTerms", e.target.value)}
               rows={4}
-              className="w-full text-xs rounded-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none text-slate-800 dark:text-slate-200"
+              className="text-xs rounded-xs resize-none"
               placeholder="Enter standard invoice terms and payment instructions..."
             />
           </div>

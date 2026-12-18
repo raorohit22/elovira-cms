@@ -4,13 +4,13 @@
  * @module features/settings/components/system/sms-gateways/SmsGatewayConfigModal
  */
 
-import React, { useEffect, useState } from "react";
-import { toast } from "sonner";
+import React, { useState } from "react";
 import {
   Button,
   Input,
   Label,
   Modal,
+  toast,
 } from "@elovira/ui";
 import { apiClient } from "@/lib/api-client";
 
@@ -28,21 +28,31 @@ export const SmsGatewayConfigModal: React.FC<SmsGatewayConfigModalProps> = ({
   gatewayName,
   channelKey,
   onSaved,
+}) => (
+  <Modal isOpen={isOpen} onClose={onClose} title={gatewayName} className="max-w-md">
+    {isOpen ? (
+      <SmsGatewayConfigForm
+        key={channelKey}
+        onClose={onClose}
+        gatewayName={gatewayName}
+        channelKey={channelKey}
+        onSaved={onSaved}
+      />
+    ) : null}
+  </Modal>
+);
+
+const SmsGatewayConfigForm: React.FC<Omit<SmsGatewayConfigModalProps, "isOpen">> = ({
+  onClose,
+  gatewayName,
+  channelKey,
+  onSaved,
 }) => {
   const [accountSid, setAccountSid] = useState("");
   const [authToken, setAuthToken] = useState("");
   const [fromNumber, setFromNumber] = useState("");
   const [webhookUrl, setWebhookUrl] = useState("");
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (isOpen) {
-      setAccountSid("");
-      setAuthToken("");
-      setFromNumber("");
-      setWebhookUrl("");
-    }
-  }, [isOpen]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,7 +80,6 @@ export const SmsGatewayConfigModal: React.FC<SmsGatewayConfigModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={gatewayName} className="max-w-md">
       <form onSubmit={handleSubmit} className="space-y-3">
         <div className="space-y-1">
           <Label className="text-xs font-semibold">Twilio Account SID / API Key</Label>
@@ -98,6 +107,5 @@ export const SmsGatewayConfigModal: React.FC<SmsGatewayConfigModalProps> = ({
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };

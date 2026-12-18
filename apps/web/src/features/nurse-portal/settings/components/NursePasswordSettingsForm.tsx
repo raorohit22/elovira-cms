@@ -6,8 +6,7 @@
  */
 
 import React, { useState } from "react";
-import { Button, Input } from "@elovira/ui";
-import { toast } from "sonner";
+import { Button, Input, toast, Label } from "@elovira/ui";
 import { useChangePassword } from "@/lib/hooks/use-iam-profile";
 
 export const NursePasswordSettingsForm: React.FC = () => {
@@ -46,21 +45,21 @@ export const NursePasswordSettingsForm: React.FC = () => {
 
       <div className="space-y-4">
         <div>
-          <label className="text-xs font-semibold text-foreground mb-1 block">
+          <Label className="text-xs font-semibold text-foreground mb-1 block">
             Current Password <span className="text-destructive">*</span>
-          </label>
+          </Label>
           <Input type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="h-8 text-xs rounded-xs" required />
         </div>
         <div>
-          <label className="text-xs font-semibold text-foreground mb-1 block">
+          <Label className="text-xs font-semibold text-foreground mb-1 block">
             New Password <span className="text-destructive">*</span>
-          </label>
+          </Label>
           <Input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="h-8 text-xs rounded-xs" required />
         </div>
         <div>
-          <label className="text-xs font-semibold text-foreground mb-1 block">
+          <Label className="text-xs font-semibold text-foreground mb-1 block">
             Confirm New Password <span className="text-destructive">*</span>
-          </label>
+          </Label>
           <Input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="h-8 text-xs rounded-xs" required />
         </div>
       </div>

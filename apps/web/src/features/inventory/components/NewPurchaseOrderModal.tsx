@@ -14,7 +14,7 @@
  * @module features/inventory/components/NewPurchaseOrderModal
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { format, addDays } from "date-fns";
 import {
   Modal,
@@ -27,6 +27,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
 import { usePharmacyInventory } from "@/lib/hooks/use-pharmacy";
 import type { NewPurchaseOrderFormData } from "../types/inventory";
@@ -53,15 +54,9 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
   const [priority, setPriority] = useState<"Routine" | "Urgent" | "Critical">("Routine");
   const [notes, setNotes] = useState("");
 
-  useEffect(() => {
-    if (isOpen && !supplier && suppliers[0]?.name) {
-      setSupplier(suppliers[0].name);
-    }
-    if (isOpen && !medicineName && inventory[0]?.name) {
-      setMedicineName(inventory[0].name);
-      setUnitCost(inventory[0].unitPrice);
-    }
-  }, [isOpen, supplier, suppliers, medicineName, inventory]);
+  const resolvedSupplier = supplier || suppliers[0]?.name || "";
+  const resolvedMedicineName = medicineName || inventory[0]?.name || "";
+  const resolvedUnitCost = unitCost === "" ? (inventory[0]?.unitPrice ?? "") : unitCost;
 
   const handleMedicineChange = (selectedName: string) => {
     setMedicineName(selectedName);
@@ -72,13 +67,13 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
   };
 
   // Calculate total amount
-  const computedTotal = (Number(quantity) || 0) * (Number(unitCost) || 0);
+  const computedTotal = (Number(quantity) || 0) * (Number(resolvedUnitCost) || 0);
 
   const resetForm = () => {
-    setSupplier(suppliers[0]?.name || "");
-    setMedicineName(inventory[0]?.name || "");
+    setSupplier("");
+    setMedicineName("");
     setQuantity(100);
-    setUnitCost(inventory[0]?.unitPrice ?? "");
+    setUnitCost("");
     setExpectedDate(addDays(new Date(), 7));
     setPriority("Routine");
     setNotes("");
@@ -86,22 +81,22 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supplier || !medicineName) return;
+    if (!resolvedSupplier || !resolvedMedicineName) return;
 
     const formattedExpectedDate = expectedDate
       ? format(expectedDate, "yyyy-MM-dd")
       : format(addDays(new Date(), 7), "yyyy-MM-dd");
 
     const qty = Number(quantity) || 0;
-    const cost = Number(unitCost) || 0;
+    const cost = Number(resolvedUnitCost) || 0;
     const totalAmount = Math.round(qty * cost * 100) / 100;
 
     onSubmit({
-      supplier,
-      medicineName,
+      supplier: resolvedSupplier,
+      medicineName: resolvedMedicineName,
       quantity: qty,
       unitCost: cost,
-      items: `${medicineName} x ${qty}`,
+      items: `${resolvedMedicineName} x ${qty}`,
       amount: totalAmount,
       orderDate: format(new Date(), "dd MMM yyyy"),
       expectedDate: formattedExpectedDate,
@@ -127,10 +122,10 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Supplier */}
         <div>
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
             Supplier <span className="text-rose-500">*</span>
-          </label>
-          <Select value={supplier} onValueChange={setSupplier}>
+          </Label>
+          <Select value={resolvedSupplier} onValueChange={setSupplier}>
             <SelectTrigger className="w-full h-9 text-sm rounded-sm">
               <SelectValue placeholder="Select Supplier" />
             </SelectTrigger>
@@ -146,10 +141,10 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
 
         {/* Medicine Selector */}
         <div>
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
             Medicine <span className="text-rose-500">*</span>
-          </label>
-          <Select value={medicineName} onValueChange={handleMedicineChange}>
+          </Label>
+          <Select value={resolvedMedicineName} onValueChange={handleMedicineChange}>
             <SelectTrigger className="w-full h-9 text-sm rounded-sm">
               <SelectValue placeholder="Select Medicine" />
             </SelectTrigger>
@@ -166,9 +161,9 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
         {/* Quantity and Unit Cost */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Quantity <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               type="number"
@@ -181,16 +176,16 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
           </div>
 
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Unit Cost ($) <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               type="number"
               step="0.01"
               min="0"
               placeholder="0.00"
-              value={unitCost}
+              value={resolvedUnitCost}
               onChange={(e) => setUnitCost(e.target.value)}
               className="h-9 text-sm rounded-sm"
             />
@@ -211,9 +206,9 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* Expected Delivery Date using DatePicker */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Expected Delivery <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <DatePicker
               date={expectedDate}
               setDate={setExpectedDate}
@@ -224,9 +219,9 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
 
           {/* Priority */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Priority
-            </label>
+            </Label>
             <Select
               value={priority}
               onValueChange={(val) =>
@@ -247,9 +242,9 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
 
         {/* Shipping Instructions & Notes */}
         <div>
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
             Notes / Shipping Instructions
-          </label>
+          </Label>
           <Textarea
             rows={3}
             placeholder="Delivery dock, temperature control requirements..."

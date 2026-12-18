@@ -7,8 +7,7 @@
 
 import React, { useState } from "react";
 import { Package, Barcode, AlertTriangle, XCircle, SlidersHorizontal, Search } from "lucide-react";
-import { Button, Input, Label, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@elovira/ui";
-import { toast } from "sonner";
+import { Button, Input, Label, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, toast } from "@elovira/ui";
 import { useAdjustPharmacyStock, usePharmacyInventory, type PharmacyItem } from "@/lib/hooks/use-pharmacy";
 
 export const PharmacistStockManagement: React.FC = () => {
@@ -74,40 +73,38 @@ export const PharmacistStockManagement: React.FC = () => {
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search medication or SKU..." className="pl-8 h-8 text-xs rounded-xs" />
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500">
-              <tr>
-                <th className="px-4 py-3 font-semibold">SKU</th>
-                <th className="px-4 py-3 font-semibold">Medication</th>
-                <th className="px-4 py-3 font-semibold">Category</th>
-                <th className="px-4 py-3 font-semibold">Stock</th>
-                <th className="px-4 py-3 font-semibold">Reorder</th>
-                <th className="px-4 py-3 font-semibold text-right">Adjust</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {filtered.length === 0 ? (
-                <tr><td colSpan={6} className="px-4 py-6 text-center text-slate-400">{isLoading ? "Loading stock..." : "No inventory items found."}</td></tr>
-              ) : (
-                filtered.map((item) => (
-                  <tr key={item.id}>
-                    <td className="px-4 py-3 font-mono text-slate-500">{item.sku || item.id}</td>
-                    <td className="px-4 py-3 font-semibold">{item.name}</td>
-                    <td className="px-4 py-3">{item.category}</td>
-                    <td className="px-4 py-3 font-semibold">{item.stock}</td>
-                    <td className="px-4 py-3">{item.reorderLevel}</td>
-                    <td className="px-4 py-3 text-right">
-                      <Button size="sm" variant="outline" onClick={() => setSelected(item)} className="h-7 text-xs">
-                        <SlidersHorizontal className="w-3 h-3 mr-1" /> Adjust
-                      </Button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <Table className="text-xs">
+          <TableHeader className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500">
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="px-4 py-3 h-auto font-semibold">SKU</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Medication</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Category</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Stock</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Reorder</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold text-right">Adjust</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+            {filtered.length === 0 ? (
+              <TableRow><TableCell colSpan={6} className="px-4 py-6 text-center text-slate-400">{isLoading ? "Loading stock..." : "No inventory items found."}</TableCell></TableRow>
+            ) : (
+              filtered.map((item) => (
+                <TableRow key={item.id}>
+                  <TableCell className="px-4 py-3 font-mono text-slate-500">{item.sku || item.id}</TableCell>
+                  <TableCell className="px-4 py-3 font-semibold">{item.name}</TableCell>
+                  <TableCell className="px-4 py-3">{item.category}</TableCell>
+                  <TableCell className="px-4 py-3 font-semibold">{item.stock}</TableCell>
+                  <TableCell className="px-4 py-3">{item.reorderLevel}</TableCell>
+                  <TableCell className="px-4 py-3 text-right">
+                    <Button size="sm" variant="outline" onClick={() => setSelected(item)} className="h-7 text-xs">
+                      <SlidersHorizontal className="w-3 h-3 mr-1" /> Adjust
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
       </div>
 
       <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>

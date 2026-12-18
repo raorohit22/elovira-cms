@@ -11,10 +11,9 @@ import { useNavigate } from "react-router";
 import { withSearch } from "@/router/navigation";
 import { useMemo } from "react";
 import { Plus, Loader2 } from "lucide-react";
-import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { PermissionGate } from "@/components/auth/PermissionGate";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { downloadProtectedFile } from "@/lib/api-client";
 
 import { InvoiceStatsCards } from "@/features/invoices/components/InvoiceStatsCards";

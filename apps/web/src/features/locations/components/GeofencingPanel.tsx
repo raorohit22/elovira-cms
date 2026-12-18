@@ -8,7 +8,17 @@
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MapPin, Navigation, ShieldAlert, Trash2, Plus } from "lucide-react";
-import { Button, Input, Badge } from "@elovira/ui";
+import {
+  Button,
+  Input,
+  Badge,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Label,
+} from "@elovira/ui";
 import { apiClient } from "@/lib/api-client";
 
 interface GeoZoneRecord {
@@ -114,32 +124,38 @@ export const GeofencingPanel: React.FC<{ branches: Array<{ id: string; name: str
 
       <div className="grid grid-cols-1 md:grid-cols-6 gap-2 items-end">
         <div>
-          <label className="text-[11px] font-medium">Zone Name</label>
+          <Label className="block text-[11px] font-medium">Zone Name</Label>
           <Input value={name} onChange={(e) => setName(e.target.value)} className="h-8 text-xs" />
         </div>
         <div>
-          <label className="text-[11px] font-medium">Code</label>
+          <Label className="block text-[11px] font-medium">Code</Label>
           <Input value={code} onChange={(e) => setCode(e.target.value)} className="h-8 text-xs font-mono" />
         </div>
         <div>
-          <label className="text-[11px] font-medium">Branch</label>
-          <select
-            value={branchId}
-            onChange={(e) => setBranchId(e.target.value)}
-            className="h-8 w-full rounded-xs border border-slate-200 dark:border-slate-700 bg-background px-2 text-xs"
+          <Label className="block text-[11px] font-medium">Branch</Label>
+          <Select
+            value={branchId || "__all__"}
+            onValueChange={(value) => setBranchId(value === "__all__" ? "" : value)}
           >
-            <option value="">All Branches</option>
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>{b.name}</option>
-            ))}
-          </select>
+            <SelectTrigger className="h-8 w-full rounded-xs text-xs">
+              <SelectValue placeholder="All Branches" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__all__">All Branches</SelectItem>
+              {branches.map((b) => (
+                <SelectItem key={b.id} value={b.id}>
+                  {b.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div>
-          <label className="text-[11px] font-medium">Center Lat</label>
+          <Label className="block text-[11px] font-medium">Center Lat</Label>
           <Input value={lat} onChange={(e) => setLat(e.target.value)} className="h-8 text-xs font-mono" />
         </div>
         <div>
-          <label className="text-[11px] font-medium">Center Lng / Radius (m)</label>
+          <Label className="block text-[11px] font-medium">Center Lng / Radius (m)</Label>
           <div className="flex gap-1">
             <Input value={lon} onChange={(e) => setLon(e.target.value)} className="h-8 text-xs font-mono" />
             <Input value={radiusMeters} onChange={(e) => setRadiusMeters(e.target.value)} className="h-8 w-16 text-xs font-mono" />
@@ -179,15 +195,22 @@ export const GeofencingPanel: React.FC<{ branches: Array<{ id: string; name: str
             <Navigation className="h-3.5 w-3.5 text-primary" /> Verify Staff / Kiosk GPS Check-In
           </div>
           <div className="flex flex-wrap gap-2 items-center">
-            <select
-              value={targetZoneId}
-              onChange={(e) => setPingZoneId(e.target.value)}
-              className="h-8 rounded-xs border border-slate-200 dark:border-slate-700 bg-background px-2 text-xs"
+            <Select
+              value={targetZoneId || undefined}
+              onValueChange={setPingZoneId}
+              disabled={zones.length === 0}
             >
-              {zones.map((z) => (
-                <option key={z.id} value={z.id}>{z.name}</option>
-              ))}
-            </select>
+              <SelectTrigger className="h-8 w-44 rounded-xs text-xs">
+                <SelectValue placeholder="Select zone" />
+              </SelectTrigger>
+              <SelectContent>
+                {zones.map((z) => (
+                  <SelectItem key={z.id} value={z.id}>
+                    {z.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Input value={pingLat} onChange={(e) => setPingLat(e.target.value)} className="h-8 w-24 text-xs font-mono" />
             <Input value={pingLon} onChange={(e) => setPingLon(e.target.value)} className="h-8 w-24 text-xs font-mono" />
             <Button

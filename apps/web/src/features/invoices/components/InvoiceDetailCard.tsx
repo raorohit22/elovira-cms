@@ -11,6 +11,12 @@ import {
   CardContent,
   Badge,
   Button,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@elovira/ui";
 import type { Invoice } from "@/lib/hooks/use-billing";
 import logo from "@/assets/img/logo.svg";
@@ -121,41 +127,41 @@ export const InvoiceDetailCard: React.FC<InvoiceDetailCardProps> = ({
           </div>
         </div>
 
-        <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 overflow-x-auto">
-          <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead className="bg-slate-50 dark:bg-slate-900/50 text-slate-700 dark:text-slate-300">
-              <tr>
-                <th className="px-4 py-3 font-semibold border-b">#</th>
-                <th className="px-4 py-3 font-semibold border-b">Service / Code</th>
-                <th className="px-4 py-3 font-semibold border-b">Description</th>
-                <th className="px-4 py-3 font-semibold border-b">Unit Cost</th>
-                <th className="px-4 py-3 font-semibold border-b">Qty</th>
-                <th className="px-4 py-3 font-semibold border-b">Amount</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+        <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
+          <Table className="whitespace-nowrap">
+            <TableHeader className="bg-slate-50 dark:bg-slate-900/50 text-slate-700 dark:text-slate-300">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="px-4 py-3 h-auto font-semibold border-b">#</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold border-b">Service / Code</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold border-b">Description</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold border-b">Unit Cost</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold border-b">Qty</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold border-b">Amount</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-200 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
               {items.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-4 text-center text-xs text-slate-500">
+                <TableRow>
+                  <TableCell colSpan={6} className="px-4 py-4 text-center text-xs text-slate-500">
                     Consolidated clinical encounter billing
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 items.map((item, idx) => (
-                  <tr key={`${item.itemCode || idx}-${idx}`}>
-                    <td className="px-4 py-3">{idx + 1}</td>
-                    <td className="px-4 py-3 font-mono text-xs">{item.itemCode || item.itemType || "SVC"}</td>
-                    <td className="px-4 py-3">{item.description}</td>
-                    <td className="px-4 py-3">${Number(item.unitPrice).toFixed(2)}</td>
-                    <td className="px-4 py-3">{item.quantity}</td>
-                    <td className="px-4 py-3 font-semibold">
+                  <TableRow key={`${item.itemCode || idx}-${idx}`}>
+                    <TableCell className="px-4 py-3">{idx + 1}</TableCell>
+                    <TableCell className="px-4 py-3 font-mono text-xs">{item.itemCode || item.itemType || "SVC"}</TableCell>
+                    <TableCell className="px-4 py-3">{item.description}</TableCell>
+                    <TableCell className="px-4 py-3">${Number(item.unitPrice).toFixed(2)}</TableCell>
+                    <TableCell className="px-4 py-3">{item.quantity}</TableCell>
+                    <TableCell className="px-4 py-3 font-semibold">
                       ${Number(item.total ?? item.unitPrice * item.quantity).toFixed(2)}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-4 border-b border-slate-200 dark:border-slate-800">

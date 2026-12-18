@@ -12,16 +12,23 @@ import { Card, CardContent, Button } from "@elovira/ui";
 import { useAppointments } from "@/lib/hooks/use-appointments";
 
 export const ReceptionistAppointmentCalendar: React.FC = () => {
-  const { data: appointments = [] } = useAppointments(1, 200);
+  const { data: appointmentsData } = useAppointments(1, 200);
+  const appointments = useMemo(() => appointmentsData ?? [], [appointmentsData]);
   const [cursor, setCursor] = useState(() => {
     const d = new Date();
-    return new Date(d.getFullYear(), d.getMonth(), 1);
+    return { year: d.getFullYear(), month: d.getMonth() };
   });
 
-  const year = cursor.getFullYear();
-  const month = cursor.getMonth();
+  const { year, month } = cursor;
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const monthLabel = cursor.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  const monthLabel = new Date(year, month, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+
+  const shiftMonth = (delta: number) => {
+    setCursor((prev) => {
+      const next = new Date(prev.year, prev.month + delta, 1);
+      return { year: next.getFullYear(), month: next.getMonth() };
+    });
+  };
 
   const eventsByDay = useMemo(() => {
     const map = new Map<number, typeof appointments>();
@@ -60,8 +67,8 @@ export const ReceptionistAppointmentCalendar: React.FC = () => {
         <div className="p-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
           <h3 className="text-sm font-bold text-foreground">{monthLabel}</h3>
           <div className="flex items-center gap-1">
-            <Button variant="outline" size="icon-xs" onClick={() => setCursor(new Date(year, month - 1, 1))}><ChevronLeft className="h-4 w-4" /></Button>
-            <Button variant="outline" size="icon-xs" onClick={() => setCursor(new Date(year, month + 1, 1))}><ChevronRight className="h-4 w-4" /></Button>
+            <Button variant="outline" size="icon-xs" onClick={() => shiftMonth(-1)}><ChevronLeft className="h-4 w-4" /></Button>
+            <Button variant="outline" size="icon-xs" onClick={() => shiftMonth(1)}><ChevronRight className="h-4 w-4" /></Button>
           </div>
         </div>
         <CardContent className="p-3">

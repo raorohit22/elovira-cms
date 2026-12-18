@@ -148,7 +148,7 @@ export const IncomeReportTableView: React.FC<IncomeReportTableViewProps> = ({
   return (
     <DataTable
       tableName="Income Report"
-      columns={columns as any}
+      columns={columns}
       data={data}
       sorting={sorting}
       setSorting={setSorting}

@@ -14,12 +14,15 @@
  * @module features/hrm/designation/components/EditDesignationModal
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { format, parse } from "date-fns";
 import {
   Modal,
   Button,
   Input,
+  Label,
+  RadioGroup,
+  RadioGroupItem,
   Textarea,
   DatePicker,
   Select,
@@ -28,12 +31,26 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useClinicDepartmentsList } from "@/lib/hooks/use-hrm";
 import type {
   Designation,
   DesignationStatus,
   DesignationType,
 } from "../types/designation";
+
+const parseSafeDate = (dateStr?: string): Date => {
+  if (!dateStr) return new Date();
+  try {
+    const parsed = parse(dateStr, "dd MMM yyyy", new Date());
+    if (!isNaN(parsed.getTime())) return parsed;
+    const direct = new Date(dateStr);
+    if (!isNaN(direct.getTime())) return direct;
+  } catch {
+    // Fallback
+  }
+  return new Date();
+};
 
 export interface EditDesignationModalProps {
   isOpen: boolean;
@@ -54,37 +71,19 @@ export const EditDesignationModal: React.FC<EditDesignationModalProps> = ({
     [deptRows],
   );
 
-  const [type, setType] = useState<DesignationType>("Staff");
-  const [name, setName] = useState("");
-  const [department, setDepartment] = useState("");
-  const [status, setStatus] = useState<DesignationStatus>("Active");
-  const [createdDate, setCreatedDate] = useState<Date | undefined>(new Date());
-  const [description, setDescription] = useState("");
-
-  // Helper to parse date strings safely
-  const parseSafeDate = (dateStr?: string): Date => {
-    if (!dateStr) return new Date();
-    try {
-      const parsed = parse(dateStr, "dd MMM yyyy", new Date());
-      if (!isNaN(parsed.getTime())) return parsed;
-      const direct = new Date(dateStr);
-      if (!isNaN(direct.getTime())) return direct;
-    } catch {
-      // Fallback
-    }
-    return new Date();
-  };
-
-  useEffect(() => {
-    if (designation) {
-      setType(designation.type || "Staff");
-      setName(designation.name);
-      setDepartment(designation.department || "Nursing");
-      setStatus(designation.status);
-      setCreatedDate(parseSafeDate(designation.createdDate));
-      setDescription(designation.description || "");
-    }
-  }, [designation]);
+  const baseDesignation = useMemo(
+    () => ({
+      type: (designation?.type || "Staff") as DesignationType,
+      name: designation?.name ?? "",
+      department: designation?.department || "Nursing",
+      status: (designation?.status ?? "Active") as DesignationStatus,
+      createdDate: parseSafeDate(designation?.createdDate) as Date | undefined,
+      description: designation?.description || "",
+    }),
+    [designation],
+  );
+  const [form, setForm] = useServerDraft(baseDesignation, `${designation?.id ?? ""}-${isOpen}`);
+  const { type, name, department, status, createdDate, description } = form;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,44 +119,46 @@ export const EditDesignationModal: React.FC<EditDesignationModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Designation Classification (Staff / Doctor) */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Staff Classification
-          </label>
-          <div className="flex items-center gap-6 pt-1">
-            <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-700 dark:text-slate-300">
-              <input
-                type="radio"
-                name="edit-designation-type"
-                value="Staff"
-                checked={type === "Staff"}
-                onChange={() => setType("Staff")}
-                className="w-4 h-4 text-primary border-slate-300 focus:ring-primary"
-              />
-              Staff
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-700 dark:text-slate-300">
-              <input
-                type="radio"
-                name="edit-designation-type"
-                value="Doctor"
-                checked={type === "Doctor"}
-                onChange={() => setType("Doctor")}
-                className="w-4 h-4 text-primary border-slate-300 focus:ring-primary"
-              />
-              Doctor
-            </label>
-          </div>
+          </Label>
+          <RadioGroup
+            value={type}
+            onValueChange={(value) =>
+              setForm((p) => ({ ...p, type: value as "Staff" | "Doctor" }))
+            }
+            className="flex items-center gap-6 pt-1"
+          >
+            <div className="flex items-center gap-2">
+              <RadioGroupItem value="Staff" id="edit-designation-type-staff" />
+              <Label
+                htmlFor="edit-designation-type-staff"
+                className="cursor-pointer text-xs font-medium text-slate-700 dark:text-slate-300"
+              >
+                Staff
+              </Label>
+            </div>
+            <div className="flex items-center gap-2">
+              <RadioGroupItem value="Doctor" id="edit-designation-type-doctor" />
+              <Label
+                htmlFor="edit-designation-type-doctor"
+                className="cursor-pointer text-xs font-medium text-slate-700 dark:text-slate-300"
+              >
+                Doctor
+              </Label>
+            </div>
+          </RadioGroup>
         </div>
 
         {/* Designation Name */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Designation Name <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Input
             placeholder="e.g. Registered Nurse"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
             required
             className="h-9 text-xs"
           />
@@ -165,10 +166,13 @@ export const EditDesignationModal: React.FC<EditDesignationModalProps> = ({
 
         {/* Department Selection */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Department <span className="text-rose-500">*</span>
-          </label>
-          <Select value={department} onValueChange={setDepartment}>
+          </Label>
+          <Select
+            value={department}
+            onValueChange={(val) => setForm((p) => ({ ...p, department: val }))}
+          >
             <SelectTrigger className="h-9 text-xs">
               <SelectValue placeholder="Select Department" />
             </SelectTrigger>
@@ -184,12 +188,12 @@ export const EditDesignationModal: React.FC<EditDesignationModalProps> = ({
 
         {/* Status */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Status
-          </label>
+          </Label>
           <Select
             value={status}
-            onValueChange={(val) => setStatus(val as DesignationStatus)}
+            onValueChange={(val) => setForm((p) => ({ ...p, status: val as DesignationStatus }))}
           >
             <SelectTrigger className="h-9 text-xs">
               <SelectValue placeholder="Select Status" />
@@ -207,26 +211,26 @@ export const EditDesignationModal: React.FC<EditDesignationModalProps> = ({
 
         {/* Created Date (DatePicker) */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Created Date
-          </label>
+          </Label>
           <DatePicker
             date={createdDate}
-            setDate={setCreatedDate}
+            setDate={(d) => setForm((p) => ({ ...p, createdDate: d }))}
             placeholder="Select created date"
           />
         </div>
 
         {/* Description */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Description
-          </label>
+          </Label>
           <Textarea
             placeholder="Brief overview of duties and responsibilities..."
             rows={3}
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
             className="text-xs resize-none"
           />
         </div>

@@ -77,13 +77,15 @@ export const PurchaseOrderTableView: React.FC<PurchaseOrderTableViewProps> = ({
           <DataTableColumnHeader column={column} title="Order ID" />
         ),
         cell: ({ row }) => (
-          <button
+          <Button
             type="button"
+            variant="link"
+            size="xs"
             onClick={() => onView(row.original)}
-            className="font-semibold text-primary hover:underline cursor-pointer text-sm font-mono whitespace-nowrap text-left"
+            className="h-auto p-0 font-semibold text-primary text-sm font-mono whitespace-nowrap"
           >
             {row.original.orderId}
-          </button>
+          </Button>
         ),
         meta: {
           className: "w-[120px]",
@@ -212,7 +214,7 @@ export const PurchaseOrderTableView: React.FC<PurchaseOrderTableViewProps> = ({
   return (
     <DataTable
       tableName="Purchase Orders"
-      columns={columns as any}
+      columns={columns}
       data={orders}
       sorting={sorting}
       setSorting={setSorting}

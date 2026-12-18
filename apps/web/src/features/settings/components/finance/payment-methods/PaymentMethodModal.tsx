@@ -10,7 +10,7 @@
  * @module features/settings/components/finance/payment-methods/PaymentMethodModal
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Modal,
   Button,
@@ -32,18 +32,32 @@ export const PaymentMethodModal: React.FC<PaymentMethodModalProps> = ({
   onClose,
   onSave,
   item,
-}) => {
-  const [name, setName] = useState("");
-  const [isActive, setIsActive] = useState(true);
-  const [error, setError] = useState("");
+}) => (
+  <Modal
+    isOpen={isOpen}
+    onClose={onClose}
+    title={item ? "Edit Payment Method" : "Add Payment Method"}
+    className="max-w-md"
+  >
+    {isOpen ? (
+      <PaymentMethodForm
+        key={item?.id ?? "new"}
+        onClose={onClose}
+        onSave={onSave}
+        item={item}
+      />
+    ) : null}
+  </Modal>
+);
 
-  useEffect(() => {
-    if (isOpen) {
-      setName(item ? item.name : "");
-      setIsActive(item ? item.status === "Active" : true);
-      setError("");
-    }
-  }, [isOpen, item]);
+const PaymentMethodForm: React.FC<Omit<PaymentMethodModalProps, "isOpen">> = ({
+  onClose,
+  onSave,
+  item,
+}) => {
+  const [name, setName] = useState(item ? item.name : "");
+  const [isActive, setIsActive] = useState(item ? item.status === "Active" : true);
+  const [error, setError] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,12 +77,6 @@ export const PaymentMethodModal: React.FC<PaymentMethodModalProps> = ({
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={item ? "Edit Payment Method" : "Add Payment Method"}
-      className="max-w-md"
-    >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1.5">
           <Label htmlFor="pm-name" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -126,6 +134,5 @@ export const PaymentMethodModal: React.FC<PaymentMethodModalProps> = ({
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };

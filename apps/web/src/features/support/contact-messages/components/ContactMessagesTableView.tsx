@@ -190,7 +190,7 @@ export const ContactMessagesTableView: React.FC<
   return (
     <DataTable
       tableName="Contact Messages"
-      columns={columns as any}
+      columns={columns}
       data={data}
       sorting={sorting}
       setSorting={setSorting}

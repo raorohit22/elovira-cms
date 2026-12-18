@@ -13,9 +13,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  toast,
 } from "@elovira/ui";
 import { DoctorSchedulePlanner } from "@/features/doctor-portal/schedule/components/DoctorSchedulePlanner";
-import { toast } from "sonner";
 
 export default function DoctorSchedulesPage() {
   const handleExport = (fmt: string) => {

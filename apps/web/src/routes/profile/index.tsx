@@ -11,7 +11,7 @@
  */
 
 import { useMemo } from "react";
-import { toast } from "sonner";
+import { toast } from "@elovira/ui";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ProfileForm } from "@/features/profile/components/ProfileForm";
 import { useMyProfile, useUpdateMyProfile } from "@/lib/hooks/use-iam-profile";

@@ -4,7 +4,7 @@
  * @module features/locations/components/CityModal
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -34,73 +34,89 @@ export const CityModal: React.FC<CityModalProps> = ({
   onOpenChange,
   city,
   onSave,
+}) => (
+  <Dialog open={open} onOpenChange={onOpenChange}>
+    <DialogContent className="w-full sm:max-w-md p-6 rounded-xs border border-slate-200 dark:border-slate-800 shadow-xs">
+      <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
+        <DialogTitle className="text-base font-semibold text-slate-900 dark:text-white">
+          {city ? "Edit City" : "Add New City"}
+        </DialogTitle>
+      </DialogHeader>
+      {open ? (
+        <CityForm
+          key={city?.id ?? "new"}
+          onOpenChange={onOpenChange}
+          city={city}
+          onSave={onSave}
+        />
+      ) : null}
+    </DialogContent>
+  </Dialog>
+);
+
+const CityForm: React.FC<Omit<CityModalProps, "open">> = ({
+  onOpenChange,
+  city,
+  onSave,
 }) => {
   const { data: countries = [] } = useGeographicCountries();
   const { data: allStates = [] } = useGeographicStates();
   const isEditing = Boolean(city);
 
-  const [countryName, setCountryName] = useState("");
-  const [countryCode, setCountryCode] = useState("");
-  const [stateName, setStateName] = useState("");
-  const [name, setName] = useState("");
-  const [status, setStatus] = useState<GeographicStatus>("Active");
+  const [countryName, setCountryName] = useState(city?.countryName ?? "");
+  const [countryCode, setCountryCode] = useState(city?.countryCode ?? "");
+  const [stateName, setStateName] = useState(city?.stateName ?? "");
+  const [name, setName] = useState(city?.name ?? "");
+  const [status, setStatus] = useState<GeographicStatus>(city?.status ?? "Active");
+
+  const resolvedCountryCode = countryCode || countries[0]?.code || "";
+  const resolvedCountryName =
+    countryName ||
+    countries.find((c) => c.code === resolvedCountryCode)?.name ||
+    countries[0]?.name ||
+    "";
 
   const stateOptions = useMemo(
     () =>
       allStates
-        .filter((s) => !countryCode || s.countryCode === countryCode)
+        .filter((s) => !resolvedCountryCode || s.countryCode === resolvedCountryCode)
         .map((s) => s.name),
-    [allStates, countryCode],
+    [allStates, resolvedCountryCode],
   );
 
-  useEffect(() => {
-    if (city) {
-      setCountryName(city.countryName);
-      setCountryCode(city.countryCode);
-      setStateName(city.stateName);
-      setName(city.name);
-      setStatus(city.status);
-    } else {
-      const defCode = countries[0]?.code || "";
-      const defStates = allStates.filter((s) => s.countryCode === defCode);
-      setCountryName(countries[0]?.name || "");
-      setCountryCode(defCode);
-      setStateName(defStates[0]?.name || "");
-      setName("");
-      setStatus("Active");
-    }
-  }, [city, open, countries, allStates]);
+  const resolvedStateName = stateName || stateOptions[0] || "";
 
   const handleCountryChange = (selectedCode: string) => {
     setCountryCode(selectedCode);
     const found = countries.find((c) => c.code === selectedCode);
-    if (found) setCountryName(found.name);
+    setCountryName(found?.name ?? "");
     const firstState = allStates.find((s) => s.countryCode === selectedCode);
     setStateName(firstState?.name || "");
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !countryCode || !stateName.trim()) return;
-    onSave({ countryCode, countryName, stateName: stateName.trim(), name: name.trim(), status }, city?.id);
+    if (!name.trim() || !resolvedCountryCode || !resolvedStateName.trim()) return;
+    onSave(
+      {
+        countryCode: resolvedCountryCode,
+        countryName: resolvedCountryName,
+        stateName: resolvedStateName.trim(),
+        name: name.trim(),
+        status,
+      },
+      city?.id,
+    );
     onOpenChange(false);
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-full sm:max-w-md p-6 rounded-xs border border-slate-200 dark:border-slate-800 shadow-xs">
-        <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
-          <DialogTitle className="text-base font-semibold text-slate-900 dark:text-white">
-            {isEditing ? "Edit City" : "Add New City"}
-          </DialogTitle>
-        </DialogHeader>
-
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           <div className="space-y-1.5">
             <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
               Country <span className="text-rose-500">*</span>
             </Label>
-            <Select value={countryCode} onValueChange={handleCountryChange}>
+            <Select value={resolvedCountryCode} onValueChange={handleCountryChange}>
               <SelectTrigger className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs">
                 <SelectValue placeholder="Select Country" />
               </SelectTrigger>
@@ -119,7 +135,7 @@ export const CityModal: React.FC<CityModalProps> = ({
               State <span className="text-rose-500">*</span>
             </Label>
             {stateOptions.length > 0 ? (
-              <Select value={stateName} onValueChange={setStateName}>
+              <Select value={resolvedStateName} onValueChange={setStateName}>
                 <SelectTrigger className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs">
                   <SelectValue placeholder="Select State" />
                 </SelectTrigger>
@@ -134,7 +150,7 @@ export const CityModal: React.FC<CityModalProps> = ({
             ) : (
               <Input
                 required
-                value={stateName}
+                value={resolvedStateName}
                 onChange={(e) => setStateName(e.target.value)}
                 placeholder="Enter State Name"
                 className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs"
@@ -189,7 +205,5 @@ export const CityModal: React.FC<CityModalProps> = ({
             </Button>
           </div>
         </form>
-      </DialogContent>
-    </Dialog>
   );
 };

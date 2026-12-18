@@ -5,10 +5,10 @@
  * @module features/receptionist-portal/settings/components/ReceptionistSecuritySettingsForm
  */
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Shield, Monitor, LogOut } from "lucide-react";
-import { Button, Switch, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@elovira/ui";
-import { toast } from "sonner";
+import { Button, Switch, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, toast, Label } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import {
   useLogoutAllSessions,
   useMySessions,
@@ -24,15 +24,11 @@ const DEFAULTS = {
 };
 
 export const ReceptionistSecuritySettingsForm: React.FC = () => {
-  const { value, save, isSaving } = useProfilePreference("receptionistSecurity", DEFAULTS);
+  const { value, me, save, isSaving } = useProfilePreference("receptionistSecurity", DEFAULTS);
   const { data: sessions = [] } = useMySessions();
   const revokeSession = useRevokeMySession();
   const logoutAll = useLogoutAllSessions();
-  const [form, setForm] = useState(DEFAULTS);
-
-  useEffect(() => {
-    setForm({ ...DEFAULTS, ...value });
-  }, [value]);
+  const [form, setForm] = useServerDraft(value, me);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,7 +57,7 @@ export const ReceptionistSecuritySettingsForm: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-4">
-          <label className="text-xs font-semibold">Auto Lock Inactivity Timeout</label>
+          <Label className="block text-xs font-semibold">Auto Lock Inactivity Timeout</Label>
           <div className="sm:col-span-2 max-w-xs">
             <Select value={form.sessionTimeout} onValueChange={(sessionTimeout) => setForm((p) => ({ ...p, sessionTimeout }))}>
               <SelectTrigger className="h-9 text-xs rounded-xs"><SelectValue /></SelectTrigger>

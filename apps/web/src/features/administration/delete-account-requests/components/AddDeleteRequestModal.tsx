@@ -42,14 +42,14 @@ export const AddDeleteRequestModal: React.FC<AddDeleteRequestModalProps> = ({
   onAdd,
 }) => {
   const [userName, setUserName] = useState("");
-  const [requisitionDate, setRequisitionDate] = useState(
+  const [requisitionDate, setRequisitionDate] = useState(() =>
     new Date().toLocaleDateString("en-GB", {
       day: "2-digit",
       month: "short",
       year: "numeric",
     })
   );
-  const [deleteRequestDate, setDeleteRequestDate] = useState(
+  const [deleteRequestDate, setDeleteRequestDate] = useState(() =>
     new Date(Date.now() + 7 * 86400000).toLocaleDateString("en-GB", {
       day: "2-digit",
       month: "short",

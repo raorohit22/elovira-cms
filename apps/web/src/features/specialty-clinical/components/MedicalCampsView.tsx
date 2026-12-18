@@ -13,6 +13,11 @@ import {
   Input,
   Badge,
   Modal,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@elovira/ui";
 import { apiClient } from "@/lib/api-client";
 
@@ -232,9 +237,12 @@ export const MedicalCampsView: React.FC = () => {
             <Input placeholder="Latitude" value={lat} onChange={(e) => setLat(e.target.value)} className="h-9 text-xs font-mono" />
             <Input placeholder="Longitude" value={lon} onChange={(e) => setLon(e.target.value)} className="h-9 text-xs font-mono" />
           </div>
-          <select value={leadDocId || practitioners[0]?.id || ""} onChange={(e) => setLeadDocId(e.target.value)} className="h-9 w-full rounded-xs border px-2 text-xs bg-background">
-            {practitioners.map((d) => <option key={d.id} value={d.id}>Dr. {d.first_name} {d.last_name}</option>)}
-          </select>
+          <Select value={leadDocId || practitioners[0]?.id || undefined} onValueChange={setLeadDocId} disabled={practitioners.length === 0}>
+            <SelectTrigger className="h-9 w-full rounded-xs text-xs"><SelectValue placeholder="Select lead physician" /></SelectTrigger>
+            <SelectContent className="z-[1100]">
+              {practitioners.map((d) => <SelectItem key={d.id} value={d.id}>Dr. {d.first_name} {d.last_name}</SelectItem>)}
+            </SelectContent>
+          </Select>
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" size="sm" onClick={() => setCreateOpen(false)}>Cancel</Button>
             <Button type="submit" size="sm" className="bg-primary text-white">Create Camp</Button>
@@ -247,22 +255,28 @@ export const MedicalCampsView: React.FC = () => {
           <Input required placeholder="Beneficiary Full Name" value={benName} onChange={(e) => setBenName(e.target.value)} className="h-9 text-xs" />
           <div className="grid grid-cols-3 gap-2">
             <Input type="number" placeholder="Age" value={benAge} onChange={(e) => setBenAge(e.target.value)} className="h-9 text-xs" />
-            <select value={benGender} onChange={(e) => setBenGender(e.target.value as "MALE" | "FEMALE" | "OTHER")} className="h-9 rounded-xs border px-2 text-xs bg-background">
-              <option value="FEMALE">Female</option>
-              <option value="MALE">Male</option>
-              <option value="OTHER">Other</option>
-            </select>
+            <Select value={benGender} onValueChange={(value) => setBenGender(value as "MALE" | "FEMALE" | "OTHER")}>
+              <SelectTrigger className="h-9 rounded-xs text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent className="z-[1100]">
+                <SelectItem value="FEMALE">Female</SelectItem>
+                <SelectItem value="MALE">Male</SelectItem>
+                <SelectItem value="OTHER">Other</SelectItem>
+              </SelectContent>
+            </Select>
             <Input placeholder="Phone" value={benPhone} onChange={(e) => setBenPhone(e.target.value)} className="h-9 text-xs" />
           </div>
           <Input required placeholder="Chief Complaints" value={benComplaints} onChange={(e) => setBenComplaints(e.target.value)} className="h-9 text-xs" />
           <div className="grid grid-cols-2 gap-2">
             <Input placeholder="Outcome" value={benOutcome} onChange={(e) => setBenOutcome(e.target.value)} className="h-9 text-xs" />
-            <select value={referralUrgency} onChange={(e) => setReferralUrgency(e.target.value)} className="h-9 rounded-xs border px-2 text-xs bg-background">
-              <option value="NONE">No Referral</option>
-              <option value="ROUTINE">Routine Referral</option>
-              <option value="URGENT">Urgent Referral</option>
-              <option value="EMERGENCY">Emergency Referral</option>
-            </select>
+            <Select value={referralUrgency} onValueChange={setReferralUrgency}>
+              <SelectTrigger className="h-9 rounded-xs text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent className="z-[1100]">
+                <SelectItem value="NONE">No Referral</SelectItem>
+                <SelectItem value="ROUTINE">Routine Referral</SelectItem>
+                <SelectItem value="URGENT">Urgent Referral</SelectItem>
+                <SelectItem value="EMERGENCY">Emergency Referral</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" size="sm" onClick={() => setScreenOpen(false)}>Cancel</Button>

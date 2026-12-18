@@ -9,13 +9,20 @@ import React, { useState } from "react";
 import {
   Button,
   Input,
+  Textarea,
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  toast,
+  Label,
 } from "@elovira/ui";
-import { toast } from "sonner";
 import { useApplyDoctorLeave } from "@/lib/hooks/use-doctor-portal";
 
 interface ApplyLeaveModalProps {
@@ -76,26 +83,27 @@ export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({
 
         <form onSubmit={handleAddLeave} className="space-y-4 text-xs">
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
+            <Label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
               Leave Type
-            </label>
-            <select
-              value={leaveType}
-              onChange={(e) => setLeaveType(e.target.value)}
-              className="w-full h-8 border rounded-xs px-2.5 bg-white dark:bg-slate-900 text-xs"
-            >
-              <option value="Medical Leave">Medical Leave</option>
-              <option value="Casual Leave">Casual Leave</option>
-              <option value="Annual Leave">Annual Leave</option>
-              <option value="Emergency Leave">Emergency Leave</option>
-            </select>
+            </Label>
+            <Select value={leaveType} onValueChange={setLeaveType}>
+              <SelectTrigger className="w-full h-8 text-xs rounded-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Medical Leave">Medical Leave</SelectItem>
+                <SelectItem value="Casual Leave">Casual Leave</SelectItem>
+                <SelectItem value="Annual Leave">Annual Leave</SelectItem>
+                <SelectItem value="Emergency Leave">Emergency Leave</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
+              <Label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
                 From Date
-              </label>
+              </Label>
               <Input
                 type="date"
                 value={from}
@@ -105,9 +113,9 @@ export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({
               />
             </div>
             <div>
-              <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
+              <Label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
                 To Date
-              </label>
+              </Label>
               <Input
                 type="date"
                 value={to}
@@ -119,9 +127,9 @@ export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
+            <Label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
               Number of Days
-            </label>
+            </Label>
             <Input
               type="number"
               min={1}
@@ -133,15 +141,15 @@ export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
+            <Label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
               Reason for Absence
-            </label>
-            <textarea
+            </Label>
+            <Textarea
               rows={3}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Provide clinical handoff or absence rationale..."
-              className="w-full border rounded-xs p-2 bg-transparent text-xs"
+              className="rounded-xs text-xs"
               required
             />
           </div>

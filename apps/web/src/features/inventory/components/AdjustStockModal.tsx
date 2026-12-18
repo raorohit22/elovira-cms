@@ -27,8 +27,12 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
-import { PHARMACY_LOCATIONS, usePharmacyInventory } from "@/lib/hooks/use-pharmacy";
+import {
+  PHARMACY_LOCATIONS,
+  usePharmacyInventory,
+} from "@/lib/hooks/use-pharmacy";
 import type {
   StockItem,
   StockLocation,
@@ -54,15 +58,17 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
   const { data: inventory = [] } = usePharmacyInventory();
   const availableMedicines = propMedicines ?? inventory.map((m) => m.name);
   const [medicineName, setMedicineName] = useState(
-    stockItem?.medicineName || availableMedicines[0] || ""
+    stockItem?.medicineName || availableMedicines[0] || "",
   );
   const [location, setLocation] = useState<StockLocation>(
-    stockItem?.location || PHARMACY_LOCATIONS[0]
+    stockItem?.location || PHARMACY_LOCATIONS[0],
   );
   const [adjustmentType, setAdjustmentType] =
     useState<AdjustmentType>("Stock In");
   const [quantity, setQuantity] = useState<number | string>("");
-  const [adjustmentDate, setAdjustmentDate] = useState<Date | undefined>(new Date());
+  const [adjustmentDate, setAdjustmentDate] = useState<Date | undefined>(
+    new Date(),
+  );
   const [batchNumber, setBatchNumber] = useState("");
   const [notes, setNotes] = useState("");
 
@@ -81,12 +87,10 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
     inventory.find((i) => i.name === medicineName)?.stock ??
     0;
   const numQty = Number(quantity) || 0;
-  let resultingStock = currentAvailable;
-  if (adjustmentType === "Stock In") {
-    resultingStock = currentAvailable + numQty;
-  } else {
-    resultingStock = Math.max(0, currentAvailable - numQty);
-  }
+  const resultingStock =
+    adjustmentType === "Stock In"
+      ? currentAvailable + numQty
+      : Math.max(0, currentAvailable - numQty);
 
   const resetForm = () => {
     setMedicineName(stockItem?.medicineName || availableMedicines[0] || "");
@@ -135,9 +139,9 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Medicine */}
         <div>
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
             Medicine <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Select value={medicineName} onValueChange={setMedicineName}>
             <SelectTrigger className="w-full h-9 text-sm rounded-sm">
               <SelectValue placeholder="Select Medicine" />
@@ -155,9 +159,9 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
         {/* Location and Adjustment Type */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Location <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Select
               value={location}
               onValueChange={(val) => setLocation(val as StockLocation)}
@@ -176,9 +180,9 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
           </div>
 
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Adjustment Type <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Select
               value={adjustmentType}
               onValueChange={(val) => setAdjustmentType(val as AdjustmentType)}
@@ -201,9 +205,9 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {/* Quantity */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Quantity <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               type="number"
@@ -217,9 +221,9 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
 
           {/* Adjustment Date using DatePicker */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Adjustment Date <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <DatePicker
               date={adjustmentDate}
               setDate={setAdjustmentDate}
@@ -230,9 +234,9 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
 
           {/* Batch Number */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Batch / Lot #
-            </label>
+            </Label>
             <Input
               placeholder="e.g. #PC2201"
               value={batchNumber}
@@ -245,14 +249,18 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
         {/* Live Calculation Banner */}
         <div className="p-3 rounded-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
           <div>
-            <span className="text-slate-500 block text-[11px]">Current Available</span>
+            <span className="text-slate-500 block text-[11px]">
+              Current Available
+            </span>
             <span className="font-semibold text-slate-800 dark:text-slate-200">
               {currentAvailable} units
             </span>
           </div>
           <span className="text-slate-400 font-bold">→</span>
           <div>
-            <span className="text-slate-500 block text-[11px]">Resulting Available</span>
+            <span className="text-slate-500 block text-[11px]">
+              Resulting Available
+            </span>
             <span className="font-bold text-sm text-primary">
               {resultingStock} units
             </span>
@@ -261,9 +269,9 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
 
         {/* Reason / Notes */}
         <div>
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
             Reason / Notes
-          </label>
+          </Label>
           <Textarea
             rows={3}
             placeholder="Audit discrepancy, delivery replenishment, damaged package..."

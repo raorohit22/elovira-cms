@@ -10,7 +10,7 @@
  * @module features/support/announcements/components/AnnouncementModal
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -45,27 +45,37 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
   onOpenChange,
   announcement,
   onSave,
+}) => (
+  <Dialog open={open} onOpenChange={onOpenChange}>
+    <DialogContent className="w-full sm:max-w-md p-6 rounded-xs border border-slate-200 dark:border-slate-800 shadow-xs">
+      <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
+        <DialogTitle className="text-base font-semibold text-slate-900 dark:text-white">
+          {announcement ? "Edit Announcement" : "Add New Announcement"}
+        </DialogTitle>
+      </DialogHeader>
+      {open ? (
+        <AnnouncementForm
+          key={announcement?.id ?? "new"}
+          onOpenChange={onOpenChange}
+          announcement={announcement}
+          onSave={onSave}
+        />
+      ) : null}
+    </DialogContent>
+  </Dialog>
+);
+
+const AnnouncementForm: React.FC<Omit<AnnouncementModalProps, "open">> = ({
+  onOpenChange,
+  announcement,
+  onSave,
 }) => {
   const isEditing = Boolean(announcement);
 
-  const [title, setTitle] = useState("");
-  const [type, setType] = useState<string>("System Update");
-  const [content, setContent] = useState("");
-  const [status, setStatus] = useState<AnnouncementStatus>("Active");
-
-  useEffect(() => {
-    if (announcement) {
-      setTitle(announcement.title);
-      setType(announcement.type);
-      setContent(announcement.content);
-      setStatus(announcement.status);
-    } else {
-      setTitle("");
-      setType("System Update");
-      setContent("");
-      setStatus("Active");
-    }
-  }, [announcement, open]);
+  const [title, setTitle] = useState(announcement?.title ?? "");
+  const [type, setType] = useState<string>(announcement?.type ?? "System Update");
+  const [content, setContent] = useState(announcement?.content ?? "");
+  const [status, setStatus] = useState<AnnouncementStatus>(announcement?.status ?? "Active");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,14 +95,6 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-full sm:max-w-md p-6 rounded-xs border border-slate-200 dark:border-slate-800 shadow-xs">
-        <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
-          <DialogTitle className="text-base font-semibold text-slate-900 dark:text-white">
-            {isEditing ? "Edit Announcement" : "Add New Announcement"}
-          </DialogTitle>
-        </DialogHeader>
-
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           {/* Title */}
           <div className="space-y-1.5">
@@ -192,7 +194,5 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
             </Button>
           </div>
         </form>
-      </DialogContent>
-    </Dialog>
   );
 };

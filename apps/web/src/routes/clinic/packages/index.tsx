@@ -7,7 +7,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Package, Plus, UserPlus } from "lucide-react";
-import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import {
   Badge,
@@ -17,6 +16,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  toast,
 } from "@elovira/ui";
 import { CreatePackageModal } from "@/features/packages/CreatePackageModal";
 import { apiClient } from "@/lib/api-client";
@@ -145,46 +151,44 @@ function ServicePackagesPage() {
         <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-3">
           Active Patient Enrollments &amp; Session Utilization ({enrollments.length})
         </h4>
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-              <tr>
-                <th className="py-2 px-3">Patient</th>
-                <th className="py-2 px-3">Package</th>
-                <th className="py-2 px-3">Total Billed</th>
-                <th className="py-2 px-3">Entitlements</th>
-                <th className="py-2 px-3 text-right">Redeem</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {enrollments.map((enr) => {
-                const firstItem = enr.utilization[0];
-                const canRedeem = firstItem && firstItem.consumed < firstItem.allocated;
-                return (
-                  <tr key={enr.id}>
-                    <td className="py-2.5 px-3 font-medium">{enr.patientName} ({enr.patientMrn})</td>
-                    <td className="py-2.5 px-3">{enr.packageName}</td>
-                    <td className="py-2.5 px-3 font-mono">${Number(enr.totalAmount).toFixed(2)}</td>
-                    <td className="py-2.5 px-3">
-                      {firstItem ? `${firstItem.consumed}/${firstItem.allocated} ${firstItem.itemName}` : "-"}
-                    </td>
-                    <td className="py-2.5 px-3 text-right">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={!canRedeem || redeemUnit.isPending}
-                        onClick={() => firstItem && redeemUnit.mutate({ enrollmentId: enr.id, itemCode: firstItem.itemCode })}
-                        className="h-7 text-[11px] gap-1"
-                      >
-                        <CheckCircle2 className="w-3 h-3" /> {canRedeem ? "Redeem 1 Session" : enr.status}
-                      </Button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <Table className="text-xs">
+          <TableHeader className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="py-2 px-3 h-auto">Patient</TableHead>
+              <TableHead className="py-2 px-3 h-auto">Package</TableHead>
+              <TableHead className="py-2 px-3 h-auto">Total Billed</TableHead>
+              <TableHead className="py-2 px-3 h-auto">Entitlements</TableHead>
+              <TableHead className="py-2 px-3 h-auto text-right">Redeem</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+            {enrollments.map((enr) => {
+              const firstItem = enr.utilization[0];
+              const canRedeem = firstItem && firstItem.consumed < firstItem.allocated;
+              return (
+                <TableRow key={enr.id}>
+                  <TableCell className="py-2.5 px-3 font-medium">{enr.patientName} ({enr.patientMrn})</TableCell>
+                  <TableCell className="py-2.5 px-3">{enr.packageName}</TableCell>
+                  <TableCell className="py-2.5 px-3 font-mono">${Number(enr.totalAmount).toFixed(2)}</TableCell>
+                  <TableCell className="py-2.5 px-3">
+                    {firstItem ? `${firstItem.consumed}/${firstItem.allocated} ${firstItem.itemName}` : "-"}
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-right">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={!canRedeem || redeemUnit.isPending}
+                      onClick={() => firstItem && redeemUnit.mutate({ enrollmentId: enr.id, itemCode: firstItem.itemCode })}
+                      className="h-7 text-[11px] gap-1"
+                    >
+                      <CheckCircle2 className="w-3 h-3" /> {canRedeem ? "Redeem 1 Session" : enr.status}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
       </div>
 
       <CreatePackageModal

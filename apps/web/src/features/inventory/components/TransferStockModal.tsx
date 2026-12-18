@@ -14,7 +14,7 @@
  * @module features/inventory/components/TransferStockModal
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { format } from "date-fns";
 import {
   Modal,
@@ -27,6 +27,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
 import { PHARMACY_LOCATIONS, usePharmacyInventory } from "@/lib/hooks/use-pharmacy";
 import type { StockLocation, NewTransferFormData } from "../types/inventory";
@@ -54,14 +55,10 @@ export const TransferStockModal: React.FC<TransferStockModalProps> = ({
   const [priority, setPriority] = useState<"Routine" | "Urgent" | "Emergency">("Routine");
   const [notes, setNotes] = useState("");
 
-  useEffect(() => {
-    if (!medicineName && availableMedicines[0]) {
-      setMedicineName(availableMedicines[0]);
-    }
-  }, [availableMedicines, medicineName]);
+  const resolvedMedicineName = medicineName || availableMedicines[0] || "";
 
   const resetForm = () => {
-    setMedicineName(availableMedicines[0] || "");
+    setMedicineName("");
     setFromLocation("Main Pharmacy");
     setToLocation("Ward Store");
     setQuantity("");
@@ -81,7 +78,7 @@ export const TransferStockModal: React.FC<TransferStockModalProps> = ({
       : format(new Date(), "dd MMM yyyy");
 
     onTransfer({
-      medicineName,
+      medicineName: resolvedMedicineName,
       fromLocation,
       toLocation,
       quantity: qtyNum,
@@ -108,10 +105,10 @@ export const TransferStockModal: React.FC<TransferStockModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Medicine */}
         <div>
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
             Medicine <span className="text-rose-500">*</span>
-          </label>
-          <Select value={medicineName} onValueChange={setMedicineName}>
+          </Label>
+          <Select value={resolvedMedicineName} onValueChange={setMedicineName}>
             <SelectTrigger className="w-full h-9 text-sm rounded-sm">
               <SelectValue placeholder="Select Medicine" />
             </SelectTrigger>
@@ -128,9 +125,9 @@ export const TransferStockModal: React.FC<TransferStockModalProps> = ({
         {/* From & To Locations */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               From Location <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Select
               value={fromLocation}
               onValueChange={(val) => setFromLocation(val as StockLocation)}
@@ -149,9 +146,9 @@ export const TransferStockModal: React.FC<TransferStockModalProps> = ({
           </div>
 
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               To Location <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Select
               value={toLocation}
               onValueChange={(val) => setToLocation(val as StockLocation)}
@@ -180,9 +177,9 @@ export const TransferStockModal: React.FC<TransferStockModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {/* Quantity */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Quantity <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               type="number"
@@ -196,9 +193,9 @@ export const TransferStockModal: React.FC<TransferStockModalProps> = ({
 
           {/* Transfer Date (Using Shadcn DatePicker) */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Transfer Date <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <DatePicker
               date={transferDate}
               setDate={setTransferDate}
@@ -209,9 +206,9 @@ export const TransferStockModal: React.FC<TransferStockModalProps> = ({
 
           {/* Priority */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Priority
-            </label>
+            </Label>
             <Select
               value={priority}
               onValueChange={(val) =>
@@ -232,9 +229,9 @@ export const TransferStockModal: React.FC<TransferStockModalProps> = ({
 
         {/* Reason / Notes */}
         <div>
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
             Reason / Notes
-          </label>
+          </Label>
           <Textarea
             rows={3}
             placeholder="Transfer justification, departmental authorization..."

@@ -6,7 +6,7 @@
 import { useMemo } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Menu, X } from 'lucide-react';
-import { Button } from '@elovira/ui';
+import { Button, Sheet, SheetContent, SheetTitle } from '@elovira/ui';
 import { useLayoutStore } from '@/store/layout';
 import { useEnterpriseContext } from '@/store/enterprise-context';
 import { useCurrentUser } from '@/hooks/use-permissions';
@@ -113,18 +113,21 @@ export function Sidebar() {
         </aside>
       )}
 
-      {sidebarCollapsed && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div
-            className="fixed inset-0 bg-black/50"
-            onClick={toggleSidebar}
-            aria-hidden="true"
-          />
-          <aside className="relative z-10 w-[var(--sidenav-width)] max-w-[85vw] h-full shadow-2xl">
-            <SidebarContent isMini={false} onNavigate={toggleSidebar} />
-          </aside>
-        </div>
-      )}
+      <Sheet
+        open={sidebarCollapsed}
+        onOpenChange={(open) => {
+          if (open !== sidebarCollapsed) toggleSidebar();
+        }}
+      >
+        <SheetContent
+          side="left"
+          showCloseButton={false}
+          className="lg:hidden w-[var(--sidenav-width)] max-w-[85vw] border-0 p-0 gap-0"
+        >
+          <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+          <SidebarContent isMini={false} onNavigate={toggleSidebar} />
+        </SheetContent>
+      </Sheet>
 
       {isHidden && (
         <Button

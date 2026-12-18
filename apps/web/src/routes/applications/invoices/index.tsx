@@ -65,11 +65,11 @@ function InvoicePage() {
     navigate(withSearch("/applications/invoices/edit-invoice", { id: invoice.id }));
   };
 
-  const handleDelete = (_invoice: Invoice) => {
+  const handleDelete = () => {
     // Soft deletion handled via billing hooks
   };
 
-  const handleDownload = (_invoice: Invoice) => {
+  const handleDownload = () => {
     window.print();
   };
 

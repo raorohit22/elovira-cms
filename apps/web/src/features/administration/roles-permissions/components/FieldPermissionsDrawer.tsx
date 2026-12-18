@@ -118,14 +118,14 @@ export const FieldPermissionsDrawer: React.FC<FieldPermissionsDrawerProps> = ({
             </div>
 
             <div className="flex items-center gap-4 text-xs">
-              <label className="flex items-center gap-1.5 cursor-pointer">
+              <Label className="flex items-center gap-1.5 cursor-pointer">
                 <Checkbox checked={allowRead} onCheckedChange={(c) => setAllowRead(c === true)} />
                 Allow Read
-              </label>
-              <label className="flex items-center gap-1.5 cursor-pointer">
+              </Label>
+              <Label className="flex items-center gap-1.5 cursor-pointer">
                 <Checkbox checked={allowWrite} onCheckedChange={(c) => setAllowWrite(c === true)} />
                 Allow Write
-              </label>
+              </Label>
             </div>
 
             <Button type="submit" size="sm" disabled={setRuleMutation.isPending} className="h-8 text-xs bg-primary text-white w-full">

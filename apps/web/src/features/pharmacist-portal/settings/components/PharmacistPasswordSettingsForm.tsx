@@ -6,8 +6,7 @@
  */
 
 import React, { useState } from "react";
-import { Button, Input, Label } from "@elovira/ui";
-import { toast } from "sonner";
+import { Button, Input, Label, toast } from "@elovira/ui";
 import { useChangePassword } from "@/lib/hooks/use-iam-profile";
 
 export const PharmacistPasswordSettingsForm: React.FC = () => {

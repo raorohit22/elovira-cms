@@ -6,17 +6,24 @@
 
 import React, { useEffect } from "react";
 import { Link, useNavigate } from "react-router";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ArrowLeft, CalendarPlus, Loader2 } from "lucide-react";
-import { toast } from "sonner";
 
 import {
   Card,
   CardContent,
   Button,
   Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+  toast,
+  Label,
 } from "@elovira/ui";
 import { usePatients } from "@/lib/hooks/use-patients";
 import { useDoctors } from "@/lib/hooks/use-doctors";
@@ -45,7 +52,7 @@ export const ReceptionistNewAppointmentForm: React.FC = () => {
     register,
     handleSubmit,
     setValue,
-    watch,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<BookingFormValues>({
     resolver: zodResolver(bookingSchema) as never,
@@ -60,8 +67,9 @@ export const ReceptionistNewAppointmentForm: React.FC = () => {
     },
   });
 
-  const patientIdVal = watch("patientId");
-  const practitionerIdVal = watch("practitionerId");
+  const patientIdVal = useWatch({ control, name: "patientId" });
+  const practitionerIdVal = useWatch({ control, name: "practitionerId" });
+  const appointmentType = useWatch({ control, name: "appointmentType" });
 
   useEffect(() => {
     if (!patientIdVal && patients.length > 0) {
@@ -123,72 +131,93 @@ export const ReceptionistNewAppointmentForm: React.FC = () => {
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-semibold text-foreground mb-1 block">Patient *</label>
-                  <select
-                    {...register("patientId")}
-                    className="w-full h-9 text-xs rounded-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5"
+                  <Label className="text-xs font-semibold text-foreground mb-1 block">Patient *</Label>
+                  <Select
+                    value={patientIdVal || undefined}
+                    onValueChange={(value) => setValue("patientId", value, { shouldValidate: true })}
+                    disabled={patients.length === 0}
                   >
-                    <option value="">Select patient...</option>
-                    {patients.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.firstName} {p.lastName} ({p.mrn})
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger className="w-full h-9 text-xs rounded-xs">
+                      <SelectValue placeholder={loadingPatients ? "Loading patients..." : "Select patient..."} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {patients.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.firstName} {p.lastName} ({p.mrn})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   {errors.patientId && <p className="text-[11px] text-rose-500 mt-1">{errors.patientId.message}</p>}
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-foreground mb-1 block">Attending Doctor *</label>
-                  <select
-                    {...register("practitionerId")}
-                    className="w-full h-9 text-xs rounded-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5"
+                  <Label className="text-xs font-semibold text-foreground mb-1 block">Attending Doctor *</Label>
+                  <Select
+                    value={practitionerIdVal || undefined}
+                    onValueChange={(value) => setValue("practitionerId", value, { shouldValidate: true })}
+                    disabled={doctors.length === 0}
                   >
-                    <option value="">Select doctor...</option>
-                    {doctors.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        Dr. {d.firstName} {d.lastName} — {d.specialty}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger className="w-full h-9 text-xs rounded-xs">
+                      <SelectValue placeholder={loadingDoctors ? "Loading doctors..." : "Select doctor..."} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {doctors.map((d) => (
+                        <SelectItem key={d.id} value={d.id}>
+                          Dr. {d.firstName} {d.lastName} — {d.specialty}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   {errors.practitionerId && <p className="text-[11px] text-rose-500 mt-1">{errors.practitionerId.message}</p>}
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                 <div>
-                  <label className="text-xs font-semibold text-foreground mb-1 block">Visit Type</label>
-                  <select
-                    {...register("appointmentType")}
-                    className="w-full h-9 text-xs rounded-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5"
+                  <Label className="text-xs font-semibold text-foreground mb-1 block">Visit Type</Label>
+                  <Select
+                    value={appointmentType}
+                    onValueChange={(value) =>
+                      setValue(
+                        "appointmentType",
+                        value as "CONSULTATION" | "FOLLOW_UP" | "TELEHEALTH" | "EMERGENCY",
+                        { shouldValidate: true },
+                      )
+                    }
                   >
-                    <option value="CONSULTATION">In-Person Consultation</option>
-                    <option value="FOLLOW_UP">Follow-Up</option>
-                    <option value="TELEHEALTH">Telehealth Video</option>
-                    <option value="EMERGENCY">Urgent Priority</option>
-                  </select>
+                    <SelectTrigger className="w-full h-9 text-xs rounded-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="CONSULTATION">In-Person Consultation</SelectItem>
+                      <SelectItem value="FOLLOW_UP">Follow-Up</SelectItem>
+                      <SelectItem value="TELEHEALTH">Telehealth Video</SelectItem>
+                      <SelectItem value="EMERGENCY">Urgent Priority</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-foreground mb-1 block">Date *</label>
+                  <Label className="text-xs font-semibold text-foreground mb-1 block">Date *</Label>
                   <Input type="date" {...register("date")} className="h-9 text-xs rounded-xs" />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-foreground mb-1 block">Time *</label>
+                  <Label className="text-xs font-semibold text-foreground mb-1 block">Time *</Label>
                   <Input type="time" {...register("time")} className="h-9 text-xs rounded-xs" />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-foreground mb-1 block">Duration (min)</label>
+                  <Label className="text-xs font-semibold text-foreground mb-1 block">Duration (min)</Label>
                   <Input type="number" min={5} max={120} {...register("durationMinutes")} className="h-9 text-xs rounded-xs" />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-foreground mb-1 block">Reason / Clinical Notes</label>
-                <textarea
+                <Label className="text-xs font-semibold text-foreground mb-1 block">Reason / Clinical Notes</Label>
+                <Textarea
                   {...register("reason")}
                   placeholder="Enter visit reason, symptoms, or referral notes..."
                   rows={3}
-                  className="w-full text-xs rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 text-foreground"
+                  className="text-xs rounded-xs"
                 />
               </div>
 

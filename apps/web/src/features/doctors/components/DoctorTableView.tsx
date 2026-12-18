@@ -270,7 +270,7 @@ export const DoctorTableView: React.FC<DoctorTableViewProps> = ({
   return (
     <DataTable
       tableName="Doctors"
-      columns={columns as any}
+      columns={columns}
       data={doctors}
       sorting={sorting}
       setSorting={setSorting}

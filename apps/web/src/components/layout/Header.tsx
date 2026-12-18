@@ -34,7 +34,15 @@ import {
   Building2,
 } from "lucide-react";
 import { Link } from "react-router";
-import { Button, Input } from "@elovira/ui";
+import {
+  Button,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@elovira/ui";
 import { cn } from "@/lib/utils";
 import { usePermissions } from "@/hooks/use-permissions";
 import { resolveDefaultLandingRoute } from "@/config/route-permissions";
@@ -170,55 +178,68 @@ export function Header() {
         {/* Enterprise Tenant & Branch Switcher + Multilingual Selector */}
         <div className="hidden md:flex items-center gap-2 mr-1">
           {availableTenants.length > 1 && user && (
-            <div className="flex items-center gap-1 rounded-xs border border-[var(--topbar-border)] bg-background/60 px-2 h-8 text-[11px]">
-              <Building2 className="h-3.5 w-3.5 text-primary shrink-0" />
-              <select
+            <Select value={user.tenantId} onValueChange={(v) => void handleTenantChange(v)}>
+              <SelectTrigger
+                size="sm"
                 aria-label="Active Organization"
-                value={user.tenantId}
-                onChange={(e) => void handleTenantChange(e.target.value)}
-                className="bg-transparent text-xs outline-none max-w-[130px]"
+                className="h-8 max-w-[165px] gap-1.5 rounded-xs border-[var(--topbar-border)] bg-background/60 px-2 text-xs shadow-none"
               >
+                <Building2 className="h-3.5 w-3.5 text-primary shrink-0" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
                 {availableTenants.map((t) => (
-                  <option key={t.tenantId} value={t.tenantId}>
+                  <SelectItem key={t.tenantId} value={t.tenantId} className="text-xs">
                     {t.tenantName || t.tenantId}
-                  </option>
+                  </SelectItem>
                 ))}
-              </select>
-            </div>
+              </SelectContent>
+            </Select>
           )}
 
           {authorizedBranches.length > 0 && (
-            <div className="flex items-center gap-1 rounded-xs border border-[var(--topbar-border)] bg-background/60 px-2 h-8 text-[11px]">
-              <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
-              <select
+            <Select
+              value={activeBranchValue || "__all__"}
+              onValueChange={(v) => handleBranchChange(v === "__all__" ? "" : v)}
+            >
+              <SelectTrigger
+                size="sm"
                 aria-label="Active Branch"
-                value={activeBranchValue}
-                onChange={(e) => handleBranchChange(e.target.value)}
-                className="bg-transparent text-xs outline-none max-w-[130px]"
+                className="h-8 max-w-[165px] gap-1.5 rounded-xs border-[var(--topbar-border)] bg-background/60 px-2 text-xs shadow-none"
               >
-                {canAccessAllBranches && <option value="">All Branches</option>}
+                <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {canAccessAllBranches && (
+                  <SelectItem value="__all__" className="text-xs">
+                    All Branches
+                  </SelectItem>
+                )}
                 {authorizedBranches.map((b) => (
-                  <option key={b.id} value={b.id}>
+                  <SelectItem key={b.id} value={b.id} className="text-xs">
                     {b.name}
-                  </option>
+                  </SelectItem>
                 ))}
-              </select>
-            </div>
+              </SelectContent>
+            </Select>
           )}
 
-          <div className="flex items-center gap-1 rounded-xs border border-[var(--topbar-border)] bg-background/60 px-2 h-8 text-[11px]">
-            <Globe className="h-3.5 w-3.5 text-primary shrink-0" />
-            <select
+          <Select value={activeLocale} onValueChange={(v) => void setActiveLocale(v)}>
+            <SelectTrigger
+              size="sm"
               aria-label="Language"
-              value={activeLocale}
-              onChange={(e) => void setActiveLocale(e.target.value)}
-              className="bg-transparent text-xs outline-none"
+              className="h-8 w-[108px] gap-1.5 rounded-xs border-[var(--topbar-border)] bg-background/60 px-2 text-xs shadow-none"
             >
-              <option value="en-US">EN</option>
-              <option value="es-ES">ES</option>
-              <option value="ar-SA">AR (RTL)</option>
-            </select>
-          </div>
+              <Globe className="h-3.5 w-3.5 text-primary shrink-0" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="en-US" className="text-xs">EN</SelectItem>
+              <SelectItem value="es-ES" className="text-xs">ES</SelectItem>
+              <SelectItem value="ar-SA" className="text-xs">AR (RTL)</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         {/* Icon Buttons */}

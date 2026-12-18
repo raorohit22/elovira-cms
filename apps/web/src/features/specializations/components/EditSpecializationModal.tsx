@@ -10,7 +10,7 @@
  * @module features/specializations/components/EditSpecializationModal
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useMemo } from "react";
 import {
   Modal,
   Button,
@@ -21,7 +21,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import type { Specialization, SpecializationStatus } from "../types/specialization";
 
 export interface EditSpecializationModalProps {
@@ -37,17 +39,16 @@ export const EditSpecializationModal: React.FC<EditSpecializationModalProps> = (
   onClose,
   onSave,
 }) => {
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [status, setStatus] = useState<SpecializationStatus>("Active");
-
-  useEffect(() => {
-    if (specialization) {
-      setName(specialization.name);
-      setDescription(specialization.description || "");
-      setStatus(specialization.status);
-    }
-  }, [specialization]);
+  const baseSpec = useMemo(
+    () => ({
+      name: specialization?.name ?? "",
+      description: specialization?.description || "",
+      status: (specialization?.status ?? "Active") as SpecializationStatus,
+    }),
+    [specialization],
+  );
+  const [form, setForm] = useServerDraft(baseSpec, `${specialization?.id ?? ""}-${isOpen}`);
+  const { name, description, status } = form;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,27 +76,27 @@ export const EditSpecializationModal: React.FC<EditSpecializationModalProps> = (
         <div className="px-6 py-4 space-y-4">
           {/* Specialization Name */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Specialization <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               placeholder="e.g. Cardiologist"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
               className="h-9 text-sm rounded-sm"
             />
           </div>
 
           {/* Description */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Description
-            </label>
+            </Label>
             <Textarea
               placeholder="Brief description of the clinical specialty..."
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
               rows={3}
               className="text-sm rounded-sm resize-none"
             />
@@ -103,10 +104,10 @@ export const EditSpecializationModal: React.FC<EditSpecializationModalProps> = (
 
           {/* Status */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Status <span className="text-rose-500">*</span>
-            </label>
-            <Select value={status} onValueChange={(val) => setStatus(val as SpecializationStatus)}>
+            </Label>
+            <Select value={status} onValueChange={(val) => setForm((p) => ({ ...p, status: val as SpecializationStatus }))}>
               <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                 <SelectValue placeholder="Select Status" />
               </SelectTrigger>

@@ -5,11 +5,11 @@
  * @module features/settings/components/cronjob/CronjobSettingsView
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, CheckCircle2, Clock, Copy, PlayCircle } from "lucide-react";
-import { toast } from "sonner";
-import { Button, Input, Label, Switch } from "@elovira/ui";
+import { Button, Input, Label, Switch, toast } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { apiClient } from "@/lib/api-client";
 import { useTenantSetting } from "@/lib/hooks/use-settings";
 import { EMPTY_CRONJOB_CONFIG } from "../../constants/settings-defaults";
@@ -46,20 +46,20 @@ export const CronjobSettingsView: React.FC = () => {
     onError: (err) => toast.error(err instanceof Error ? err.message : "Failed to toggle job"),
   });
 
-  const [link, setLink] = useState("");
-  const [intervals, setIntervals] = useState<string[]>([]);
+  const baseCron = useMemo(
+    () => ({
+      link: savedConfig.cronLink || "",
+      intervals: savedConfig.executionInterval
+        ? savedConfig.executionInterval.split(",").map((s) => s.trim()).filter(Boolean)
+        : ([] as string[]),
+    }),
+    [savedConfig],
+  );
+  const [cronForm, setCronForm] = useServerDraft(baseCron, savedConfig);
+  const { link, intervals } = cronForm;
   const [newInterval, setNewInterval] = useState("");
   const [copied, setCopied] = useState(false);
   const [savedFeedback, setSavedFeedback] = useState(false);
-
-  useEffect(() => {
-    setLink(savedConfig.cronLink || "");
-    setIntervals(
-      savedConfig.executionInterval
-        ? savedConfig.executionInterval.split(",").map((s) => s.trim()).filter(Boolean)
-        : [],
-    );
-  }, [savedConfig]);
 
   const handleCopyLink = () => {
     void navigator.clipboard.writeText(link);
@@ -70,7 +70,12 @@ export const CronjobSettingsView: React.FC = () => {
   const handleAddInterval = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && newInterval.trim()) {
       e.preventDefault();
-      if (!intervals.includes(newInterval.trim())) setIntervals([...intervals, newInterval.trim()]);
+      const candidate = newInterval.trim();
+      setCronForm((prev) =>
+        prev.intervals.includes(candidate)
+          ? prev
+          : { ...prev, intervals: [...prev.intervals, candidate] },
+      );
       setNewInterval("");
     }
   };
@@ -155,7 +160,7 @@ export const CronjobSettingsView: React.FC = () => {
             Cronjob Link
           </Label>
           <div className="lg:col-span-9 flex items-center gap-2">
-            <Input id="cron-link" type="text" value={link} onChange={(e) => setLink(e.target.value)} className="h-9 text-xs rounded-xs font-mono" />
+            <Input id="cron-link" type="text" value={link} onChange={(e) => setCronForm((p) => ({ ...p, link: e.target.value }))} className="h-9 text-xs rounded-xs font-mono" />
             <Button type="button" variant="outline" size="icon" onClick={handleCopyLink} className="h-9 w-9 shrink-0 rounded-xs" title="Copy to clipboard">
               {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4 text-slate-500" />}
             </Button>
@@ -171,19 +176,31 @@ export const CronjobSettingsView: React.FC = () => {
               {intervals.map((interval) => (
                 <span key={interval} className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary/10 text-primary text-xs font-medium rounded-xs">
                   {interval}
-                  <button type="button" onClick={() => setIntervals(intervals.filter((i) => i !== interval))} className="hover:text-rose-600" aria-label={`Remove ${interval}`}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() =>
+                      setCronForm((p) => ({
+                        ...p,
+                        intervals: p.intervals.filter((i) => i !== interval),
+                      }))
+                    }
+                    className="h-4 w-4 p-0 hover:text-rose-600"
+                    aria-label={`Remove ${interval}`}
+                  >
                     ×
-                  </button>
+                  </Button>
                 </span>
               ))}
-              <input
+              <Input
                 id="cron-interval"
                 type="text"
                 value={newInterval}
                 onChange={(e) => setNewInterval(e.target.value)}
                 onKeyDown={handleAddInterval}
                 placeholder="Type interval and press Enter..."
-                className="flex-1 min-w-[200px] border-0 outline-none bg-transparent text-xs px-1 py-0.5"
+                className="h-7 flex-1 min-w-[200px] border-0 shadow-none focus-visible:ring-0 bg-transparent text-xs px-1 py-0.5"
               />
             </div>
           </div>

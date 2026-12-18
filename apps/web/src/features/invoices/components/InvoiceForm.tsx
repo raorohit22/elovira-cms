@@ -5,8 +5,8 @@
  * @module features/invoices/components/InvoiceForm
  */
 
-import React, { useEffect, useState } from "react";
-import { toast } from "sonner";
+import React, { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   Button,
   Input,
@@ -16,6 +16,8 @@ import {
   SelectTrigger,
   SelectValue,
   Textarea,
+  toast,
+  Label,
 } from "@elovira/ui";
 import { apiClient } from "@/lib/api-client";
 import { useCreateInvoice } from "@/lib/hooks/use-billing";
@@ -54,8 +56,6 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
   );
   const [discountPercent, setDiscountPercent] = useState(0);
   const [notes, setNotes] = useState(initialData?.notes || "");
-  const [taxAmount, setTaxAmount] = useState(0);
-  const [taxSummary, setTaxSummary] = useState("0%");
   const [items, setItems] = useState<LineItemDraft[]>([
     {
       id: "line-1",
@@ -67,11 +67,7 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
     },
   ]);
 
-  useEffect(() => {
-    if (!patientId && patients[0]?.id) {
-      setPatientId(patients[0].id);
-    }
-  }, [patients, patientId]);
+  const resolvedPatientId = patientId || patients[0]?.id || "";
 
   const subtotal = items.reduce(
     (sum, item) => sum + Number(item.unitPrice || 0) * Number(item.quantity || 1),
@@ -79,35 +75,39 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
   );
   const discountAmount = Math.round(subtotal * (discountPercent / 100) * 100) / 100;
   const taxableSubtotal = Math.max(0, Math.round((subtotal - discountAmount) * 100) / 100);
+  const isTaxExempt = taxableSubtotal <= 0 || countryCode === "EXEMPT";
+
+  const { data: calculatedTax } = useQuery<{
+    totalTax: number;
+    taxLines: Array<{ ruleName: string; rate: number }>;
+  } | null>({
+    queryKey: ["regional", "calculate-tax", countryCode, taxableSubtotal, fromState, toState, hsnSacCode],
+    enabled: !isTaxExempt,
+    queryFn: async () => {
+      try {
+        return await apiClient.post<{
+          totalTax: number;
+          taxLines: Array<{ ruleName: string; rate: number }>;
+        }>("/regional/calculate-tax", {
+          countryCode,
+          subtotal: taxableSubtotal,
+          fromState,
+          toState,
+          hsnSacCode,
+        });
+      } catch {
+        return null;
+      }
+    },
+  });
+
+  const taxAmount = isTaxExempt ? 0 : (calculatedTax?.totalTax ?? 0);
+  const taxSummary = isTaxExempt
+    ? "0% (Exempt)"
+    : calculatedTax
+      ? calculatedTax.taxLines.map((l) => l.ruleName).join(" + ") || "Calculated"
+      : "0%";
   const totalAmount = Math.round((taxableSubtotal + taxAmount) * 100) / 100;
-
-  useEffect(() => {
-    let active = true;
-    if (taxableSubtotal <= 0 || countryCode === "EXEMPT") {
-      setTaxAmount(0);
-      setTaxSummary("0% (Exempt)");
-      return;
-    }
-
-    apiClient
-      .post<{ totalTax: number; taxLines: Array<{ ruleName: string; rate: number }> }>(
-        "/regional/calculate-tax",
-        { countryCode, subtotal: taxableSubtotal, fromState, toState, hsnSacCode },
-      )
-      .then((res) => {
-        if (!active) return;
-        setTaxAmount(res.totalTax || 0);
-        setTaxSummary(res.taxLines.map((l) => l.ruleName).join(" + ") || "Calculated");
-      })
-      .catch(() => {
-        if (!active) return;
-        setTaxAmount(0);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [taxableSubtotal, countryCode, fromState, toState, hsnSacCode]);
 
   const updateItem = (id: string, patch: Partial<LineItemDraft>) => {
     setItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
@@ -115,13 +115,13 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!patientId) {
+    if (!resolvedPatientId) {
       toast.error("Please select a patient");
       return;
     }
     try {
       await createInvoice.mutateAsync({
-        patientId,
+        patientId: resolvedPatientId,
         items: items.map((it) => ({
           itemType: it.itemType,
           itemCode: it.itemCode,
@@ -155,10 +155,10 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
       <form onSubmit={handleSubmit} className="p-6 space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label className="block text-slate-800 dark:text-slate-200 text-xs font-medium mb-1.5">
+            <Label className="block text-slate-800 dark:text-slate-200 text-xs font-medium mb-1.5">
               Patient <span className="text-red-500">*</span>
-            </label>
-            <Select value={patientId} onValueChange={setPatientId}>
+            </Label>
+            <Select value={resolvedPatientId} onValueChange={setPatientId}>
               <SelectTrigger className="w-full h-9 text-xs">
                 <SelectValue placeholder="Select Patient" />
               </SelectTrigger>
@@ -173,9 +173,9 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
           </div>
 
           <div>
-            <label className="block text-slate-800 dark:text-slate-200 text-xs font-medium mb-1.5">
+            <Label className="block text-slate-800 dark:text-slate-200 text-xs font-medium mb-1.5">
               Tax Jurisdiction (GST/VAT)
-            </label>
+            </Label>
             <Select value={countryCode} onValueChange={setCountryCode}>
               <SelectTrigger className="w-full h-9 text-xs">
                 <SelectValue />
@@ -191,30 +191,30 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
           </div>
 
           <div>
-            <label className="block text-slate-800 dark:text-slate-200 text-xs font-medium mb-1.5">
+            <Label className="block text-slate-800 dark:text-slate-200 text-xs font-medium mb-1.5">
               Due Date
-            </label>
+            </Label>
             <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="h-9 text-xs" />
           </div>
 
           {countryCode === "IN" && (
             <>
               <div>
-                <label className="block text-slate-800 dark:text-slate-200 text-xs font-medium mb-1.5">
+                <Label className="block text-slate-800 dark:text-slate-200 text-xs font-medium mb-1.5">
                   Clinic State (Origin)
-                </label>
+                </Label>
                 <Input value={fromState} onChange={(e) => setFromState(e.target.value.toUpperCase())} className="h-9 text-xs font-mono" />
               </div>
               <div>
-                <label className="block text-slate-800 dark:text-slate-200 text-xs font-medium mb-1.5">
+                <Label className="block text-slate-800 dark:text-slate-200 text-xs font-medium mb-1.5">
                   Patient State (Place of Supply)
-                </label>
+                </Label>
                 <Input value={toState} onChange={(e) => setToState(e.target.value.toUpperCase())} className="h-9 text-xs font-mono" />
               </div>
               <div>
-                <label className="block text-slate-800 dark:text-slate-200 text-xs font-medium mb-1.5">
+                <Label className="block text-slate-800 dark:text-slate-200 text-xs font-medium mb-1.5">
                   HSN / SAC Code
-                </label>
+                </Label>
                 <Input value={hsnSacCode} onChange={(e) => setHsnSacCode(e.target.value)} className="h-9 text-xs font-mono" />
               </div>
             </>
@@ -244,9 +244,9 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
 
         <div className="flex flex-col md:flex-row justify-between gap-6">
           <div className="flex-1">
-            <label className="block text-slate-800 dark:text-slate-200 text-xs font-medium mb-1.5">
+            <Label className="block text-slate-800 dark:text-slate-200 text-xs font-medium mb-1.5">
               Billing Notes
-            </label>
+            </Label>
             <Textarea rows={3} placeholder="Clinical or billing notes..." value={notes} onChange={(e) => setNotes(e.target.value)} className="text-xs" />
           </div>
 

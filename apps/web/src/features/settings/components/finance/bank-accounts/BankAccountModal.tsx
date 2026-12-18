@@ -10,7 +10,7 @@
  * @module features/settings/components/finance/bank-accounts/BankAccountModal
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Modal,
   Button,
@@ -42,35 +42,36 @@ export const BankAccountModal: React.FC<BankAccountModalProps> = ({
   onClose,
   onSave,
   item,
-}) => {
-  const [bankName, setBankName] = useState("");
-  const [accountNumber, setAccountNumber] = useState("");
-  const [accountHolderName, setAccountHolderName] = useState("");
-  const [branch, setBranch] = useState("");
-  const [abaNumber, setAbaNumber] = useState("");
-  const [isActive, setIsActive] = useState(true);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+}) => (
+  <Modal
+    isOpen={isOpen}
+    onClose={onClose}
+    title={item ? "Edit Bank Account" : "Add Bank Account"}
+    className="max-w-md"
+  >
+    {isOpen ? (
+      <BankAccountForm
+        key={item?.id ?? "new"}
+        onClose={onClose}
+        onSave={onSave}
+        item={item}
+      />
+    ) : null}
+  </Modal>
+);
 
-  useEffect(() => {
-    if (isOpen) {
-      if (item) {
-        setBankName(item.bankName);
-        setAccountNumber(item.accountNumber);
-        setAccountHolderName(item.accountHolderName);
-        setBranch(item.branch);
-        setAbaNumber(item.abaNumber);
-        setIsActive(item.status === "Active");
-      } else {
-        setBankName("");
-        setAccountNumber("");
-        setAccountHolderName("");
-        setBranch("");
-        setAbaNumber("");
-        setIsActive(true);
-      }
-      setErrors({});
-    }
-  }, [isOpen, item]);
+const BankAccountForm: React.FC<Omit<BankAccountModalProps, "isOpen">> = ({
+  onClose,
+  onSave,
+  item,
+}) => {
+  const [bankName, setBankName] = useState(item?.bankName ?? "");
+  const [accountNumber, setAccountNumber] = useState(item?.accountNumber ?? "");
+  const [accountHolderName, setAccountHolderName] = useState(item?.accountHolderName ?? "");
+  const [branch, setBranch] = useState(item?.branch ?? "");
+  const [abaNumber, setAbaNumber] = useState(item?.abaNumber ?? "");
+  const [isActive, setIsActive] = useState(item ? item.status === "Active" : true);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,12 +103,6 @@ export const BankAccountModal: React.FC<BankAccountModalProps> = ({
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={item ? "Edit Bank Account" : "Add Bank Account"}
-      className="max-w-md"
-    >
       <form onSubmit={handleSubmit} className="space-y-3.5">
         <div className="space-y-1">
           <Label htmlFor="ba-bank-name" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -223,6 +218,5 @@ export const BankAccountModal: React.FC<BankAccountModalProps> = ({
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };

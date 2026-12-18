@@ -18,6 +18,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Textarea,
+  Label,
 } from "@elovira/ui";
 import type { ClinicalPatient, ReportCategory, ReportResult, UploadReportFormData } from "../types/clinical";
 import { ReportFileDropzone } from "./ReportFileDropzone";
@@ -114,9 +116,9 @@ export const UploadReportForm: React.FC<UploadReportFormProps> = ({
       <form onSubmit={handleSubmit} className="p-5 space-y-4 flex-1 flex flex-col justify-between">
         <div className="space-y-4">
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Patient <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Controller
               control={form.control}
               name="patientId"
@@ -148,9 +150,9 @@ export const UploadReportForm: React.FC<UploadReportFormProps> = ({
           </div>
 
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Related Lab Test
-            </label>
+            </Label>
             <Controller
               control={form.control}
               name="relatedTestId"
@@ -173,9 +175,9 @@ export const UploadReportForm: React.FC<UploadReportFormProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Report Category <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Controller
                 control={form.control}
                 name="category"
@@ -195,9 +197,9 @@ export const UploadReportForm: React.FC<UploadReportFormProps> = ({
             </div>
 
             <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Result Summary <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Controller
                 control={form.control}
                 name="result"
@@ -226,14 +228,14 @@ export const UploadReportForm: React.FC<UploadReportFormProps> = ({
           />
 
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Remarks
-            </label>
-            <textarea
+            </Label>
+            <Textarea
               rows={3}
               placeholder="Clinical comments, reference intervals, or laboratory technician observations..."
               {...form.register("remarks")}
-              className="w-full rounded-sm border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary min-h-[80px] resize-y"
+              className="rounded-sm text-sm min-h-[80px] resize-y"
             />
           </div>
         </div>

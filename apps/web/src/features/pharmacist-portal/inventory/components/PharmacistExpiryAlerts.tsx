@@ -7,8 +7,17 @@
 
 import React, { useState } from "react";
 import { AlertCircle, Clock, Search, ShieldAlert } from "lucide-react";
-import { Button, Input } from "@elovira/ui";
-import { toast } from "sonner";
+import {
+  Button,
+  Input,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  toast,
+} from "@elovira/ui";
 import {
   useAdjustPharmacyStock,
   usePharmacyExpiryAlerts,
@@ -77,38 +86,36 @@ export const PharmacistExpiryAlerts: React.FC = () => {
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search batch or medication..." className="pl-8 h-8 text-xs rounded-xs" />
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500">
-              <tr>
-                <th className="px-4 py-3 font-semibold">Medication</th>
-                <th className="px-4 py-3 font-semibold">Batch #</th>
-                <th className="px-4 py-3 font-semibold">Expiry Date</th>
-                <th className="px-4 py-3 font-semibold">Qty</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
-                <th className="px-4 py-3 font-semibold text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {filtered.length === 0 ? (
-                <tr><td colSpan={6} className="px-4 py-6 text-center text-slate-400">{isLoading ? "Loading batches..." : "No expiring batches found."}</td></tr>
-              ) : (
-                filtered.map((item) => (
-                  <tr key={item.id}>
-                    <td className="px-4 py-3 font-semibold">{item.medicineName}</td>
-                    <td className="px-4 py-3 font-mono">{item.batchNumber}</td>
-                    <td className="px-4 py-3">{item.expiryDate}</td>
-                    <td className="px-4 py-3">{item.quantity}</td>
-                    <td className="px-4 py-3"><span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-amber-500/10 text-amber-600">{item.status}</span></td>
-                    <td className="px-4 py-3 text-right">
-                      <Button size="sm" variant="outline" onClick={() => handleWriteOff(item)} className="h-7 text-xs text-rose-600">Dispose</Button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <Table className="text-xs">
+          <TableHeader className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500">
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="px-4 py-3 h-auto font-semibold">Medication</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Batch #</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Expiry Date</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Qty</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Status</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+            {filtered.length === 0 ? (
+              <TableRow><TableCell colSpan={6} className="px-4 py-6 text-center text-slate-400">{isLoading ? "Loading batches..." : "No expiring batches found."}</TableCell></TableRow>
+            ) : (
+              filtered.map((item) => (
+                <TableRow key={item.id}>
+                  <TableCell className="px-4 py-3 font-semibold">{item.medicineName}</TableCell>
+                  <TableCell className="px-4 py-3 font-mono">{item.batchNumber}</TableCell>
+                  <TableCell className="px-4 py-3">{item.expiryDate}</TableCell>
+                  <TableCell className="px-4 py-3">{item.quantity}</TableCell>
+                  <TableCell className="px-4 py-3"><span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-amber-500/10 text-amber-600">{item.status}</span></TableCell>
+                  <TableCell className="px-4 py-3 text-right">
+                    <Button size="sm" variant="outline" onClick={() => handleWriteOff(item)} className="h-7 text-xs text-rose-600">Dispose</Button>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

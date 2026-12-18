@@ -4,7 +4,7 @@
  * @module features/locations/components/CountryModal
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -33,23 +33,35 @@ export const CountryModal: React.FC<CountryModalProps> = ({
   onOpenChange,
   country,
   onSave,
+}) => (
+  <Dialog open={open} onOpenChange={onOpenChange}>
+    <DialogContent className="w-full sm:max-w-md p-6 rounded-xs border border-slate-200 dark:border-slate-800 shadow-xs">
+      <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
+        <DialogTitle className="text-base font-semibold text-slate-900 dark:text-white">
+          {country ? "Edit Country" : "Add New Country"}
+        </DialogTitle>
+      </DialogHeader>
+      {open ? (
+        <CountryForm
+          key={country?.id ?? "new"}
+          onOpenChange={onOpenChange}
+          country={country}
+          onSave={onSave}
+        />
+      ) : null}
+    </DialogContent>
+  </Dialog>
+);
+
+const CountryForm: React.FC<Omit<CountryModalProps, "open">> = ({
+  onOpenChange,
+  country,
+  onSave,
 }) => {
   const isEditing = Boolean(country);
-  const [code, setCode] = useState("");
-  const [name, setName] = useState("");
-  const [status, setStatus] = useState<GeographicStatus>("Active");
-
-  useEffect(() => {
-    if (country) {
-      setCode(country.code);
-      setName(country.name);
-      setStatus(country.status);
-    } else {
-      setCode("");
-      setName("");
-      setStatus("Active");
-    }
-  }, [country, open]);
+  const [code, setCode] = useState(country?.code ?? "");
+  const [name, setName] = useState(country?.name ?? "");
+  const [status, setStatus] = useState<GeographicStatus>(country?.status ?? "Active");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,14 +71,6 @@ export const CountryModal: React.FC<CountryModalProps> = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-full sm:max-w-md p-6 rounded-xs border border-slate-200 dark:border-slate-800 shadow-xs">
-        <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
-          <DialogTitle className="text-base font-semibold text-slate-900 dark:text-white">
-            {isEditing ? "Edit Country" : "Add New Country"}
-          </DialogTitle>
-        </DialogHeader>
-
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           <div className="space-y-1.5">
             <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
@@ -130,7 +134,5 @@ export const CountryModal: React.FC<CountryModalProps> = ({
             </Button>
           </div>
         </form>
-      </DialogContent>
-    </Dialog>
   );
 };

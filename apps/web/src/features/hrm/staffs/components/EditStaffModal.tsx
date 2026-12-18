@@ -11,7 +11,7 @@
  * @module features/hrm/staffs/components/EditStaffModal
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { format, parse } from "date-fns";
 import {
   Modal,
@@ -23,6 +23,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
 import { useClinicDesignations } from "@/lib/hooks/use-hrm";
 import { useGeographicCountries } from "@/lib/hooks/use-geographic";
@@ -66,8 +67,56 @@ export interface EditStaffModalProps {
   onSave: (updated: Staff) => void;
 }
 
+function parseSafeDate(dateStr?: string): Date {
+  if (!dateStr) return new Date();
+  try {
+    if (dateStr.includes("/")) {
+      const parsed = parse(dateStr, "dd/MM/yyyy", new Date());
+      if (!isNaN(parsed.getTime())) return parsed;
+    }
+    const direct = new Date(dateStr);
+    if (!isNaN(direct.getTime())) return direct;
+  } catch {
+    // Fallback
+  }
+  return new Date();
+}
+
 export const EditStaffModal: React.FC<EditStaffModalProps> = ({
   isOpen,
+  staff,
+  onClose,
+  onSave,
+}) => {
+  if (!staff) return null;
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Edit Staff"
+      className="sm:max-w-2xl"
+      bodyClassName="p-6 max-h-[85vh] overflow-y-auto"
+    >
+      {isOpen ? (
+        <EditStaffForm
+          key={staff.id}
+          staff={staff}
+          onClose={onClose}
+          onSave={onSave}
+        />
+      ) : null}
+    </Modal>
+  );
+};
+
+interface EditStaffFormProps {
+  staff: Staff;
+  onClose: () => void;
+  onSave: (updated: Staff) => void;
+}
+
+const EditStaffForm: React.FC<EditStaffFormProps> = ({
   staff,
   onClose,
   onSave,
@@ -84,65 +133,31 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
     [countryRows],
   );
 
-  const [name, setName] = useState("");
-  const [role, setRole] = useState<string>(STAFF_ROLES[0]);
-  const [designation, setDesignation] = useState<string>(STAFF_DESIGNATION_DEFAULTS[0]);
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [dob, setDob] = useState<Date | undefined>(new Date(1995, 0, 15));
-  const [gender, setGender] = useState<StaffGender>("Male");
-  const [bloodGroup, setBloodGroup] = useState<StaffBloodGroup>("O+");
-  const [joiningDate, setJoiningDate] = useState<Date | undefined>(new Date());
-  const [staffType, setStaffType] = useState<StaffType>("Permanent");
-  const [addressLine1, setAddressLine1] = useState("");
-  const [addressLine2, setAddressLine2] = useState("");
-  const [country, setCountry] = useState("");
-  const [state, setState] = useState("");
-  const [city, setCity] = useState("");
-  const [pincode, setPincode] = useState("");
-  const [status, setStatus] = useState<StaffStatus>("Available");
+  const [name, setName] = useState(staff.name);
+  const [role, setRole] = useState<string>(staff.role);
+  const [designation, setDesignation] = useState<string>(staff.designation);
+  const [phone, setPhone] = useState(staff.phone);
+  const [email, setEmail] = useState(staff.email);
+  const [dob, setDob] = useState<Date | undefined>(() => parseSafeDate(staff.dob));
+  const [gender, setGender] = useState<StaffGender>(staff.gender);
+  const [bloodGroup, setBloodGroup] = useState<StaffBloodGroup>(staff.bloodGroup);
+  const [joiningDate, setJoiningDate] = useState<Date | undefined>(() =>
+    parseSafeDate(staff.joiningDate),
+  );
+  const [staffType, setStaffType] = useState<StaffType>(staff.staffType);
+  const [addressLine1, setAddressLine1] = useState(staff.addressLine1);
+  const [addressLine2, setAddressLine2] = useState(staff.addressLine2 || "");
+  const [selectedCountry, setSelectedCountry] = useState(staff.country || "");
+  const [state, setState] = useState(staff.state);
+  const [city, setCity] = useState(staff.city);
+  const [pincode, setPincode] = useState(staff.pincode);
+  const [status, setStatus] = useState<StaffStatus>(staff.status);
 
-  // Helper to parse date strings safely
-  const parseSafeDate = (dateStr?: string): Date => {
-    if (!dateStr) return new Date();
-    try {
-      if (dateStr.includes("/")) {
-        const parsed = parse(dateStr, "dd/MM/yyyy", new Date());
-        if (!isNaN(parsed.getTime())) return parsed;
-      }
-      const direct = new Date(dateStr);
-      if (!isNaN(direct.getTime())) return direct;
-    } catch {
-      // Fallback
-    }
-    return new Date();
-  };
-
-  useEffect(() => {
-    if (staff) {
-      setName(staff.name);
-      setRole(staff.role);
-      setDesignation(staff.designation);
-      setPhone(staff.phone);
-      setEmail(staff.email);
-      setDob(parseSafeDate(staff.dob));
-      setGender(staff.gender);
-      setBloodGroup(staff.bloodGroup);
-      setJoiningDate(parseSafeDate(staff.joiningDate));
-      setStaffType(staff.staffType);
-      setAddressLine1(staff.addressLine1);
-      setAddressLine2(staff.addressLine2 || "");
-      setCountry(staff.country || countryOptions[0] || "");
-      setState(staff.state);
-      setCity(staff.city);
-      setPincode(staff.pincode);
-      setStatus(staff.status);
-    }
-  }, [staff]);
+  const country = selectedCountry || countryOptions[0] || "";
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!staff || !name.trim()) return;
+    if (!name.trim()) return;
 
     const formattedDob = dob ? format(dob, "dd/MM/yyyy") : staff.dob;
     const formattedJoiningDate = joiningDate
@@ -173,16 +188,7 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
     onClose();
   };
 
-  if (!staff) return null;
-
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title="Edit Staff"
-      className="sm:max-w-2xl"
-      bodyClassName="p-6 max-h-[85vh] overflow-y-auto"
-    >
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Section 1: Staff Information */}
         <div>
@@ -219,9 +225,9 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Full Name */}
             <div className="space-y-1.5 sm:col-span-2">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Full Name <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 placeholder="e.g. James Adair"
                 value={name}
@@ -233,9 +239,9 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
 
             {/* Role */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Role <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Select value={role} onValueChange={(val) => setRole(val)}>
                 <SelectTrigger className="h-9 text-xs">
                   <SelectValue placeholder="Select Role" />
@@ -252,9 +258,9 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
 
             {/* Designation */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Designation <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Select
                 value={designation}
                 onValueChange={(val) => setDesignation(val)}
@@ -274,9 +280,9 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
 
             {/* Staff Type */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Staff Type
-              </label>
+              </Label>
               <Select
                 value={staffType}
                 onValueChange={(val) => setStaffType(val as StaffType)}
@@ -296,9 +302,9 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
 
             {/* Status */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Status
-              </label>
+              </Label>
               <Select
                 value={status}
                 onValueChange={(val) => setStatus(val as StaffStatus)}
@@ -327,9 +333,9 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Phone */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Phone Number <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 placeholder="+1 555-0199"
                 value={phone}
@@ -341,9 +347,9 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
 
             {/* Email */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Email Address <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Input
                 type="email"
                 placeholder="staff@elovira.dev"
@@ -356,9 +362,9 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
 
             {/* Date of Birth (DatePicker) */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Date of Birth (DOB) <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <DatePicker
                 date={dob}
                 setDate={setDob}
@@ -368,9 +374,9 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
 
             {/* Gender */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Gender <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Select
                 value={gender}
                 onValueChange={(val) => setGender(val as StaffGender)}
@@ -394,9 +400,9 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
 
             {/* Blood Group */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Blood Group <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <Select
                 value={bloodGroup}
                 onValueChange={(val) => setBloodGroup(val as StaffBloodGroup)}
@@ -416,9 +422,9 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
 
             {/* Date of Joining (DatePicker) */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Date of Joining <span className="text-rose-500">*</span>
-              </label>
+              </Label>
               <DatePicker
                 date={joiningDate}
                 setDate={setJoiningDate}
@@ -436,9 +442,9 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Address 1 */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Address Line 1
-              </label>
+              </Label>
               <Input
                 placeholder="Street address, P.O. box"
                 value={addressLine1}
@@ -449,9 +455,9 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
 
             {/* Address 2 */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Address Line 2
-              </label>
+              </Label>
               <Input
                 placeholder="Apartment, suite, unit, building, floor"
                 value={addressLine2}
@@ -462,10 +468,10 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
 
             {/* Country */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Country
-              </label>
-              <Select value={country} onValueChange={(val) => setCountry(val)}>
+              </Label>
+              <Select value={country} onValueChange={(val) => setSelectedCountry(val)}>
                 <SelectTrigger className="h-9 text-xs">
                   <SelectValue placeholder="Select Country" />
                 </SelectTrigger>
@@ -481,9 +487,9 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
 
             {/* State */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 State / Province
-              </label>
+              </Label>
               <Input
                 placeholder="e.g. California"
                 value={state}
@@ -494,9 +500,9 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
 
             {/* City */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 City
-              </label>
+              </Label>
               <Input
                 placeholder="e.g. Los Angeles"
                 value={city}
@@ -507,9 +513,9 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
 
             {/* Pincode */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Pincode / Zip Code
-              </label>
+              </Label>
               <Input
                 placeholder="e.g. 90001"
                 value={pincode}
@@ -540,6 +546,5 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };

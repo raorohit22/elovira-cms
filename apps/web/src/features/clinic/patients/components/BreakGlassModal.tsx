@@ -7,6 +7,8 @@
 
 import React, { useState } from "react";
 import {
+  Alert,
+  AlertDescription,
   Button,
   Dialog,
   DialogContent,
@@ -78,9 +80,9 @@ export const BreakGlassModal: React.FC<BreakGlassModalProps> = ({
 
         <form id="break-glass-form" onSubmit={handleSubmit} className="p-5 space-y-4">
           {errorMsg && (
-            <div className="p-2.5 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xs">
-              {errorMsg}
-            </div>
+            <Alert variant="destructive" className="py-2.5 px-3 bg-rose-50 border-rose-200 rounded-xs">
+              <AlertDescription className="text-xs text-rose-700">{errorMsg}</AlertDescription>
+            </Alert>
           )}
           <p className="text-xs text-slate-600 dark:text-slate-300">
             Activating Break-Glass grants temporary, audited read-only access to restricted clinical chart data for this patient. Every view is logged for compliance officer review.

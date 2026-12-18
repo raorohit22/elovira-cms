@@ -4,7 +4,7 @@
  */
 
 import type { DashboardViewId } from '@elovira/contracts';
-import { cn } from '@elovira/ui';
+import { Button, cn } from '@elovira/ui';
 import type { DashboardViewDefinition } from '../constants/dashboard-catalog';
 
 export interface DashboardViewTabsProps {
@@ -30,23 +30,25 @@ export function DashboardViewTabs({
         const Icon = view.icon;
         const selected = view.id === activeView;
         return (
-          <button
+          <Button
             key={view.id}
             type="button"
+            variant="ghost"
+            size="xs"
             role="tab"
             aria-selected={selected}
             title={view.description}
             onClick={() => onSelectView(view.id)}
             className={cn(
-              'inline-flex shrink-0 items-center gap-1.5 rounded-xs px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+              'inline-flex h-auto shrink-0 items-center gap-1.5 rounded-xs px-3 py-1.5 text-xs font-medium',
               selected
-                ? 'bg-white text-primary shadow-xs dark:bg-slate-800 dark:text-white'
+                ? 'bg-white text-primary shadow-xs hover:bg-white hover:text-primary dark:bg-slate-800 dark:text-white'
                 : 'text-slate-600 hover:bg-white/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100',
             )}
           >
             <Icon className="h-3.5 w-3.5" />
             <span>{view.label}</span>
-          </button>
+          </Button>
         );
       })}
     </div>

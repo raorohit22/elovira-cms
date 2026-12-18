@@ -13,7 +13,7 @@
 
 import React, { useState, useRef } from "react";
 import { useNavigate } from "react-router";
-import { Card, CardContent, Button } from "@elovira/ui";
+import { Card, CardContent, Button, Input } from "@elovira/ui";
 
 export interface TwoStepVerificationFormProps {
   /** Target route upon completing OTP verification, defaults to "/" */
@@ -83,7 +83,7 @@ export const TwoStepVerificationForm: React.FC<TwoStepVerificationFormProps> = (
           {/* 4 Digit OTP Inputs */}
           <div className="flex items-center justify-center gap-3">
             {digits.map((digit, idx) => (
-              <input
+              <Input
                 key={idx}
                 ref={(el) => {
                   inputRefs.current[idx] = el;
@@ -94,7 +94,7 @@ export const TwoStepVerificationForm: React.FC<TwoStepVerificationFormProps> = (
                 value={digit}
                 onChange={(e) => handleDigitChange(idx, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(idx, e)}
-                className="w-12 h-12 text-center text-xl font-bold rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs focus:outline-none focus:ring-1 focus:ring-primary transition-all"
+                className="w-12 h-12 text-center text-xl font-bold rounded-xs"
               />
             ))}
           </div>
@@ -104,13 +104,15 @@ export const TwoStepVerificationForm: React.FC<TwoStepVerificationFormProps> = (
             <span className="text-slate-500 dark:text-slate-400">
               Didn&apos;t receive code?
             </span>
-            <button
+            <Button
               type="button"
+              variant="link"
+              size="xs"
               onClick={() => setSecondsLeft(45)}
-              className="text-primary hover:underline font-medium focus:outline-none"
+              className="h-auto p-0 text-xs font-medium text-primary"
             >
               Resend Code
-            </button>
+            </Button>
             <span className="text-rose-500 font-medium">
               00:{secondsLeft < 10 ? `0${secondsLeft}` : secondsLeft}
             </span>

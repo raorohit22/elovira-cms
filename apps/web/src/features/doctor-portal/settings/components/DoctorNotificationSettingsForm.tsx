@@ -5,43 +5,44 @@
  * @module features/doctor-portal/settings/components/DoctorNotificationSettingsForm
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo } from "react";
 import { Save } from "lucide-react";
-import { Button, Switch } from "@elovira/ui";
-import { toast } from "sonner";
+import { Button, Switch, toast } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useMyProfile, useUpdateMyProfile } from "@/lib/hooks/use-iam-profile";
+
+const DEFAULT_PREFS = {
+  emailBooking: true,
+  emailCancel: true,
+  emailReviews: true,
+  smsUrgent: true,
+  pushTelehealth: true,
+};
 
 export const DoctorNotificationSettingsForm: React.FC = () => {
   const { data: me } = useMyProfile();
   const updateProfile = useUpdateMyProfile();
 
-  const [emailBooking, setEmailBooking] = useState(true);
-  const [emailCancel, setEmailCancel] = useState(true);
-  const [emailReviews, setEmailReviews] = useState(true);
-  const [smsUrgent, setSmsUrgent] = useState(true);
-  const [pushTelehealth, setPushTelehealth] = useState(true);
-
-  useEffect(() => {
-    const prefs = (me?.profile?.doctorNotifications || {}) as Record<string, boolean>;
-    if (typeof prefs.emailBooking === "boolean") setEmailBooking(prefs.emailBooking);
-    if (typeof prefs.emailCancel === "boolean") setEmailCancel(prefs.emailCancel);
-    if (typeof prefs.emailReviews === "boolean") setEmailReviews(prefs.emailReviews);
-    if (typeof prefs.smsUrgent === "boolean") setSmsUrgent(prefs.smsUrgent);
-    if (typeof prefs.pushTelehealth === "boolean") setPushTelehealth(prefs.pushTelehealth);
+  const basePrefs = useMemo(() => {
+    const prefs = (me?.profile?.doctorNotifications || {}) as Partial<typeof DEFAULT_PREFS>;
+    return {
+      emailBooking: typeof prefs.emailBooking === "boolean" ? prefs.emailBooking : DEFAULT_PREFS.emailBooking,
+      emailCancel: typeof prefs.emailCancel === "boolean" ? prefs.emailCancel : DEFAULT_PREFS.emailCancel,
+      emailReviews: typeof prefs.emailReviews === "boolean" ? prefs.emailReviews : DEFAULT_PREFS.emailReviews,
+      smsUrgent: typeof prefs.smsUrgent === "boolean" ? prefs.smsUrgent : DEFAULT_PREFS.smsUrgent,
+      pushTelehealth: typeof prefs.pushTelehealth === "boolean" ? prefs.pushTelehealth : DEFAULT_PREFS.pushTelehealth,
+    };
   }, [me]);
+
+  const [prefs, setPrefs] = useServerDraft(basePrefs, me);
+  const { emailBooking, emailCancel, emailReviews, smsUrgent, pushTelehealth } = prefs;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       await updateProfile.mutateAsync({
         metadata: {
-          doctorNotifications: {
-            emailBooking,
-            emailCancel,
-            emailReviews,
-            smsUrgent,
-            pushTelehealth,
-          },
+          doctorNotifications: prefs,
         },
       });
       toast.success("Notification preferences saved");
@@ -67,7 +68,7 @@ export const DoctorNotificationSettingsForm: React.FC = () => {
                 Receive an immediate email notification when a patient schedules an appointment.
               </p>
             </div>
-            <Switch checked={emailBooking} onCheckedChange={setEmailBooking} />
+            <Switch checked={emailBooking} onCheckedChange={(v) => setPrefs((p) => ({ ...p, emailBooking: v }))} />
           </div>
 
           <div className="flex items-center justify-between p-3 rounded-xs bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
@@ -79,7 +80,7 @@ export const DoctorNotificationSettingsForm: React.FC = () => {
                 Receive notifications when an appointment is cancelled or rescheduled.
               </p>
             </div>
-            <Switch checked={emailCancel} onCheckedChange={setEmailCancel} />
+            <Switch checked={emailCancel} onCheckedChange={(v) => setPrefs((p) => ({ ...p, emailCancel: v }))} />
           </div>
 
           <div className="flex items-center justify-between p-3 rounded-xs bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
@@ -91,7 +92,7 @@ export const DoctorNotificationSettingsForm: React.FC = () => {
                 Receive email alerts when a patient leaves a star rating and feedback.
               </p>
             </div>
-            <Switch checked={emailReviews} onCheckedChange={setEmailReviews} />
+            <Switch checked={emailReviews} onCheckedChange={(v) => setPrefs((p) => ({ ...p, emailReviews: v }))} />
           </div>
         </div>
       </div>
@@ -111,7 +112,7 @@ export const DoctorNotificationSettingsForm: React.FC = () => {
                 Instant SMS and push ping when an online patient enters the consultation room.
               </p>
             </div>
-            <Switch checked={pushTelehealth} onCheckedChange={setPushTelehealth} />
+            <Switch checked={pushTelehealth} onCheckedChange={(v) => setPrefs((p) => ({ ...p, pushTelehealth: v }))} />
           </div>
 
           <div className="flex items-center justify-between p-3 rounded-xs bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
@@ -123,7 +124,7 @@ export const DoctorNotificationSettingsForm: React.FC = () => {
                 Emergency clinical messages from clinic triage and nursing staff.
               </p>
             </div>
-            <Switch checked={smsUrgent} onCheckedChange={setSmsUrgent} />
+            <Switch checked={smsUrgent} onCheckedChange={(v) => setPrefs((p) => ({ ...p, smsUrgent: v }))} />
           </div>
         </div>
       </div>

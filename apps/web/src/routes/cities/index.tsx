@@ -6,9 +6,8 @@
 
 import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
-import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { CitiesTableView } from "@/features/locations/components/CitiesTableView";
 import { CityModal } from "@/features/locations/components/CityModal";
 import { GeographicDeleteModal } from "@/features/locations/components/GeographicDeleteModal";

@@ -7,8 +7,7 @@
 
 import React, { useState } from "react";
 import { Ban, Check, Edit2, Laptop, LogOut, Trash2 } from "lucide-react";
-import { toast } from "sonner";
-import { Button, Switch } from "@elovira/ui";
+import { Button, Switch, toast } from "@elovira/ui";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { apiClient } from "@/lib/api-client";
 import {

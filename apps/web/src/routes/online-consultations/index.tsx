@@ -13,9 +13,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  toast,
 } from "@elovira/ui";
 import { OnlineConsultationsView } from "@/features/doctor-portal/consultations/components/OnlineConsultationsView";
-import { toast } from "sonner";
 
 export default function OnlineConsultationsPage() {
   const handleExport = (format: string) => {

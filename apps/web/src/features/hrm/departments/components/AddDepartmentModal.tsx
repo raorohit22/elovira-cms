@@ -25,6 +25,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
 import type { DepartmentFormData, DepartmentStatus } from "../types/department";
 
@@ -83,9 +84,9 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Department Name */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Department Name <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Input
             placeholder="e.g. Cardiology"
             value={name}
@@ -97,9 +98,9 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
 
         {/* Status */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Status
-          </label>
+          </Label>
           <Select
             value={status}
             onValueChange={(val) => setStatus(val as DepartmentStatus)}
@@ -120,9 +121,9 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
 
         {/* Created Date (DatePicker) */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Created Date
-          </label>
+          </Label>
           <DatePicker
             date={createdDate}
             setDate={setCreatedDate}
@@ -132,9 +133,9 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
 
         {/* Doctor Count */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Initial Doctor / Staff Headcount
-          </label>
+          </Label>
           <Input
             type="number"
             min={0}
@@ -147,9 +148,9 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
 
         {/* Description */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Description
-          </label>
+          </Label>
           <Textarea
             rows={3}
             placeholder="Brief overview of department functions and services..."

@@ -5,9 +5,9 @@
  * @module features/settings/components/website/seo/SeoSetupSettingsView
  */
 
-import React, { useEffect, useState } from "react";
-import { toast } from "sonner";
-import { Button, Input, Label } from "@elovira/ui";
+import React, { useMemo } from "react";
+import { Button, Input, Label, Textarea, toast } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useTenantSetting } from "@/lib/hooks/use-settings";
 import { EMPTY_SEO_CONFIG } from "../../../constants/settings-defaults";
 import type { SeoSetupConfig } from "../../../types/settings";
@@ -17,11 +17,11 @@ export const SeoSetupSettingsView: React.FC = () => {
     "website.seo",
     EMPTY_SEO_CONFIG,
   );
-  const [config, setConfig] = useState<SeoSetupConfig>(EMPTY_SEO_CONFIG);
-
-  useEffect(() => {
-    if (savedConfig) setConfig({ ...EMPTY_SEO_CONFIG, ...savedConfig });
-  }, [savedConfig]);
+  const baseConfig = useMemo(
+    () => ({ ...EMPTY_SEO_CONFIG, ...savedConfig }),
+    [savedConfig],
+  );
+  const [config, setConfig, resetConfig] = useServerDraft(baseConfig, savedConfig);
 
   const updateField = <K extends keyof SeoSetupConfig>(field: K, val: SeoSetupConfig[K]) => {
     setConfig((prev) => ({ ...prev, [field]: val }));
@@ -37,7 +37,7 @@ export const SeoSetupSettingsView: React.FC = () => {
     reader.readAsDataURL(file);
   };
 
-  const handleCancel = () => setConfig({ ...EMPTY_SEO_CONFIG, ...savedConfig });
+  const handleCancel = () => resetConfig();
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,11 +69,11 @@ export const SeoSetupSettingsView: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 items-start gap-2">
             <Label className="lg:col-span-3 text-xs font-semibold text-slate-700 dark:text-slate-300 pt-2">Meta Description</Label>
             <div className="lg:col-span-9">
-              <textarea
+              <Textarea
                 value={config.metaDescription}
                 onChange={(e) => updateField("metaDescription", e.target.value)}
                 rows={3}
-                className="w-full text-xs rounded-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none text-slate-800 dark:text-slate-200"
+                className="text-xs rounded-xs resize-none"
               />
             </div>
           </div>
@@ -100,11 +100,11 @@ export const SeoSetupSettingsView: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 items-start gap-2">
             <Label className="lg:col-span-3 text-xs font-semibold text-slate-700 dark:text-slate-300 pt-2">OG Description</Label>
             <div className="lg:col-span-9">
-              <textarea
+              <Textarea
                 value={config.ogDescription}
                 onChange={(e) => updateField("ogDescription", e.target.value)}
                 rows={3}
-                className="w-full text-xs rounded-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none text-slate-800 dark:text-slate-200"
+                className="text-xs rounded-xs resize-none"
               />
             </div>
           </div>

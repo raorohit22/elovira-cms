@@ -13,6 +13,12 @@ import {
   CardHeader,
   CardTitle,
   CardContent,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@elovira/ui";
 import { usePharmacistTelemetry } from "@/lib/hooks/use-dashboard-stats";
 
@@ -36,32 +42,30 @@ export const LowStockMedicinesTable: React.FC = () => {
         ) : items.length === 0 ? (
           <div className="py-8 text-center text-xs text-muted-foreground">All stocked items healthy.</div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-900 border-b text-slate-500">
-                <tr>
-                  <th className="px-4 py-3 font-semibold">Item Code</th>
-                  <th className="px-4 py-3 font-semibold">Medication</th>
-                  <th className="px-4 py-3 font-semibold">Form</th>
-                  <th className="px-4 py-3 font-semibold">Current Stock</th>
-                  <th className="px-4 py-3 font-semibold">Reorder Level</th>
-                  <th className="px-4 py-3 font-semibold text-right">Unit Price</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {items.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50">
-                    <td className="px-4 py-3 font-mono text-[11px]">{item.itemCode}</td>
-                    <td className="px-4 py-3 font-semibold">{item.name}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{item.category}</td>
-                    <td className="px-4 py-3 font-semibold">{item.currentStock}</td>
-                    <td className="px-4 py-3">{item.reorderLevel}</td>
-                    <td className="px-4 py-3 text-right font-mono">${item.unitPrice.toFixed(2)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table className="text-xs">
+            <TableHeader className="bg-slate-50 dark:bg-slate-900 border-b text-slate-500">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="px-4 py-3 h-auto font-semibold">Item Code</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Medication</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Form</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Current Stock</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold">Reorder Level</TableHead>
+                <TableHead className="px-4 py-3 h-auto font-semibold text-right">Unit Price</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {items.map((item) => (
+                <TableRow key={item.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50">
+                  <TableCell className="px-4 py-3 font-mono text-[11px]">{item.itemCode}</TableCell>
+                  <TableCell className="px-4 py-3 font-semibold">{item.name}</TableCell>
+                  <TableCell className="px-4 py-3 text-muted-foreground">{item.category}</TableCell>
+                  <TableCell className="px-4 py-3 font-semibold">{item.currentStock}</TableCell>
+                  <TableCell className="px-4 py-3">{item.reorderLevel}</TableCell>
+                  <TableCell className="px-4 py-3 text-right font-mono">${item.unitPrice.toFixed(2)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )}
       </CardContent>
     </Card>

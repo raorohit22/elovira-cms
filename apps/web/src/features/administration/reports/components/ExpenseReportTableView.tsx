@@ -179,7 +179,7 @@ export const ExpenseReportTableView: React.FC<ExpenseReportTableViewProps> = ({
   return (
     <DataTable
       tableName="Expenses Report"
-      columns={columns as any}
+      columns={columns}
       data={data}
       sorting={sorting}
       setSorting={setSorting}

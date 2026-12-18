@@ -9,7 +9,7 @@
  * @module features/support/newsletters/components/NewsletterModal
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -36,17 +36,33 @@ export const NewsletterModal: React.FC<NewsletterModalProps> = ({
   onOpenChange,
   newsletter,
   onSave,
+}) => (
+  <Dialog open={open} onOpenChange={onOpenChange}>
+    <DialogContent className="w-full sm:max-w-md p-6 rounded-xs border border-slate-200 dark:border-slate-800 shadow-xs">
+      <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
+        <DialogTitle className="text-base font-semibold text-slate-900 dark:text-white">
+          {newsletter ? "Edit Subscriber" : "Add New Subscriber"}
+        </DialogTitle>
+      </DialogHeader>
+      {open ? (
+        <NewsletterForm
+          key={newsletter?.id ?? "new"}
+          onOpenChange={onOpenChange}
+          newsletter={newsletter}
+          onSave={onSave}
+        />
+      ) : null}
+    </DialogContent>
+  </Dialog>
+);
+
+const NewsletterForm: React.FC<Omit<NewsletterModalProps, "open">> = ({
+  onOpenChange,
+  newsletter,
+  onSave,
 }) => {
   const isEditing = Boolean(newsletter);
-  const [email, setEmail] = useState("");
-
-  useEffect(() => {
-    if (newsletter) {
-      setEmail(newsletter.email);
-    } else {
-      setEmail("");
-    }
-  }, [newsletter, open]);
+  const [email, setEmail] = useState(newsletter?.email ?? "");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,14 +79,6 @@ export const NewsletterModal: React.FC<NewsletterModalProps> = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-full sm:max-w-md p-6 rounded-xs border border-slate-200 dark:border-slate-800 shadow-xs">
-        <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
-          <DialogTitle className="text-base font-semibold text-slate-900 dark:text-white">
-            {isEditing ? "Edit Subscriber" : "Add New Subscriber"}
-          </DialogTitle>
-        </DialogHeader>
-
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           {/* Email */}
           <div className="space-y-1.5">
@@ -107,7 +115,5 @@ export const NewsletterModal: React.FC<NewsletterModalProps> = ({
             </Button>
           </div>
         </form>
-      </DialogContent>
-    </Dialog>
   );
 };

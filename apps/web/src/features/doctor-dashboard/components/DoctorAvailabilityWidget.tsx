@@ -10,7 +10,7 @@
  * @module features/doctor-dashboard/components/DoctorAvailabilityWidget
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Link } from "react-router";
 import { ChevronDown, Clock } from "lucide-react";
 import {
@@ -34,12 +34,7 @@ export const DoctorAvailabilityWidget: React.FC<DoctorAvailabilityWidgetProps> =
   const { data: branches = [] } = useClinicBranches();
   const [clinic, setClinic] = useState<string>("");
   const { data: dashboardData } = useDoctorDashboard();
-
-  useEffect(() => {
-    if (!clinic && branches.length > 0) {
-      setClinic(branches[0].name);
-    }
-  }, [branches, clinic]);
+  const resolvedClinic = clinic || branches[0]?.name || "";
 
   const weeklySchedule: DayAvailability[] =
     propAvailability ?? dashboardData?.availability ?? [];
@@ -58,7 +53,7 @@ export const DoctorAvailabilityWidget: React.FC<DoctorAvailabilityWidgetProps> =
               size="sm"
               className="h-7 text-xs rounded-xs border-slate-200 dark:border-slate-700 shadow-xs flex items-center gap-1 font-medium bg-transparent text-slate-700 dark:text-slate-200"
             >
-              {clinic || "All Clinics"} <ChevronDown className="w-3 h-3 text-slate-400" />
+              {resolvedClinic || "All Clinics"} <ChevronDown className="w-3 h-3 text-slate-400" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48 rounded-xs">

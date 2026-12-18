@@ -7,8 +7,7 @@
 
 import React, { useState } from "react";
 import { Building2, Mail, Phone, Plus, Search, Trash2 } from "lucide-react";
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Input, Label } from "@elovira/ui";
-import { toast } from "sonner";
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Input, Label, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, toast } from "@elovira/ui";
 import { usePharmacySuppliers, useSupplierMutations } from "@/lib/hooks/use-pharmacy";
 
 export const PharmacistSuppliers: React.FC = () => {
@@ -58,39 +57,37 @@ export const PharmacistSuppliers: React.FC = () => {
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search suppliers..." className="pl-8 h-8 text-xs rounded-xs" />
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500">
-              <tr>
-                <th className="px-4 py-3 font-semibold">Company</th>
-                <th className="px-4 py-3 font-semibold">Category</th>
-                <th className="px-4 py-3 font-semibold">Contact</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
-                <th className="px-4 py-3 font-semibold text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {filtered.length === 0 ? (
-                <tr><td colSpan={5} className="px-4 py-6 text-center text-slate-400">{isLoading ? "Loading suppliers..." : "No suppliers found."}</td></tr>
-              ) : (
-                filtered.map((s) => (
-                  <tr key={s.id}>
-                    <td className="px-4 py-3 font-semibold flex items-center gap-2"><Building2 className="w-4 h-4 text-primary" /> {s.name}</td>
-                    <td className="px-4 py-3">{s.category}</td>
-                    <td className="px-4 py-3 text-slate-500">
-                      <div className="flex items-center gap-1"><Mail className="w-3 h-3" /> {s.email}</div>
-                      <div className="flex items-center gap-1"><Phone className="w-3 h-3" /> {s.phone}</div>
-                    </td>
-                    <td className="px-4 py-3"><span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-emerald-500/10 text-emerald-600">{s.status}</span></td>
-                    <td className="px-4 py-3 text-right">
-                      <Button variant="ghost" size="icon-xs" className="text-rose-500" onClick={() => deleteSupplier.mutate(s.id)}><Trash2 className="w-3.5 h-3.5" /></Button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <Table className="text-xs">
+          <TableHeader className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500">
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="px-4 py-3 h-auto font-semibold">Company</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Category</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Contact</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Status</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+            {filtered.length === 0 ? (
+              <TableRow><TableCell colSpan={5} className="px-4 py-6 text-center text-slate-400">{isLoading ? "Loading suppliers..." : "No suppliers found."}</TableCell></TableRow>
+            ) : (
+              filtered.map((s) => (
+                <TableRow key={s.id}>
+                  <TableCell className="px-4 py-3 font-semibold flex items-center gap-2"><Building2 className="w-4 h-4 text-primary" /> {s.name}</TableCell>
+                  <TableCell className="px-4 py-3">{s.category}</TableCell>
+                  <TableCell className="px-4 py-3 text-slate-500">
+                    <div className="flex items-center gap-1"><Mail className="w-3 h-3" /> {s.email}</div>
+                    <div className="flex items-center gap-1"><Phone className="w-3 h-3" /> {s.phone}</div>
+                  </TableCell>
+                  <TableCell className="px-4 py-3"><span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-emerald-500/10 text-emerald-600">{s.status}</span></TableCell>
+                  <TableCell className="px-4 py-3 text-right">
+                    <Button variant="ghost" size="icon-xs" className="text-rose-500" onClick={() => deleteSupplier.mutate(s.id)}><Trash2 className="w-3.5 h-3.5" /></Button>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
       </div>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>

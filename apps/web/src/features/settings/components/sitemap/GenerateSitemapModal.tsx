@@ -10,7 +10,7 @@
  * @module features/settings/components/sitemap/GenerateSitemapModal
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Modal,
   Button,
@@ -31,16 +31,31 @@ export const GenerateSitemapModal: React.FC<GenerateSitemapModalProps> = ({
   onClose,
   onSave,
   item,
-}) => {
-  const [url, setUrl] = useState("");
-  const [error, setError] = useState("");
+}) => (
+  <Modal
+    isOpen={isOpen}
+    onClose={onClose}
+    title={item ? "Edit Sitemap" : "Generate Sitemap"}
+    className="max-w-md"
+  >
+    {isOpen ? (
+      <GenerateSitemapForm
+        key={item?.id ?? "new"}
+        onClose={onClose}
+        onSave={onSave}
+        item={item}
+      />
+    ) : null}
+  </Modal>
+);
 
-  useEffect(() => {
-    if (isOpen) {
-      setUrl(item ? item.url : "");
-      setError("");
-    }
-  }, [isOpen, item]);
+const GenerateSitemapForm: React.FC<Omit<GenerateSitemapModalProps, "isOpen">> = ({
+  onClose,
+  onSave,
+  item,
+}) => {
+  const [url, setUrl] = useState(item ? item.url : "");
+  const [error, setError] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,12 +68,6 @@ export const GenerateSitemapModal: React.FC<GenerateSitemapModalProps> = ({
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={item ? "Edit Sitemap" : "Generate Sitemap"}
-      className="max-w-md"
-    >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1.5">
           <Label htmlFor="sitemap-url" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -98,6 +107,5 @@ export const GenerateSitemapModal: React.FC<GenerateSitemapModalProps> = ({
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };

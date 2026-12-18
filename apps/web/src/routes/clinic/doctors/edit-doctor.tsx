@@ -5,10 +5,9 @@
 
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { ChevronLeft, Loader2, AlertCircle } from "lucide-react";
-import { toast } from "sonner";
 import { withSearch } from "@/router/navigation";
 
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { DoctorForm } from "@/features/doctors/components/DoctorForm";
 import type { Doctor } from "@/features/doctors/types/doctor";
 import { useDoctor, useDoctors, useUpdateDoctor } from "@/lib/hooks/use-doctors";

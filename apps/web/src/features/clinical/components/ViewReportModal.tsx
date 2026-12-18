@@ -14,6 +14,7 @@ import {
   Avatar,
   AvatarImage,
   AvatarFallback,
+  Label,
 } from "@elovira/ui";
 import { Download, FileText } from "lucide-react";
 import type { LabReport } from "../types/clinical";
@@ -96,9 +97,9 @@ export const ViewReportModal: React.FC<ViewReportModalProps> = ({
 
         {/* Attached File Card */}
         <div>
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1.5">
+          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1.5">
             Attached Laboratory File
-          </label>
+          </Label>
           <div className="flex items-center justify-between p-3 rounded-sm border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-sm bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400 flex items-center justify-center shrink-0">

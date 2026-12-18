@@ -24,6 +24,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
 import type { HolidayFormData, HolidayStatus } from "../types/holiday";
 
@@ -79,9 +80,9 @@ export const AddHolidayModal: React.FC<AddHolidayModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Holiday Title / Name */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Holiday Title <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Input
             placeholder="e.g. World Health Day"
             value={name}
@@ -93,9 +94,9 @@ export const AddHolidayModal: React.FC<AddHolidayModalProps> = ({
 
         {/* Date */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Date <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <DatePicker
             date={date}
             setDate={setDate}
@@ -106,9 +107,9 @@ export const AddHolidayModal: React.FC<AddHolidayModalProps> = ({
 
         {/* Status */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Status
-          </label>
+          </Label>
           <Select
             value={status}
             onValueChange={(val) => setStatus(val as HolidayStatus)}
@@ -129,9 +130,9 @@ export const AddHolidayModal: React.FC<AddHolidayModalProps> = ({
 
         {/* Description */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Description
-          </label>
+          </Label>
           <Textarea
             placeholder="Add relevant notes or holiday observance details..."
             value={description}

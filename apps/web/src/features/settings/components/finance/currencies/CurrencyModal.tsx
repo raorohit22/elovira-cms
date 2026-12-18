@@ -10,7 +10,7 @@
  * @module features/settings/components/finance/currencies/CurrencyModal
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Modal,
   Button,
@@ -42,35 +42,36 @@ export const CurrencyModal: React.FC<CurrencyModalProps> = ({
   onClose,
   onSave,
   item,
-}) => {
-  const [name, setName] = useState("");
-  const [exchangeRate, setExchangeRate] = useState("");
-  const [code, setCode] = useState("");
-  const [symbol, setSymbol] = useState("");
-  const [isDefault, setIsDefault] = useState(false);
-  const [isActive, setIsActive] = useState(true);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+}) => (
+  <Modal
+    isOpen={isOpen}
+    onClose={onClose}
+    title={item ? "Edit Currency" : "Add Currency"}
+    className="max-w-md"
+  >
+    {isOpen ? (
+      <CurrencyForm
+        key={item?.id ?? "new"}
+        onClose={onClose}
+        onSave={onSave}
+        item={item}
+      />
+    ) : null}
+  </Modal>
+);
 
-  useEffect(() => {
-    if (isOpen) {
-      if (item) {
-        setName(item.name);
-        setExchangeRate(item.exchangeRate);
-        setCode(item.code);
-        setSymbol(item.symbol);
-        setIsDefault(item.isDefault);
-        setIsActive(item.status === "Active");
-      } else {
-        setName("");
-        setExchangeRate("");
-        setCode("");
-        setSymbol("");
-        setIsDefault(false);
-        setIsActive(true);
-      }
-      setErrors({});
-    }
-  }, [isOpen, item]);
+const CurrencyForm: React.FC<Omit<CurrencyModalProps, "isOpen">> = ({
+  onClose,
+  onSave,
+  item,
+}) => {
+  const [name, setName] = useState(item?.name ?? "");
+  const [exchangeRate, setExchangeRate] = useState(item?.exchangeRate ?? "");
+  const [code, setCode] = useState(item?.code ?? "");
+  const [symbol, setSymbol] = useState(item?.symbol ?? "");
+  const [isDefault, setIsDefault] = useState(item ? item.isDefault : false);
+  const [isActive, setIsActive] = useState(item ? item.status === "Active" : true);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,12 +102,6 @@ export const CurrencyModal: React.FC<CurrencyModalProps> = ({
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={item ? "Edit Currency" : "Add Currency"}
-      className="max-w-md"
-    >
       <form onSubmit={handleSubmit} className="space-y-3.5">
         <div className="space-y-1">
           <Label htmlFor="curr-name" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -218,6 +213,5 @@ export const CurrencyModal: React.FC<CurrencyModalProps> = ({
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };

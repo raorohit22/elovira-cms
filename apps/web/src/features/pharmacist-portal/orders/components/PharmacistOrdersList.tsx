@@ -7,8 +7,7 @@
 
 import React, { useMemo, useState } from "react";
 import { CheckCircle2, Clock, Eye, Pill, Search, ShoppingCart } from "lucide-react";
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input } from "@elovira/ui";
-import { toast } from "sonner";
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, toast } from "@elovira/ui";
 import {
   useDispensePharmacyPrescription,
   usePharmacyPrescriptions,
@@ -93,49 +92,47 @@ export const PharmacistOrdersList: React.FC = () => {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500">
-              <tr>
-                <th className="px-4 py-3 font-semibold">Rx #</th>
-                <th className="px-4 py-3 font-semibold">Patient</th>
-                <th className="px-4 py-3 font-semibold">Prescribed By</th>
-                <th className="px-4 py-3 font-semibold">Medications</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
-                <th className="px-4 py-3 font-semibold text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {filtered.length === 0 ? (
-                <tr><td colSpan={6} className="px-4 py-6 text-center text-slate-400">{isLoading ? "Loading prescriptions..." : "No prescriptions found."}</td></tr>
-              ) : (
-                filtered.map((rx) => (
-                  <tr key={rx.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                    <td className="px-4 py-3 font-mono font-semibold">{rx.prescription_number || rx.id}</td>
-                    <td className="px-4 py-3 font-semibold text-foreground">{rx.patient_name || "Patient"}</td>
-                    <td className="px-4 py-3">{rx.doctor_name || "Doctor"}</td>
-                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
-                      {(rx.items ?? []).map((i) => `${i.name} (${i.dosage})`).join(", ") || "--"}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-primary/10 text-primary">
-                        {rx.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right space-x-1">
-                      <Button variant="ghost" size="icon-xs" onClick={() => setSelected(rx)}><Eye className="w-3.5 h-3.5" /></Button>
-                      {rx.status !== "DISPENSED" && (
-                        <Button size="sm" onClick={() => handleDispense(rx.id)} disabled={dispenseMutation.isPending} className="h-7 text-[11px] bg-emerald-600 text-white">
-                          <Pill className="w-3 h-3 mr-1" /> Dispense
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <Table className="text-xs">
+          <TableHeader className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500">
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="px-4 py-3 h-auto font-semibold">Rx #</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Patient</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Prescribed By</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Medications</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold">Status</TableHead>
+              <TableHead className="px-4 py-3 h-auto font-semibold text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+            {filtered.length === 0 ? (
+              <TableRow><TableCell colSpan={6} className="px-4 py-6 text-center text-slate-400">{isLoading ? "Loading prescriptions..." : "No prescriptions found."}</TableCell></TableRow>
+            ) : (
+              filtered.map((rx) => (
+                <TableRow key={rx.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                  <TableCell className="px-4 py-3 font-mono font-semibold">{rx.prescription_number || rx.id}</TableCell>
+                  <TableCell className="px-4 py-3 font-semibold text-foreground">{rx.patient_name || "Patient"}</TableCell>
+                  <TableCell className="px-4 py-3">{rx.doctor_name || "Doctor"}</TableCell>
+                  <TableCell className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                    {(rx.items ?? []).map((i) => `${i.name} (${i.dosage})`).join(", ") || "--"}
+                  </TableCell>
+                  <TableCell className="px-4 py-3">
+                    <span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-primary/10 text-primary">
+                      {rx.status}
+                    </span>
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-right space-x-1">
+                    <Button variant="ghost" size="icon-xs" onClick={() => setSelected(rx)}><Eye className="w-3.5 h-3.5" /></Button>
+                    {rx.status !== "DISPENSED" && (
+                      <Button size="sm" onClick={() => handleDispense(rx.id)} disabled={dispenseMutation.isPending} className="h-7 text-[11px] bg-emerald-600 text-white">
+                        <Pill className="w-3 h-3 mr-1" /> Dispense
+                      </Button>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
       </div>
 
       <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>

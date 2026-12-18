@@ -4,7 +4,7 @@
  * @module features/locations/components/StateModal
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -34,57 +34,74 @@ export const StateModal: React.FC<StateModalProps> = ({
   onOpenChange,
   state,
   onSave,
+}) => (
+  <Dialog open={open} onOpenChange={onOpenChange}>
+    <DialogContent className="w-full sm:max-w-md p-6 rounded-xs border border-slate-200 dark:border-slate-800 shadow-xs">
+      <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
+        <DialogTitle className="text-base font-semibold text-slate-900 dark:text-white">
+          {state ? "Edit State" : "Add New State"}
+        </DialogTitle>
+      </DialogHeader>
+      {open ? (
+        <StateForm
+          key={state?.id ?? "new"}
+          onOpenChange={onOpenChange}
+          state={state}
+          onSave={onSave}
+        />
+      ) : null}
+    </DialogContent>
+  </Dialog>
+);
+
+const StateForm: React.FC<Omit<StateModalProps, "open">> = ({
+  onOpenChange,
+  state,
+  onSave,
 }) => {
   const { data: countries = [] } = useGeographicCountries();
   const isEditing = Boolean(state);
 
-  const [countryName, setCountryName] = useState("");
-  const [countryCode, setCountryCode] = useState("");
-  const [name, setName] = useState("");
-  const [status, setStatus] = useState<GeographicStatus>("Active");
+  const [countryName, setCountryName] = useState(state?.countryName ?? "");
+  const [countryCode, setCountryCode] = useState(state?.countryCode ?? "");
+  const [name, setName] = useState(state?.name ?? "");
+  const [status, setStatus] = useState<GeographicStatus>(state?.status ?? "Active");
 
-  useEffect(() => {
-    if (state) {
-      setCountryName(state.countryName);
-      setCountryCode(state.countryCode);
-      setName(state.name);
-      setStatus(state.status);
-    } else {
-      setCountryName(countries[0]?.name || "");
-      setCountryCode(countries[0]?.code || "");
-      setName("");
-      setStatus("Active");
-    }
-  }, [state, open, countries]);
+  const resolvedCountryCode = countryCode || countries[0]?.code || "";
+  const resolvedCountryName =
+    countryName ||
+    countries.find((c) => c.code === resolvedCountryCode)?.name ||
+    countries[0]?.name ||
+    "";
 
   const handleCountryChange = (selectedCode: string) => {
     setCountryCode(selectedCode);
     const found = countries.find((c) => c.code === selectedCode);
-    if (found) setCountryName(found.name);
+    setCountryName(found?.name ?? "");
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !countryCode) return;
-    onSave({ countryCode, countryName, name: name.trim(), status }, state?.id);
+    if (!name.trim() || !resolvedCountryCode) return;
+    onSave(
+      {
+        countryCode: resolvedCountryCode,
+        countryName: resolvedCountryName,
+        name: name.trim(),
+        status,
+      },
+      state?.id,
+    );
     onOpenChange(false);
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-full sm:max-w-md p-6 rounded-xs border border-slate-200 dark:border-slate-800 shadow-xs">
-        <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
-          <DialogTitle className="text-base font-semibold text-slate-900 dark:text-white">
-            {isEditing ? "Edit State" : "Add New State"}
-          </DialogTitle>
-        </DialogHeader>
-
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           <div className="space-y-1.5">
             <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
               Country <span className="text-rose-500">*</span>
             </Label>
-            <Select value={countryCode} onValueChange={handleCountryChange}>
+            <Select value={resolvedCountryCode} onValueChange={handleCountryChange}>
               <SelectTrigger className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs">
                 <SelectValue placeholder="Select Country" />
               </SelectTrigger>
@@ -145,7 +162,5 @@ export const StateModal: React.FC<StateModalProps> = ({
             </Button>
           </div>
         </form>
-      </DialogContent>
-    </Dialog>
   );
 };

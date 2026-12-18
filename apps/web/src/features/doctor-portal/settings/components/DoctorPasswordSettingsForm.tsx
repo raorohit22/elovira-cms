@@ -7,8 +7,7 @@
 
 import React, { useState } from "react";
 import { Save } from "lucide-react";
-import { Button, Input } from "@elovira/ui";
-import { toast } from "sonner";
+import { Button, Input, toast, Label } from "@elovira/ui";
 import { useChangePassword } from "@/lib/hooks/use-iam-profile";
 
 export const DoctorPasswordSettingsForm: React.FC = () => {
@@ -51,9 +50,9 @@ export const DoctorPasswordSettingsForm: React.FC = () => {
 
         <div className="space-y-3.5">
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
+            <Label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
               Current Password <span className="text-danger">*</span>
-            </label>
+            </Label>
             <Input
               type="password"
               placeholder="Enter current password"
@@ -65,9 +64,9 @@ export const DoctorPasswordSettingsForm: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
+            <Label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
               New Password <span className="text-danger">*</span>
-            </label>
+            </Label>
             <Input
               type="password"
               placeholder="Enter new secure password"
@@ -79,9 +78,9 @@ export const DoctorPasswordSettingsForm: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
+            <Label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
               Confirm New Password <span className="text-danger">*</span>
-            </label>
+            </Label>
             <Input
               type="password"
               placeholder="Confirm new password"

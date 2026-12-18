@@ -245,7 +245,7 @@ export const TicketsTableView: React.FC<TicketsTableViewProps> = ({
   return (
     <DataTable
       tableName="Tickets"
-      columns={columns as any}
+      columns={columns}
       data={data}
       sorting={sorting}
       setSorting={setSorting}

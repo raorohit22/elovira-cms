@@ -4,13 +4,13 @@
  * @module features/settings/components/system/email-settings/EmailProviderModal
  */
 
-import React, { useEffect, useState } from "react";
-import { toast } from "sonner";
+import React, { useState } from "react";
 import {
   Button,
   Input,
   Label,
   Modal,
+  toast,
 } from "@elovira/ui";
 import { apiClient } from "@/lib/api-client";
 
@@ -28,6 +28,25 @@ export const EmailProviderModal: React.FC<EmailProviderModalProps> = ({
   providerName,
   providerType,
   onSaved,
+}) => (
+  <Modal isOpen={isOpen} onClose={onClose} title={providerName} className="max-w-md">
+    {isOpen ? (
+      <EmailProviderForm
+        key={providerType}
+        onClose={onClose}
+        providerName={providerName}
+        providerType={providerType}
+        onSaved={onSaved}
+      />
+    ) : null}
+  </Modal>
+);
+
+const EmailProviderForm: React.FC<Omit<EmailProviderModalProps, "isOpen">> = ({
+  onClose,
+  providerName,
+  providerType,
+  onSaved,
 }) => {
   const [fromEmail, setFromEmail] = useState("");
   const [fromName, setFromName] = useState("Elovira Clinical");
@@ -37,14 +56,6 @@ export const EmailProviderModal: React.FC<EmailProviderModalProps> = ({
   const [password, setPassword] = useState("");
   const [sendgridApiKey, setSendgridApiKey] = useState("");
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (isOpen) {
-      setFromEmail("");
-      setPassword("");
-      setSendgridApiKey("");
-    }
-  }, [isOpen]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,7 +87,6 @@ export const EmailProviderModal: React.FC<EmailProviderModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={providerName} className="max-w-md">
       <form onSubmit={handleSubmit} className="space-y-3">
         <div className="space-y-1">
           <Label className="text-xs font-semibold">From Email Address *</Label>
@@ -122,6 +132,5 @@ export const EmailProviderModal: React.FC<EmailProviderModalProps> = ({
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };

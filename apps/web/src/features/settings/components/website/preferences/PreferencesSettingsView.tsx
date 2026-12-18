@@ -5,29 +5,34 @@
  * @module features/settings/components/website/preferences/PreferencesSettingsView
  */
 
-import React, { useEffect, useState } from "react";
-import { toast } from "sonner";
-import { Button, Card, CardContent, Switch } from "@elovira/ui";
+import React, { useMemo } from "react";
+import { Button, Card, CardContent, Switch, toast } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useTenantSetting } from "@/lib/hooks/use-settings";
 import type { PreferenceItem } from "../../../types/settings";
+
+const EMPTY_PREFERENCES: PreferenceItem[] = [];
 
 export const PreferencesSettingsView: React.FC = () => {
   const { data: savedPreferences, isLoading, isSaving, save } = useTenantSetting<PreferenceItem[]>(
     "website.preferences",
-    [],
+    EMPTY_PREFERENCES,
   );
-  const [preferences, setPreferences] = useState<PreferenceItem[]>([]);
-
-  useEffect(() => {
-    setPreferences(Array.isArray(savedPreferences) ? savedPreferences : []);
-  }, [savedPreferences]);
+  const basePreferences = useMemo(
+    () => (Array.isArray(savedPreferences) ? savedPreferences : EMPTY_PREFERENCES),
+    [savedPreferences],
+  );
+  const [preferences, setPreferences, resetPreferences] = useServerDraft(
+    basePreferences,
+    savedPreferences,
+  );
 
   const handleToggle = (id: string, isEnabled: boolean) => {
     setPreferences((prev) => prev.map((item) => (item.id === id ? { ...item, isEnabled } : item)));
   };
 
   const handleCancel = () => {
-    setPreferences(Array.isArray(savedPreferences) ? savedPreferences : []);
+    resetPreferences();
   };
 
   const handleSave = async (e: React.FormEvent) => {

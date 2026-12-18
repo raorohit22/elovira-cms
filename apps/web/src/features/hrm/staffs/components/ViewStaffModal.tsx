@@ -20,6 +20,12 @@ import {
   TabsList,
   TabsTrigger,
   TabsContent,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@elovira/ui";
 import {
   User,
@@ -226,53 +232,53 @@ export const ViewStaffModal: React.FC<ViewStaffModalProps> = ({
           {/* Tab 2: Salary Info */}
           <TabsContent value="salary" className="pt-4">
             <div className="rounded-xs border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900/40">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
-                  <tr>
-                    <th className="py-2.5 px-4 font-semibold">Credit Date</th>
-                    <th className="py-2.5 px-4 font-semibold">Amount</th>
-                    <th className="py-2.5 px-4 font-semibold">Salary For</th>
-                    <th className="py-2.5 px-4 font-semibold text-right">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <Table className="text-xs">
+                <TableHeader className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="py-2.5 px-4 h-auto font-semibold">Credit Date</TableHead>
+                    <TableHead className="py-2.5 px-4 h-auto font-semibold">Amount</TableHead>
+                    <TableHead className="py-2.5 px-4 h-auto font-semibold">Salary For</TableHead>
+                    <TableHead className="py-2.5 px-4 h-auto font-semibold text-right">Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {salaryHistory.length > 0 ? (
                     salaryHistory.map((rec) => (
-                      <tr
+                      <TableRow
                         key={rec.id}
                         className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors"
                       >
-                        <td className="py-2.5 px-4 font-medium text-slate-700 dark:text-slate-300">
+                        <TableCell className="py-2.5 px-4 font-medium text-slate-700 dark:text-slate-300">
                           {rec.creditDate}
-                        </td>
-                        <td className="py-2.5 px-4 font-bold text-slate-900 dark:text-slate-100">
+                        </TableCell>
+                        <TableCell className="py-2.5 px-4 font-bold text-slate-900 dark:text-slate-100">
                           ${rec.amount.toLocaleString()}
-                        </td>
-                        <td className="py-2.5 px-4 text-slate-600 dark:text-slate-400">
+                        </TableCell>
+                        <TableCell className="py-2.5 px-4 text-slate-600 dark:text-slate-400">
                           {rec.salaryFor}
-                        </td>
-                        <td className="py-2.5 px-4 text-right">
+                        </TableCell>
+                        <TableCell className="py-2.5 px-4 text-right">
                           <Badge
                             variant="outline"
                             className="border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 text-[10px] font-medium px-2 py-0.2 rounded-sm"
                           >
                             {rec.status}
                           </Badge>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))
                   ) : (
-                    <tr>
-                      <td
+                    <TableRow>
+                      <TableCell
                         colSpan={4}
                         className="py-6 text-center text-slate-400 italic"
                       >
                         No payroll records found.
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   )}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </TabsContent>
         </Tabs>

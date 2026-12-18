@@ -22,6 +22,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
 import type { SpecializationFormData, SpecializationStatus } from "../types/specialization";
 
@@ -75,9 +76,9 @@ export const AddSpecializationModal: React.FC<AddSpecializationModalProps> = ({
         <div className="px-6 py-4 space-y-4">
           {/* Specialization Name */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Specialization <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               placeholder="e.g. Cardiologist"
@@ -89,9 +90,9 @@ export const AddSpecializationModal: React.FC<AddSpecializationModalProps> = ({
 
           {/* Description */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Description
-            </label>
+            </Label>
             <Textarea
               placeholder="Brief description of the clinical specialty..."
               value={description}
@@ -103,9 +104,9 @@ export const AddSpecializationModal: React.FC<AddSpecializationModalProps> = ({
 
           {/* Status */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Status <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Select value={status} onValueChange={(val) => setStatus(val as SpecializationStatus)}>
               <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                 <SelectValue placeholder="Select Status" />

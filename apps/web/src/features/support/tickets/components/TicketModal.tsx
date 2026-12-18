@@ -10,7 +10,7 @@
  * @module features/support/tickets/components/TicketModal
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -49,42 +49,42 @@ export const TicketModal: React.FC<TicketModalProps> = ({
   onOpenChange,
   ticket,
   onSave,
+}) => (
+  <Dialog open={open} onOpenChange={onOpenChange}>
+    <DialogContent className="w-full sm:max-w-lg p-6 rounded-xs border border-slate-200 dark:border-slate-800 shadow-xs max-h-[90vh] overflow-y-auto">
+      <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
+        <DialogTitle className="text-base font-semibold text-slate-900 dark:text-white">
+          {ticket ? `Edit Ticket (${ticket.ticketId})` : "Add New Ticket"}
+        </DialogTitle>
+      </DialogHeader>
+      {open ? (
+        <TicketForm
+          key={ticket?.id ?? "new"}
+          onOpenChange={onOpenChange}
+          ticket={ticket}
+          onSave={onSave}
+        />
+      ) : null}
+    </DialogContent>
+  </Dialog>
+);
+
+const TicketForm: React.FC<Omit<TicketModalProps, "open">> = ({
+  onOpenChange,
+  ticket,
+  onSave,
 }) => {
   const isEditing = Boolean(ticket);
 
-  const [createdBy, setCreatedBy] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [subject, setSubject] = useState("");
-  const [category, setCategory] = useState<string>("Technical Issues");
-  const [priority, setPriority] = useState<TicketPriority>("Medium");
-  const [assignee, setAssignee] = useState("IT Team");
-  const [status, setStatus] = useState<TicketStatus>("Open");
-  const [description, setDescription] = useState("");
-
-  useEffect(() => {
-    if (ticket) {
-      setCreatedBy(ticket.createdBy);
-      setPhone(ticket.phone || "");
-      setEmail(ticket.email || "");
-      setSubject(ticket.subject);
-      setCategory(ticket.category || "Technical Issues");
-      setPriority(ticket.priority);
-      setAssignee(ticket.assignee);
-      setStatus(ticket.status);
-      setDescription(ticket.description || "");
-    } else {
-      setCreatedBy("");
-      setPhone("");
-      setEmail("");
-      setSubject("");
-      setCategory("Technical Issues");
-      setPriority("Medium");
-      setAssignee("IT Team");
-      setStatus("Open");
-      setDescription("");
-    }
-  }, [ticket, open]);
+  const [createdBy, setCreatedBy] = useState(ticket?.createdBy ?? "");
+  const [phone, setPhone] = useState(ticket?.phone || "");
+  const [email, setEmail] = useState(ticket?.email || "");
+  const [subject, setSubject] = useState(ticket?.subject ?? "");
+  const [category, setCategory] = useState<string>(ticket?.category || "Technical Issues");
+  const [priority, setPriority] = useState<TicketPriority>(ticket?.priority ?? "Medium");
+  const [assignee, setAssignee] = useState(ticket?.assignee ?? "IT Team");
+  const [status, setStatus] = useState<TicketStatus>(ticket?.status ?? "Open");
+  const [description, setDescription] = useState(ticket?.description || "");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -111,14 +111,6 @@ export const TicketModal: React.FC<TicketModalProps> = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-full sm:max-w-lg p-6 rounded-xs border border-slate-200 dark:border-slate-800 shadow-xs max-h-[90vh] overflow-y-auto">
-        <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
-          <DialogTitle className="text-base font-semibold text-slate-900 dark:text-white">
-            {isEditing ? `Edit Ticket (${ticket?.ticketId})` : "Add New Ticket"}
-          </DialogTitle>
-        </DialogHeader>
-
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           {/* Row 1: Created By & Subject */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -304,7 +296,5 @@ export const TicketModal: React.FC<TicketModalProps> = ({
             </Button>
           </div>
         </form>
-      </DialogContent>
-    </Dialog>
   );
 };

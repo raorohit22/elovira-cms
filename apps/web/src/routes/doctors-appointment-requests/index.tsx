@@ -22,7 +22,7 @@ export default function AppointmentRequestsPage() {
             variant="outline"
             className="h-auto px-2.5 py-1.5 text-xs font-semibold rounded-sm shadow-xs border-slate-200 dark:border-slate-800"
           >
-            <Link to={"/doctors-appointments" as any}>
+            <Link to="/doctors-appointments">
               <CalendarCheck className="w-3.5 h-3.5 mr-1" />
               All Appointments
             </Link>

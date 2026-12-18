@@ -143,13 +143,15 @@ export const MedicineTableView: React.FC<MedicineTableViewProps> = ({
             <div className="flex items-center gap-3">
               {renderCategoryAvatar(med.category)}
               <div>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="xs"
                   onClick={() => onView(med)}
-                  className="font-medium text-slate-900 dark:text-slate-100 hover:text-primary transition-colors text-sm text-left block"
+                  className="h-auto px-0 py-0 hover:bg-transparent font-medium text-slate-900 dark:text-slate-100 hover:text-primary text-sm text-left justify-start block"
                 >
                   {med.name}
-                </button>
+                </Button>
                 <span className="text-xs text-slate-500 font-mono block">
                   SKU: {med.sku}
                 </span>
@@ -317,7 +319,7 @@ export const MedicineTableView: React.FC<MedicineTableViewProps> = ({
   return (
     <DataTable
       tableName="Medicines"
-      columns={columns as any}
+      columns={columns}
       data={medicines}
       sorting={sorting}
       setSorting={setSorting}

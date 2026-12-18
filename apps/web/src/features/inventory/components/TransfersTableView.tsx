@@ -77,13 +77,15 @@ export const TransfersTableView: React.FC<TransfersTableViewProps> = ({
           <DataTableColumnHeader column={column} title="Transfer ID" />
         ),
         cell: ({ row }) => (
-          <button
+          <Button
             type="button"
+            variant="link"
+            size="xs"
             onClick={() => onView(row.original)}
-            className="font-semibold text-primary hover:underline cursor-pointer text-sm font-mono whitespace-nowrap text-left"
+            className="h-auto p-0 font-semibold text-primary text-sm font-mono whitespace-nowrap"
           >
             {row.original.transferId}
-          </button>
+          </Button>
         ),
         meta: {
           className: "w-[120px]",
@@ -217,7 +219,7 @@ export const TransfersTableView: React.FC<TransfersTableViewProps> = ({
   return (
     <DataTable
       tableName="Stock Transfers"
-      columns={columns as any}
+      columns={columns}
       data={transfers}
       sorting={sorting}
       setSorting={setSorting}

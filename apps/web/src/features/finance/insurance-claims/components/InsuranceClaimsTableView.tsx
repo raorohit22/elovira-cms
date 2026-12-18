@@ -50,13 +50,15 @@ export const InsuranceClaimsTableView: React.FC<InsuranceClaimsTableViewProps> =
           <DataTableColumnHeader column={column} title="Claim ID" />
         ),
         cell: ({ row }) => (
-          <button
+          <Button
             type="button"
+            variant="link"
+            size="xs"
             onClick={() => onViewClaim(row.original)}
-            className="font-semibold text-primary text-xs hover:underline cursor-pointer"
+            className="h-auto p-0 font-semibold text-primary text-xs"
           >
             {row.original.claimNumber}
-          </button>
+          </Button>
         ),
         meta: {
           className: "w-[130px] pl-5",
@@ -212,7 +214,7 @@ export const InsuranceClaimsTableView: React.FC<InsuranceClaimsTableViewProps> =
   return (
     <DataTable
       tableName="Insurance Claims"
-      columns={columns as any}
+      columns={columns}
       data={claims}
       sorting={sorting}
       setSorting={setSorting}

@@ -5,7 +5,7 @@
  * @module features/settings/components/app/signatures/SignatureModal
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Modal,
   Button,
@@ -35,21 +35,33 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
   onClose,
   onSave,
   item,
-}) => {
-  const [name, setName] = useState("");
-  const [isDefault, setIsDefault] = useState(false);
-  const [isActive, setIsActive] = useState(true);
-  const [error, setError] = useState("");
+}) => (
+  <Modal
+    isOpen={isOpen}
+    onClose={onClose}
+    title={item ? "Edit Signature" : "Add Signature"}
+    className="max-w-md"
+  >
+    {isOpen ? (
+      <SignatureForm
+        key={item?.id ?? "new"}
+        onClose={onClose}
+        onSave={onSave}
+        item={item}
+      />
+    ) : null}
+  </Modal>
+);
 
-  // Populate or reset form when modal opens
-  useEffect(() => {
-    if (isOpen) {
-      setName(item ? item.name : "");
-      setIsDefault(item ? item.isDefault : false);
-      setIsActive(item ? item.status === "Active" : true);
-      setError("");
-    }
-  }, [isOpen, item]);
+const SignatureForm: React.FC<Omit<SignatureModalProps, "isOpen">> = ({
+  onClose,
+  onSave,
+  item,
+}) => {
+  const [name, setName] = useState(item ? item.name : "");
+  const [isDefault, setIsDefault] = useState(item ? item.isDefault : false);
+  const [isActive, setIsActive] = useState(item ? item.status === "Active" : true);
+  const [error, setError] = useState("");
 
   /** Form submit handler with validation */
   const handleSubmit = (e: React.FormEvent) => {
@@ -72,12 +84,6 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={item ? "Edit Signature" : "Add Signature"}
-      className="max-w-md"
-    >
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Signature Name */}
         <div className="space-y-1.5">
@@ -153,6 +159,5 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };

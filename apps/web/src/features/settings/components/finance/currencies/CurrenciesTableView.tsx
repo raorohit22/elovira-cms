@@ -21,9 +21,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  toast,
 } from "@elovira/ui";
 import { Coins, Edit2, MoreVertical, Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { apiClient } from "@/lib/api-client";
 import type { CurrencyItem } from "../../../types/settings";

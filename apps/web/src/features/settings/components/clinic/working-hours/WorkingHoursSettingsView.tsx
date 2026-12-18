@@ -5,9 +5,8 @@
  * @module features/settings/components/clinic/working-hours/WorkingHoursSettingsView
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo } from "react";
 import { Clock, Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
 import {
   Button,
   Input,
@@ -18,7 +17,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
 } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useTenantSetting } from "@/lib/hooks/use-settings";
 import { EMPTY_WORKING_HOURS_CONFIG } from "../../../constants/settings-defaults";
 import type { BreakHourItem, WorkingHoursConfig } from "../../../types/settings";
@@ -28,20 +29,19 @@ export const WorkingHoursSettingsView: React.FC = () => {
     "clinic.working_hours",
     EMPTY_WORKING_HOURS_CONFIG,
   );
-  const [config, setConfig] = useState<WorkingHoursConfig>(EMPTY_WORKING_HOURS_CONFIG);
-
-  useEffect(() => {
-    if (savedConfig) {
-      setConfig({
-        ...EMPTY_WORKING_HOURS_CONFIG,
-        ...savedConfig,
-        workingDays: Array.isArray(savedConfig.workingDays) && savedConfig.workingDays.length > 0
+  const baseConfig = useMemo(
+    () => ({
+      ...EMPTY_WORKING_HOURS_CONFIG,
+      ...savedConfig,
+      workingDays:
+        Array.isArray(savedConfig?.workingDays) && savedConfig.workingDays.length > 0
           ? savedConfig.workingDays
           : EMPTY_WORKING_HOURS_CONFIG.workingDays,
-        breakHours: Array.isArray(savedConfig.breakHours) ? savedConfig.breakHours : [],
-      });
-    }
-  }, [savedConfig]);
+      breakHours: Array.isArray(savedConfig?.breakHours) ? savedConfig.breakHours : [],
+    }),
+    [savedConfig],
+  );
+  const [config, setConfig, resetConfig] = useServerDraft(baseConfig, savedConfig);
 
   const handleToggleDay = (dayName: string, isEnabled: boolean) => {
     setConfig((prev) => ({
@@ -79,7 +79,7 @@ export const WorkingHoursSettingsView: React.FC = () => {
   };
 
   const handleCancel = () => {
-    setConfig({ ...EMPTY_WORKING_HOURS_CONFIG, ...savedConfig });
+    resetConfig();
   };
 
   const handleSave = async (e: React.FormEvent) => {

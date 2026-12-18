@@ -5,33 +5,40 @@
  * @module features/nurse-portal/settings/components/NurseProfileSettingsForm
  */
 
-import React, { useEffect, useState } from "react";
-import { Button, Input } from "@elovira/ui";
-import { toast } from "sonner";
+import React, { useMemo } from "react";
+import { Button, Input, toast, Label } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useMyProfile, useUpdateMyProfile } from "@/lib/hooks/use-iam-profile";
+
+const EMPTY_NURSE_PROFILE = {
+  firstName: "",
+  lastName: "",
+  email: "",
+  phone: "",
+  department: "",
+  licenseNumber: "",
+};
 
 export const NurseProfileSettingsForm: React.FC = () => {
   const { data: me } = useMyProfile();
   const updateProfile = useUpdateMyProfile();
 
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [department, setDepartment] = useState("");
-  const [licenseNumber, setLicenseNumber] = useState("");
-
-  useEffect(() => {
-    if (!me) return;
+  const baseProfile = useMemo(() => {
+    if (!me) return EMPTY_NURSE_PROFILE;
     const parts = (me.fullName || "").trim().split(/\s+/);
     const meta = (me.profile || {}) as Record<string, unknown>;
-    setFirstName(me.firstName || parts[0] || "");
-    setLastName(me.lastName || parts.slice(1).join(" ") || "");
-    setEmail(me.email || "");
-    setPhone(String(meta.phone || ""));
-    setDepartment(String(meta.department || ""));
-    setLicenseNumber(String(meta.licenseNumber || meta.licenseId || ""));
+    return {
+      firstName: me.firstName || parts[0] || "",
+      lastName: me.lastName || parts.slice(1).join(" ") || "",
+      email: me.email || "",
+      phone: String(meta.phone || ""),
+      department: String(meta.department || ""),
+      licenseNumber: String(meta.licenseNumber || meta.licenseId || ""),
+    };
   }, [me]);
+
+  const [form, setForm] = useServerDraft(baseProfile, me);
+  const { firstName, lastName, email, phone, department, licenseNumber } = form;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,36 +81,36 @@ export const NurseProfileSettingsForm: React.FC = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="text-xs font-semibold text-foreground mb-1 block">
+          <Label className="text-xs font-semibold text-foreground mb-1 block">
             First Name <span className="text-destructive">*</span>
-          </label>
-          <Input value={firstName} onChange={(e) => setFirstName(e.target.value)} className="h-8 text-xs rounded-xs" required />
+          </Label>
+          <Input value={firstName} onChange={(e) => setForm((p) => ({ ...p, firstName: e.target.value }))} className="h-8 text-xs rounded-xs" required />
         </div>
         <div>
-          <label className="text-xs font-semibold text-foreground mb-1 block">
+          <Label className="text-xs font-semibold text-foreground mb-1 block">
             Last Name <span className="text-destructive">*</span>
-          </label>
-          <Input value={lastName} onChange={(e) => setLastName(e.target.value)} className="h-8 text-xs rounded-xs" required />
+          </Label>
+          <Input value={lastName} onChange={(e) => setForm((p) => ({ ...p, lastName: e.target.value }))} className="h-8 text-xs rounded-xs" required />
         </div>
         <div>
-          <label className="text-xs font-semibold text-foreground mb-1 block">
+          <Label className="text-xs font-semibold text-foreground mb-1 block">
             Email Address <span className="text-destructive">*</span>
-          </label>
+          </Label>
           <Input type="email" value={email} readOnly className="h-8 text-xs rounded-xs bg-slate-50 dark:bg-slate-800" required />
         </div>
         <div>
-          <label className="text-xs font-semibold text-foreground mb-1 block">
+          <Label className="text-xs font-semibold text-foreground mb-1 block">
             Contact Number <span className="text-destructive">*</span>
-          </label>
-          <Input value={phone} onChange={(e) => setPhone(e.target.value)} className="h-8 text-xs rounded-xs" required />
+          </Label>
+          <Input value={phone} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} className="h-8 text-xs rounded-xs" required />
         </div>
         <div>
-          <label className="text-xs font-semibold text-foreground mb-1 block">Assigned Ward / Department</label>
-          <Input value={department} onChange={(e) => setDepartment(e.target.value)} className="h-8 text-xs rounded-xs" />
+          <Label className="text-xs font-semibold text-foreground mb-1 block">Assigned Ward / Department</Label>
+          <Input value={department} onChange={(e) => setForm((p) => ({ ...p, department: e.target.value }))} className="h-8 text-xs rounded-xs" />
         </div>
         <div>
-          <label className="text-xs font-semibold text-foreground mb-1 block">Nursing License ID</label>
-          <Input value={licenseNumber} onChange={(e) => setLicenseNumber(e.target.value)} className="h-8 text-xs rounded-xs" />
+          <Label className="text-xs font-semibold text-foreground mb-1 block">Nursing License ID</Label>
+          <Input value={licenseNumber} onChange={(e) => setForm((p) => ({ ...p, licenseNumber: e.target.value }))} className="h-8 text-xs rounded-xs" />
         </div>
       </div>
 

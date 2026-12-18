@@ -7,6 +7,8 @@
 
 import React, { useState } from "react";
 import {
+  Alert,
+  AlertDescription,
   Button,
   Checkbox,
   Dialog,
@@ -96,9 +98,9 @@ export const CloneRoleModal: React.FC<CloneRoleModalProps> = ({
 
         <form id="clone-role-form" onSubmit={handleSubmit} className="p-5 space-y-4">
           {errorMsg && (
-            <div className="p-2.5 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xs">
-              {errorMsg}
-            </div>
+            <Alert variant="destructive" className="py-2.5 px-3 bg-rose-50 border-rose-200 rounded-xs">
+              <AlertDescription className="text-xs text-rose-700">{errorMsg}</AlertDescription>
+            </Alert>
           )}
 
           <div className="space-y-1.5">
@@ -140,10 +142,10 @@ export const CloneRoleModal: React.FC<CloneRoleModalProps> = ({
             </Select>
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+          <Label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
             <Checkbox checked={cloneInheritance} onCheckedChange={(c) => setCloneInheritance(c === true)} />
             Clone parent role inheritance links
-          </label>
+          </Label>
         </form>
 
         <DialogFooter className="p-4 border-t border-slate-100 dark:border-slate-800 flex flex-row justify-end gap-2 bg-slate-50/50 dark:bg-slate-900/30">

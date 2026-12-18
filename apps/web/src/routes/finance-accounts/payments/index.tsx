@@ -7,10 +7,9 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { toast } from "sonner";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { PaymentModal } from "@/features/payments/components/PaymentModal";
 import { PaymentStatsCards } from "@/features/payments/components/PaymentStatsCards";
 import { PaymentTableView } from "@/features/payments/components/PaymentTableView";

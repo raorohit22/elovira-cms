@@ -5,9 +5,9 @@
  * @module features/settings/components/website/maintenance/MaintenanceModeSettingsView
  */
 
-import React, { useEffect, useState } from "react";
-import { toast } from "sonner";
-import { Button, Input, Label, Switch } from "@elovira/ui";
+import React, { useMemo } from "react";
+import { Button, Input, Label, Switch, Textarea, toast } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useTenantSetting } from "@/lib/hooks/use-settings";
 import { EMPTY_MAINTENANCE_CONFIG } from "../../../constants/settings-defaults";
 import type { MaintenanceModeConfig } from "../../../types/settings";
@@ -17,11 +17,11 @@ export const MaintenanceModeSettingsView: React.FC = () => {
     "website.maintenance",
     EMPTY_MAINTENANCE_CONFIG,
   );
-  const [config, setConfig] = useState<MaintenanceModeConfig>(EMPTY_MAINTENANCE_CONFIG);
-
-  useEffect(() => {
-    if (savedConfig) setConfig({ ...EMPTY_MAINTENANCE_CONFIG, ...savedConfig });
-  }, [savedConfig]);
+  const baseConfig = useMemo(
+    () => ({ ...EMPTY_MAINTENANCE_CONFIG, ...savedConfig }),
+    [savedConfig],
+  );
+  const [config, setConfig, resetConfig] = useServerDraft(baseConfig, savedConfig);
 
   const updateField = <K extends keyof MaintenanceModeConfig>(field: K, val: MaintenanceModeConfig[K]) => {
     setConfig((prev) => ({ ...prev, [field]: val }));
@@ -37,7 +37,7 @@ export const MaintenanceModeSettingsView: React.FC = () => {
     reader.readAsDataURL(file);
   };
 
-  const handleCancel = () => setConfig({ ...EMPTY_MAINTENANCE_CONFIG, ...savedConfig });
+  const handleCancel = () => resetConfig();
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,12 +80,12 @@ export const MaintenanceModeSettingsView: React.FC = () => {
             Description
           </Label>
           <div className="lg:col-span-9">
-            <textarea
+            <Textarea
               value={config.description}
               onChange={(e) => updateField("description", e.target.value)}
               rows={4}
               placeholder="Enter message displayed to patients and non-admin users during downtime..."
-              className="w-full text-xs rounded-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none text-slate-800 dark:text-slate-200"
+              className="text-xs rounded-xs resize-none"
             />
           </div>
         </div>

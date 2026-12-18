@@ -4,10 +4,10 @@
  * @module features/clinical/components/ViewImagingModal
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo } from "react";
 import { Download, FileCheck } from "lucide-react";
-import { toast } from "sonner";
-import { Badge, Button, Modal } from "@elovira/ui";
+import { Badge, Button, Modal, Textarea, toast } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { apiClient } from "@/lib/api-client";
 import type { ImagingStudy } from "../types/clinical";
 import { DicomCanvasViewer } from "./DicomCanvasViewer";
@@ -33,16 +33,16 @@ export const ViewImagingModal: React.FC<ViewImagingModalProps> = ({
   onDownload,
   onUpdated,
 }) => {
-  const [findings, setFindings] = useState("");
-  const [impression, setImpression] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (study) {
-      setFindings(study.report?.findings || "");
-      setImpression(study.report?.impression || "");
-    }
-  }, [study]);
+  const baseReport = useMemo(
+    () => ({
+      findings: study?.report?.findings || "",
+      impression: study?.report?.impression || "",
+    }),
+    [study],
+  );
+  const [reportDraft, setReportDraft] = useServerDraft(baseReport, study);
+  const { findings, impression } = reportDraft;
+  const [saving, setSaving] = React.useState(false);
 
   if (!study) return null;
 
@@ -99,19 +99,19 @@ export const ViewImagingModal: React.FC<ViewImagingModalProps> = ({
 
         <form onSubmit={handleSignReport} className="space-y-3 border-t border-slate-200 dark:border-slate-800 pt-3">
           <h6 className="text-xs font-bold text-slate-900 dark:text-white">Radiologist Interpretation</h6>
-          <textarea
+          <Textarea
             rows={2}
             value={findings}
-            onChange={(e) => setFindings(e.target.value)}
+            onChange={(e) => setReportDraft((p) => ({ ...p, findings: e.target.value }))}
             placeholder="Objective imaging findings..."
-            className="w-full rounded-sm border border-slate-200 dark:border-slate-800 bg-transparent px-3 py-2 text-xs"
+            className="min-h-0 rounded-sm text-xs"
           />
-          <textarea
+          <Textarea
             rows={2}
             value={impression}
-            onChange={(e) => setImpression(e.target.value)}
+            onChange={(e) => setReportDraft((p) => ({ ...p, impression: e.target.value }))}
             placeholder="Clinical impression..."
-            className="w-full rounded-sm border border-slate-200 dark:border-slate-800 bg-transparent px-3 py-2 text-xs"
+            className="min-h-0 rounded-sm text-xs"
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
             {study.studyFileId && onDownload ? (

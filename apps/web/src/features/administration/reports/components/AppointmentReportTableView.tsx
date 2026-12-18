@@ -177,7 +177,7 @@ export const AppointmentReportTableView: React.FC<AppointmentReportTableViewProp
   return (
     <DataTable
       tableName="Appointment Report"
-      columns={columns as any}
+      columns={columns}
       data={data}
       sorting={sorting}
       setSorting={setSorting}

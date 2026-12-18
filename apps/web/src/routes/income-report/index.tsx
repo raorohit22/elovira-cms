@@ -7,7 +7,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Download, FileSpreadsheet, FileText } from "lucide-react";
-import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import {
   Button,
@@ -15,6 +14,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  toast,
 } from "@elovira/ui";
 import { IncomeReportFilterCard } from "@/features/administration/reports/components/IncomeReportFilterCard";
 import { IncomeReportStatsCards } from "@/features/administration/reports/components/IncomeReportStatsCards";
@@ -31,7 +31,7 @@ function IncomeReportPage() {
     queryFn: () => apiClient.get("/clinic/finance/income-report"),
   });
 
-  const items = apiData?.items ?? [];
+  const items = useMemo(() => apiData?.items ?? [], [apiData]);
   const kpis = apiData?.kpis ?? [];
   const [filters, setFilters] = useState<IncomeReportFilter>({});
 

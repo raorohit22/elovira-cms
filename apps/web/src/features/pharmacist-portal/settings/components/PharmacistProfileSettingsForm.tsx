@@ -5,34 +5,34 @@
  * @module features/pharmacist-portal/settings/components/PharmacistProfileSettingsForm
  */
 
-import React, { useEffect, useState } from "react";
-import { Button, Input, Label } from "@elovira/ui";
-import { toast } from "sonner";
+import React, { useMemo } from "react";
+import { Button, Input, Label, toast } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useMyProfile, useUpdateMyProfile } from "@/lib/hooks/use-iam-profile";
+
+const EMPTY_PHARMACIST_PROFILE = {
+  firstName: "",
+  lastName: "",
+  email: "",
+  phone: "",
+  licenseNumber: "",
+  department: "",
+  address: "",
+  city: "",
+  state: "",
+  country: "",
+  postalCode: "",
+};
 
 export const PharmacistProfileSettingsForm: React.FC = () => {
   const { data: me } = useMyProfile();
   const updateProfile = useUpdateMyProfile();
 
-  const [formData, setFormData] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    phone: "",
-    licenseNumber: "",
-    department: "",
-    address: "",
-    city: "",
-    state: "",
-    country: "",
-    postalCode: "",
-  });
-
-  useEffect(() => {
-    if (!me) return;
+  const baseFormData = useMemo(() => {
+    if (!me) return EMPTY_PHARMACIST_PROFILE;
     const parts = (me.fullName || "").trim().split(/\s+/);
     const meta = (me.profile || {}) as Record<string, unknown>;
-    setFormData({
+    return {
       firstName: me.firstName || parts[0] || "",
       lastName: me.lastName || parts.slice(1).join(" ") || "",
       email: me.email || "",
@@ -44,8 +44,10 @@ export const PharmacistProfileSettingsForm: React.FC = () => {
       state: String(meta.state || ""),
       country: String(meta.country || ""),
       postalCode: String(meta.postalCode || meta.pincode || ""),
-    });
+    };
   }, [me]);
+
+  const [formData, setFormData] = useServerDraft(baseFormData, me);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));

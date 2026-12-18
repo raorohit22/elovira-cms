@@ -13,6 +13,12 @@ import {
   Input,
   Badge,
   Modal,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Label,
 } from "@elovira/ui";
 import { apiClient } from "@/lib/api-client";
 
@@ -203,56 +209,50 @@ export const AssessmentsView: React.FC = () => {
         >
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-semibold">Patient *</label>
-              <select
-                value={patientId || patients[0]?.id || ""}
-                onChange={(e) => setPatientId(e.target.value)}
-                className="mt-1 h-9 w-full rounded-xs border border-slate-200 dark:border-slate-700 bg-background px-2 text-xs"
-              >
-                {patients.map((p) => (
-                  <option key={p.id} value={p.id}>{p.first_name} {p.last_name} ({p.mrn})</option>
-                ))}
-              </select>
+              <Label className="block text-xs font-semibold">Patient *</Label>
+              <Select value={patientId || patients[0]?.id || undefined} onValueChange={setPatientId} disabled={patients.length === 0}>
+                <SelectTrigger className="mt-1 h-9 w-full rounded-xs text-xs"><SelectValue placeholder="Select patient" /></SelectTrigger>
+                <SelectContent className="z-[1100]">
+                  {patients.map((p) => (<SelectItem key={p.id} value={p.id}>{p.first_name} {p.last_name} ({p.mrn})</SelectItem>))}
+                </SelectContent>
+              </Select>
             </div>
             <div>
-              <label className="text-xs font-semibold">Clinician *</label>
-              <select
-                value={practitionerId || practitioners[0]?.id || ""}
-                onChange={(e) => setPractitionerId(e.target.value)}
-                className="mt-1 h-9 w-full rounded-xs border border-slate-200 dark:border-slate-700 bg-background px-2 text-xs"
-              >
-                {practitioners.map((d) => (
-                  <option key={d.id} value={d.id}>Dr. {d.first_name} {d.last_name}</option>
-                ))}
-              </select>
+              <Label className="block text-xs font-semibold">Clinician *</Label>
+              <Select value={practitionerId || practitioners[0]?.id || undefined} onValueChange={setPractitionerId} disabled={practitioners.length === 0}>
+                <SelectTrigger className="mt-1 h-9 w-full rounded-xs text-xs"><SelectValue placeholder="Select clinician" /></SelectTrigger>
+                <SelectContent className="z-[1100]">
+                  {practitioners.map((d) => (<SelectItem key={d.id} value={d.id}>Dr. {d.first_name} {d.last_name}</SelectItem>))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
           <div className="grid grid-cols-4 gap-2">
             <div>
-              <label className="text-[11px] font-semibold">SBP (mmHg)</label>
+              <Label className="block text-[11px] font-semibold">SBP (mmHg)</Label>
               <Input type="number" value={systolicBp} onChange={(e) => setSystolicBp(e.target.value)} className="h-8 text-xs" />
             </div>
             <div>
-              <label className="text-[11px] font-semibold">HR (bpm)</label>
+              <Label className="block text-[11px] font-semibold">HR (bpm)</Label>
               <Input type="number" value={heartRate} onChange={(e) => setHeartRate(e.target.value)} className="h-8 text-xs" />
             </div>
             <div>
-              <label className="text-[11px] font-semibold">RR (/min)</label>
+              <Label className="block text-[11px] font-semibold">RR (/min)</Label>
               <Input type="number" value={respiratoryRate} onChange={(e) => setRespiratoryRate(e.target.value)} className="h-8 text-xs" />
             </div>
             <div>
-              <label className="text-[11px] font-semibold">Temp (°C)</label>
+              <Label className="block text-[11px] font-semibold">Temp (°C)</Label>
               <Input type="number" step="0.1" value={temperatureC} onChange={(e) => setTemperatureC(e.target.value)} className="h-8 text-xs" />
             </div>
           </div>
 
           <div>
-            <label className="text-xs font-semibold">Chief Complaint *</label>
+            <Label className="block text-xs font-semibold">Chief Complaint *</Label>
             <Input required value={chiefComplaint} onChange={(e) => setChiefComplaint(e.target.value)} placeholder="e.g. Fever & persistent cough x 3 days" className="h-9 text-xs" />
           </div>
           <div>
-            <label className="text-xs font-semibold">Treatment Plan *</label>
+            <Label className="block text-xs font-semibold">Treatment Plan *</Label>
             <Input required value={treatmentPlan} onChange={(e) => setTreatmentPlan(e.target.value)} placeholder="e.g. CBC, Chest X-ray, supportive antipyretics" className="h-9 text-xs" />
           </div>
 
@@ -274,11 +274,11 @@ export const AssessmentsView: React.FC = () => {
           className="space-y-3"
         >
           <div>
-            <label className="text-xs font-semibold">Amendment Reason *</label>
+            <Label className="block text-xs font-semibold">Amendment Reason *</Label>
             <Input required value={amendReason} onChange={(e) => setAmendReason(e.target.value)} placeholder="Post-lab result clarification" className="h-9 text-xs" />
           </div>
           <div>
-            <label className="text-xs font-semibold">Addendum Text *</label>
+            <Label className="block text-xs font-semibold">Addendum Text *</Label>
             <Input required value={addendumText} onChange={(e) => setAddendumText(e.target.value)} placeholder="CRP elevated; added oral antibiotics" className="h-9 text-xs" />
           </div>
           <div className="flex justify-end gap-2 pt-2">

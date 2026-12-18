@@ -7,7 +7,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Calendar, Check, ChevronDown, Download, FileSpreadsheet, FileText } from "lucide-react";
-import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import {
   Button,
@@ -15,6 +14,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  toast,
 } from "@elovira/ui";
 import { ProfitLossStatsCards } from "@/features/administration/reports/components/ProfitLossStatsCards";
 import { ProfitLossTableView } from "@/features/administration/reports/components/ProfitLossTableView";

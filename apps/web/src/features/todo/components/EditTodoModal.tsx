@@ -9,7 +9,7 @@
  * @module features/todo/components/EditTodoModal
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useMemo } from "react";
 import {
   Modal,
   Button,
@@ -20,7 +20,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useChatContacts } from "@/lib/hooks/use-workspace";
 import { TODO_TAGS, type TodoItem, type TodoPriority, type TodoStatus, type TodoTag } from "../types/todo";
 
@@ -38,25 +40,21 @@ export const EditTodoModal: React.FC<EditTodoModalProps> = ({
   onSave,
 }) => {
   const { data: contacts = [] } = useChatContacts();
-  const [title, setTitle] = useState("");
-  const [tag, setTag] = useState<TodoTag>("Projects");
-  const [priority, setPriority] = useState<TodoPriority>("Medium");
-  const [description, setDescription] = useState("");
-  const [assigneeId, setAssigneeId] = useState("");
-  const [status, setStatus] = useState<TodoStatus>("Pending");
-  const [dueDate, setDueDate] = useState("");
-
-  useEffect(() => {
-    if (todo) {
-      setTitle(todo.title);
-      setTag(todo.tags[0] || "Projects");
-      setPriority(todo.priority);
-      setDescription(todo.description || "");
-      setAssigneeId(todo.assignees[0]?.id || contacts[0]?.id || "");
-      setStatus(todo.status);
-      setDueDate(todo.dueDate);
-    }
-  }, [todo, contacts]);
+  const baseTodo = useMemo(
+    () => ({
+      title: todo?.title ?? "",
+      tag: (todo?.tags[0] || "Projects") as TodoTag,
+      priority: (todo?.priority ?? "Medium") as TodoPriority,
+      description: todo?.description || "",
+      assigneeId: todo?.assignees[0]?.id || "",
+      status: (todo?.status ?? "Pending") as TodoStatus,
+      dueDate: todo?.dueDate ?? "",
+    }),
+    [todo],
+  );
+  const [form, setForm] = useServerDraft(baseTodo, `${todo?.id ?? ""}-${isOpen}`);
+  const { title, tag, priority, description, status, dueDate } = form;
+  const assigneeId = form.assigneeId || contacts[0]?.id || "";
 
   if (!todo) return null;
 
@@ -84,12 +82,12 @@ export const EditTodoModal: React.FC<EditTodoModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Title */}
         <div>
-          <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
             Todo Title <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Input
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
             placeholder="Todo title"
             required
             className="h-10 text-sm"
@@ -99,10 +97,10 @@ export const EditTodoModal: React.FC<EditTodoModalProps> = ({
         {/* Tag & Priority Grid */}
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Tag
-            </label>
-            <Select value={tag} onValueChange={(val) => setTag(val as TodoTag)}>
+            </Label>
+            <Select value={tag} onValueChange={(val) => setForm((p) => ({ ...p, tag: val as TodoTag }))}>
               <SelectTrigger className="w-full h-10">
                 <SelectValue placeholder="Select Tag" />
               </SelectTrigger>
@@ -117,12 +115,12 @@ export const EditTodoModal: React.FC<EditTodoModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Priority
-            </label>
+            </Label>
             <Select
               value={priority}
-              onValueChange={(val) => setPriority(val as TodoPriority)}
+              onValueChange={(val) => setForm((p) => ({ ...p, priority: val as TodoPriority }))}
             >
               <SelectTrigger className="w-full h-10">
                 <SelectValue placeholder="Select Priority" />
@@ -138,12 +136,12 @@ export const EditTodoModal: React.FC<EditTodoModalProps> = ({
 
         {/* Due Date */}
         <div>
-          <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
             Due Date
-          </label>
+          </Label>
           <Input
             value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
+            onChange={(e) => setForm((p) => ({ ...p, dueDate: e.target.value }))}
             placeholder="e.g. 25 Jan 2025"
             className="h-10 text-sm"
           />
@@ -151,12 +149,12 @@ export const EditTodoModal: React.FC<EditTodoModalProps> = ({
 
         {/* Descriptions */}
         <div>
-          <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
             Descriptions
-          </label>
+          </Label>
           <Textarea
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
             rows={3}
             className="text-sm resize-none"
           />
@@ -165,10 +163,10 @@ export const EditTodoModal: React.FC<EditTodoModalProps> = ({
         {/* Assignee & Status Grid */}
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Add Assignee
-            </label>
-            <Select value={assigneeId} onValueChange={setAssigneeId}>
+            </Label>
+            <Select value={assigneeId} onValueChange={(v) => setForm((p) => ({ ...p, assigneeId: v }))}>
               <SelectTrigger className="w-full h-10">
                 <SelectValue placeholder="Select Assignee" />
               </SelectTrigger>
@@ -183,12 +181,12 @@ export const EditTodoModal: React.FC<EditTodoModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Status
-            </label>
+            </Label>
             <Select
               value={status}
-              onValueChange={(val) => setStatus(val as TodoStatus)}
+              onValueChange={(val) => setForm((p) => ({ ...p, status: val as TodoStatus }))}
             >
               <SelectTrigger className="w-full h-10">
                 <SelectValue placeholder="Select Status" />

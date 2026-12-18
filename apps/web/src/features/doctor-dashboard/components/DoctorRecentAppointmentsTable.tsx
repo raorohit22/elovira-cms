@@ -31,9 +31,15 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  StatusBadge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  toast,
 } from "@elovira/ui";
-import { toast } from "sonner";
-import { StatusBadge } from "@elovira/ui";
 import type { DoctorAppointmentItem, AppointmentStatus } from "../types";
 import {
   useDoctorDashboard,
@@ -120,120 +126,118 @@ export const DoctorRecentAppointmentsTable: React.FC<DoctorRecentAppointmentsTab
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse text-xs">
-          <thead>
-            <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 font-semibold">
-              <th className="py-2.5 px-4">Patient</th>
-              <th className="py-2.5 px-4">Date & Time</th>
-              <th className="py-2.5 px-4">Mode</th>
-              <th className="py-2.5 px-4">Status</th>
-              <th className="py-2.5 px-4">Consultation Fees</th>
-              <th className="py-2.5 px-4 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-            {appointments.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="py-8 text-center text-slate-400">
-                  No appointments found for this period
-                </td>
-              </tr>
-            ) : (
-              appointments.map((item) => (
-                <tr
-                  key={item.id}
-                  className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
-                >
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-2.5">
-                      <img
-                        src={item.patientAvatar}
-                        alt={item.patientName}
-                        className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700"
-                      />
-                      <div className="min-w-0">
-                        <p className="font-semibold text-slate-900 dark:text-slate-100 truncate mb-0.5">
-                          {item.patientName}
-                        </p>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mb-0">
-                          {item.patientPhone}
-                        </p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                    {item.dateTime}
-                  </td>
-                  <td className="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                    {item.mode}
-                  </td>
-                  <td className="py-3 px-4 whitespace-nowrap">
-                    <StatusBadge
-                      status={item.status}
-                      showDot={false}
-                      className="rounded-sm px-2 py-0.5 text-[11px] font-semibold"
+      <Table className="text-xs">
+        <TableHeader>
+          <TableRow className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 font-semibold hover:bg-slate-50/75">
+            <TableHead className="py-2.5 px-4 h-auto">Patient</TableHead>
+            <TableHead className="py-2.5 px-4 h-auto">Date &amp; Time</TableHead>
+            <TableHead className="py-2.5 px-4 h-auto">Mode</TableHead>
+            <TableHead className="py-2.5 px-4 h-auto">Status</TableHead>
+            <TableHead className="py-2.5 px-4 h-auto">Consultation Fees</TableHead>
+            <TableHead className="py-2.5 px-4 h-auto text-right">Action</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+          {appointments.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={6} className="py-8 text-center text-slate-400">
+                No appointments found for this period
+              </TableCell>
+            </TableRow>
+          ) : (
+            appointments.map((item) => (
+              <TableRow
+                key={item.id}
+                className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
+              >
+                <TableCell className="py-3 px-4">
+                  <div className="flex items-center gap-2.5">
+                    <img
+                      src={item.patientAvatar}
+                      alt={item.patientName}
+                      className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700"
                     />
-                  </td>
-                  <td className="py-3 px-4 font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                    ${item.fee}
-                  </td>
-                  <td className="py-3 px-4 text-right whitespace-nowrap">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        className="h-7 w-7 rounded-xs border-slate-200 dark:border-slate-700 shadow-xs"
-                        onClick={() =>
-                          toast.info(`Scheduling follow-up for ${item.patientName}`)
-                        }
-                        title="Add follow-up schedule"
-                      >
-                        <CalendarPlus className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
-                      </Button>
-
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            className="h-7 w-7 rounded-xs border-slate-200 dark:border-slate-700 shadow-xs"
-                          >
-                            <MoreVertical className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-36 rounded-xs">
-                          <DropdownMenuItem
-                            onClick={() => handleUpdateStatus(item.id, "Checked in")}
-                            className="text-xs cursor-pointer"
-                          >
-                            <CheckCircle className="w-3 h-3 mr-1.5 text-emerald-500" />
-                            Check In
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => handleUpdateStatus(item.id, "Checked Out")}
-                            className="text-xs cursor-pointer"
-                          >
-                            <CheckCircle className="w-3 h-3 mr-1.5 text-sky-500" />
-                            Check Out
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => setCancelId(item.id)}
-                            className="text-xs cursor-pointer text-danger focus:text-danger"
-                          >
-                            <XCircle className="w-3 h-3 mr-1.5" />
-                            Cancel
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-900 dark:text-slate-100 truncate mb-0.5">
+                        {item.patientName}
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mb-0">
+                        {item.patientPhone}
+                      </p>
                     </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+                  </div>
+                </TableCell>
+                <TableCell className="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                  {item.dateTime}
+                </TableCell>
+                <TableCell className="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                  {item.mode}
+                </TableCell>
+                <TableCell className="py-3 px-4 whitespace-nowrap">
+                  <StatusBadge
+                    status={item.status}
+                    showDot={false}
+                    className="rounded-sm px-2 py-0.5 text-[11px] font-semibold"
+                  />
+                </TableCell>
+                <TableCell className="py-3 px-4 font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                  ${item.fee}
+                </TableCell>
+                <TableCell className="py-3 px-4 text-right whitespace-nowrap">
+                  <div className="flex items-center justify-end gap-1.5">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="h-7 w-7 rounded-xs border-slate-200 dark:border-slate-700 shadow-xs"
+                      onClick={() =>
+                        toast.info(`Scheduling follow-up for ${item.patientName}`)
+                      }
+                      title="Add follow-up schedule"
+                    >
+                      <CalendarPlus className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
+                    </Button>
+
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="h-7 w-7 rounded-xs border-slate-200 dark:border-slate-700 shadow-xs"
+                        >
+                          <MoreVertical className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-36 rounded-xs">
+                        <DropdownMenuItem
+                          onClick={() => handleUpdateStatus(item.id, "Checked in")}
+                          className="text-xs cursor-pointer"
+                        >
+                          <CheckCircle className="w-3 h-3 mr-1.5 text-emerald-500" />
+                          Check In
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => handleUpdateStatus(item.id, "Checked Out")}
+                          className="text-xs cursor-pointer"
+                        >
+                          <CheckCircle className="w-3 h-3 mr-1.5 text-sky-500" />
+                          Check Out
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => setCancelId(item.id)}
+                          className="text-xs cursor-pointer text-danger focus:text-danger"
+                        >
+                          <XCircle className="w-3 h-3 mr-1.5" />
+                          Cancel
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
 
       {/* Cancel Confirmation Dialog */}
       <Dialog open={!!cancelId} onOpenChange={() => setCancelId(null)}>

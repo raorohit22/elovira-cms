@@ -270,7 +270,7 @@ export const LabTestTableView: React.FC<LabTestTableViewProps> = ({
   return (
     <DataTable
       tableName="Lab Tests"
-      columns={columns as any}
+      columns={columns}
       data={labTests}
       sorting={sorting}
       setSorting={setSorting}

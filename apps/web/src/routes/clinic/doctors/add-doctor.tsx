@@ -5,9 +5,8 @@
 
 import { Link, useNavigate } from "react-router";
 import { ChevronLeft } from "lucide-react";
-import { toast } from "sonner";
 
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { DoctorForm } from "@/features/doctors/components/DoctorForm";
 import type { Doctor } from "@/features/doctors/types/doctor";
 import { useCreateDoctor } from "@/lib/hooks/use-doctors";

@@ -20,6 +20,7 @@ import {
   Avatar,
   AvatarImage,
   AvatarFallback,
+  Label,
 } from "@elovira/ui";
 import { Upload } from "lucide-react";
 import type { LabTest, LabTestStatus } from "../types/clinical";
@@ -111,9 +112,9 @@ export const ViewLabTestModal: React.FC<ViewLabTestModalProps> = ({
 
         {/* Status Modification */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block">
+          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block">
             Update Test Status
-          </label>
+          </Label>
           <Select
             value={labTest.status}
             onValueChange={(val) => onStatusChange?.(labTest.id, val as LabTestStatus)}

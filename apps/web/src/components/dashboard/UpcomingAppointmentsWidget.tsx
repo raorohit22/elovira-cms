@@ -154,7 +154,7 @@ export const UpcomingAppointmentsWidget: React.FC = () => {
 
       {/* Footer CTA */}
       <div className="p-4 pt-0">
-        <Link to={"/appointments" as any} className="block">
+        <Link to="/appointments" className="block">
           <Button
             type="button"
             variant="outline"

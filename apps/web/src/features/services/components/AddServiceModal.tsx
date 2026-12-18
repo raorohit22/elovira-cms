@@ -22,6 +22,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
 import type { ServiceFormData, ServiceStatus } from "../types/service";
 import { DEPARTMENTS } from "../types/service";
@@ -79,9 +80,9 @@ export const AddServiceModal: React.FC<AddServiceModalProps> = ({
         <div className="px-6 py-4 space-y-4">
           {/* Service Name */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Service Name <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               placeholder="e.g. General Consultation"
@@ -93,9 +94,9 @@ export const AddServiceModal: React.FC<AddServiceModalProps> = ({
 
           {/* Department */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Department <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Select value={department} onValueChange={setDepartment}>
               <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                 <SelectValue placeholder="Select Department" />
@@ -112,9 +113,9 @@ export const AddServiceModal: React.FC<AddServiceModalProps> = ({
 
           {/* Price */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Price ($) <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               type="number"
               min="0"
@@ -129,9 +130,9 @@ export const AddServiceModal: React.FC<AddServiceModalProps> = ({
 
           {/* Status */}
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Status <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Select value={status} onValueChange={(val) => setStatus(val as ServiceStatus)}>
               <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                 <SelectValue placeholder="Select Status" />

@@ -7,8 +7,7 @@
 
 import React, { useState } from "react";
 import { Plug, Settings, Trash2 } from "lucide-react";
-import { toast } from "sonner";
-import { Button, Switch } from "@elovira/ui";
+import { Button, Switch, toast } from "@elovira/ui";
 import mailIconSvg from "@/assets/img/icons/mail-icon.svg";
 import calenderIconSvg from "@/assets/img/icons/calender-icon.svg";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";

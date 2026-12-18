@@ -187,18 +187,20 @@ export const TermsAndConditionsView: React.FC = () => {
           {/* Quick Anchor Bar */}
           <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xs bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
             {TERMS_SECTIONS.map((sec) => (
-              <button
+              <Button
                 key={sec.id}
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => scrollToSection(sec.id)}
-                className={`px-2.5 py-1 text-xs rounded-xs font-medium transition-colors ${
+                className={`h-auto px-2.5 py-1 text-xs rounded-xs font-medium ${
                   activeSection === sec.id
-                    ? "bg-white dark:bg-slate-900 text-primary shadow-xs"
+                    ? "bg-white dark:bg-slate-900 text-primary shadow-xs hover:bg-white dark:hover:bg-slate-900 hover:text-primary"
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
                 {sec.title}
-              </button>
+              </Button>
             ))}
           </div>
 

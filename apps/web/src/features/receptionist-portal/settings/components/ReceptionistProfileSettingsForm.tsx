@@ -5,41 +5,48 @@
  * @module features/receptionist-portal/settings/components/ReceptionistProfileSettingsForm
  */
 
-import React, { useEffect, useState } from "react";
-import { Button, Input } from "@elovira/ui";
-import { toast } from "sonner";
+import React, { useMemo } from "react";
+import { Button, Input, toast, Label } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useMyProfile, useUpdateMyProfile } from "@/lib/hooks/use-iam-profile";
+
+const EMPTY_RECEPTIONIST_PROFILE = {
+  firstName: "",
+  lastName: "",
+  email: "",
+  phone: "",
+  address1: "",
+  address2: "",
+  country: "",
+  state: "",
+  city: "",
+  pincode: "",
+};
 
 export const ReceptionistProfileSettingsForm: React.FC = () => {
   const { data: me } = useMyProfile();
   const updateProfile = useUpdateMyProfile();
 
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [address1, setAddress1] = useState("");
-  const [address2, setAddress2] = useState("");
-  const [country, setCountry] = useState("");
-  const [state, setState] = useState("");
-  const [city, setCity] = useState("");
-  const [pincode, setPincode] = useState("");
-
-  useEffect(() => {
-    if (!me) return;
+  const baseProfile = useMemo(() => {
+    if (!me) return EMPTY_RECEPTIONIST_PROFILE;
     const parts = (me.fullName || "").trim().split(/\s+/);
     const meta = (me.profile || {}) as Record<string, unknown>;
-    setFirstName(me.firstName || parts[0] || "");
-    setLastName(me.lastName || parts.slice(1).join(" ") || "");
-    setEmail(me.email || "");
-    setPhone(String(meta.phone || ""));
-    setAddress1(String(meta.addressLine1 || meta.address || ""));
-    setAddress2(String(meta.addressLine2 || ""));
-    setCountry(String(meta.country || ""));
-    setState(String(meta.state || ""));
-    setCity(String(meta.city || ""));
-    setPincode(String(meta.pincode || meta.postalCode || ""));
+    return {
+      firstName: me.firstName || parts[0] || "",
+      lastName: me.lastName || parts.slice(1).join(" ") || "",
+      email: me.email || "",
+      phone: String(meta.phone || ""),
+      address1: String(meta.addressLine1 || meta.address || ""),
+      address2: String(meta.addressLine2 || ""),
+      country: String(meta.country || ""),
+      state: String(meta.state || ""),
+      city: String(meta.city || ""),
+      pincode: String(meta.pincode || meta.postalCode || ""),
+    };
   }, [me]);
+
+  const [form, setForm] = useServerDraft(baseProfile, me);
+  const { firstName, lastName, email, phone, address1, address2, country, state, city, pincode } = form;
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,16 +83,16 @@ export const ReceptionistProfileSettingsForm: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div><label className="text-xs font-semibold block mb-1.5">First Name *</label><Input value={firstName} onChange={(e) => setFirstName(e.target.value)} className="h-9 text-xs rounded-xs" required /></div>
-        <div><label className="text-xs font-semibold block mb-1.5">Last Name *</label><Input value={lastName} onChange={(e) => setLastName(e.target.value)} className="h-9 text-xs rounded-xs" required /></div>
-        <div><label className="text-xs font-semibold block mb-1.5">Email *</label><Input type="email" value={email} readOnly className="h-9 text-xs rounded-xs bg-slate-50 dark:bg-slate-800" /></div>
-        <div><label className="text-xs font-semibold block mb-1.5">Phone *</label><Input value={phone} onChange={(e) => setPhone(e.target.value)} className="h-9 text-xs rounded-xs" required /></div>
-        <div><label className="text-xs font-semibold block mb-1.5">Address Line 1</label><Input value={address1} onChange={(e) => setAddress1(e.target.value)} className="h-9 text-xs rounded-xs" /></div>
-        <div><label className="text-xs font-semibold block mb-1.5">Address Line 2</label><Input value={address2} onChange={(e) => setAddress2(e.target.value)} className="h-9 text-xs rounded-xs" /></div>
-        <div><label className="text-xs font-semibold block mb-1.5">City</label><Input value={city} onChange={(e) => setCity(e.target.value)} className="h-9 text-xs rounded-xs" /></div>
-        <div><label className="text-xs font-semibold block mb-1.5">State</label><Input value={state} onChange={(e) => setState(e.target.value)} className="h-9 text-xs rounded-xs" /></div>
-        <div><label className="text-xs font-semibold block mb-1.5">Country</label><Input value={country} onChange={(e) => setCountry(e.target.value)} className="h-9 text-xs rounded-xs" /></div>
-        <div><label className="text-xs font-semibold block mb-1.5">Pincode</label><Input value={pincode} onChange={(e) => setPincode(e.target.value)} className="h-9 text-xs rounded-xs" /></div>
+        <div><Label className="text-xs font-semibold block mb-1.5">First Name *</Label><Input value={firstName} onChange={(e) => setForm((p) => ({ ...p, firstName: e.target.value }))} className="h-9 text-xs rounded-xs" required /></div>
+        <div><Label className="text-xs font-semibold block mb-1.5">Last Name *</Label><Input value={lastName} onChange={(e) => setForm((p) => ({ ...p, lastName: e.target.value }))} className="h-9 text-xs rounded-xs" required /></div>
+        <div><Label className="text-xs font-semibold block mb-1.5">Email *</Label><Input type="email" value={email} readOnly className="h-9 text-xs rounded-xs bg-slate-50 dark:bg-slate-800" /></div>
+        <div><Label className="text-xs font-semibold block mb-1.5">Phone *</Label><Input value={phone} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} className="h-9 text-xs rounded-xs" required /></div>
+        <div><Label className="text-xs font-semibold block mb-1.5">Address Line 1</Label><Input value={address1} onChange={(e) => setForm((p) => ({ ...p, address1: e.target.value }))} className="h-9 text-xs rounded-xs" /></div>
+        <div><Label className="text-xs font-semibold block mb-1.5">Address Line 2</Label><Input value={address2} onChange={(e) => setForm((p) => ({ ...p, address2: e.target.value }))} className="h-9 text-xs rounded-xs" /></div>
+        <div><Label className="text-xs font-semibold block mb-1.5">City</Label><Input value={city} onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))} className="h-9 text-xs rounded-xs" /></div>
+        <div><Label className="text-xs font-semibold block mb-1.5">State</Label><Input value={state} onChange={(e) => setForm((p) => ({ ...p, state: e.target.value }))} className="h-9 text-xs rounded-xs" /></div>
+        <div><Label className="text-xs font-semibold block mb-1.5">Country</Label><Input value={country} onChange={(e) => setForm((p) => ({ ...p, country: e.target.value }))} className="h-9 text-xs rounded-xs" /></div>
+        <div><Label className="text-xs font-semibold block mb-1.5">Pincode</Label><Input value={pincode} onChange={(e) => setForm((p) => ({ ...p, pincode: e.target.value }))} className="h-9 text-xs rounded-xs" /></div>
       </div>
 
       <div className="flex justify-end pt-2">

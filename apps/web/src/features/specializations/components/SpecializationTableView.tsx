@@ -219,7 +219,7 @@ export const SpecializationTableView: React.FC<SpecializationTableViewProps> = (
   return (
     <DataTable
       tableName="Specializations"
-      columns={columns as any}
+      columns={columns}
       data={specializations}
       sorting={sorting}
       setSorting={setSorting}

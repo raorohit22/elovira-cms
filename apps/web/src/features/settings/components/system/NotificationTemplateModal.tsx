@@ -5,8 +5,8 @@
  * @module features/settings/components/system/NotificationTemplateModal
  */
 
-import React, { useEffect, useState } from "react";
-import { Button, Input, Label, Modal, Switch } from "@elovira/ui";
+import React, { useState } from "react";
+import { Button, Input, Label, Modal, Switch, Textarea } from "@elovira/ui";
 
 export interface NotificationTemplateFormData {
   name: string;
@@ -42,24 +42,37 @@ export const NotificationTemplateModal: React.FC<NotificationTemplateModalProps>
   item,
   onClose,
   onSave,
-}) => {
-  const [name, setName] = useState("");
-  const [subjectTemplate, setSubjectTemplate] = useState("");
-  const [bodyTemplate, setBodyTemplate] = useState("");
-  const [variablesText, setVariablesText] = useState("");
-  const [isActive, setIsActive] = useState(true);
-  const [error, setError] = useState("");
+}) => (
+  <Modal
+    isOpen={isOpen}
+    onClose={onClose}
+    title={item ? `Edit ${channel.toUpperCase()} Template` : `New ${channel.toUpperCase()} Template`}
+    className="max-w-md"
+  >
+    {isOpen ? (
+      <NotificationTemplateForm
+        key={`${channel}-${item?.id ?? "new"}`}
+        channel={channel}
+        item={item}
+        onClose={onClose}
+        onSave={onSave}
+      />
+    ) : null}
+  </Modal>
+);
 
-  useEffect(() => {
-    if (isOpen) {
-      setName(item?.name ?? "");
-      setSubjectTemplate(item?.subjectTemplate ?? "");
-      setBodyTemplate(item?.bodyTemplate ?? "");
-      setVariablesText((item?.variables ?? []).join(", "));
-      setIsActive(item?.isActive !== false);
-      setError("");
-    }
-  }, [isOpen, item]);
+const NotificationTemplateForm: React.FC<Omit<NotificationTemplateModalProps, "isOpen">> = ({
+  channel,
+  item,
+  onClose,
+  onSave,
+}) => {
+  const [name, setName] = useState(item?.name ?? "");
+  const [subjectTemplate, setSubjectTemplate] = useState(item?.subjectTemplate ?? "");
+  const [bodyTemplate, setBodyTemplate] = useState(item?.bodyTemplate ?? "");
+  const [variablesText, setVariablesText] = useState((item?.variables ?? []).join(", "));
+  const [isActive, setIsActive] = useState(item?.isActive !== false);
+  const [error, setError] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,12 +98,6 @@ export const NotificationTemplateModal: React.FC<NotificationTemplateModalProps>
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={item ? `Edit ${channel.toUpperCase()} Template` : `New ${channel.toUpperCase()} Template`}
-      className="max-w-md"
-    >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1.5">
           <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -125,7 +132,7 @@ export const NotificationTemplateModal: React.FC<NotificationTemplateModalProps>
           <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             Template Body <span className="text-rose-500">*</span>
           </Label>
-          <textarea
+          <Textarea
             value={bodyTemplate}
             onChange={(e) => {
               setBodyTemplate(e.target.value);
@@ -133,7 +140,7 @@ export const NotificationTemplateModal: React.FC<NotificationTemplateModalProps>
             }}
             rows={4}
             placeholder="Use {{patientName}}, {{date}}, {{doctorName}}..."
-            className="w-full text-xs rounded-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none"
+            className="text-xs rounded-xs resize-none"
           />
         </div>
 
@@ -167,6 +174,5 @@ export const NotificationTemplateModal: React.FC<NotificationTemplateModalProps>
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };

@@ -128,7 +128,7 @@ export const NewslettersTableView: React.FC<NewslettersTableViewProps> = ({
   return (
     <DataTable
       tableName="Newsletters"
-      columns={columns as any}
+      columns={columns}
       data={data}
       sorting={sorting}
       setSorting={setSorting}

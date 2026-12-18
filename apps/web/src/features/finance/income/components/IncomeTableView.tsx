@@ -86,13 +86,15 @@ export const IncomeTableView: React.FC<IncomeTableViewProps> = ({
           <DataTableColumnHeader column={column} title="Income Name" />
         ),
         cell: ({ row }) => (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="xs"
             onClick={() => onEdit(row.original)}
-            className="font-semibold text-slate-900 dark:text-slate-100 hover:text-primary dark:hover:text-primary transition-colors text-xs text-left"
+            className="h-auto px-0 py-0 hover:bg-transparent font-semibold text-slate-900 dark:text-slate-100 hover:text-primary dark:hover:text-primary text-xs text-left justify-start"
           >
             {row.original.incomeName}
-          </button>
+          </Button>
         ),
         meta: {
           className: "min-w-[200px]",
@@ -254,7 +256,7 @@ export const IncomeTableView: React.FC<IncomeTableViewProps> = ({
   return (
     <DataTable
       tableName="Income"
-      columns={columns as any}
+      columns={columns}
       data={incomeRecords}
       sorting={sorting}
       setSorting={setSorting}

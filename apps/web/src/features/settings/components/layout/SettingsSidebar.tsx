@@ -23,6 +23,7 @@ import {
   Settings2,
   ChevronDown,
 } from "lucide-react";
+import { Button } from "@elovira/ui";
 import { cn } from "@/lib/utils";
 
 interface SettingsMenuItem {
@@ -160,13 +161,14 @@ export const SettingsSidebar: React.FC = () => {
           return (
             <div key={category.id} className="rounded-xs overflow-hidden">
               {/* Category Header Button */}
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={() => toggleCategory(category.id)}
                 className={cn(
-                  "w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-xs transition-colors text-left",
+                  "w-full h-auto flex items-center justify-between px-3 py-2 text-sm font-medium rounded-xs text-left",
                   isCategoryActive
-                    ? "text-primary dark:text-primary font-semibold bg-primary/5 dark:bg-primary/10"
+                    ? "text-primary dark:text-primary font-semibold bg-primary/5 dark:bg-primary/10 hover:bg-primary/10"
                     : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                 )}
                 aria-expanded={isOpen}
@@ -181,7 +183,7 @@ export const SettingsSidebar: React.FC = () => {
                     isOpen && "rotate-180"
                   )}
                 />
-              </button>
+              </Button>
 
               {/* Collapsible Submenu Items */}
               {isOpen && (

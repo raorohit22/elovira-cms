@@ -4,10 +4,9 @@
  * @module features/receptionist-portal/queue/components/ReceptionistGenerateTokenForm
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ArrowLeft, Ticket } from "lucide-react";
-import { toast } from "sonner";
 import {
   Button,
   Card,
@@ -18,6 +17,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Label,
 } from "@elovira/ui";
 import { useDoctors } from "@/lib/hooks/use-doctors";
 import { usePatients } from "@/lib/hooks/use-patients";
@@ -34,24 +35,19 @@ export const ReceptionistGenerateTokenForm: React.FC = () => {
   const [priority, setPriority] = useState<"NORMAL" | "URGENT" | "EMERGENCY">("NORMAL");
   const [roomNumber, setRoomNumber] = useState("Consultation Room 1");
 
-  useEffect(() => {
-    if (!patientId && patients[0]?.id) setPatientId(patients[0].id);
-  }, [patients, patientId]);
-
-  useEffect(() => {
-    if (!practitionerId && doctors[0]?.id) setPractitionerId(doctors[0].id);
-  }, [doctors, practitionerId]);
+  const resolvedPatientId = patientId || patients[0]?.id || "";
+  const resolvedPractitionerId = practitionerId || doctors[0]?.id || "";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!patientId || !practitionerId) {
+    if (!resolvedPatientId || !resolvedPractitionerId) {
       toast.error("Please select both a registered patient and attending doctor");
       return;
     }
     try {
       const ticket = await checkInMutation.mutateAsync({
-        patientId,
-        practitionerId,
+        patientId: resolvedPatientId,
+        practitionerId: resolvedPractitionerId,
         priority,
         roomNumber,
       });
@@ -85,10 +81,10 @@ export const ReceptionistGenerateTokenForm: React.FC = () => {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs font-semibold text-foreground mb-1 block">
+                <Label className="text-xs font-semibold text-foreground mb-1 block">
                   Patient <span className="text-destructive">*</span>
-                </label>
-                <Select value={patientId} onValueChange={setPatientId}>
+                </Label>
+                <Select value={resolvedPatientId} onValueChange={setPatientId}>
                   <SelectTrigger className="h-9 text-xs rounded-xs">
                     <SelectValue placeholder="Select registered patient" />
                   </SelectTrigger>
@@ -103,10 +99,10 @@ export const ReceptionistGenerateTokenForm: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-foreground mb-1 block">
+                <Label className="text-xs font-semibold text-foreground mb-1 block">
                   Attending Doctor <span className="text-destructive">*</span>
-                </label>
-                <Select value={practitionerId} onValueChange={setPractitionerId}>
+                </Label>
+                <Select value={resolvedPractitionerId} onValueChange={setPractitionerId}>
                   <SelectTrigger className="h-9 text-xs rounded-xs">
                     <SelectValue placeholder="Select doctor" />
                   </SelectTrigger>
@@ -123,9 +119,9 @@ export const ReceptionistGenerateTokenForm: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs font-semibold text-foreground mb-1 block">
+                <Label className="text-xs font-semibold text-foreground mb-1 block">
                   Consultation Room / Counter
-                </label>
+                </Label>
                 <Input
                   value={roomNumber}
                   onChange={(e) => setRoomNumber(e.target.value)}
@@ -134,9 +130,9 @@ export const ReceptionistGenerateTokenForm: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-foreground mb-1 block">
+                <Label className="text-xs font-semibold text-foreground mb-1 block">
                   Queue Priority
-                </label>
+                </Label>
                 <Select value={priority} onValueChange={(v) => setPriority(v as typeof priority)}>
                   <SelectTrigger className="h-9 text-xs rounded-xs">
                     <SelectValue />

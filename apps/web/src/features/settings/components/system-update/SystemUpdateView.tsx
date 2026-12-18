@@ -5,10 +5,10 @@
  * @module features/settings/components/system-update/SystemUpdateView
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { CheckCircle2, ChevronDown, Info, Key, RefreshCw, ShieldCheck, User } from "lucide-react";
-import { toast } from "sonner";
-import { Button, Input, Label } from "@elovira/ui";
+import { Button, Input, Label, toast } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { apiClient } from "@/lib/api-client";
 import { useTenantSetting } from "@/lib/hooks/use-settings";
 import { EMPTY_SYSTEM_UPDATE_INFO } from "../../constants/settings-defaults";
@@ -19,27 +19,26 @@ export const SystemUpdateView: React.FC = () => {
     "system.update_info",
     EMPTY_SYSTEM_UPDATE_INFO,
   );
-  const [updateInfo, setUpdateInfo] = useState<SystemUpdateInfo>(EMPTY_SYSTEM_UPDATE_INFO);
-  const [purchaseKey, setPurchaseKey] = useState("");
-  const [userName, setUserName] = useState("");
+  const updateInfo = useMemo<SystemUpdateInfo>(
+    () => ({
+      ...EMPTY_SYSTEM_UPDATE_INFO,
+      ...savedInfo,
+      changelog: Array.isArray(savedInfo?.changelog) ? savedInfo.changelog : [],
+    }),
+    [savedInfo],
+  );
+  const baseRegistration = useMemo(
+    () => ({
+      purchaseKey: savedInfo?.purchaseKey || "",
+      userName: savedInfo?.userName || "",
+    }),
+    [savedInfo],
+  );
+  const [registration, setRegistration] = useServerDraft(baseRegistration, savedInfo);
+  const { purchaseKey, userName } = registration;
   const [isChecking, setIsChecking] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [expandedVersions, setExpandedVersions] = useState<Record<string, boolean>>({});
-
-  useEffect(() => {
-    if (savedInfo) {
-      setUpdateInfo({
-        ...EMPTY_SYSTEM_UPDATE_INFO,
-        ...savedInfo,
-        changelog: Array.isArray(savedInfo.changelog) ? savedInfo.changelog : [],
-      });
-      setPurchaseKey(savedInfo.purchaseKey || "");
-      setUserName(savedInfo.userName || "");
-      if (savedInfo.changelog?.[0]?.version) {
-        setExpandedVersions({ [savedInfo.changelog[0].version]: true });
-      }
-    }
-  }, [savedInfo]);
 
   const handleCheckForUpdates = async () => {
     setIsChecking(true);
@@ -133,7 +132,7 @@ export const SystemUpdateView: React.FC = () => {
               id="purchase-key"
               type="text"
               value={purchaseKey}
-              onChange={(e) => setPurchaseKey(e.target.value)}
+              onChange={(e) => setRegistration((p) => ({ ...p, purchaseKey: e.target.value }))}
               placeholder="e.g. ELOVIRA-XXXXX-YYYYY"
               className="h-9 text-xs rounded-xs font-mono"
               required
@@ -148,7 +147,7 @@ export const SystemUpdateView: React.FC = () => {
               id="user-name"
               type="text"
               value={userName}
-              onChange={(e) => setUserName(e.target.value)}
+              onChange={(e) => setRegistration((p) => ({ ...p, userName: e.target.value }))}
               placeholder="Registered clinical organization"
               className="h-9 text-xs rounded-xs"
               required
@@ -166,21 +165,27 @@ export const SystemUpdateView: React.FC = () => {
         <div className="space-y-3 pt-2">
           <h4 className="text-xs font-semibold text-slate-900 dark:text-white uppercase tracking-wider">Release Changelog</h4>
           <div className="space-y-2">
-            {updateInfo.changelog.map((entry) => {
-              const isOpen = expandedVersions[entry.version] ?? false;
+            {updateInfo.changelog.map((entry, idx) => {
+              const isOpen = expandedVersions[entry.version] ?? idx === 0;
               return (
                 <div key={entry.version} className="border border-slate-200 dark:border-slate-800 rounded-xs overflow-hidden">
-                  <button
+                  <Button
                     type="button"
-                    onClick={() => setExpandedVersions((prev) => ({ ...prev, [entry.version]: !prev[entry.version] }))}
-                    className="w-full flex items-center justify-between p-3 text-left bg-slate-50/70 dark:bg-slate-800/50 hover:bg-slate-100"
+                    variant="ghost"
+                    onClick={() =>
+                      setExpandedVersions((prev) => ({
+                        ...prev,
+                        [entry.version]: !(prev[entry.version] ?? idx === 0),
+                      }))
+                    }
+                    className="w-full h-auto flex items-center justify-between p-3 rounded-none text-left bg-slate-50/70 dark:bg-slate-800/50 hover:bg-slate-100"
                   >
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-slate-900 dark:text-white">{entry.version}</span>
                       <span className="text-[11px] text-slate-500">({entry.date})</span>
                     </div>
                     <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />
-                  </button>
+                  </Button>
                   {isOpen && (
                     <ul className="p-3 space-y-1.5 text-xs text-slate-600 dark:text-slate-300 list-disc list-inside bg-white dark:bg-slate-900">
                       {entry.notes.map((note, idx) => (

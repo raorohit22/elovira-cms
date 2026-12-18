@@ -236,7 +236,7 @@ export const ContactTableView: React.FC<ContactTableViewProps> = ({
   return (
     <DataTable
       tableName="Contacts"
-      columns={columns as any}
+      columns={columns}
       data={contacts}
       sorting={sorting}
       setSorting={setSorting}

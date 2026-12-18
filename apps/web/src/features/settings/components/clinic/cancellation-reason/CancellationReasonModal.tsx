@@ -5,7 +5,7 @@
  * @module features/settings/components/clinic/cancellation-reason/CancellationReasonModal
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Modal,
   Button,
@@ -34,21 +34,33 @@ export const CancellationReasonModal: React.FC<CancellationReasonModalProps> = (
   onClose,
   onSave,
   item,
-}) => {
-  const [reason, setReason] = useState("");
-  const [isRequired, setIsRequired] = useState(false);
-  const [isActive, setIsActive] = useState(true);
-  const [error, setError] = useState("");
+}) => (
+  <Modal
+    isOpen={isOpen}
+    onClose={onClose}
+    title={item ? "Edit Cancellation Reason" : "Add Cancellation Reason"}
+    className="max-w-md"
+  >
+    {isOpen ? (
+      <CancellationReasonForm
+        key={item?.id ?? "new"}
+        onClose={onClose}
+        onSave={onSave}
+        item={item}
+      />
+    ) : null}
+  </Modal>
+);
 
-  // Populate or reset form when modal opens
-  useEffect(() => {
-    if (isOpen) {
-      setReason(item ? item.reason : "");
-      setIsRequired(item ? item.isRequired : false);
-      setIsActive(item ? item.status === "Active" : true);
-      setError("");
-    }
-  }, [isOpen, item]);
+const CancellationReasonForm: React.FC<Omit<CancellationReasonModalProps, "isOpen">> = ({
+  onClose,
+  onSave,
+  item,
+}) => {
+  const [reason, setReason] = useState(item ? item.reason : "");
+  const [isRequired, setIsRequired] = useState(item ? item.isRequired : false);
+  const [isActive, setIsActive] = useState(item ? item.status === "Active" : true);
+  const [error, setError] = useState("");
 
   /** Form submit handler with validation */
   const handleSubmit = (e: React.FormEvent) => {
@@ -70,12 +82,6 @@ export const CancellationReasonModal: React.FC<CancellationReasonModalProps> = (
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={item ? "Edit Cancellation Reason" : "Add Cancellation Reason"}
-      className="max-w-md"
-    >
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Reason Input */}
         <div className="space-y-1.5">
@@ -141,6 +147,5 @@ export const CancellationReasonModal: React.FC<CancellationReasonModalProps> = (
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };

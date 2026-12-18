@@ -5,7 +5,7 @@
  * @module features/settings/components/website/login-register/SocialProviderModal
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Modal,
   Button,
@@ -34,26 +34,6 @@ export const SocialProviderModal: React.FC<SocialProviderModalProps> = ({
   provider,
   onSave,
 }) => {
-  const [clientId, setClientId] = useState("");
-  const [clientSecret, setClientSecret] = useState("");
-  const [callbackUrl, setCallbackUrl] = useState("");
-
-  useEffect(() => {
-    if (isOpen && provider) {
-      setClientId(provider.clientId ?? "");
-      setClientSecret(provider.clientSecret ?? "");
-      setCallbackUrl(provider.callbackUrl ?? "");
-    }
-  }, [isOpen, provider]);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (provider) {
-      onSave({ clientId, clientSecret, callbackUrl }, provider.id);
-    }
-    onClose();
-  };
-
   if (!provider) return null;
 
   return (
@@ -63,6 +43,40 @@ export const SocialProviderModal: React.FC<SocialProviderModalProps> = ({
       title={`${provider.name} Configuration`}
       className="max-w-md"
     >
+      {isOpen ? (
+        <SocialProviderForm
+          key={provider.id}
+          onClose={onClose}
+          provider={provider}
+          onSave={onSave}
+        />
+      ) : null}
+    </Modal>
+  );
+};
+
+interface SocialProviderFormProps {
+  onClose: () => void;
+  provider: SocialAuthProviderItem;
+  onSave: SocialProviderModalProps["onSave"];
+}
+
+const SocialProviderForm: React.FC<SocialProviderFormProps> = ({
+  onClose,
+  provider,
+  onSave,
+}) => {
+  const [clientId, setClientId] = useState(provider.clientId ?? "");
+  const [clientSecret, setClientSecret] = useState(provider.clientSecret ?? "");
+  const [callbackUrl, setCallbackUrl] = useState(provider.callbackUrl ?? "");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave({ clientId, clientSecret, callbackUrl }, provider.id);
+    onClose();
+  };
+
+  return (
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Client ID / App ID */}
         <div className="space-y-1.5">
@@ -124,6 +138,5 @@ export const SocialProviderModal: React.FC<SocialProviderModalProps> = ({
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };

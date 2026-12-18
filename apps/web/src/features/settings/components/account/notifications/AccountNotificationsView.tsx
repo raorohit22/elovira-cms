@@ -5,13 +5,16 @@
  * @module features/settings/components/account/notifications/AccountNotificationsView
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Bell, CalendarClock, CalendarX, FileText, HeartPulse, CircleDollarSign, AlertOctagon, Check } from "lucide-react";
-import { toast } from "sonner";
-import { Button, Switch } from "@elovira/ui";
+import { Button, Switch, toast } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useProfilePreference } from "@/lib/hooks/use-iam-profile";
 import { useTenantSetting } from "@/lib/hooks/use-settings";
 import type { AccountNotificationItem } from "../../../types/settings";
+
+const EMPTY_MATRIX: AccountNotificationItem[] = [];
+const EMPTY_OVERRIDES: MatrixOverride = {};
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   "calendar-time": CalendarClock,
@@ -27,21 +30,25 @@ type MatrixOverride = Record<string, { email: boolean; sms: boolean; inApp: bool
 export const AccountNotificationsView: React.FC = () => {
   const { data: tenantMatrix, isLoading: loadingCatalog } = useTenantSetting<AccountNotificationItem[]>(
     "account.notifications",
-    [],
+    EMPTY_MATRIX,
   );
   const { value: userOverrides, isLoading: loadingUser, isSaving, save } =
-    useProfilePreference<MatrixOverride>("notificationMatrix", {});
+    useProfilePreference<MatrixOverride>("notificationMatrix", EMPTY_OVERRIDES);
 
-  const [notifications, setNotifications] = useState<AccountNotificationItem[]>([]);
+  const baseNotifications = useMemo(
+    () =>
+      (tenantMatrix || []).map((item) => {
+        const override = userOverrides[item.id];
+        return override ? { ...item, ...override } : item;
+      }),
+    [tenantMatrix, userOverrides],
+  );
+
+  const [notifications, setNotifications, resetNotifications] = useServerDraft(
+    baseNotifications,
+    baseNotifications,
+  );
   const [isSaved, setIsSaved] = useState(false);
-
-  useEffect(() => {
-    const merged = (tenantMatrix || []).map((item) => {
-      const override = userOverrides[item.id];
-      return override ? { ...item, ...override } : item;
-    });
-    setNotifications(merged);
-  }, [tenantMatrix, userOverrides]);
 
   const toggleChannel = (id: string, channel: "email" | "sms" | "inApp", val: boolean) => {
     setNotifications((prev) =>
@@ -66,11 +73,7 @@ export const AccountNotificationsView: React.FC = () => {
   };
 
   const handleCancel = () => {
-    const reset = (tenantMatrix || []).map((item) => {
-      const override = userOverrides[item.id];
-      return override ? { ...item, ...override } : item;
-    });
-    setNotifications(reset);
+    resetNotifications();
     setIsSaved(false);
   };
 

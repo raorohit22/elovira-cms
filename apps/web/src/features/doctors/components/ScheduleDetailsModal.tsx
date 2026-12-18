@@ -12,7 +12,7 @@
  * @module features/doctors/components/ScheduleDetailsModal
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Clock, Calendar, Save, X } from "lucide-react";
 import {
   Modal,
@@ -31,6 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import type { Doctor } from "../types/doctor";
 
 export interface ScheduleDetailsModalProps {
@@ -73,7 +74,10 @@ export const ScheduleDetailsModal: React.FC<ScheduleDetailsModalProps> = ({
   const [toTime, setToTime] = useState("17:00");
   const [recurrence, setRecurrence] = useState("1 Week");
   const [session, setSession] = useState("Morning");
-  const [location, setLocation] = useState("Downtown Medical Clinic");
+  const [location, setLocation] = useServerDraft(
+    doctor?.clinic || "Downtown Medical Clinic",
+    `${doctor?.id ?? ""}-${isOpen}`,
+  );
   const [activeDays, setActiveDays] = useState<boolean[]>([
     true,
     true,
@@ -83,12 +87,6 @@ export const ScheduleDetailsModal: React.FC<ScheduleDetailsModalProps> = ({
     false,
     false,
   ]);
-
-  useEffect(() => {
-    if (doctor) {
-      setLocation(doctor.clinic || "Downtown Medical Clinic");
-    }
-  }, [doctor]);
 
   const toggleDay = (index: number) => {
     setActiveDays((prev) => {
@@ -290,11 +288,13 @@ export const ScheduleDetailsModal: React.FC<ScheduleDetailsModalProps> = ({
             {WEEK_DAYS.map((day, idx) => {
               const isSelected = activeDays[idx];
               return (
-                <button
+                <Button
                   key={idx}
                   type="button"
+                  variant={isSelected ? "default" : "outline"}
+                  size="icon-xs"
                   onClick={() => toggleDay(idx)}
-                  className={`w-9 h-9 rounded-full text-xs font-semibold flex items-center justify-center transition-all cursor-pointer border ${
+                  className={`w-9 h-9 rounded-full text-xs font-semibold ${
                     isSelected
                       ? "bg-primary text-white border-primary shadow-xs"
                       : "bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700"
@@ -302,7 +302,7 @@ export const ScheduleDetailsModal: React.FC<ScheduleDetailsModalProps> = ({
                   title={`${day.name} (${isSelected ? "Active" : "Off"})`}
                 >
                   {day.char}
-                </button>
+                </Button>
               );
             })}
           </div>

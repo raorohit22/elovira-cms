@@ -5,7 +5,7 @@
  * @module features/settings/components/website/localization/LocalizationSettingsView
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRightLeft, Save } from "lucide-react";
 import {
@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { apiClient } from "@/lib/api-client";
 
 interface LocalizationPrefs {
@@ -49,26 +50,24 @@ export const LocalizationSettingsView: React.FC = () => {
     queryFn: () => apiClient.get<CurrencyDef[]>("/localization/currencies"),
   });
 
-  const [timezone, setTimezone] = useState("(+5:30) GMT");
-  const [startWeekOn, setStartWeekOn] = useState("Monday");
-  const [dateFormat, setDateFormat] = useState("YYYY-MM-DD");
-  const [timeFormat, setTimeFormat] = useState("24 Hours");
-  const [defaultCurrency, setDefaultCurrency] = useState("USD");
+  const baseLocalization = useMemo(
+    () => ({
+      timezone: prefs?.timezone || "(+5:30) GMT",
+      startWeekOn: prefs?.startWeekOn || "Monday",
+      dateFormat: prefs?.dateFormat || "YYYY-MM-DD",
+      timeFormat: prefs?.timeFormat || "24 Hours",
+      defaultCurrency: prefs?.defaultCurrency || "USD",
+    }),
+    [prefs],
+  );
+  const [form, setForm] = useServerDraft(baseLocalization, prefs);
+  const { timezone, startWeekOn, dateFormat, timeFormat, defaultCurrency } = form;
   const [feedback, setFeedback] = useState("");
 
   const [convAmount, setConvAmount] = useState("100");
   const [convFrom, setConvFrom] = useState("USD");
   const [convTo, setConvTo] = useState("INR");
   const [convOutput, setConvOutput] = useState("");
-
-  useEffect(() => {
-    if (!prefs) return;
-    setTimezone(prefs.timezone || "(+5:30) GMT");
-    setStartWeekOn(prefs.startWeekOn || "Monday");
-    setDateFormat(prefs.dateFormat || "YYYY-MM-DD");
-    setTimeFormat(prefs.timeFormat || "24 Hours");
-    setDefaultCurrency(prefs.defaultCurrency || "USD");
-  }, [prefs]);
 
   const saveMutation = useMutation({
     mutationFn: () =>
@@ -111,7 +110,7 @@ export const LocalizationSettingsView: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
             <Label className="text-xs font-semibold">Timezone</Label>
-            <Select value={timezone} onValueChange={setTimezone}>
+            <Select value={timezone} onValueChange={(v) => setForm((p) => ({ ...p, timezone: v }))}>
               <SelectTrigger className="h-9 text-xs rounded-xs"><SelectValue /></SelectTrigger>
               <SelectContent className="rounded-xs">
                 <SelectItem value="(+5:30) GMT">(+5:30) IST - Asia/Kolkata</SelectItem>
@@ -123,7 +122,7 @@ export const LocalizationSettingsView: React.FC = () => {
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs font-semibold">Start Week On</Label>
-            <Select value={startWeekOn} onValueChange={setStartWeekOn}>
+            <Select value={startWeekOn} onValueChange={(v) => setForm((p) => ({ ...p, startWeekOn: v }))}>
               <SelectTrigger className="h-9 text-xs rounded-xs"><SelectValue /></SelectTrigger>
               <SelectContent className="rounded-xs">
                 <SelectItem value="Monday">Monday</SelectItem>
@@ -134,7 +133,7 @@ export const LocalizationSettingsView: React.FC = () => {
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs font-semibold">Date Format</Label>
-            <Select value={dateFormat} onValueChange={setDateFormat}>
+            <Select value={dateFormat} onValueChange={(v) => setForm((p) => ({ ...p, dateFormat: v }))}>
               <SelectTrigger className="h-9 text-xs rounded-xs"><SelectValue /></SelectTrigger>
               <SelectContent className="rounded-xs">
                 <SelectItem value="YYYY-MM-DD">YYYY-MM-DD</SelectItem>
@@ -145,7 +144,7 @@ export const LocalizationSettingsView: React.FC = () => {
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs font-semibold">Time Format</Label>
-            <Select value={timeFormat} onValueChange={setTimeFormat}>
+            <Select value={timeFormat} onValueChange={(v) => setForm((p) => ({ ...p, timeFormat: v }))}>
               <SelectTrigger className="h-9 text-xs rounded-xs"><SelectValue /></SelectTrigger>
               <SelectContent className="rounded-xs">
                 <SelectItem value="24 Hours">24 Hours</SelectItem>
@@ -155,7 +154,7 @@ export const LocalizationSettingsView: React.FC = () => {
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs font-semibold">Default Currency</Label>
-            <Input value={defaultCurrency} onChange={(e) => setDefaultCurrency(e.target.value.toUpperCase())} className="h-9 text-xs rounded-xs font-mono" />
+            <Input value={defaultCurrency} onChange={(e) => setForm((p) => ({ ...p, defaultCurrency: e.target.value.toUpperCase() }))} className="h-9 text-xs rounded-xs font-mono" />
           </div>
         </div>
         {feedback && <p className="text-xs text-primary">{feedback}</p>}

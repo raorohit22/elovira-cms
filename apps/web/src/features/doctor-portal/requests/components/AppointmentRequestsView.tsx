@@ -26,8 +26,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  toast,
 } from "@elovira/ui";
-import { toast } from "sonner";
 import {
   useDoctorAppointmentRequests,
   useTriageAppointmentRequest,
@@ -39,9 +39,13 @@ export const AppointmentRequestsView: React.FC = () => {
   const { data, isLoading } = useDoctorAppointmentRequests();
   const triageMutation = useTriageAppointmentRequest();
 
-  const requests: DoctorAppointmentRequestItem[] = Array.isArray(data)
-    ? data
-    : ((data as unknown as { requests?: DoctorAppointmentRequestItem[] })?.requests ?? []);
+  const requests: DoctorAppointmentRequestItem[] = useMemo(
+    () =>
+      Array.isArray(data)
+        ? data
+        : ((data as unknown as { requests?: DoctorAppointmentRequestItem[] })?.requests ?? []),
+    [data],
+  );
 
   const [acceptedCount, setAcceptedCount] = useState(0);
   const [declinedCount, setDeclinedCount] = useState(0);

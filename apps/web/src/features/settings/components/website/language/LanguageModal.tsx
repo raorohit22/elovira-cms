@@ -5,7 +5,7 @@
  * @module features/settings/components/website/language/LanguageModal
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Modal,
   Button,
@@ -35,23 +35,34 @@ export const LanguageModal: React.FC<LanguageModalProps> = ({
   onClose,
   onSave,
   item,
-}) => {
-  const [name, setName] = useState("");
-  const [code, setCode] = useState("");
-  const [isRtl, setIsRtl] = useState(false);
-  const [isActive, setIsActive] = useState(true);
-  const [error, setError] = useState("");
+}) => (
+  <Modal
+    isOpen={isOpen}
+    onClose={onClose}
+    title={item ? "Edit Language" : "Add New Language"}
+    className="max-w-md"
+  >
+    {isOpen ? (
+      <LanguageForm
+        key={item?.id ?? "new"}
+        onClose={onClose}
+        onSave={onSave}
+        item={item}
+      />
+    ) : null}
+  </Modal>
+);
 
-  // Populate or reset form when modal opens
-  useEffect(() => {
-    if (isOpen) {
-      setName(item ? item.name : "");
-      setCode(item ? item.code : "");
-      setIsRtl(item ? item.isRtl : false);
-      setIsActive(item ? item.status === "Active" : true);
-      setError("");
-    }
-  }, [isOpen, item]);
+const LanguageForm: React.FC<Omit<LanguageModalProps, "isOpen">> = ({
+  onClose,
+  onSave,
+  item,
+}) => {
+  const [name, setName] = useState(item ? item.name : "");
+  const [code, setCode] = useState(item ? item.code : "");
+  const [isRtl, setIsRtl] = useState(item ? item.isRtl : false);
+  const [isActive, setIsActive] = useState(item ? item.status === "Active" : true);
+  const [error, setError] = useState("");
 
   /** Form submit handler with validation */
   const handleSubmit = (e: React.FormEvent) => {
@@ -78,12 +89,6 @@ export const LanguageModal: React.FC<LanguageModalProps> = ({
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={item ? "Edit Language" : "Add New Language"}
-      className="max-w-md"
-    >
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Language Name */}
         <div className="space-y-1.5">
@@ -165,6 +170,5 @@ export const LanguageModal: React.FC<LanguageModalProps> = ({
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };

@@ -8,7 +8,6 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { ChevronDown, Download, FileSpreadsheet, FileText } from "lucide-react";
-import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import {
   Button,
@@ -16,6 +15,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  toast,
 } from "@elovira/ui";
 import { AppointmentReportFilterCard } from "@/features/administration/reports/components/AppointmentReportFilterCard";
 import { AppointmentReportStatsCards } from "@/features/administration/reports/components/AppointmentReportStatsCards";

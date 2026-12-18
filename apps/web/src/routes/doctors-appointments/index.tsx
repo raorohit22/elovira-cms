@@ -14,10 +14,10 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  toast,
 } from "@elovira/ui";
 import { DoctorAppointmentsList } from "@/features/doctor-portal/appointments/components/DoctorAppointmentsList";
 import { NewAppointmentModal } from "@/features/doctor-dashboard/components/NewAppointmentModal";
-import { toast } from "sonner";
 
 export default function DoctorAppointmentsPage() {
   const [modalOpen, setModalOpen] = useState(false);

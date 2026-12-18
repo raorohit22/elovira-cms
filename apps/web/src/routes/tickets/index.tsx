@@ -6,9 +6,8 @@
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { TicketsTableView } from "@/features/support/tickets/components/TicketsTableView";
 import { TicketModal } from "@/features/support/tickets/components/TicketModal";
 import { DeleteTicketModal } from "@/features/support/tickets/components/DeleteTicketModal";

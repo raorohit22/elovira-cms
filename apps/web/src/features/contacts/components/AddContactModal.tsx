@@ -21,6 +21,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
 
 export interface AddContactModalProps {
@@ -96,9 +97,9 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
             <div>
-              <label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
+              <Label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
                 First Name <span className="text-red-500">*</span>
-              </label>
+              </Label>
               <Input
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
@@ -107,9 +108,9 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
               />
             </div>
             <div>
-              <label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
+              <Label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
                 Last Name <span className="text-red-500">*</span>
-              </label>
+              </Label>
               <Input
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
@@ -121,9 +122,9 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
             <div>
-              <label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
+              <Label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
                 Email <span className="text-red-500">*</span>
-              </label>
+              </Label>
               <Input
                 type="email"
                 value={contactEmail}
@@ -133,9 +134,9 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
               />
             </div>
             <div>
-              <label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
+              <Label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
                 Phone <span className="text-red-500">*</span>
-              </label>
+              </Label>
               <Input
                 type="tel"
                 value={contactPhone}
@@ -147,9 +148,9 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
           </div>
 
           <div className="mb-3">
-            <label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
+            <Label className="text-sm font-normal text-slate-700 dark:text-slate-300 mb-2 block">
               Contact Type <span className="text-red-500">*</span>
-            </label>
+            </Label>
             <Select value={role} onValueChange={setRole}>
               <SelectTrigger className="border-slate-200 dark:border-slate-700 h-10 rounded-md shadow-xs">
                 <SelectValue placeholder="Select type" />

@@ -4,7 +4,7 @@
  * @module features/finance/expenses/components/AddExpenseModal
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   Modal,
   Button,
@@ -14,6 +14,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Label,
 } from "@elovira/ui";
 import type { ExpenseCategory, ExpenseFormData, ExpenseStatus, PaymentMethod } from "../types/expense";
 
@@ -46,10 +47,8 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("Bank Transfer");
   const [status, setStatus] = useState<ExpenseStatus>("Approved");
 
-  useEffect(() => {
-    if (!category && categories[0]?.name) setCategory(categories[0].name);
-    if (!purchasedById && staffOptions[0]?.id) setPurchasedById(staffOptions[0].id);
-  }, [categories, staffOptions, category, purchasedById]);
+  const resolvedCategory = category || categories[0]?.name || "";
+  const resolvedPurchasedById = purchasedById || staffOptions[0]?.id || "";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,10 +56,10 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
 
     await onAdd({
       expenseName: expenseName.trim(),
-      category: category || "CONSUMABLES",
+      category: resolvedCategory || "CONSUMABLES",
       amount: Number(amount) || 0,
       date,
-      purchasedById: purchasedById || staffOptions[0]?.id || "staff_system",
+      purchasedById: resolvedPurchasedById || "staff_system",
       paymentMethod,
       status,
     });
@@ -73,14 +72,14 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
     <Modal isOpen={isOpen} onClose={onClose} title="New Expense" className="sm:max-w-lg" bodyClassName="p-5 max-h-[85vh] overflow-y-auto">
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Expense Name *</label>
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">Expense Name *</Label>
           <Input placeholder="e.g. Surgical Consumables" value={expenseName} onChange={(e) => setExpenseName(e.target.value)} className="h-9 text-xs" required />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Category *</label>
-            <Select value={category} onValueChange={setCategory}>
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">Category *</Label>
+            <Select value={resolvedCategory} onValueChange={setCategory}>
               <SelectTrigger className="h-9 text-xs">
                 <SelectValue placeholder="Select Category" />
               </SelectTrigger>
@@ -95,19 +94,19 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Amount ($) *</label>
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">Amount ($) *</Label>
             <Input type="number" min="0" step="any" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value === "" ? "" : Number(e.target.value))} className="h-9 text-xs" required />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Date *</label>
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">Date *</Label>
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-9 text-xs" required />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Payment Method *</label>
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">Payment Method *</Label>
             <Select value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as PaymentMethod)}>
               <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -122,8 +121,8 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Purchased By *</label>
-            <Select value={purchasedById} onValueChange={setPurchasedById}>
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">Purchased By *</Label>
+            <Select value={resolvedPurchasedById} onValueChange={setPurchasedById}>
               <SelectTrigger className="h-9 text-xs">
                 <SelectValue placeholder="Select Staff" />
               </SelectTrigger>
@@ -138,7 +137,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Status *</label>
+            <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">Status *</Label>
             <Select value={status} onValueChange={(v) => setStatus(v as ExpenseStatus)}>
               <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>

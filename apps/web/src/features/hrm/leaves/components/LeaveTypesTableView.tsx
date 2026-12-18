@@ -88,13 +88,15 @@ export const LeaveTypesTableView: React.FC<LeaveTypesTableViewProps> = ({
         ),
         cell: ({ row }) => (
           <div className="py-1">
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="xs"
               onClick={() => onEdit(row.original)}
-              className="font-semibold text-slate-900 dark:text-slate-100 hover:text-primary dark:hover:text-primary transition-colors text-xs text-left block"
+              className="h-auto px-0 py-0 hover:bg-transparent font-semibold text-slate-900 dark:text-slate-100 hover:text-primary dark:hover:text-primary text-xs text-left justify-start block"
             >
               {row.original.name}
-            </button>
+            </Button>
             {row.original.description && (
               <span className="text-[11px] text-slate-500 block truncate max-w-[280px]">
                 {row.original.description}
@@ -215,7 +217,7 @@ export const LeaveTypesTableView: React.FC<LeaveTypesTableViewProps> = ({
   return (
     <DataTable
       tableName="Leave Types"
-      columns={columns as any}
+      columns={columns}
       data={leaveTypes}
       sorting={sorting}
       setSorting={setSorting}

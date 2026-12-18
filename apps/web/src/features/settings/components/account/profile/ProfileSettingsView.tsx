@@ -5,9 +5,8 @@
  * @module features/settings/components/account/profile/ProfileSettingsView
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Check, Upload, User as UserIcon } from "lucide-react";
-import { toast } from "sonner";
 import {
   Button,
   Input,
@@ -17,12 +16,14 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
 } from "@elovira/ui";
 import {
   useGeographicCities,
   useGeographicCountries,
   useGeographicStates,
 } from "@/lib/hooks/use-geographic";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useMyProfile, useUpdateMyProfile } from "@/lib/hooks/use-iam-profile";
 import type { ProfileConfig } from "../../../types/settings";
 
@@ -66,12 +67,9 @@ export const ProfileSettingsView: React.FC = () => {
   const { data: states = [] } = useGeographicStates();
   const { data: cities = [] } = useGeographicCities();
 
-  const [config, setConfig] = useState<ProfileConfig>(EMPTY_PROFILE);
+  const baseConfig = useMemo(() => profileFromUser(me), [me]);
+  const [config, setConfig] = useServerDraft(baseConfig, me);
   const [isSaved, setIsSaved] = useState(false);
-
-  useEffect(() => {
-    if (me) setConfig(profileFromUser(me));
-  }, [me]);
 
   const updateField = <K extends keyof ProfileConfig>(field: K, value: ProfileConfig[K]) => {
     setConfig((prev) => ({ ...prev, [field]: value }));

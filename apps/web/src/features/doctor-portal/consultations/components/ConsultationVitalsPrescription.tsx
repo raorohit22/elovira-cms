@@ -7,7 +7,7 @@
 
 import React, { useState } from "react";
 import { Plus, Trash2, CheckCircle2 } from "lucide-react";
-import { Button, Input } from "@elovira/ui";
+import { Button, Input, Label } from "@elovira/ui";
 
 export interface ConsultationMedicineItem {
   id: string;
@@ -84,7 +84,7 @@ export const ConsultationVitalsPrescription: React.FC<ConsultationVitalsPrescrip
         </div>
         <div className="grid grid-cols-2 gap-2.5 text-xs">
           <div>
-            <label className="block text-slate-500 mb-1">Temperature</label>
+            <Label className="block text-slate-500 mb-1">Temperature</Label>
             <Input
               value={temp}
               onChange={(e) => setTemp(e.target.value)}
@@ -92,7 +92,7 @@ export const ConsultationVitalsPrescription: React.FC<ConsultationVitalsPrescrip
             />
           </div>
           <div>
-            <label className="block text-slate-500 mb-1">Pulse Rate</label>
+            <Label className="block text-slate-500 mb-1">Pulse Rate</Label>
             <Input
               value={pulse}
               onChange={(e) => setPulse(e.target.value)}
@@ -100,7 +100,7 @@ export const ConsultationVitalsPrescription: React.FC<ConsultationVitalsPrescrip
             />
           </div>
           <div>
-            <label className="block text-slate-500 mb-1">Blood Pressure</label>
+            <Label className="block text-slate-500 mb-1">Blood Pressure</Label>
             <Input
               value={bp}
               onChange={(e) => setBp(e.target.value)}
@@ -108,7 +108,7 @@ export const ConsultationVitalsPrescription: React.FC<ConsultationVitalsPrescrip
             />
           </div>
           <div>
-            <label className="block text-slate-500 mb-1">Respiratory Rate</label>
+            <Label className="block text-slate-500 mb-1">Respiratory Rate</Label>
             <Input
               value={respiration}
               onChange={(e) => setRespiration(e.target.value)}

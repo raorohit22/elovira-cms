@@ -271,7 +271,7 @@ export const InvoiceTableView: React.FC<InvoiceTableViewProps> = ({
   return (
     <DataTable
       tableName="Invoices"
-      columns={columns as any}
+      columns={columns}
       data={invoices}
       sorting={sorting}
       setSorting={setSorting}

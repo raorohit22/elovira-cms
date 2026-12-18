@@ -5,9 +5,8 @@
 
 import { useMemo, useState } from "react";
 import { Loader2, Plus } from "lucide-react";
-import { toast } from "sonner";
 
-import { Badge, Button } from "@elovira/ui";
+import { Badge, Button, toast } from "@elovira/ui";
 import { DoctorScheduleTableView } from "@/features/doctors/components/DoctorScheduleTableView";
 import { ScheduleDetailsModal } from "@/features/doctors/components/ScheduleDetailsModal";
 import type { Doctor } from "@/features/doctors/types/doctor";

@@ -9,7 +9,7 @@
  * @module features/support/contact-messages/components/ContactMessageModal
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -38,27 +38,37 @@ export const ContactMessageModal: React.FC<ContactMessageModalProps> = ({
   onOpenChange,
   message,
   onSave,
+}) => (
+  <Dialog open={open} onOpenChange={onOpenChange}>
+    <DialogContent className="w-full sm:max-w-md p-6 rounded-xs border border-slate-200 dark:border-slate-800 shadow-xs">
+      <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
+        <DialogTitle className="text-base font-semibold text-slate-900 dark:text-white">
+          {message ? "Edit Contact Message" : "Add Contact Message"}
+        </DialogTitle>
+      </DialogHeader>
+      {open ? (
+        <ContactMessageForm
+          key={message?.id ?? "new"}
+          onOpenChange={onOpenChange}
+          message={message}
+          onSave={onSave}
+        />
+      ) : null}
+    </DialogContent>
+  </Dialog>
+);
+
+const ContactMessageForm: React.FC<Omit<ContactMessageModalProps, "open">> = ({
+  onOpenChange,
+  message,
+  onSave,
 }) => {
   const isEditing = Boolean(message);
 
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [messageText, setMessageText] = useState("");
-
-  useEffect(() => {
-    if (message) {
-      setName(message.name);
-      setEmail(message.email);
-      setPhone(message.phone);
-      setMessageText(message.message);
-    } else {
-      setName("");
-      setEmail("");
-      setPhone("");
-      setMessageText("");
-    }
-  }, [message, open]);
+  const [name, setName] = useState(message?.name ?? "");
+  const [email, setEmail] = useState(message?.email ?? "");
+  const [phone, setPhone] = useState(message?.phone ?? "");
+  const [messageText, setMessageText] = useState(message?.message ?? "");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,14 +89,6 @@ export const ContactMessageModal: React.FC<ContactMessageModalProps> = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-full sm:max-w-md p-6 rounded-xs border border-slate-200 dark:border-slate-800 shadow-xs">
-        <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
-          <DialogTitle className="text-base font-semibold text-slate-900 dark:text-white">
-            {isEditing ? "Edit Contact Message" : "Add Contact Message"}
-          </DialogTitle>
-        </DialogHeader>
-
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           {/* Name */}
           <div className="space-y-1.5">
@@ -167,7 +169,5 @@ export const ContactMessageModal: React.FC<ContactMessageModalProps> = ({
             </Button>
           </div>
         </form>
-      </DialogContent>
-    </Dialog>
   );
 };

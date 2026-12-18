@@ -23,8 +23,8 @@ import type {
   DashboardWidgetPreference,
   UnifiedDashboardTelemetry,
 } from '@elovira/contracts';
-import { Alert, AlertDescription, AlertTitle, Button } from '@elovira/ui';
-import { ShieldAlert } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle, Button, EmptyState, Skeleton } from '@elovira/ui';
+import { LayoutGrid, ShieldAlert } from 'lucide-react';
 import { nextWidgetSize } from '../constants/dashboard-catalog';
 import { SortableDashboardWidgetCard } from './SortableDashboardWidgetCard';
 import { WidgetRenderer } from './WidgetRenderer';
@@ -47,16 +47,13 @@ export interface DashboardGridCanvasProps {
 function DashboardLoadingSkeleton() {
   return (
     <div className="space-y-4">
-      <div className="h-14 animate-pulse rounded-sm bg-slate-200/70 dark:bg-slate-800/70" />
+      <Skeleton className="h-14 w-full rounded-sm" />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[1, 2, 3, 4].map((n) => (
-          <div
-            key={n}
-            className="h-28 animate-pulse rounded-sm bg-slate-200/70 dark:bg-slate-800/70"
-          />
+          <Skeleton key={n} className="h-28 w-full rounded-sm" />
         ))}
       </div>
-      <div className="h-64 animate-pulse rounded-sm bg-slate-200/70 dark:bg-slate-800/70" />
+      <Skeleton className="h-64 w-full rounded-sm" />
     </div>
   );
 }
@@ -111,22 +108,22 @@ export function DashboardGridCanvas({
 
   if (displayedWidgets.length === 0) {
     return (
-      <div className="rounded-sm border border-dashed border-slate-300 bg-white p-8 text-center dark:border-slate-700 dark:bg-slate-900">
-        <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-          No visible widgets in the &ldquo;{activeViewLabel}&rdquo; view.
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Open &ldquo;Customize Dashboard&rdquo; to enable widgets or reset your personalized layout.
-        </p>
-        <div className="mt-4 flex items-center justify-center gap-2">
-          <Button type="button" size="sm" variant="outline" onClick={onOpenDrawer}>
-            Manage Widgets
-          </Button>
-          <Button type="button" size="sm" onClick={onResetLayout}>
-            Reset Default Layout
-          </Button>
-        </div>
-      </div>
+      <EmptyState
+        className="rounded-sm border border-dashed border-border bg-card"
+        icon={<LayoutGrid className="size-5" />}
+        title={`No visible widgets in the "${activeViewLabel}" view.`}
+        description='Open "Customize Dashboard" to enable widgets or reset your personalized layout.'
+        action={
+          <div className="flex items-center justify-center gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={onOpenDrawer}>
+              Manage Widgets
+            </Button>
+            <Button type="button" size="sm" onClick={onResetLayout}>
+              Reset Default Layout
+            </Button>
+          </div>
+        }
+      />
     );
   }
 

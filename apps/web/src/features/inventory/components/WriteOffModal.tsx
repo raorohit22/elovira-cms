@@ -27,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
   Badge,
+  Label,
 } from "@elovira/ui";
 import { Trash2 } from "lucide-react";
 import type { ExpiryAlertItem } from "../types/inventory";
@@ -104,9 +105,9 @@ export const WriteOffModal: React.FC<WriteOffModalProps> = ({
         {/* Quantity and Write-off Date */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Quantity to Write-off <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Input
               required
               type="number"
@@ -119,9 +120,9 @@ export const WriteOffModal: React.FC<WriteOffModalProps> = ({
           </div>
 
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Write-off Date <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <DatePicker
               date={writeOffDate}
               setDate={setWriteOffDate}
@@ -134,9 +135,9 @@ export const WriteOffModal: React.FC<WriteOffModalProps> = ({
         {/* Reason and Disposal Method */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Reason <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Select value={reason} onValueChange={setReason}>
               <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                 <SelectValue />
@@ -158,9 +159,9 @@ export const WriteOffModal: React.FC<WriteOffModalProps> = ({
           </div>
 
           <div>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Disposal Method <span className="text-rose-500">*</span>
-            </label>
+            </Label>
             <Select value={method} onValueChange={setMethod}>
               <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                 <SelectValue />
@@ -185,9 +186,9 @@ export const WriteOffModal: React.FC<WriteOffModalProps> = ({
 
         {/* Authorized By */}
         <div>
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
             Authorized By / Supervising Pharmacist <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Input
             required
             placeholder="Dr. Emily Watson, PharmD"
@@ -199,9 +200,9 @@ export const WriteOffModal: React.FC<WriteOffModalProps> = ({
 
         {/* Notes */}
         <div>
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+          <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
             Audit Trail & Disposal Notes
-          </label>
+          </Label>
           <Textarea
             rows={2}
             placeholder="Disposal certificate reference, witness signature notes..."

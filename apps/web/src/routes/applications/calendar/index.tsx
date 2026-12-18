@@ -6,13 +6,13 @@
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { ChevronDown, Download, FileText, Plus } from "lucide-react";
-import { toast } from "sonner";
 import {
   Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  toast,
 } from "@elovira/ui";
 import { PageHeader } from "@/components/common/PageHeader";
 import { AddEventModal } from "@/features/calendar/components/AddEventModal";

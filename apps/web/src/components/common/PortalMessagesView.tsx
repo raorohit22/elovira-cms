@@ -5,10 +5,9 @@
  * @module components/common/PortalMessagesView
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Paperclip, Search, Send } from "lucide-react";
-import { Button, Card, Input } from "@elovira/ui";
-import { toast } from "sonner";
+import { Button, Card, Input, toast } from "@elovira/ui";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth";
 import {
@@ -41,12 +40,6 @@ export const PortalMessagesView: React.FC<PortalMessagesViewProps> = ({
         (!q || c.name.toLowerCase().includes(q) || c.role.toLowerCase().includes(q)),
     );
   }, [contacts, search, user?.id]);
-
-  useEffect(() => {
-    if (!selectedId && visibleContacts.length > 0) {
-      setSelectedId(visibleContacts[0].id);
-    }
-  }, [selectedId, visibleContacts]);
 
   const selectedContact: WorkspaceContactUser | undefined =
     visibleContacts.find((c) => c.id === selectedId) ?? visibleContacts[0];

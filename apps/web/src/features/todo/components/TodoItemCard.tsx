@@ -31,9 +31,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  StatusBadge,
 } from "@elovira/ui";
 import { AvatarGroup } from "@/components/common/AvatarGroup";
-import { StatusBadge } from "@/components/common/StatusBadge";
 import type { TodoItem, TodoTag } from "../types/todo";
 import { cn } from "@/lib/utils";
 
@@ -92,10 +92,12 @@ export const TodoItemCard: React.FC<TodoItemCardProps> = ({
           />
 
           {/* Star Favorite Button */}
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-xs"
             onClick={() => onToggleStar(todo.id)}
-            className="text-slate-300 hover:text-amber-400 dark:text-slate-600 dark:hover:text-amber-400 transition-colors shrink-0"
+            className="h-auto w-auto p-0 hover:bg-transparent text-slate-300 hover:text-amber-400 dark:text-slate-600 dark:hover:text-amber-400 shrink-0"
             aria-label={todo.isStarred ? "Unstar todo" : "Star todo"}
           >
             <Star
@@ -106,7 +108,7 @@ export const TodoItemCard: React.FC<TodoItemCardProps> = ({
                   : "text-slate-400"
               )}
             />
-          </button>
+          </Button>
 
           {/* Todo Title with Strike-through */}
           <div className="min-w-0 pr-2">

@@ -7,10 +7,9 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { toast } from "sonner";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { AddExpenseCategoryModal } from "@/features/finance/expenses/components/AddExpenseCategoryModal";
 import { EditExpenseCategoryModal } from "@/features/finance/expenses/components/EditExpenseCategoryModal";
 import { ExpenseCategoriesTableView } from "@/features/finance/expenses/components/ExpenseCategoriesTableView";

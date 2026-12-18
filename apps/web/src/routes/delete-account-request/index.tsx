@@ -8,9 +8,8 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { DeleteAccountRequestsTableView } from "@/features/administration/delete-account-requests/components/DeleteAccountRequestsTableView";
 import { CancelRequestModal } from "@/features/administration/delete-account-requests/components/CancelRequestModal";
 import { DeleteRequestModal } from "@/features/administration/delete-account-requests/components/DeleteRequestModal";

@@ -35,6 +35,10 @@ export default defineConfig([
               name: '@tanstack/react-router',
               message: 'Routing uses react-router. Import navigation primitives from "react-router" or "@/router/navigation".',
             },
+            {
+              name: 'sonner',
+              message: 'Import toast and Toaster from "@elovira/ui" instead of "sonner" directly.',
+            },
           ],
           patterns: [
             {

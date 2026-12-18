@@ -13,9 +13,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  toast,
 } from "@elovira/ui";
 import { DoctorPrescriptionsList } from "@/features/doctor-portal/prescriptions/components/DoctorPrescriptionsList";
-import { toast } from "sonner";
 
 export default function DoctorPrescriptionsPage() {
   const handleExport = (format: string) => {

@@ -7,6 +7,8 @@
 
 import React, { useState } from "react";
 import {
+  Alert,
+  AlertDescription,
   Badge,
   Button,
   Input,
@@ -66,7 +68,11 @@ export const UserOverridesTab: React.FC<{ userId: string }> = ({ userId }) => {
   return (
     <div className="space-y-4">
       <form onSubmit={handleCreate} className="p-3.5 border border-slate-200 dark:border-slate-800 rounded-xs space-y-3 bg-slate-50/40 dark:bg-slate-900/30">
-        {errorMsg && <div className="p-2 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xs">{errorMsg}</div>}
+        {errorMsg && (
+          <Alert variant="destructive" className="py-2 px-3 bg-rose-50 border-rose-200 rounded-xs">
+            <AlertDescription className="text-xs text-rose-700">{errorMsg}</AlertDescription>
+          </Alert>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div className="space-y-1 sm:col-span-2">
             <Label className="text-[11px]">Permission</Label>

@@ -14,11 +14,14 @@
  * @module features/hrm/designation/components/AddDesignationModal
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Modal,
   Button,
   Input,
+  Label,
+  RadioGroup,
+  RadioGroupItem,
   Textarea,
   DatePicker,
   Select,
@@ -58,16 +61,12 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
   const [createdDate, setCreatedDate] = useState<Date | undefined>(new Date());
   const [description, setDescription] = useState("");
 
-  useEffect(() => {
-    if (!department && departmentOptions[0]) {
-      setDepartment(departmentOptions[0]);
-    }
-  }, [departmentOptions, department]);
+  const resolvedDepartment = department || departmentOptions[0] || "";
 
   const resetForm = () => {
     setType("Staff");
     setName("");
-    setDepartment(departmentOptions[0] || "");
+    setDepartment("");
     setStatus("Active");
     setCreatedDate(new Date());
     setDescription("");
@@ -79,7 +78,7 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
 
     onAdd({
       name: name.trim(),
-      department,
+      department: resolvedDepartment,
       type,
       description: description.trim(),
       status,
@@ -104,40 +103,40 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Designation Classification (Staff / Doctor) */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Staff Classification
-          </label>
-          <div className="flex items-center gap-6 pt-1">
-            <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-700 dark:text-slate-300">
-              <input
-                type="radio"
-                name="designation-type"
-                value="Staff"
-                checked={type === "Staff"}
-                onChange={() => setType("Staff")}
-                className="w-4 h-4 text-primary border-slate-300 focus:ring-primary"
-              />
-              Staff
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-700 dark:text-slate-300">
-              <input
-                type="radio"
-                name="designation-type"
-                value="Doctor"
-                checked={type === "Doctor"}
-                onChange={() => setType("Doctor")}
-                className="w-4 h-4 text-primary border-slate-300 focus:ring-primary"
-              />
-              Doctor
-            </label>
-          </div>
+          </Label>
+          <RadioGroup
+            value={type}
+            onValueChange={(value) => setType(value as "Staff" | "Doctor")}
+            className="flex items-center gap-6 pt-1"
+          >
+            <div className="flex items-center gap-2">
+              <RadioGroupItem value="Staff" id="designation-type-staff" />
+              <Label
+                htmlFor="designation-type-staff"
+                className="cursor-pointer text-xs font-medium text-slate-700 dark:text-slate-300"
+              >
+                Staff
+              </Label>
+            </div>
+            <div className="flex items-center gap-2">
+              <RadioGroupItem value="Doctor" id="designation-type-doctor" />
+              <Label
+                htmlFor="designation-type-doctor"
+                className="cursor-pointer text-xs font-medium text-slate-700 dark:text-slate-300"
+              >
+                Doctor
+              </Label>
+            </div>
+          </RadioGroup>
         </div>
 
         {/* Designation Name */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Designation Name <span className="text-rose-500">*</span>
-          </label>
+          </Label>
           <Input
             placeholder="e.g. Registered Nurse"
             value={name}
@@ -149,10 +148,10 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
 
         {/* Department Selection */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Department <span className="text-rose-500">*</span>
-          </label>
-          <Select value={department} onValueChange={setDepartment}>
+          </Label>
+          <Select value={resolvedDepartment} onValueChange={setDepartment}>
             <SelectTrigger className="h-9 text-xs">
               <SelectValue placeholder="Select Department" />
             </SelectTrigger>
@@ -168,9 +167,9 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
 
         {/* Status */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Status
-          </label>
+          </Label>
           <Select
             value={status}
             onValueChange={(val) => setStatus(val as DesignationStatus)}
@@ -191,9 +190,9 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
 
         {/* Created Date (DatePicker) */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Created Date
-          </label>
+          </Label>
           <DatePicker
             date={createdDate}
             setDate={setCreatedDate}
@@ -203,9 +202,9 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
 
         {/* Description */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+          <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Description
-          </label>
+          </Label>
           <Textarea
             placeholder="Brief overview of duties and responsibilities..."
             rows={3}

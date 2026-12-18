@@ -102,13 +102,15 @@ export const StaffsTableView: React.FC<StaffsTableViewProps> = ({
               </span>
             )}
             <div>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => onView(row.original)}
-                className="font-semibold text-slate-900 dark:text-slate-100 hover:text-primary dark:hover:text-primary transition-colors text-sm text-left block"
+                className="h-auto px-0 py-0 hover:bg-transparent font-semibold text-slate-900 dark:text-slate-100 hover:text-primary dark:hover:text-primary text-sm text-left justify-start block"
               >
                 {row.original.name}
-              </button>
+              </Button>
               <span className="text-[11px] font-mono text-slate-500 block leading-tight">
                 {row.original.staffId}
               </span>
@@ -269,7 +271,7 @@ export const StaffsTableView: React.FC<StaffsTableViewProps> = ({
   return (
     <DataTable
       tableName="Staffs"
-      columns={columns as any}
+      columns={columns}
       data={staffs}
       sorting={sorting}
       setSorting={setSorting}

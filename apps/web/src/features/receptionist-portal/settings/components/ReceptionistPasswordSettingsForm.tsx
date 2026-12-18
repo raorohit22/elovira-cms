@@ -7,8 +7,7 @@
 
 import React, { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { Button, Input } from "@elovira/ui";
-import { toast } from "sonner";
+import { Button, Input, toast, Label } from "@elovira/ui";
 import { useChangePassword } from "@/lib/hooks/use-iam-profile";
 
 export const ReceptionistPasswordSettingsForm: React.FC = () => {
@@ -50,16 +49,23 @@ export const ReceptionistPasswordSettingsForm: React.FC = () => {
         <p className="text-xs text-muted-foreground mt-0.5">Ensure your receptionist terminal account is secured with a strong password.</p>
       </div>
       <div>
-        <label className="text-xs font-semibold block mb-1.5">Current Password *</label>
+        <Label className="text-xs font-semibold block mb-1.5">Current Password *</Label>
         <div className="relative">
           <Input type={showCurrent ? "text" : "password"} value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="h-9 text-xs rounded-xs pr-9" required />
-          <button type="button" onClick={() => setShowCurrent(!showCurrent)} className="absolute right-2.5 top-2.5 text-muted-foreground">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            onClick={() => setShowCurrent(!showCurrent)}
+            aria-label={showCurrent ? "Hide current password" : "Show current password"}
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:bg-transparent"
+          >
             {showCurrent ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          </button>
+          </Button>
         </div>
       </div>
-      <div><label className="text-xs font-semibold block mb-1.5">New Password *</label><Input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="h-9 text-xs rounded-xs" required /></div>
-      <div><label className="text-xs font-semibold block mb-1.5">Confirm New Password *</label><Input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="h-9 text-xs rounded-xs" required /></div>
+      <div><Label className="text-xs font-semibold block mb-1.5">New Password *</Label><Input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="h-9 text-xs rounded-xs" required /></div>
+      <div><Label className="text-xs font-semibold block mb-1.5">Confirm New Password *</Label><Input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="h-9 text-xs rounded-xs" required /></div>
       <div className="flex justify-end">
         <Button type="submit" size="sm" disabled={changePassword.isPending} className="h-8 text-xs rounded-xs bg-primary text-white">
           {changePassword.isPending ? "Updating..." : "Update Password"}

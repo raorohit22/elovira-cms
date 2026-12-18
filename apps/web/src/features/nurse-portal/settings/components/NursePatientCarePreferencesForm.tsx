@@ -5,9 +5,9 @@
  * @module features/nurse-portal/settings/components/NursePatientCarePreferencesForm
  */
 
-import React, { useEffect, useState } from "react";
-import { Button, Switch, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@elovira/ui";
-import { toast } from "sonner";
+import React from "react";
+import { Button, Switch, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, toast, Label } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useProfilePreference } from "@/lib/hooks/use-iam-profile";
 
 const DEFAULTS = {
@@ -19,12 +19,8 @@ const DEFAULTS = {
 };
 
 export const NursePatientCarePreferencesForm: React.FC = () => {
-  const { value, save, isSaving } = useProfilePreference("nursePatientCarePrefs", DEFAULTS);
-  const [form, setForm] = useState(DEFAULTS);
-
-  useEffect(() => {
-    setForm({ ...DEFAULTS, ...value });
-  }, [value]);
+  const { value, me, save, isSaving } = useProfilePreference("nursePatientCarePrefs", DEFAULTS);
+  const [form, setForm] = useServerDraft(value, me);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,7 +40,7 @@ export const NursePatientCarePreferencesForm: React.FC = () => {
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
         <div>
-          <label className="text-xs font-semibold text-foreground mb-1 block">Default Vitals Recording Interval</label>
+          <Label className="text-xs font-semibold text-foreground mb-1 block">Default Vitals Recording Interval</Label>
           <Select value={form.vitalsInterval} onValueChange={(vitalsInterval) => setForm((p) => ({ ...p, vitalsInterval }))}>
             <SelectTrigger className="h-8 text-xs rounded-xs"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -56,7 +52,7 @@ export const NursePatientCarePreferencesForm: React.FC = () => {
           </Select>
         </div>
         <div>
-          <label className="text-xs font-semibold text-foreground mb-1 block">Default Patient View</label>
+          <Label className="text-xs font-semibold text-foreground mb-1 block">Default Patient View</Label>
           <Select value={form.patientView} onValueChange={(patientView) => setForm((p) => ({ ...p, patientView }))}>
             <SelectTrigger className="h-8 text-xs rounded-xs"><SelectValue /></SelectTrigger>
             <SelectContent>

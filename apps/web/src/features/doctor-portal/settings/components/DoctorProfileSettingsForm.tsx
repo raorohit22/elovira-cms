@@ -5,12 +5,36 @@
  * @module features/doctor-portal/settings/components/DoctorProfileSettingsForm
  */
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useMemo, useRef } from "react";
 import { Upload, Save } from "lucide-react";
-import { Button, Input } from "@elovira/ui";
-import { toast } from "sonner";
+import {
+  Button,
+  Input,
+  Textarea,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  toast,
+  Label,
+} from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useMyProfile, useUpdateMyProfile } from "@/lib/hooks/use-iam-profile";
 import { useDepartments } from "@/lib/hooks/use-departments";
+
+const EMPTY_DOC_PROFILE = {
+  firstName: "",
+  lastName: "",
+  email: "",
+  phone: "",
+  designation: "",
+  department: "",
+  experience: "",
+  licenseId: "",
+  bio: "",
+  avatar: "",
+};
 
 export const DoctorProfileSettingsForm: React.FC = () => {
   const { data: me } = useMyProfile();
@@ -18,32 +42,26 @@ export const DoctorProfileSettingsForm: React.FC = () => {
   const updateProfile = useUpdateMyProfile();
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [designation, setDesignation] = useState("");
-  const [department, setDepartment] = useState("");
-  const [experience, setExperience] = useState("");
-  const [licenseId, setLicenseId] = useState("");
-  const [bio, setBio] = useState("");
-  const [avatar, setAvatar] = useState("");
-
-  useEffect(() => {
-    if (!me) return;
+  const baseProfile = useMemo(() => {
+    if (!me) return EMPTY_DOC_PROFILE;
     const parts = (me.fullName || "").trim().split(/\s+/);
     const meta = (me.profile || {}) as Record<string, unknown>;
-    setFirstName(me.firstName || parts[0] || "");
-    setLastName(me.lastName || parts.slice(1).join(" ") || "");
-    setEmail(me.email || "");
-    setPhone(String(meta.phone || ""));
-    setDesignation(String(meta.designation || ""));
-    setDepartment(String(meta.department || ""));
-    setExperience(String(meta.experience || ""));
-    setLicenseId(String(meta.licenseId || ""));
-    setBio(String(meta.bio || ""));
-    setAvatar(String(meta.avatar || ""));
+    return {
+      firstName: me.firstName || parts[0] || "",
+      lastName: me.lastName || parts.slice(1).join(" ") || "",
+      email: me.email || "",
+      phone: String(meta.phone || ""),
+      designation: String(meta.designation || ""),
+      department: String(meta.department || ""),
+      experience: String(meta.experience || ""),
+      licenseId: String(meta.licenseId || ""),
+      bio: String(meta.bio || ""),
+      avatar: String(meta.avatar || ""),
+    };
   }, [me]);
+
+  const [form, setForm] = useServerDraft(baseProfile, me);
+  const { firstName, lastName, email, phone, designation, department, experience, licenseId, bio, avatar } = form;
 
   const deptNames = Array.from(
     new Set([
@@ -57,7 +75,10 @@ export const DoctorProfileSettingsForm: React.FC = () => {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === "string") setAvatar(reader.result);
+      if (typeof reader.result === "string") {
+        const nextAvatar = reader.result;
+        setForm((p) => ({ ...p, avatar: nextAvatar }));
+      }
     };
     reader.readAsDataURL(file);
   };
@@ -129,7 +150,7 @@ export const DoctorProfileSettingsForm: React.FC = () => {
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={() => setAvatar("")}
+                onClick={() => setForm((p) => ({ ...p, avatar: "" }))}
                 className="h-7 text-xs text-rose-500 hover:text-rose-600"
               >
                 Remove
@@ -144,33 +165,33 @@ export const DoctorProfileSettingsForm: React.FC = () => {
         {/* Form Inputs Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
+            <Label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
               First Name <span className="text-danger">*</span>
-            </label>
+            </Label>
             <Input
               value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
+              onChange={(e) => setForm((p) => ({ ...p, firstName: e.target.value }))}
               className="h-8 text-xs rounded-xs"
               required
             />
           </div>
 
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
+            <Label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
               Last Name <span className="text-danger">*</span>
-            </label>
+            </Label>
             <Input
               value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
+              onChange={(e) => setForm((p) => ({ ...p, lastName: e.target.value }))}
               className="h-8 text-xs rounded-xs"
               required
             />
           </div>
 
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
+            <Label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
               Email Address <span className="text-danger">*</span>
-            </label>
+            </Label>
             <Input
               type="email"
               value={email}
@@ -181,79 +202,85 @@ export const DoctorProfileSettingsForm: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
+            <Label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
               Phone Number <span className="text-danger">*</span>
-            </label>
+            </Label>
             <Input
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
               className="h-8 text-xs rounded-xs"
               required
             />
           </div>
 
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
+            <Label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
               Designation
-            </label>
+            </Label>
             <Input
               value={designation}
-              onChange={(e) => setDesignation(e.target.value)}
+              onChange={(e) => setForm((p) => ({ ...p, designation: e.target.value }))}
               className="h-8 text-xs rounded-xs"
             />
           </div>
 
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
+            <Label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
               Department
-            </label>
-            <select
-              value={department}
-              onChange={(e) => setDepartment(e.target.value)}
-              className="w-full h-8 rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2 text-xs"
+            </Label>
+            <Select
+              value={department || "__none__"}
+              onValueChange={(value) =>
+                setForm((p) => ({ ...p, department: value === "__none__" ? "" : value }))
+              }
             >
-              <option value="">Select Department</option>
-              {deptNames.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="w-full h-8 text-xs rounded-xs">
+                <SelectValue placeholder="Select Department" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">Select Department</SelectItem>
+                {deptNames.map((name) => (
+                  <SelectItem key={name} value={name}>
+                    {name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
+            <Label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
               Years of Experience
-            </label>
+            </Label>
             <Input
               type="number"
               value={experience}
-              onChange={(e) => setExperience(e.target.value)}
+              onChange={(e) => setForm((p) => ({ ...p, experience: e.target.value }))}
               className="h-8 text-xs rounded-xs"
             />
           </div>
 
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
+            <Label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
               Medical License ID
-            </label>
+            </Label>
             <Input
               value={licenseId}
-              onChange={(e) => setLicenseId(e.target.value)}
+              onChange={(e) => setForm((p) => ({ ...p, licenseId: e.target.value }))}
               className="h-8 text-xs rounded-xs"
             />
           </div>
         </div>
 
         <div className="mt-3.5">
-          <label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
+          <Label className="block text-slate-700 dark:text-slate-300 font-medium mb-1">
             Biography & Summary
-          </label>
-          <textarea
+          </Label>
+          <Textarea
             value={bio}
-            onChange={(e) => setBio(e.target.value)}
+            onChange={(e) => setForm((p) => ({ ...p, bio: e.target.value }))}
             rows={3}
-            className="w-full p-2.5 border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900 text-xs leading-relaxed"
+            className="rounded-xs text-xs leading-relaxed"
           />
         </div>
       </div>

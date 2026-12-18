@@ -5,9 +5,8 @@
 
 import React, { useState } from "react";
 import { Plus } from "lucide-react";
-import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
 import { ContactTableView } from "@/features/contacts/components/ContactTableView";
 import { AddContactModal } from "@/features/contacts/components/AddContactModal";
 import type { Contact } from "@/features/contacts/types/contact";

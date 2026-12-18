@@ -5,10 +5,10 @@
  * @module features/receptionist-portal/settings/components/ReceptionistPrinterSettingsForm
  */
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Printer } from "lucide-react";
-import { Button, Input, Switch, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@elovira/ui";
-import { toast } from "sonner";
+import { Button, Input, Switch, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, toast, Label } from "@elovira/ui";
+import { useServerDraft } from "@/hooks/useServerDraft";
 import { useProfilePreference } from "@/lib/hooks/use-iam-profile";
 
 const DEFAULTS = {
@@ -20,12 +20,8 @@ const DEFAULTS = {
 };
 
 export const ReceptionistPrinterSettingsForm: React.FC = () => {
-  const { value, save, isSaving } = useProfilePreference("receptionistPrinterPrefs", DEFAULTS);
-  const [form, setForm] = useState(DEFAULTS);
-
-  useEffect(() => {
-    setForm({ ...DEFAULTS, ...value });
-  }, [value]);
+  const { value, me, save, isSaving } = useProfilePreference("receptionistPrinterPrefs", DEFAULTS);
+  const [form, setForm] = useServerDraft(value, me);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,15 +41,15 @@ export const ReceptionistPrinterSettingsForm: React.FC = () => {
       </div>
       <div className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-4">
-          <label className="text-xs font-semibold">Token Printer</label>
+          <Label className="block text-xs font-semibold">Token Printer</Label>
           <div className="sm:col-span-2 max-w-sm"><Input value={form.tokenPrinter} onChange={(e) => setForm((p) => ({ ...p, tokenPrinter: e.target.value }))} className="h-9 text-xs rounded-xs" /></div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-4">
-          <label className="text-xs font-semibold">Receipt Printer</label>
+          <Label className="block text-xs font-semibold">Receipt Printer</Label>
           <div className="sm:col-span-2 max-w-sm"><Input value={form.receiptPrinter} onChange={(e) => setForm((p) => ({ ...p, receiptPrinter: e.target.value }))} className="h-9 text-xs rounded-xs" /></div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-4">
-          <label className="text-xs font-semibold">Paper Size</label>
+          <Label className="block text-xs font-semibold">Paper Size</Label>
           <div className="sm:col-span-2 max-w-xs">
             <Select value={form.paperSize} onValueChange={(paperSize) => setForm((p) => ({ ...p, paperSize }))}>
               <SelectTrigger className="h-9 text-xs rounded-xs"><SelectValue /></SelectTrigger>
