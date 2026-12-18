@@ -10,7 +10,7 @@
  * @module features/administration/roles-permissions/components/EditRoleModal
  */
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import {
   Dialog,
   DialogContent,

@@ -14,7 +14,7 @@
  * @module features/inventory/components/AdjustStockModal
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { format } from "date-fns";
 import {
   Modal,
@@ -54,11 +54,36 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
   availableMedicines: propMedicines,
   onClose,
   onAdjust,
+}) => (
+  <Modal
+    isOpen={isOpen}
+    onClose={onClose}
+    title="Adjust Stock"
+    className="sm:max-w-lg"
+    bodyClassName="p-5 max-h-[80vh] overflow-y-auto"
+  >
+    {isOpen ? (
+      <AdjustStockForm
+        key={stockItem?.id ?? "new"}
+        stockItem={stockItem}
+        availableMedicines={propMedicines}
+        onClose={onClose}
+        onAdjust={onAdjust}
+      />
+    ) : null}
+  </Modal>
+);
+
+const AdjustStockForm: React.FC<Omit<AdjustStockModalProps, "isOpen">> = ({
+  stockItem,
+  availableMedicines: propMedicines,
+  onClose,
+  onAdjust,
 }) => {
   const { data: inventory = [] } = usePharmacyInventory();
   const availableMedicines = propMedicines ?? inventory.map((m) => m.name);
-  const [medicineName, setMedicineName] = useState(
-    stockItem?.medicineName || availableMedicines[0] || "",
+  const [selectedMedicineName, setSelectedMedicineName] = useState(
+    stockItem?.medicineName || "",
   );
   const [location, setLocation] = useState<StockLocation>(
     stockItem?.location || PHARMACY_LOCATIONS[0],
@@ -66,21 +91,13 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
   const [adjustmentType, setAdjustmentType] =
     useState<AdjustmentType>("Stock In");
   const [quantity, setQuantity] = useState<number | string>("");
-  const [adjustmentDate, setAdjustmentDate] = useState<Date | undefined>(
+  const [adjustmentDate, setAdjustmentDate] = useState<Date | undefined>(() =>
     new Date(),
   );
-  const [batchNumber, setBatchNumber] = useState("");
+  const [batchNumber, setBatchNumber] = useState(stockItem?.sku ?? "");
   const [notes, setNotes] = useState("");
 
-  useEffect(() => {
-    if (stockItem) {
-      setMedicineName(stockItem.medicineName);
-      setLocation(stockItem.location);
-      if (stockItem.sku) setBatchNumber(stockItem.sku);
-    } else if (!medicineName && availableMedicines[0]) {
-      setMedicineName(availableMedicines[0]);
-    }
-  }, [stockItem, availableMedicines, medicineName]);
+  const medicineName = selectedMedicineName || availableMedicines[0] || "";
 
   const currentAvailable =
     stockItem?.availableQty ??
@@ -91,16 +108,6 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
     adjustmentType === "Stock In"
       ? currentAvailable + numQty
       : Math.max(0, currentAvailable - numQty);
-
-  const resetForm = () => {
-    setMedicineName(stockItem?.medicineName || availableMedicines[0] || "");
-    setLocation(stockItem?.location || PHARMACY_LOCATIONS[0]);
-    setAdjustmentType("Stock In");
-    setQuantity("");
-    setAdjustmentDate(new Date());
-    setBatchNumber("");
-    setNotes("");
-  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -121,28 +128,17 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
       notes: notes.trim(),
     });
 
-    resetForm();
     onClose();
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={() => {
-        resetForm();
-        onClose();
-      }}
-      title="Adjust Stock"
-      className="sm:max-w-lg"
-      bodyClassName="p-5 max-h-[80vh] overflow-y-auto"
-    >
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Medicine */}
         <div>
           <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
             Medicine <span className="text-rose-500">*</span>
           </Label>
-          <Select value={medicineName} onValueChange={setMedicineName}>
+          <Select value={medicineName} onValueChange={setSelectedMedicineName}>
             <SelectTrigger className="w-full h-9 text-sm rounded-sm">
               <SelectValue placeholder="Select Medicine" />
             </SelectTrigger>
@@ -287,10 +283,7 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => {
-              resetForm();
-              onClose();
-            }}
+            onClick={onClose}
             className="rounded-sm text-xs"
           >
             Cancel
@@ -305,6 +298,5 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
           </Button>
         </div>
       </form>
-    </Modal>
   );
 };
