@@ -37,6 +37,7 @@ import { CANONICAL_PERMISSION_CATALOG } from './constants/permission-catalog';
 import { UpdateUserDto } from './dtos/update-user.dto';
 import { UpdateMyProfileDto } from './dtos/update-my-profile.dto';
 import { Public } from '../../common/decorators/public.decorator';
+import { AllowWhenLocked } from '../../common/decorators/allow-when-locked.decorator';
 import {
   RequireAnyPermission,
   RequirePermissions,
@@ -583,17 +584,19 @@ export class IamController {
   @Post('logout')
   @ApiBearerAuth()
   @SelfService()
+  @AllowWhenLocked()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Revoke active session token and clear refresh cookie' })
   async logout(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
+    @CurrentUser() user?: AuthenticatedUser,
     @Headers('authorization') authHeader?: string,
   ) {
     const refreshToken = extractCookie(req, REFRESH_COOKIE_NAME);
     const accessToken =
       authHeader && authHeader.startsWith('Bearer ') ? authHeader.substring(7).trim() : '';
-    await this.iamService.revokeToken(accessToken, refreshToken);
+    await this.iamService.revokeToken(accessToken, refreshToken, user?.sid);
     res.clearCookie(REFRESH_COOKIE_NAME, { path: '/' });
     return { success: true, message: 'Session token successfully revoked' };
   }

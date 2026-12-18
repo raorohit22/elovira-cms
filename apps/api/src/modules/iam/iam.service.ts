@@ -23,6 +23,7 @@ import { PasswordService } from './services/password.service';
 import { TokenService, TokenPayload } from './services/token.service';
 import { IamSessionService } from './services/iam-session.service';
 import { AuthorizationEngineService } from './services/authorization-engine.service';
+import { FastLockRepository } from './repositories/fast-lock.repository';
 import {
   IamRepository,
   PersistedRoleRecord,
@@ -45,6 +46,7 @@ export interface AuthSessionResult {
   token: string;
   accessToken: string;
   tokenTtlMs: number;
+  isLocked?: boolean;
   availableTenants: TenantMembershipSummary[];
   refreshToken: string;
 }
@@ -66,6 +68,7 @@ export class IamService {
     @Optional() iamRepository?: IamRepository,
     @Optional() iamSessionService?: IamSessionService,
     @Optional() private readonly authzEngine?: AuthorizationEngineService,
+    @Optional() private readonly fastLockRepo?: FastLockRepository,
   ) {
     this.repo = iamRepository || new IamRepository(dbService);
     this.sessionService = iamSessionService || new IamSessionService(redisService, tokenService);
@@ -190,7 +193,7 @@ export class IamService {
 
     const user = await this.enrichUserWithAuthzEngine(baseUser);
     await this.cacheUser(user);
-    return this.buildAuthSession(user, rotated.nextRefreshToken);
+    return this.buildAuthSession(user, rotated.nextRefreshToken, rotated.sid);
   }
 
   /** Switches active tenant for an authenticated multi-tenant user and revokes prior session tokens. */
@@ -352,18 +355,42 @@ export class IamService {
   /** Revokes a tracked device session for the current user. */
   async revokeMySession(userId: string, tenantId: string, sessionId: string): Promise<void> {
     if (this.repo.isAvailable()) await this.repo.revokeUserSession(userId, tenantId, sessionId);
+    if (sessionId.startsWith('sid_')) {
+      await this.sessionService.markSessionRevoked(sessionId);
+    }
   }
 
   /** Revokes all secondary device sessions for the current user. */
   async revokeAllMySessions(userId: string, tenantId: string): Promise<void> {
     if (this.repo.isAvailable()) await this.repo.revokeAllUserSessions(userId, tenantId);
+    await this.sessionService.revokeAllUserSessions(userId);
   }
 
-  /** Revokes an active access token JTI and optional refresh token on logout. */
-  async revokeToken(token: string, refreshToken?: string): Promise<boolean> {
+  /** Revokes an active access token JTI, bound session ID, and optional refresh token on logout. */
+  async revokeToken(token: string, refreshToken?: string, fallbackSid?: string): Promise<boolean> {
     await this.sessionService.revokeRefreshToken(refreshToken);
+    if (fallbackSid) {
+      await this.sessionService.markSessionRevoked(fallbackSid);
+      await this.fastLockRepo?.revokeSessionDb(fallbackSid);
+    }
     if (!token) return false;
+    const payload = this.tokenService.verifyToken(token);
+    if (payload?.sid) {
+      await this.fastLockRepo?.revokeSessionDb(payload.sid);
+    }
     return this.sessionService.revokeAccessToken(token);
+  }
+
+  /** Checks whether a session ID is currently locked by Fast Lock. */
+  async isSessionLocked(sid?: string): Promise<boolean> {
+    if (!sid) return false;
+    const state = await this.sessionService.getSessionState(sid);
+    if (state) return Boolean(state.isLocked && !state.isRevoked);
+    if (this.fastLockRepo?.isAvailable()) {
+      const dbRow = await this.fastLockRepo.getSessionRecord(sid);
+      return Boolean(dbRow?.isLocked && !dbRow.isRevoked);
+    }
+    return false;
   }
 
   /** Checks whether a token JTI appears on the Redis revocation blacklist. */
@@ -393,6 +420,21 @@ export class IamService {
       return null;
     }
 
+    if (payload.sid) {
+      const sessionState = await this.sessionService.getSessionState(payload.sid);
+      if (sessionState?.isRevoked) {
+        this.logger.warn(`Rejected revoked session (SID: ${payload.sid}, User: ${payload.sub})`);
+        return null;
+      }
+      if (!sessionState && this.fastLockRepo?.isAvailable()) {
+        const dbSession = await this.fastLockRepo.getSessionRecord(payload.sid);
+        if (dbSession && (dbSession.isRevoked || dbSession.expiresAt.getTime() < Date.now())) {
+          await this.sessionService.markSessionRevoked(payload.sid);
+          return null;
+        }
+      }
+    }
+
     const activeBranch = branchId || payload.branchId;
     if (this.repo.isAvailable()) {
       const liveUser = await this.resolveLiveUser(payload, activeBranch);
@@ -412,6 +454,7 @@ export class IamService {
         allowedDepartments: liveUser.allowedDepartments,
         deniedPermissions: liveUser.deniedPermissions,
         realSub: payload.realSub,
+        sid: payload.sid,
       };
     }
 
@@ -425,6 +468,7 @@ export class IamService {
       patientId: payload.patientId,
       branchId: activeBranch,
       realSub: payload.realSub,
+      sid: payload.sid,
     };
   }
 
@@ -507,7 +551,12 @@ export class IamService {
   private async buildAuthSession(
     user: UserEntity,
     overrideRefreshToken?: string,
+    overrideSid?: string,
   ): Promise<AuthSessionResult> {
+    const issued = overrideRefreshToken
+      ? { rawToken: overrideRefreshToken, sid: overrideSid }
+      : await this.sessionService.issueRefreshToken(user.id, user.tenantId);
+
     const payload: TokenPayload = {
       sub: user.id,
       email: user.email,
@@ -516,11 +565,33 @@ export class IamService {
       permissions: user.permissions,
       isSuperAdmin: user.isSuperAdmin,
       patientId: user.patientId,
+      sid: issued.sid,
     };
 
     const token = this.tokenService.generateToken(payload);
-    const refreshToken =
-      overrideRefreshToken || (await this.sessionService.issueRefreshToken(user.id, user.tenantId));
+    const refreshToken = issued.rawToken;
+
+    if (!overrideRefreshToken && issued.sid && this.fastLockRepo) {
+      await this.fastLockRepo.upsertSessionRecord({
+        sid: issued.sid,
+        userId: user.id,
+        tenantId: user.tenantId,
+        tokenHash: this.tokenService.hashToken(refreshToken),
+        expiresAt: new Date(Date.now() + this.tokenService.getRefreshTtlSeconds() * 1000),
+      });
+    }
+
+    let isLocked = false;
+    if (issued.sid) {
+      const state = await this.sessionService.getSessionState(issued.sid);
+      if (state) {
+        isLocked = Boolean(state.isLocked);
+      } else if (this.fastLockRepo?.isAvailable()) {
+        const dbRow = await this.fastLockRepo.getSessionRecord(issued.sid);
+        isLocked = Boolean(dbRow?.isLocked && !dbRow.isRevoked);
+      }
+    }
+
     const { passwordHash: _, ...sanitizedUser } = user;
 
     return {
@@ -528,6 +599,7 @@ export class IamService {
       token,
       accessToken: token,
       tokenTtlMs: this.tokenService.getDefaultTtlMs(),
+      isLocked,
       availableTenants: user.availableTenants,
       refreshToken,
     };

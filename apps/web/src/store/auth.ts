@@ -16,6 +16,9 @@ import {
   type ApiError,
 } from '@/lib/api-client';
 import { queryClient } from '@/lib/query-client';
+import { useFastLockStore } from '@/store/fast-lock';
+import { broadcastFastLockEvent } from '@/features/fast-lock/utils/fast-lock-sync';
+import type { FastLockPublicStatus } from '@/features/fast-lock/types/fast-lock';
 
 export interface TenantMembershipSummary {
   tenantId: string;
@@ -60,6 +63,7 @@ interface AuthSessionResponse {
   token: string;
   accessToken?: string;
   tokenTtlMs?: number;
+  isLocked?: boolean;
   user: AuthUser;
   availableTenants?: TenantMembershipSummary[];
 }
@@ -103,6 +107,7 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: true, error: null });
         try {
           queryClient.clear();
+          useFastLockStore.getState().resetFastLockState();
           const response = await apiClient.post<AuthSessionResponse>('/iam/login', payload);
           const token = response.accessToken || response.token;
           set({
@@ -124,6 +129,7 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: true, error: null });
         try {
           queryClient.clear();
+          useFastLockStore.getState().resetFastLockState();
           const response = await apiClient.post<AuthSessionResponse>('/iam/register', payload);
           const token = response.accessToken || response.token;
           set({
@@ -147,6 +153,7 @@ export const useAuthStore = create<AuthState>()(
           const response = await apiClient.post<AuthSessionResponse>('/iam/switch-tenant', { tenantId });
           const token = response.accessToken || response.token;
           queryClient.clear();
+          useFastLockStore.getState().resetFastLockState();
           set({
             user: response.user,
             accessToken: token,
@@ -167,11 +174,16 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: async () => {
+        const currentUserId = get().user?.id;
         try {
           await apiClient.post('/iam/logout', {});
         } catch {
           // Always clear local state even if backend revocation request fails
         }
+        if (currentUserId) {
+          broadcastFastLockEvent('LOGOUT', currentUserId);
+        }
+        useFastLockStore.getState().resetFastLockState();
         queryClient.clear();
         set({
           user: null,
@@ -199,6 +211,32 @@ export const useAuthStore = create<AuthState>()(
               throw new Error('Refresh failed');
             }
           }
+          const lockStatus = await apiClient.get<FastLockPublicStatus>('/iam/fast-lock/status');
+          useFastLockStore.getState().applyServerStatus(lockStatus);
+
+          if (lockStatus.isLocked) {
+            const existingUser = get().user;
+            const nowIso = new Date().toISOString();
+            const safeLockedUser: AuthUser = existingUser || {
+              id: lockStatus.displayUser.id,
+              email: lockStatus.displayUser.email,
+              fullName: lockStatus.displayUser.fullName,
+              tenantId: lockStatus.displayUser.tenantId,
+              roles: [lockStatus.displayUser.roleLabel],
+              permissions: [],
+              isSuperAdmin: false,
+              isActive: true,
+              createdAt: nowIso,
+              updatedAt: nowIso,
+            };
+            set({
+              user: safeLockedUser,
+              isAuthenticated: true,
+              isLoading: false,
+            });
+            return;
+          }
+
           const user = await apiClient.get<AuthUser>('/iam/me');
           set({
             user,
@@ -207,6 +245,7 @@ export const useAuthStore = create<AuthState>()(
             isLoading: false,
           });
         } catch {
+          useFastLockStore.getState().resetFastLockState();
           set({
             user: null,
             accessToken: null,
@@ -233,7 +272,10 @@ export const useAuthStore = create<AuthState>()(
 configureAuthHandlers({
   getAccessToken: () => useAuthStore.getState().accessToken,
   getSelectedBranchId: () => useAuthStore.getState().selectedBranchId,
-  onSessionRefreshed: ({ token, user, availableTenants }) => {
+  onSessionRefreshed: ({ token, user, availableTenants, isLocked }) => {
+    if (isLocked !== undefined) {
+      useFastLockStore.getState().setLockedImmediate(isLocked);
+    }
     useAuthStore.setState({
       accessToken: token,
       user: (user as AuthUser) || useAuthStore.getState().user,
@@ -243,7 +285,15 @@ configureAuthHandlers({
       isAuthenticated: true,
     });
   },
+  onSessionLocked: (lockReason) => {
+    const uid = useAuthStore.getState().user?.id;
+    useFastLockStore.getState().setLockedImmediate(true, lockReason || 'MANUAL');
+    if (uid) {
+      broadcastFastLockEvent('LOCKED', uid, { lockReason });
+    }
+  },
   onSessionExpired: () => {
+    useFastLockStore.getState().resetFastLockState();
     queryClient.clear();
     useAuthStore.setState({
       user: null,

@@ -1,116 +1,104 @@
 /**
  * @file LockScreenView.tsx
- * @description Authentication lock screen view matching lock-screen.html.
- *
- * Implements:
- * - Centered basic layout with corner decorative backdrop elements
- * - User avatar (user-01.jpg) and full name indicator ("John Carter")
- * - Password input with Lock icon and visibility toggle
- * - Submit action button restoring active session
- * - Standardized enterprise tokens: rounded-xs card, rounded-sm buttons, shadow-xs
- *
+ * @description Route view bridging `/lock-screen` directly to Fast Lock or login redirect.
  * @module features/auth/components/LockScreenView
  */
 
-import React, { useState } from "react";
-import { useNavigate } from "react-router";
-import { Lock, Eye, EyeOff } from "lucide-react";
+import React, { useEffect } from "react";
+import { Navigate, useNavigate } from "react-router";
+import { Lock } from "lucide-react";
+import { Button, Card, CardContent, Spinner } from "@elovira/ui";
+import { useAuthStore } from "@/store/auth";
+import { useFastLockStore } from "@/store/fast-lock";
 import {
-  Card,
-  CardContent,
-  Input,
-  Label,
-  Button,
-} from "@elovira/ui";
+  useFastLockStatusQuery,
+  useLockSessionMutation,
+} from "@/features/fast-lock/hooks/useFastLock";
+import { LockScreen } from "@/features/fast-lock/components/LockScreen";
+import { PinSetupDialog } from "@/features/fast-lock/components/PinSetupDialog";
+import { resolveDefaultLandingRoute } from "@/config/route-permissions";
 import { AuthBasicLayout } from "./AuthLayouts";
-import user01 from "@/assets/img/users/user-01.jpg";
 
 export const LockScreenView: React.FC = () => {
   const navigate = useNavigate();
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const { isAuthenticated, isLoading, user, checkAuth } = useAuthStore();
+  const isLocked = useFastLockStore((s) => s.isLocked);
+  const setupDialogOpen = useFastLockStore((s) => s.setupDialogOpen);
+  const openSetupDialog = useFastLockStore((s) => s.openSetupDialog);
+  const closeSetupDialog = useFastLockStore((s) => s.closeSetupDialog);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!password) return;
+  const { data: status, isLoading: loadingStatus } = useFastLockStatusQuery(isAuthenticated);
+  const lockSession = useLockSessionMutation();
 
-    setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
-      navigate("/");
-    }, 400);
-  };
+  useEffect(() => {
+    if (!user && !isLoading && isAuthenticated) {
+      void checkAuth();
+    }
+  }, [user, isLoading, isAuthenticated, checkAuth]);
+
+  useEffect(() => {
+    if (isAuthenticated && status?.isEnabled && !status.isLocked && !lockSession.isPending) {
+      void lockSession.mutateAsync("MANUAL");
+    }
+  }, [isAuthenticated, status?.isEnabled, status?.isLocked, lockSession]);
+
+  if (!isLoading && !isAuthenticated) {
+    return <Navigate to="/login-cover" replace />;
+  }
+
+  if (isLoading || loadingStatus) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Spinner className="h-7 w-7 text-primary" />
+      </div>
+    );
+  }
+
+  if (isLocked || status?.isLocked) {
+    return <LockScreen />;
+  }
+
+  const landingRoute = resolveDefaultLandingRoute(user);
 
   return (
     <AuthBasicLayout>
-      <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xs shadow-xs p-4 sm:p-6 gap-0">
-        <CardContent className="p-0">
-          <div className="text-center mb-4">
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-3">
-              Welcome Back!
-            </h2>
-            {/* User Profile Avatar */}
-            <div className="flex flex-col items-center justify-center gap-2 mb-2">
-              <img
-                src={user01}
-                alt="John Carter"
-                className="w-16 h-16 rounded-full object-cover border-2 border-primary/20 shadow-xs"
-              />
-              <span className="text-sm font-semibold text-slate-900 dark:text-white">
-                John Carter
-              </span>
-            </div>
+      <Card className="border border-border bg-card rounded-xs shadow-xs p-6">
+        <CardContent className="p-0 text-center space-y-4">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Lock className="h-5 w-5" />
           </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-1.5 text-left">
-              <Label
-                htmlFor="lock-password"
-                className="text-xs font-medium text-slate-700 dark:text-slate-300"
-              >
-                Password
-              </Label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
-                  <Lock className="w-4 h-4" />
-                </span>
-                <Input
-                  id="lock-password"
-                  type={showPassword ? "text" : "password"}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="****************"
-                  className="h-10 text-xs pl-9 pr-9 rounded-xs border-slate-200 dark:border-slate-800 bg-transparent shadow-xs focus-visible:ring-1 focus-visible:ring-primary"
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-transparent"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                >
-                  {showPassword ? (
-                    <EyeOff className="w-4 h-4" />
-                  ) : (
-                    <Eye className="w-4 h-4" />
-                  )}
-                </Button>
-              </div>
-            </div>
-
+          <div className="space-y-1">
+            <h2 className="text-base font-bold text-foreground">Configure Fast Lock PIN</h2>
+            <p className="text-xs text-muted-foreground">
+              Set up your 6-digit PIN before locking this workstation session.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2">
             <Button
-              type="submit"
-              disabled={isLoading}
-              className="w-full h-10 text-xs font-medium bg-primary hover:bg-primary-hover text-white rounded-sm shadow-xs transition-colors"
+              type="button"
+              size="sm"
+              onClick={() => openSetupDialog(true)}
+              className="w-full bg-primary text-white rounded-xs"
             >
-              {isLoading ? "Unlocking..." : "Login"}
+              Create 6-Digit PIN &amp; Lock
             </Button>
-          </form>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => navigate(landingRoute, { replace: true })}
+              className="w-full rounded-xs"
+            >
+              Return to Workspace
+            </Button>
+          </div>
         </CardContent>
       </Card>
+      <PinSetupDialog
+        open={setupDialogOpen}
+        onOpenChange={(open) => (open ? openSetupDialog(true) : closeSetupDialog())}
+        lockAfterSetup
+      />
     </AuthBasicLayout>
   );
 };

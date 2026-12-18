@@ -22,6 +22,7 @@ import { useAuthStore } from "@/store/auth";
 import { ChangePasswordModal } from "./ChangePasswordModal";
 import { EmailVerificationModal } from "./EmailVerificationModal";
 import { PhoneVerificationModal } from "./PhoneVerificationModal";
+import { FastLockSettings } from "@/features/fast-lock/components/FastLockSettings";
 
 interface SecurityPreferences extends Record<string, unknown> {
   twoFactorEnabled: boolean;
@@ -108,6 +109,8 @@ export const SecuritySettingsView: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-8 space-y-3">
+          <FastLockSettings />
+
           <div className="flex items-center justify-between p-4 border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900">
             <div>
               <h5 className="text-sm font-semibold text-slate-800 dark:text-slate-100">Password</h5>

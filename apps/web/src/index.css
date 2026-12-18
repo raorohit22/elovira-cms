@@ -233,3 +233,10 @@
 .animate-dialog-overlay[data-state="closed"] {
   animation: dialog-overlay-fade-out 0.28s ease-in forwards;
 }
+
+/* Mask and block all Radix portals (modals, drawers, dropdowns) while Fast Lock is active */
+body[data-fast-locked="true"] [data-radix-portal]:not([data-fast-lock-portal="true"]) {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}

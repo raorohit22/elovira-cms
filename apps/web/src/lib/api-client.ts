@@ -12,6 +12,11 @@ export interface ApiError {
   statusCode: number;
   message: string | string[];
   error?: string;
+  code?: string;
+  lockReason?: string;
+  retryAfterSeconds?: number;
+  remainingAttempts?: number;
+  isPinLockedOut?: boolean;
 }
 
 export interface ApiEnvelope<T> {
@@ -25,7 +30,13 @@ export interface ApiEnvelope<T> {
 export interface AuthTokenHandlers {
   getAccessToken: () => string | null;
   getSelectedBranchId?: () => string | null;
-  onSessionRefreshed: (session: { token: string; user: unknown; availableTenants?: unknown[] }) => void;
+  onSessionRefreshed: (session: {
+    token: string;
+    user: unknown;
+    availableTenants?: unknown[];
+    isLocked?: boolean;
+  }) => void;
+  onSessionLocked?: (lockReason?: string) => void;
   onSessionExpired: () => void;
 }
 
@@ -76,6 +87,7 @@ async function performTokenRefresh(): Promise<string | null> {
             token: data.token,
             user: data.user,
             availableTenants: data.availableTenants,
+            isLocked: Boolean(data.isLocked),
           });
           return data.token as string;
         }
@@ -106,6 +118,11 @@ async function parseErrorResponse(response: Response): Promise<ApiError> {
       statusCode: errJson.statusCode || response.status,
       message: errJson.message || errJson.error || response.statusText || 'Request failed',
       error: errJson.error,
+      code: errJson.code,
+      lockReason: errJson.lockReason,
+      retryAfterSeconds: typeof errJson.retryAfterSeconds === 'number' ? errJson.retryAfterSeconds : undefined,
+      remainingAttempts: typeof errJson.remainingAttempts === 'number' ? errJson.remainingAttempts : undefined,
+      isPinLockedOut: typeof errJson.isPinLockedOut === 'boolean' ? errJson.isPinLockedOut : undefined,
     };
   } catch {
     return {
@@ -148,8 +165,32 @@ async function request<T>(
     endpoint.startsWith('/iam/login')
     || endpoint.startsWith('/iam/register')
     || endpoint.startsWith('/iam/refresh');
+  const isFastLockCredentialEndpoint =
+    endpoint.startsWith('/iam/fast-lock/verify')
+    || endpoint.startsWith('/iam/fast-lock/recovery')
+    || endpoint.startsWith('/iam/fast-lock/setup')
+    || endpoint.startsWith('/iam/fast-lock/change-pin')
+    || endpoint.startsWith('/iam/fast-lock/disable')
+    || endpoint.startsWith('/iam/change-password');
+
+  if (response.status === 423) {
+    const lockedError = await parseErrorResponse(response);
+    authHandlers.onSessionLocked?.(lockedError.lockReason);
+    throw lockedError;
+  }
 
   if (response.status === 401) {
+    const parsed401 = await parseErrorResponse(response);
+    const isInvalidCredentialCheck =
+      isFastLockCredentialEndpoint &&
+      (parsed401.code === 'INVALID_PIN' ||
+        parsed401.message === 'Incorrect account password' ||
+        parsed401.message === 'Current password does not match');
+
+    if (isInvalidCredentialCheck) {
+      throw parsed401;
+    }
+
     if (!isAuthEndpoint && !hasRetried) {
       const freshToken = await performTokenRefresh();
       if (freshToken) {
@@ -211,6 +252,11 @@ export const apiClient = {
       if (freshToken) {
         response = await executeFetch(endpoint, { method: 'GET' }, freshToken);
       }
+    }
+    if (response.status === 423) {
+      const lockedError = await parseErrorResponse(response);
+      authHandlers.onSessionLocked?.(lockedError.lockReason);
+      throw lockedError;
     }
     if (!response.ok) {
       throw await parseErrorResponse(response);

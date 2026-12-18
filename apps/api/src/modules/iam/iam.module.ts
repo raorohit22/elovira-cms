@@ -20,6 +20,9 @@ import { AccessGovernanceService } from './services/access-governance.service';
 import { BreakGlassService } from './services/break-glass.service';
 import { EnterpriseIamController } from './controllers/enterprise-iam.controller';
 import { BreakGlassController } from './controllers/break-glass.controller';
+import { FastLockRepository } from './repositories/fast-lock.repository';
+import { FastLockService } from './services/fast-lock.service';
+import { FastLockController } from './controllers/fast-lock.controller';
 
 @Global()
 @Module({
@@ -30,6 +33,7 @@ import { BreakGlassController } from './controllers/break-glass.controller';
     ImpersonationController,
     EnterpriseIamController,
     BreakGlassController,
+    FastLockController,
   ],
   providers: [
     IamRepository,
@@ -47,6 +51,8 @@ import { BreakGlassController } from './controllers/break-glass.controller';
     DynamicRoleService,
     AccessGovernanceService,
     BreakGlassService,
+    FastLockRepository,
+    FastLockService,
   ],
   exports: [
     IamRepository,
@@ -64,6 +70,8 @@ import { BreakGlassController } from './controllers/break-glass.controller';
     DynamicRoleService,
     AccessGovernanceService,
     BreakGlassService,
+    FastLockRepository,
+    FastLockService,
   ],
 })
 export class IamModule {}

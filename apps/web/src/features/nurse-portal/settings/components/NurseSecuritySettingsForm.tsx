@@ -7,8 +7,9 @@
 
 import React from "react";
 import { Link } from "react-router";
-import { KeyRound, Shield, Smartphone, LogOut } from "lucide-react";
+import { KeyRound, Shield, LogOut } from "lucide-react";
 import { Button, Switch, toast } from "@elovira/ui";
+import { FastLockSettings } from "@/features/fast-lock/components/FastLockSettings";
 import {
   useLogoutAllSessions,
   useMySessions,
@@ -77,18 +78,7 @@ export const NurseSecuritySettingsForm: React.FC = () => {
           </Button>
         </div>
 
-        <div className="flex items-center justify-between p-3 rounded-xs border border-slate-200 dark:border-slate-800">
-          <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-full bg-slate-100 dark:bg-slate-800 text-foreground flex items-center justify-center">
-              <Smartphone className="h-4 w-4" />
-            </div>
-            <div>
-              <h4 className="text-xs font-semibold text-foreground mb-0.5">PIN Login</h4>
-              <p className="text-[11px] text-muted-foreground m-0">Use a quick PIN on bedside tablets and workstation kiosks</p>
-            </div>
-          </div>
-          <Switch checked={Boolean(secPrefs.pinLogin)} onCheckedChange={(v) => togglePref("pinLogin", v)} />
-        </div>
+        <FastLockSettings />
 
         <div className="flex items-center justify-between p-3 rounded-xs border border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-3">

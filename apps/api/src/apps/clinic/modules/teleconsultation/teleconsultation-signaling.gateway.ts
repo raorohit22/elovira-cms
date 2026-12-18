@@ -66,6 +66,12 @@ export class TeleconsultationSignalingGateway implements OnModuleDestroy {
       return;
     }
 
+    if (user.sid && (await this.iamService.isSessionLocked(user.sid))) {
+      socket.write('HTTP/1.1 423 Locked\r\n\r\n');
+      socket.destroy();
+      return;
+    }
+
     const canAccessTelehealth = Boolean(
       user.isSuperAdmin
       || hasAnyPermission(user.permissions || [], [

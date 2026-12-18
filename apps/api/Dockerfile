@@ -6,7 +6,7 @@
 # =============================================================================
 
 # -- Stage 1: Build & Deploy --------------------------------------------------
-FROM node:22-alpine AS builder
+FROM node:24-alpine AS builder
 
 WORKDIR /usr/src/app
 
@@ -45,7 +45,7 @@ RUN mkdir -p /usr/src/app/deploy/dist/infrastructure/database/migrations \
     && cp -r apps/api/src/infrastructure/database/migrations/*.sql /usr/src/app/deploy/src/infrastructure/database/migrations/
 
 # -- Stage 2: Production runtime -----------------------------------------------
-FROM node:22-alpine AS runner
+FROM node:24-alpine AS runner
 
 WORKDIR /usr/src/app
 

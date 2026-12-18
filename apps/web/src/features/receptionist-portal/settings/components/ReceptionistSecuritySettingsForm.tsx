@@ -7,8 +7,9 @@
 
 import React from "react";
 import { Shield, Monitor, LogOut } from "lucide-react";
-import { Button, Switch, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, toast, Label } from "@elovira/ui";
+import { Button, Switch, toast } from "@elovira/ui";
 import { useServerDraft } from "@/hooks/useServerDraft";
+import { FastLockSettings } from "@/features/fast-lock/components/FastLockSettings";
 import {
   useLogoutAllSessions,
   useMySessions,
@@ -56,24 +57,7 @@ export const ReceptionistSecuritySettingsForm: React.FC = () => {
           <Switch checked={Boolean(form.twoFactorAuth)} onCheckedChange={(twoFactorAuth) => setForm((p) => ({ ...p, twoFactorAuth }))} />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-4">
-          <Label className="block text-xs font-semibold">Auto Lock Inactivity Timeout</Label>
-          <div className="sm:col-span-2 max-w-xs">
-            <Select value={form.sessionTimeout} onValueChange={(sessionTimeout) => setForm((p) => ({ ...p, sessionTimeout }))}>
-              <SelectTrigger className="h-9 text-xs rounded-xs"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="15">15 Minutes</SelectItem>
-                <SelectItem value="30">30 Minutes</SelectItem>
-                <SelectItem value="60">1 Hour</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <div><p className="text-xs font-semibold">Auto Lock Terminal</p><p className="text-[11px] text-muted-foreground">Require PIN unlock when returning from idle</p></div>
-          <Switch checked={Boolean(form.autoLockTerminal)} onCheckedChange={(autoLockTerminal) => setForm((p) => ({ ...p, autoLockTerminal }))} />
-        </div>
+        <FastLockSettings />
       </div>
 
       <div className="p-4 border border-slate-200 dark:border-slate-800 rounded-xs space-y-3">

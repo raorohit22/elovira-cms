@@ -68,6 +68,11 @@ export interface AuthenticatedUser {
    * Real administrator subject ID when executing an audited impersonation session.
    */
   realSub?: string;
+
+  /**
+   * Stateful server session ID binding JWTs across refresh rotations and Fast Lock states.
+   */
+  sid?: string;
 }
 
 /**

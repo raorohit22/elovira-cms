@@ -48,6 +48,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { resolveDefaultLandingRoute } from "@/config/route-permissions";
 import { ProfileDropdown } from "@/components/common/ProfileDropdown";
 import { NotificationDropdown } from "@/components/common/NotificationDropdown";
+import { FastLockButton } from "@/features/fast-lock/components/FastLockButton";
 import logo from "@/assets/img/logo.svg";
 import logoWhite from "@/assets/img/logo-white.svg";
 
@@ -267,6 +268,8 @@ export function Header() {
               <Settings className="h-4 w-4" />
             </Link>
           </Button>
+
+          <FastLockButton />
 
           <Button
             onClick={() =>

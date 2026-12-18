@@ -32,6 +32,7 @@ import { validate } from './config/config.validation';
 import { RequestContextMiddleware } from './common/context/request-context.middleware';
 import { TokenAuthMiddleware } from './common/guards/token-auth.middleware';
 import { DefaultDenyAuthGuard } from './common/guards/default-deny-auth.guard';
+import { FastLockGuard } from './common/guards/fast-lock.guard';
 import { RbacGuard } from './common/guards/rbac.guard';
 import { TenantConsistencyGuard } from './common/guards/tenant-consistency.guard';
 import { GlobalExceptionFilter } from './common/exceptions/global-exception.filter';
@@ -165,6 +166,10 @@ import { RegionalModule } from './modules/regional/regional.module';
     {
       provide: APP_GUARD,
       useClass: DefaultDenyAuthGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: FastLockGuard,
     },
     {
       provide: APP_GUARD,

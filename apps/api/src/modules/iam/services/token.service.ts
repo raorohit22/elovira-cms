@@ -84,6 +84,11 @@ export interface TokenPayload {
   jti?: string;
 
   /**
+   * Stateful server session identifier bound to refresh rotations and Fast Lock state.
+   */
+  sid?: string;
+
+  /**
    * Issued At timestamp (epoch seconds).
    */
   iat?: number;
