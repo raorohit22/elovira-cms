@@ -16,6 +16,14 @@ export interface BrandingState {
   primaryColor: string;
   secondaryColor: string;
   accentColor: string;
+  defaultThemeMode?: 'light' | 'dark' | 'system';
+  defaultLayoutMode?: 'default' | 'mini' | 'hidden' | 'full-width' | 'horizontal';
+  defaultSidebarColor?: string;
+  defaultTopbarColor?: string;
+  defaultThemeColor?: string;
+  defaultDensity?: 'comfortable' | 'compact';
+  defaultBorderRadius?: 'sharp' | 'default' | 'rounded';
+  enforceOrgPalette?: boolean;
 }
 
 const DEFAULT_BRANDING: BrandingState = {
@@ -143,6 +151,14 @@ export const useEnterpriseContext = create<EnterpriseContextStore>()(
             primaryColor: data.theme?.primaryColor || DEFAULT_BRANDING.primaryColor,
             secondaryColor: data.theme?.secondaryColor || DEFAULT_BRANDING.secondaryColor,
             accentColor: data.theme?.accentColor || DEFAULT_BRANDING.accentColor,
+            defaultThemeMode: data.theme?.defaultThemeMode,
+            defaultLayoutMode: data.theme?.defaultLayoutMode,
+            defaultSidebarColor: data.theme?.defaultSidebarColor,
+            defaultTopbarColor: data.theme?.defaultTopbarColor,
+            defaultThemeColor: data.theme?.defaultThemeColor,
+            defaultDensity: data.theme?.defaultDensity,
+            defaultBorderRadius: data.theme?.defaultBorderRadius,
+            enforceOrgPalette: data.theme?.enforceOrgPalette,
           };
           set({ branding: next, initialized: true });
           applyThemeTokens(next, get().activeLocale, get().isRtl);

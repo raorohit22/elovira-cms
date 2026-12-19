@@ -40,8 +40,8 @@ export const DoctorAppointmentStatsDonut: React.FC<DoctorAppointmentStatsDonutPr
   statusBreakdown: propStatusBreakdown,
 }) => {
   const [period, setPeriod] = useState<Period>("Monthly");
-  const { themeMode } = useLayoutStore();
-  const isDark = themeMode === "dark";
+  const { resolvedTheme } = useLayoutStore();
+  const isDark = resolvedTheme === "dark";
 
   const { data: dashboardData } = useDoctorDashboard();
   const breakdown = propStatusBreakdown ?? dashboardData?.statusBreakdown;

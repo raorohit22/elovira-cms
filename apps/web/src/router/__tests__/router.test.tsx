@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
 import { withSearch } from "../navigation";
+import { isStaleChunkError } from "../chunk-recovery";
 import { LEGACY_REDIRECTS } from "../redirects";
 
 describe("@elovira/web React Router v8 integration", () => {
@@ -47,5 +48,15 @@ describe("@elovira/web React Router v8 integration", () => {
 
     const html = renderToStaticMarkup(<RouterProvider router={memoryRouter} />);
     expect(html).toContain("Doctors Directory");
+  });
+
+  it("detects stale Vite deployment chunk errors reliably for one-shot recovery", () => {
+    expect(
+      isStaleChunkError(
+        new TypeError("Failed to fetch dynamically imported module: http://localhost:8080/assets/security-settings-DpZL0Oul.js"),
+      ),
+    ).toBe(true);
+    expect(isStaleChunkError(new Error("Importing a module script failed."))).toBe(true);
+    expect(isStaleChunkError(new Error("Network validation failed"))).toBe(false);
   });
 });

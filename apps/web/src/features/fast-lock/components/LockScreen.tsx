@@ -69,7 +69,7 @@ export const LockScreen: React.FC = () => {
   const authUser = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const { branding } = useEnterpriseContext();
-  const themeMode = useLayoutStore((s) => s.themeMode);
+  const resolvedTheme = useLayoutStore((s) => s.resolvedTheme);
 
   const status = useFastLockStore((s) => s.status);
   const lockReason = useFastLockStore((s) => s.lockReason);
@@ -191,7 +191,7 @@ export const LockScreen: React.FC = () => {
       <div className="mx-auto flex w-full max-w-5xl items-center justify-between">
         <div className="flex items-center gap-2.5">
           <img
-            src={themeMode === 'dark' ? (branding.logoDarkUrl || logoWhite) : (branding.logoUrl || logo)}
+            src={resolvedTheme === 'dark' ? (branding.logoDarkUrl || logoWhite) : (branding.logoUrl || logo)}
             alt={branding.appTitle}
             className="h-8"
           />

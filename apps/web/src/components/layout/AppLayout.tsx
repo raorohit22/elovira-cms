@@ -10,7 +10,7 @@
  *    - Hidden: 0px (desktop) or expanded via drawer
  *    - Mini (Compact): `var(--sidenav-width-sm)` (or expanded on cursor hover)
  *    - Default: `var(--sidenav-width)`
- * 4. Mounts the persistent `Sidebar`, `Header`, `<Outlet />` router viewport, and `ThemeCustomizer`.
+ * 4. Mounts the persistent `Sidebar`, `Header`, and `<Outlet />` router viewport.
  *
  * @module components/layout/AppLayout
  */
@@ -19,10 +19,10 @@ import { Outlet, Link, useLocation } from "react-router";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import { HorizontalNav } from "./HorizontalNav";
-import { ThemeCustomizer } from "./ThemeCustomizer";
 import { ProtectedRoute } from "@/components/common/ProtectedRoute";
 import { useLayoutStore } from "@/store/layout";
 import { useEnterpriseContext } from "@/store/enterprise-context";
+import { useAppearanceRuntime } from "@/hooks/useAppearanceRuntime";
 import { cn } from "@/lib/utils";
 import { Suspense, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -57,12 +57,15 @@ export function AppLayout() {
   const {
     layoutMode,
     sidebarCollapsed,
-    themeMode,
+    resolvedTheme,
     sidebarHovered,
     sidebarColor,
     topbarColor,
     themeColor,
   } = useLayoutStore();
+  useAppearanceRuntime();
+  const effectiveThemeColor = branding.enforceOrgPalette ? "primary" : themeColor;
+  const isDarkTheme = resolvedTheme === "dark";
 
   const isAuthRoute =
     location.pathname.startsWith("/login") ||
@@ -95,18 +98,10 @@ export function AppLayout() {
     };
   }, [showFastLockOverlay]);
 
-  // Synchronize dark theme class and tenant white-label branding + locale on boot
+  // Synchronize tenant white-label branding + locale on boot
   useEffect(() => {
     void bootstrapEnterpriseContext();
   }, [bootstrapEnterpriseContext]);
-
-  useEffect(() => {
-    if (themeMode === "dark") {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-  }, [themeMode]);
 
   // When rendering authentication routes, provide standalone full-screen presentation
   if (isAuthRoute) {
@@ -114,17 +109,16 @@ export function AppLayout() {
       <div
         data-sidebar={sidebarColor}
         data-topbar={topbarColor}
-        data-color={themeColor}
+        data-color={effectiveThemeColor}
         data-layout={layoutMode}
         className={cn(
           "relative min-h-screen w-full bg-background text-foreground",
-          themeMode === "dark" ? "dark" : ""
+          isDarkTheme ? "dark" : ""
         )}
       >
         <Suspense fallback={<RouteSuspenseFallback />}>
           <Outlet />
         </Suspense>
-        <ThemeCustomizer />
       </div>
     );
   }
@@ -133,11 +127,11 @@ export function AppLayout() {
     <div
       data-sidebar={sidebarColor}
       data-topbar={topbarColor}
-      data-color={themeColor}
+      data-color={effectiveThemeColor}
       data-layout={layoutMode}
       className={cn(
         "relative flex min-h-screen w-full bg-background text-foreground",
-        themeMode === "dark" ? "dark" : "",
+        isDarkTheme ? "dark" : "",
       )}
     >
       <div
@@ -184,7 +178,6 @@ export function AppLayout() {
           </div>
           {/* Footer End */}
         </div>
-        <ThemeCustomizer />
       </div>
 
       <PinSetupDialog

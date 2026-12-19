@@ -59,7 +59,7 @@ export function Header() {
   const {
     layoutMode,
     toggleSidebar,
-    themeMode,
+    resolvedTheme,
     setThemeMode,
     sidebarCollapsed,
   } = useLayoutStore();
@@ -123,7 +123,7 @@ export function Header() {
         {layoutMode === "horizontal" && (
           <Link to={homePath} className="hidden lg:flex items-center mr-2 flex-shrink-0">
             <img
-              src={themeMode === "dark" ? (branding.logoDarkUrl || logoWhite) : (branding.logoUrl || logo)}
+              src={resolvedTheme === "dark" ? (branding.logoDarkUrl || logoWhite) : (branding.logoUrl || logo)}
               alt={branding.appTitle}
               className="h-[30px]"
             />
@@ -273,14 +273,14 @@ export function Header() {
 
           <Button
             onClick={() =>
-              setThemeMode(themeMode === "light" ? "dark" : "light")
+              setThemeMode(resolvedTheme === "light" ? "dark" : "light")
             }
             variant="ghost"
             size="icon-sm"
             className="hidden sm:flex border border-[var(--topbar-border)] text-[var(--topbar-fg)] hover:bg-[var(--topbar-fg)]/10 hover:text-[var(--topbar-fg)] transition-colors"
-            data-title={themeMode === "dark" ? "Light Mode" : "Dark Mode"}
+            data-title={resolvedTheme === "dark" ? "Light Mode" : "Dark Mode"}
           >
-            {themeMode === "dark" ? (
+            {resolvedTheme === "dark" ? (
               <Sun className="h-4 w-4" />
             ) : (
               <Moon className="h-4 w-4" />

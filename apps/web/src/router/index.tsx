@@ -1,6 +1,7 @@
-import { lazy, type ComponentType } from "react";
+import { type ComponentType } from "react";
 import { createBrowserRouter, redirect, type RouteObject } from "react-router";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { lazyWithChunkRecovery } from "./chunk-recovery";
 import { LEGACY_REDIRECTS } from "./redirects";
 import { RouteErrorFallback } from "./RouteErrorFallback";
 
@@ -23,7 +24,7 @@ const pageRoutes: RouteObject[] = Object.entries(pageModules).flatMap<RouteObjec
   ([key, importer]) => {
     const routePath = toRoutePath(key);
     if (routePath === null) return [];
-    const LazyPage = lazy(importer);
+    const LazyPage = lazyWithChunkRecovery(importer);
     return routePath === ""
       ? [{ index: true, Component: LazyPage }]
       : [{ path: routePath, Component: LazyPage }];
@@ -37,7 +38,7 @@ const redirectRoutes: RouteObject[] = LEGACY_REDIRECTS.map(({ from, to }) => ({
 
 const fallbackImporter = pageModules["../routes/error-404/index.tsx"];
 const fallbackRoutes: RouteObject[] = fallbackImporter
-  ? [{ path: "*", Component: lazy(fallbackImporter) }]
+  ? [{ path: "*", Component: lazyWithChunkRecovery(fallbackImporter) }]
   : [];
 
 export const router = createBrowserRouter([

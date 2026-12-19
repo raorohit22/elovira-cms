@@ -16,6 +16,14 @@ export interface ThemeTokens {
   textColor: string; // e.g. '#0f172a'
   borderRadius: string; // e.g. '0.375rem'
   fontFamily: string; // e.g. 'Inter, sans-serif'
+  defaultThemeMode?: 'light' | 'dark' | 'system';
+  defaultLayoutMode?: 'default' | 'mini' | 'hidden' | 'full-width' | 'horizontal';
+  defaultSidebarColor?: string;
+  defaultTopbarColor?: string;
+  defaultThemeColor?: string;
+  defaultDensity?: 'comfortable' | 'compact';
+  defaultBorderRadius?: 'sharp' | 'default' | 'rounded';
+  enforceOrgPalette?: boolean;
 }
 
 export interface BrandingAssets {

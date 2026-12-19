@@ -17,8 +17,8 @@ import { useLayoutStore } from "@/store/layout";
 import { useReceptionistTelemetry } from "@/lib/hooks/use-dashboard-stats";
 
 export const ReceptionistDailyFootfallChart: React.FC = () => {
-  const { themeMode } = useLayoutStore();
-  const isDark = themeMode === "dark";
+  const { resolvedTheme } = useLayoutStore();
+  const isDark = resolvedTheme === "dark";
   const { data: telemetry, isLoading } = useReceptionistTelemetry();
   const rows = telemetry?.dailyFootfall ?? [];
 

@@ -17,7 +17,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@elovira/ui";
-import { UserCircle, Settings, ArrowRightLeft, LogOut } from "lucide-react";
+import { UserCircle, Settings, Palette, ArrowRightLeft, LogOut } from "lucide-react";
 import { PermissionGate } from "@/components/auth/PermissionGate";
 import { useMyProfile } from "@/lib/hooks/use-iam-profile";
 import { useAuthStore } from "@/store/auth";
@@ -90,6 +90,13 @@ export function ProfileDropdown() {
           <Link to="/profile-settings" className="flex items-center gap-2 w-full">
             <Settings className="h-4 w-4" />
             <span>Account Settings</span>
+          </Link>
+        </DropdownMenuItem>
+
+        <DropdownMenuItem asChild className="cursor-pointer py-2 focus:bg-[var(--color-muted)] focus:text-[var(--color-foreground)]">
+          <Link to="/appearance-settings" className="flex items-center gap-2 w-full">
+            <Palette className="h-4 w-4" />
+            <span>Appearance &amp; Theme</span>
           </Link>
         </DropdownMenuItem>
 

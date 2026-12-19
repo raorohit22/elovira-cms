@@ -27,8 +27,8 @@ interface TooltipSeriesItem {
 
 export const AppointmentStatsChart: React.FC = () => {
   const [period, setPeriod] = useState<DashboardPeriod>("Monthly");
-  const { themeMode } = useLayoutStore();
-  const isDark = themeMode === "dark";
+  const { resolvedTheme } = useLayoutStore();
+  const isDark = resolvedTheme === "dark";
   const { data: telemetry, isLoading } = useAdminDashboardTelemetry();
 
   const currentSeries = useMemo(() => {

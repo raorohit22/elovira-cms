@@ -25,6 +25,7 @@ import {
   Megaphone,
   Monitor,
   MonitorSmartphone,
+  Palette,
   Settings,
   Shield,
   ShieldAlert,
@@ -218,6 +219,7 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly NavSection[] = [
         icon: Cog,
         children: [
           { id: 'acc_pref', title: 'Profile Settings', path: '/profile-settings', icon: Building, accessPolicy: 'authenticated' },
+          { id: 'acc_appearance', title: 'Appearance & Personalization', path: '/appearance-settings', icon: Palette, accessPolicy: 'authenticated' },
           { id: 'acc_sec', title: 'Security & Sessions', path: '/security-settings', icon: BadgeInfo, accessPolicy: 'authenticated' },
           { id: 'acc_notif', title: 'Notifications', path: '/notifications-settings', icon: Home, accessPolicy: 'authenticated' },
           { id: 'acc_priv', title: 'Privacy Policy', path: '/privacy-policy', icon: Coins, accessPolicy: 'authenticated' },

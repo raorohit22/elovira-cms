@@ -1,6 +1,7 @@
 import { isRouteErrorResponse, Link, useRouteError } from "react-router";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import { Button } from "@elovira/ui";
+import { isStaleChunkError } from "./chunk-recovery";
 
 /**
  * Root router error boundary handling unhandled chunk failures and route errors gracefully.
@@ -9,7 +10,9 @@ export function RouteErrorFallback() {
   const error = useRouteError();
   let message = "An unexpected navigation error occurred while loading this page.";
 
-  if (isRouteErrorResponse(error)) {
+  if (isStaleChunkError(error)) {
+    message = "A newer build of Elovira is available. Reload this page to load the updated view.";
+  } else if (isRouteErrorResponse(error)) {
     message = error.statusText || `HTTP ${error.status}`;
   } else if (error instanceof Error && error.message) {
     message = error.message;

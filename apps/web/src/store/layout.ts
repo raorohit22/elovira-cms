@@ -1,164 +1,189 @@
 /**
- * Global Layout & Theme Preferences Store
+ * Global Layout & Appearance Preferences Store
  *
- * Coordinates application-wide shell configuration, including layout mode (standard, mini, full-width, hidden),
- * light/dark theme modes, solid/gradient sidebar color schemes, and primary brand palette tokens.
- *
- * Utilizes Zustand with the `persist` middleware to synchronize user preferences to `localStorage`.
- * Transient interaction states (such as hover overlays and mobile sidebar toggles) are intentionally
- * omitted from persistence via `partialize` to guarantee clean page initializations.
+ * Coordinates shell layout mode, light/dark/system theme resolution, sidebar & topbar palettes,
+ * brand accent tokens, content density, corner radius, and accessibility preferences.
+ * Persists user settings to `localStorage` (`elovira-theme-storage`) and synchronizes across
+ * browser tabs and organization defaults without rendering floating UI triggers.
  *
  * @module store/layout
  */
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import {
+  APPEARANCE_STORAGE_KEY,
+  DEFAULT_APPEARANCE_PREFERENCES,
+  applyAppearanceToDocument,
+  resolveThemeMode,
+  type ContentDensity,
+  type CornerRadiusPreset,
+  type FontScalePreset,
+  type LayoutMode,
+  type PersistedAppearancePreferences,
+  type ReducedMotionPreference,
+  type ResolvedThemeMode,
+  type SidebarColor,
+  type ThemeColor,
+  type ThemeMode,
+  type TopbarColor,
+} from '@/lib/appearance-runtime';
 
-/**
- * Shell layout modes controlling structural dimensions and sidebar visibility:
- * - `default`: Standard full sidebar layout.
- * - `mini`: Compact icon-only sidebar layout.
- * - `hidden`: Sidebar hidden off-canvas until manually expanded.
- * - `full-width`: Maximum viewport container mode without fixed left sidebar margin.
- * - `horizontal`: Top-mounted horizontal navigation bar with hover-reveal submenus.
- */
-export type LayoutMode = 'default' | 'mini' | 'hidden' | 'full-width' | 'horizontal';
+export type {
+  ContentDensity,
+  CornerRadiusPreset,
+  FontScalePreset,
+  LayoutMode,
+  PersistedAppearancePreferences,
+  ReducedMotionPreference,
+  ResolvedThemeMode,
+  SidebarColor,
+  ThemeColor,
+  ThemeMode,
+  TopbarColor,
+};
 
-/**
- * Global theme contrast mode. Controls `.dark` class application on document root.
- */
-export type ThemeMode = 'light' | 'dark';
-
-/**
- * Permitted sidebar color variants matching CSS design token definitions.
- * Includes solid fills and two-stop linear gradient schemes.
- */
-export type SidebarColor =
-  | 'light'
-  | 'sidebar2'
-  | 'sidebar3'
-  | 'sidebar4'
-  | 'sidebar5'
-  | 'sidebar6'
-  | 'sidebar7'
-  | 'gradientsidebar1'
-  | 'gradientsidebar2'
-  | 'gradientsidebar3'
-  | 'gradientsidebar4'
-  | 'gradientsidebar5'
-  | 'gradientsidebar6'
-  | 'gradientsidebar7';
-
-/**
- * Permitted top navigation bar color variants matching CSS design tokens.
- */
-export type TopbarColor =
-  | 'white'
-  | 'topbar1'
-  | 'topbar2'
-  | 'topbar3'
-  | 'topbar4'
-  | 'topbar5'
-  | 'topbar6'
-  | 'gradienttopbar1'
-  | 'gradienttopbar2'
-  | 'gradienttopbar3'
-  | 'gradienttopbar4'
-  | 'gradienttopbar5'
-  | 'gradienttopbar6'
-  | 'gradienttopbar7';
-
-/**
- * Accent brand color palette tokens mapped to `--color-primary` CSS custom properties.
- */
-export type ThemeColor = 'primary' | 'secondary' | 'orange' | 'teal' | 'purple' | 'indigo' | 'info';
-
-/**
- * Contract defining reactive layout state and mutating actions.
- */
-interface LayoutState {
-  /** Active light/dark mode */
-  themeMode: ThemeMode;
-  /** Active shell structural layout mode */
-  layoutMode: LayoutMode;
-  /** Active sidebar background color token */
-  sidebarColor: SidebarColor;
-  /** Active topbar background color token */
-  topbarColor: TopbarColor;
-  /** Primary accent brand color token */
-  themeColor: ThemeColor;
-  
+interface LayoutState extends PersistedAppearancePreferences {
+  /** Concrete light/dark resolution (resolves `'system'` against OS media query) */
+  resolvedTheme: ResolvedThemeMode;
   /** Ephemeral toggle for mobile drawer sidebar visibility */
   sidebarCollapsed: boolean;
   /** Ephemeral hover status when sidebar is in mini mode (expands on hover) */
   sidebarHovered: boolean;
-  /** Drawer toggle for the right-hand theme customizer panel */
-  customizerOpen: boolean;
-  
-  // Actions
-  /** Updates the active theme mode */
+
   setThemeMode: (mode: ThemeMode) => void;
-  /** Updates the layout structural mode */
   setLayoutMode: (mode: LayoutMode) => void;
-  /** Updates the sidebar color theme token */
   setSidebarColor: (color: SidebarColor) => void;
-  /** Updates the topbar color theme token */
   setTopbarColor: (color: TopbarColor) => void;
-  /** Updates the primary brand accent color token */
   setThemeColor: (color: ThemeColor) => void;
-  /** Sets whether the mini sidebar is currently hovered by cursor */
+  setContentDensity: (density: ContentDensity) => void;
+  setBorderRadius: (radius: CornerRadiusPreset) => void;
+  setReducedMotion: (motion: ReducedMotionPreference) => void;
+  setHighContrast: (enabled: boolean) => void;
+  setFontScale: (scale: FontScalePreset) => void;
   setSidebarHovered: (hovered: boolean) => void;
-  
-  /** Toggles mobile drawer visibility */
   toggleSidebar: () => void;
-  /** Toggles theme customizer drawer panel */
-  toggleCustomizer: () => void;
-  /** Resets theme tokens to default values and opens customizer */
-  resetTheme: () => void;
+  refreshResolvedTheme: () => void;
+  hydratePreferences: (prefs: Partial<PersistedAppearancePreferences>) => void;
+  resetTheme: (overrides?: Partial<PersistedAppearancePreferences>) => void;
 }
 
-/**
- * Default fallback configuration used for initial state and theme resets.
- */
-const initialState = {
-  themeMode: 'light' as ThemeMode,
-  layoutMode: 'default' as LayoutMode,
-  sidebarColor: 'light' as SidebarColor,
-  topbarColor: 'white' as TopbarColor,
-  themeColor: 'primary' as ThemeColor,
+const initialState: Omit<LayoutState, 'setThemeMode' | 'setLayoutMode' | 'setSidebarColor' | 'setTopbarColor' | 'setThemeColor' | 'setContentDensity' | 'setBorderRadius' | 'setReducedMotion' | 'setHighContrast' | 'setFontScale' | 'setSidebarHovered' | 'toggleSidebar' | 'refreshResolvedTheme' | 'hydratePreferences' | 'resetTheme'> = {
+  ...DEFAULT_APPEARANCE_PREFERENCES,
+  resolvedTheme: resolveThemeMode(DEFAULT_APPEARANCE_PREFERENCES.themeMode),
   sidebarCollapsed: false,
   sidebarHovered: false,
-  customizerOpen: false,
 };
 
-/**
- * Persistent Zustand hook for accessing and updating layout preferences.
- */
 export const useLayoutStore = create<LayoutState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       ...initialState,
-      
-      setThemeMode: (mode) => set({ themeMode: mode }),
-      setLayoutMode: (mode) => set({ layoutMode: mode }),
-      setSidebarColor: (color) => set({ sidebarColor: color }),
-      setTopbarColor: (color) => set({ topbarColor: color }),
-      setThemeColor: (color) => set({ themeColor: color }),
-      setSidebarHovered: (hovered) => set({ sidebarHovered: hovered }),
-      
+
+      setThemeMode: (themeMode) => {
+        const next = { ...get(), themeMode };
+        const resolvedTheme = applyAppearanceToDocument(next);
+        set({ themeMode, resolvedTheme });
+      },
+
+      setLayoutMode: (layoutMode) => set({ layoutMode }),
+
+      setSidebarColor: (sidebarColor) => set({ sidebarColor }),
+
+      setTopbarColor: (topbarColor) => set({ topbarColor }),
+
+      setThemeColor: (themeColor) => set({ themeColor }),
+
+      setContentDensity: (contentDensity) => {
+        const next = { ...get(), contentDensity };
+        applyAppearanceToDocument(next);
+        set({ contentDensity });
+      },
+
+      setBorderRadius: (borderRadius) => {
+        const next = { ...get(), borderRadius };
+        applyAppearanceToDocument(next);
+        set({ borderRadius });
+      },
+
+      setReducedMotion: (reducedMotion) => {
+        const next = { ...get(), reducedMotion };
+        applyAppearanceToDocument(next);
+        set({ reducedMotion });
+      },
+
+      setHighContrast: (highContrast) => {
+        const next = { ...get(), highContrast };
+        applyAppearanceToDocument(next);
+        set({ highContrast });
+      },
+
+      setFontScale: (fontScale) => {
+        const next = { ...get(), fontScale };
+        applyAppearanceToDocument(next);
+        set({ fontScale });
+      },
+
+      setSidebarHovered: (sidebarHovered) => set({ sidebarHovered }),
+
       toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
-      toggleCustomizer: () => set((state) => ({ customizerOpen: !state.customizerOpen })),
-      resetTheme: () => set({ ...initialState, customizerOpen: true }),
+
+      refreshResolvedTheme: () => {
+        const resolvedTheme = applyAppearanceToDocument(get());
+        set({ resolvedTheme });
+      },
+
+      hydratePreferences: (prefs) => {
+        const current = get();
+        const merged: PersistedAppearancePreferences = {
+          themeMode: prefs.themeMode ?? current.themeMode,
+          layoutMode: prefs.layoutMode ?? current.layoutMode,
+          sidebarColor: prefs.sidebarColor ?? current.sidebarColor,
+          topbarColor: prefs.topbarColor ?? current.topbarColor,
+          themeColor: prefs.themeColor ?? current.themeColor,
+          contentDensity: prefs.contentDensity ?? current.contentDensity,
+          borderRadius: prefs.borderRadius ?? current.borderRadius,
+          reducedMotion: prefs.reducedMotion ?? current.reducedMotion,
+          highContrast: prefs.highContrast ?? current.highContrast,
+          fontScale: prefs.fontScale ?? current.fontScale,
+        };
+        const resolvedTheme = applyAppearanceToDocument(merged);
+        set({ ...merged, resolvedTheme });
+      },
+
+      resetTheme: (overrides) => {
+        const next: PersistedAppearancePreferences = {
+          ...DEFAULT_APPEARANCE_PREFERENCES,
+          ...overrides,
+        };
+        const resolvedTheme = applyAppearanceToDocument(next);
+        set({
+          ...next,
+          resolvedTheme,
+          sidebarCollapsed: false,
+          sidebarHovered: false,
+        });
+      },
     }),
     {
-      name: 'elovira-theme-storage',
+      name: APPEARANCE_STORAGE_KEY,
       partialize: (state) => ({
         themeMode: state.themeMode,
         layoutMode: state.layoutMode,
         sidebarColor: state.sidebarColor,
         topbarColor: state.topbarColor,
         themeColor: state.themeColor,
-      }), // Don't persist UI state like sidebarCollapsed or customizerOpen
-    }
-  )
+        contentDensity: state.contentDensity,
+        borderRadius: state.borderRadius,
+        reducedMotion: state.reducedMotion,
+        highContrast: state.highContrast,
+        fontScale: state.fontScale,
+      }),
+      onRehydrateStorage: () => (state) => {
+        if (state) {
+          state.refreshResolvedTheme();
+        }
+      },
+    },
+  ),
 );

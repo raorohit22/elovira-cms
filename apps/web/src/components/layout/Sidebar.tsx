@@ -28,7 +28,7 @@ function SidebarContent({
   const location = useLocation();
   const user = useCurrentUser();
   const { branding } = useEnterpriseContext();
-  const { themeMode, layoutMode, setSidebarHovered, toggleSidebar } = useLayoutStore();
+  const { resolvedTheme, layoutMode, setSidebarHovered, toggleSidebar } = useLayoutStore();
   const visibleSections = useMemo(
     () => filterNavigationSections(NAVIGATION_REGISTRY, user),
     [user],
@@ -37,7 +37,7 @@ function SidebarContent({
 
   const logoSrc = isMini
     ? logoSmall
-    : themeMode === 'dark'
+    : resolvedTheme === 'dark'
       ? branding.logoDarkUrl || logoWhite
       : branding.logoUrl || logo;
 

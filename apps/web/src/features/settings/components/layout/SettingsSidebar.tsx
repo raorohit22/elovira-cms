@@ -48,6 +48,7 @@ const SETTINGS_CATEGORIES: SettingsMenuCategory[] = [
     icon: UserCog,
     items: [
       { title: "Profile", path: "/profile-settings" },
+      { title: "Appearance & Personalization", path: "/appearance-settings" },
       { title: "Security", path: "/security-settings" },
       { title: "Notifications", path: "/notifications-settings" },
       { title: "Integrations", path: "/integrations-settings", requiredPermissions: ["settings:read"] },

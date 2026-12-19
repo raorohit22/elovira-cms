@@ -50,8 +50,8 @@ export const DoctorAppointmentsChart: React.FC<DoctorAppointmentsChartProps> = (
   chartData: propChartData,
 }) => {
   const [period, setPeriod] = useState<TimelineFilter>("Monthly");
-  const { themeMode } = useLayoutStore();
-  const isDark = themeMode === "dark";
+  const { resolvedTheme } = useLayoutStore();
+  const isDark = resolvedTheme === "dark";
 
   const { data: dashboardData } = useDoctorDashboard();
   const activeDataset = (propChartData ?? dashboardData?.chartData)?.[period] ?? EMPTY_CHART_DATA;

@@ -17,8 +17,8 @@ import { useLayoutStore } from "@/store/layout";
 import { useNurseTelemetry } from "@/lib/hooks/use-dashboard-stats";
 
 export const NurseVitalsTrendChart: React.FC = () => {
-  const { themeMode } = useLayoutStore();
-  const isDark = themeMode === "dark";
+  const { resolvedTheme } = useLayoutStore();
+  const isDark = resolvedTheme === "dark";
   const { data: telemetry, isLoading } = useNurseTelemetry();
   const rows = telemetry?.vitalsTrend ?? [];
 

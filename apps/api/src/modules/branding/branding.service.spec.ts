@@ -32,6 +32,27 @@ describe('BrandingService (Module 21)', () => {
     expect(css).toContain('--color-accent: #8b5cf6;');
   });
 
+  it('should persist and reset organization default appearance preferences', async () => {
+    const updated = await service.updateTheme(tenantA, {
+      primaryColor: '#2e37a4',
+      secondaryColor: '#00d3c7',
+      defaultThemeMode: 'system',
+      defaultLayoutMode: 'mini',
+      defaultDensity: 'compact',
+      defaultBorderRadius: 'rounded',
+      enforceOrgPalette: true,
+    });
+    expect(updated.theme.defaultThemeMode).toBe('system');
+    expect(updated.theme.defaultLayoutMode).toBe('mini');
+    expect(updated.theme.defaultDensity).toBe('compact');
+    expect(updated.theme.defaultBorderRadius).toBe('rounded');
+    expect(updated.theme.enforceOrgPalette).toBe(true);
+
+    const reset = await service.resetToDefault(tenantA);
+    expect(reset.theme.defaultThemeMode).toBeUndefined();
+    expect(reset.theme.enforceOrgPalette).toBeUndefined();
+  });
+
   it('should update assets and allow resetting to defaults', async () => {
     await service.updateAssets(tenantA, {
       appTitle: 'Custom Portal',

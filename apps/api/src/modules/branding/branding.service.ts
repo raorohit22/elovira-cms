@@ -137,6 +137,14 @@ export class BrandingService {
       textColor: dto.textColor || current.theme.textColor,
       borderRadius: dto.borderRadius || current.theme.borderRadius,
       fontFamily: dto.fontFamily || current.theme.fontFamily,
+      defaultThemeMode: dto.defaultThemeMode ?? current.theme.defaultThemeMode ?? 'light',
+      defaultLayoutMode: dto.defaultLayoutMode ?? current.theme.defaultLayoutMode ?? 'default',
+      defaultSidebarColor: dto.defaultSidebarColor ?? current.theme.defaultSidebarColor ?? 'light',
+      defaultTopbarColor: dto.defaultTopbarColor ?? current.theme.defaultTopbarColor ?? 'white',
+      defaultThemeColor: dto.defaultThemeColor ?? current.theme.defaultThemeColor ?? 'primary',
+      defaultDensity: dto.defaultDensity ?? current.theme.defaultDensity ?? 'comfortable',
+      defaultBorderRadius: dto.defaultBorderRadius ?? current.theme.defaultBorderRadius ?? 'default',
+      enforceOrgPalette: dto.enforceOrgPalette ?? current.theme.enforceOrgPalette ?? false,
     };
     if (dto.customCss !== undefined) {
       current.customCss = dto.customCss;

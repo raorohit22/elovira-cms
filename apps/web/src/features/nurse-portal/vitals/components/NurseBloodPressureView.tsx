@@ -51,8 +51,8 @@ function classifyBp(sys: number | null | undefined, dia: number | null | undefin
 }
 
 export const NurseBloodPressureView: React.FC = () => {
-  const { themeMode } = useLayoutStore();
-  const isDark = themeMode === "dark";
+  const { resolvedTheme } = useLayoutStore();
+  const isDark = resolvedTheme === "dark";
   const { data: telemetry, isLoading } = useNurseTelemetry();
 
   const readings = useMemo(
