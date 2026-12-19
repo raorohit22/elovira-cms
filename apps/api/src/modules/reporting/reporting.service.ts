@@ -75,9 +75,36 @@ export class ReportingService {
   }
 
   /**
-   * Lists all report definitions for a tenant.
+   * Lists all report definitions for a tenant (hydrated from PostgreSQL when configured).
    */
   async listReports(tenantId: string): Promise<ReportDefinition[]> {
+    if (this.dbService?.getPool?.()) {
+      try {
+        const res = await this.dbService.query<Record<string, unknown>>(
+          `SELECT * FROM report_definitions WHERE tenant_id = $1 ORDER BY updated_at DESC`,
+          [tenantId],
+          tenantId,
+        );
+        const tenantMap = this.reports.get(tenantId) || new Map<string, ReportDefinition>();
+        for (const r of res.rows) {
+          const def: ReportDefinition = {
+            id: String(r.id),
+            name: String(r.name),
+            entityType: String(r.entity_type),
+            metrics: (typeof r.metrics === 'string' ? JSON.parse(r.metrics) : r.metrics) as ReportMetric[],
+            groupBy: Array.isArray(r.group_by) ? r.group_by.map(String) : undefined,
+            tenantId: String(r.tenant_id),
+            createdAt: new Date(String(r.created_at)),
+            updatedAt: new Date(String(r.updated_at)),
+          };
+          tenantMap.set(def.id, def);
+        }
+        this.reports.set(tenantId, tenantMap);
+        return Array.from(tenantMap.values());
+      } catch (err) {
+        this.logger.warn(`[ReportingService] listReports DB fallback: ${(err as Error).message}`);
+      }
+    }
     const tenantReports = this.reports.get(tenantId);
     return tenantReports ? Array.from(tenantReports.values()) : [];
   }
@@ -94,8 +121,11 @@ export class ReportingService {
     reportId: string,
     dataset: Record<string, unknown>[],
   ): Promise<ReportExecutionResult> {
-    const tenantReports = this.reports.get(tenantId);
-    const report = tenantReports ? tenantReports.get(reportId) : null;
+    let report = this.reports.get(tenantId)?.get(reportId) || null;
+    if (!report && this.dbService?.getPool?.()) {
+      await this.listReports(tenantId);
+      report = this.reports.get(tenantId)?.get(reportId) || null;
+    }
 
     if (!report) {
       throw new NotFoundException(`Report '${reportId}' not found for tenant '${tenantId}'`);

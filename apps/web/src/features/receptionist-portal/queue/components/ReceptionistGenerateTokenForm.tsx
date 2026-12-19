@@ -5,8 +5,8 @@
  */
 
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router";
-import { ArrowLeft, Ticket } from "lucide-react";
+import { Link } from "react-router";
+import { ArrowLeft, Printer, Ticket } from "lucide-react";
 import {
   Button,
   Card,
@@ -20,12 +20,12 @@ import {
   toast,
   Label,
 } from "@elovira/ui";
+import { PrintPreviewDialog } from "@/features/documents/components/PrintPreviewDialog";
 import { useDoctors } from "@/lib/hooks/use-doctors";
 import { usePatients } from "@/lib/hooks/use-patients";
 import { useGenerateToken } from "@/lib/hooks/use-queue";
 
 export const ReceptionistGenerateTokenForm: React.FC = () => {
-  const navigate = useNavigate();
   const { data: patients = [] } = usePatients();
   const { data: doctors = [] } = useDoctors();
   const checkInMutation = useGenerateToken();
@@ -34,6 +34,7 @@ export const ReceptionistGenerateTokenForm: React.FC = () => {
   const [practitionerId, setPractitionerId] = useState("");
   const [priority, setPriority] = useState<"NORMAL" | "URGENT" | "EMERGENCY">("NORMAL");
   const [roomNumber, setRoomNumber] = useState("Consultation Room 1");
+  const [issuedTicket, setIssuedTicket] = useState<{ tokenNumber: string; patientName: string; doctorName: string } | null>(null);
 
   const resolvedPatientId = patientId || patients[0]?.id || "";
   const resolvedPractitionerId = practitionerId || doctors[0]?.id || "";
@@ -51,8 +52,14 @@ export const ReceptionistGenerateTokenForm: React.FC = () => {
         priority,
         roomNumber,
       });
+      const pat = patients.find((p) => p.id === resolvedPatientId);
+      const doc = doctors.find((d) => d.id === resolvedPractitionerId);
+      setIssuedTicket({
+        tokenNumber: ticket.tokenNumber,
+        patientName: pat ? `${pat.firstName} ${pat.lastName}` : resolvedPatientId,
+        doctorName: doc ? `Dr. ${doc.firstName} ${doc.lastName}` : "",
+      });
       toast.success(`Queue token ${ticket.tokenNumber} issued successfully`);
-      navigate("/receptionist-queue-live");
     } catch {
       toast.error("Failed to generate waiting queue token");
     }
@@ -148,8 +155,13 @@ export const ReceptionistGenerateTokenForm: React.FC = () => {
 
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
               <Button asChild variant="outline" size="sm" className="text-xs">
-                <Link to="/receptionist-queue-live">Cancel</Link>
+                <Link to="/receptionist-queue-live">Live Queue</Link>
               </Button>
+              {issuedTicket && (
+                <Button type="button" variant="outline" size="sm" onClick={() => setIssuedTicket({ ...issuedTicket })} className="text-xs">
+                  <Printer className="w-3.5 h-3.5 mr-1.5" /> Reprint Token ({issuedTicket.tokenNumber})
+                </Button>
+              )}
               <Button type="submit" size="sm" disabled={checkInMutation.isPending} className="text-xs bg-primary text-white">
                 <Ticket className="w-3.5 h-3.5 mr-1.5" />
                 {checkInMutation.isPending ? "Issuing Token..." : "Issue Queue Token"}
@@ -158,6 +170,26 @@ export const ReceptionistGenerateTokenForm: React.FC = () => {
           </form>
         </CardContent>
       </Card>
+
+      {issuedTicket && (
+        <PrintPreviewDialog
+          isOpen={Boolean(issuedTicket)}
+          onClose={() => setIssuedTicket(null)}
+          title={`OPD Queue Slip — ${issuedTicket.tokenNumber}`}
+          renderRequest={{
+            documentType: "queue_token_slip",
+            templateCode: "QUEUE_TOKEN_SLIP",
+            paperConfig: { presetCode: "THERMAL_58MM" },
+            context: {
+              tokenNumber: issuedTicket.tokenNumber,
+              department: roomNumber,
+              patient: { name: issuedTicket.patientName },
+              doctor: { name: issuedTicket.doctorName },
+              document: { number: issuedTicket.tokenNumber, date: new Date().toISOString() },
+            },
+          }}
+        />
+      )}
     </div>
   );
 };

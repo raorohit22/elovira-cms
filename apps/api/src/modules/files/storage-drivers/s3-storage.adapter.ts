@@ -18,6 +18,7 @@
  * @enterprise-standard MNC Enterprise Cloud Storage Architecture
  */
 
+import * as crypto from 'crypto';
 import * as http from 'http';
 import * as https from 'https';
 import { Logger, NotFoundException, InternalServerErrorException } from '@nestjs/common';
@@ -191,10 +192,14 @@ export class S3StorageAdapter implements StorageDriver {
 
       const client = targetUrl.protocol === 'http:' ? http : https;
       const pathWithBucket = `/${this.bucket}/${key.replace(/^\//, '')}`;
+      const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, '');
+      const dateStamp = amzDate.slice(0, 8);
+      const payloadHash = crypto.createHash('sha256').update(body || Buffer.alloc(0)).digest('hex');
 
       const headers: Record<string, string> = {
         Host: targetUrl.host,
-        'x-amz-date': new Date().toISOString().replace(/[:-]|\.\d{3}/g, ''),
+        'x-amz-date': amzDate,
+        'x-amz-content-sha256': payloadHash,
       };
 
       if (method === 'PUT') {
@@ -204,6 +209,13 @@ export class S3StorageAdapter implements StorageDriver {
       if (body) {
         headers['Content-Length'] = body.length.toString();
         if (contentType) headers['Content-Type'] = contentType;
+      }
+
+      if (this.isConfigured) {
+        Object.assign(
+          headers,
+          this.buildSigV4AuthHeader(method, pathWithBucket, targetUrl.host, amzDate, dateStamp, payloadHash, headers),
+        );
       }
 
       const req = client.request(
@@ -242,5 +254,37 @@ export class S3StorageAdapter implements StorageDriver {
       }
       req.end();
     });
+  }
+
+  private buildSigV4AuthHeader(
+    method: string,
+    canonicalUri: string,
+    host: string,
+    amzDate: string,
+    dateStamp: string,
+    payloadHash: string,
+    rawHeaders: Record<string, string>,
+  ): Record<string, string> {
+    const normalizedEntries = Object.entries({ ...rawHeaders, host })
+      .map(([k, v]) => [k.toLowerCase(), String(v).trim()] as const)
+      .sort(([a], [b]) => a.localeCompare(b));
+    const canonicalHeaders = normalizedEntries.map(([k, v]) => `${k}:${v}\n`).join('');
+    const signedHeaders = normalizedEntries.map(([k]) => k).join(';');
+    const canonicalRequest = [method, canonicalUri, '', canonicalHeaders, signedHeaders, payloadHash].join('\n');
+    const requestHash = crypto.createHash('sha256').update(canonicalRequest, 'utf8').digest('hex');
+
+    const credentialScope = `${dateStamp}/${this.region}/s3/aws4_request`;
+    const stringToSign = ['AWS4-HMAC-SHA256', amzDate, credentialScope, requestHash].join('\n');
+
+    const hmac = (key: Buffer | string, msg: string) => crypto.createHmac('sha256', key).update(msg, 'utf8').digest();
+    const kDate = hmac(`AWS4${this.secretAccessKey}`, dateStamp);
+    const kRegion = hmac(kDate, this.region);
+    const kService = hmac(kRegion, 's3');
+    const kSigning = hmac(kService, 'aws4_request');
+    const signature = crypto.createHmac('sha256', kSigning).update(stringToSign, 'utf8').digest('hex');
+
+    return {
+      Authorization: `AWS4-HMAC-SHA256 Credential=${this.accessKeyId}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`,
+    };
   }
 }

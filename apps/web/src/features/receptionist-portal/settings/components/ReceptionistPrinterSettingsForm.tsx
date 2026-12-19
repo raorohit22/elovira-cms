@@ -5,9 +5,10 @@
  * @module features/receptionist-portal/settings/components/ReceptionistPrinterSettingsForm
  */
 
-import React from "react";
+import React, { useState } from "react";
 import { Printer } from "lucide-react";
 import { Button, Input, Switch, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, toast, Label } from "@elovira/ui";
+import { PrintPreviewDialog } from "@/features/documents/components/PrintPreviewDialog";
 import { useServerDraft } from "@/hooks/useServerDraft";
 import { useProfilePreference } from "@/lib/hooks/use-iam-profile";
 
@@ -22,6 +23,7 @@ const DEFAULTS = {
 export const ReceptionistPrinterSettingsForm: React.FC = () => {
   const { value, me, save, isSaving } = useProfilePreference("receptionistPrinterPrefs", DEFAULTS);
   const [form, setForm] = useServerDraft(value, me);
+  const [isTestPrintOpen, setIsTestPrintOpen] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,13 +67,32 @@ export const ReceptionistPrinterSettingsForm: React.FC = () => {
         <div className="flex items-center justify-between"><span className="text-xs font-medium">Auto-Cut Thermal Slip</span><Switch checked={Boolean(form.autoCut)} onCheckedChange={(autoCut) => setForm((p) => ({ ...p, autoCut }))} /></div>
       </div>
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={() => window.print()} className="h-8 text-xs rounded-xs">
+        <Button type="button" variant="outline" size="sm" onClick={() => setIsTestPrintOpen(true)} className="h-8 text-xs rounded-xs">
           <Printer className="h-3.5 w-3.5 mr-1" /> Print Test
         </Button>
         <Button type="submit" size="sm" disabled={isSaving} className="h-8 text-xs rounded-xs bg-primary text-white">
           {isSaving ? "Saving..." : "Save Printer Settings"}
         </Button>
       </div>
+      {isTestPrintOpen && (
+        <PrintPreviewDialog
+          isOpen={isTestPrintOpen}
+          onClose={() => setIsTestPrintOpen(false)}
+          title="Receptionist Test Ticket Preview"
+          renderRequest={{
+            documentType: "queue_token_slip",
+            templateCode: "QUEUE_TOKEN_SLIP",
+            paperConfig: { presetCode: form.paperSize === "58mm" ? "THERMAL_58MM" : form.paperSize === "80mm" ? "THERMAL_80MM" : "A4" },
+            context: {
+              tokenNumber: "OPD-TEST-01",
+              department: "Front Desk Calibration",
+              patient: { name: "Printer Calibration Slip" },
+              doctor: { name: form.tokenPrinter },
+              document: { date: new Date().toISOString() },
+            },
+          }}
+        />
+      )}
     </form>
   );
 };

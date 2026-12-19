@@ -21,6 +21,7 @@ import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagg
 import { Response } from 'express';
 import { memoryStorage } from 'multer';
 import { RequestContext } from '../../../../common/context/request-context';
+import { buildContentDisposition } from '../../../../modules/documents/engine/content-disposition.helper';
 import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
 import { PharmacyService } from './pharmacy.service';
 
@@ -206,7 +207,7 @@ export class RadiologyController {
   async getStudyImage(@Param('id') id: string, @Res() res: Response) {
     const file = await this.pharmacyService.getRadiologyStudyFile(RequestContext.getTenantId() || 'system', id);
     res.setHeader('Content-Type', file.mimeType);
-    res.setHeader('Content-Disposition', `inline; filename="${file.filename}"`);
+    res.setHeader('Content-Disposition', buildContentDisposition('inline', file.filename));
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.send(file.buffer);
   }

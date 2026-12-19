@@ -17,7 +17,7 @@
  */
 
 import React, { useCallback } from "react"
-import { Download, Upload, Search, Calendar as CalendarIcon } from "lucide-react"
+import { Download, Search, Calendar as CalendarIcon, Upload, FileSpreadsheet, Printer } from "lucide-react"
 import { format } from "date-fns"
 
 import { Button } from "../button/button"
@@ -28,6 +28,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "../popover/popover"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../dropdown-menu/dropdown-menu"
 import { cn } from "../../utils/cn"
 import { DataTableViewOptions } from "./data-table-view-options"
 import { DataTableFilterModal } from "./data-table-filter-modal"
@@ -44,6 +50,9 @@ export interface DataTableToolbarProps<TData = any> {
     setDate?: (range?: { from?: Date; to?: Date }) => void
   }
   extraActions?: React.ReactNode
+  onImport?: () => void
+  onExport?: (format: "csv" | "xlsx" | "pdf" | "print") => void
+  hideDefaultExport?: boolean
 }
 
 export function DataTableToolbar<TData = any>({
@@ -53,6 +62,9 @@ export function DataTableToolbar<TData = any>({
   setGlobalFilter,
   dateRangeFilter,
   extraActions,
+  onImport,
+  onExport,
+  hideDefaultExport = false,
 }: DataTableToolbarProps<TData>) {
   const [isSearchExpanded, setIsSearchExpanded] = React.useState(false)
   const searchInputRef = React.useRef<HTMLInputElement>(null)
@@ -70,7 +82,12 @@ export function DataTableToolbar<TData = any>({
       .map((col) => {
         const header = col.columnDef.header
         const label = typeof header === "string" ? header : col.id
-        return { id: col.id, label }
+        return {
+          id: col.id,
+          label,
+          accessorKey: col.columnDef.accessorKey,
+          accessorFn: col.accessorFn as CSVColumn["accessorFn"],
+        }
       })
 
     const rows = table.getFilteredRowModel().rows.map((r) => r.original as Record<string, unknown>)
@@ -194,23 +211,57 @@ export function DataTableToolbar<TData = any>({
         <div className="h-4 w-px bg-slate-200 dark:bg-slate-800 mx-1" />
 
         {/* Import / Export */}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="h-8 w-8 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
-          data-title="Import"
-        >
-          <Upload className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={handleExportCSV}
-          className="h-8 w-8 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
-          data-title="Export"
-        >
-          <Download className="h-4 w-4" />
-        </Button>
+        {onImport && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onImport}
+            className="h-8 w-8 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+            title="Import"
+          >
+            <Upload className="h-4 w-4" />
+          </Button>
+        )}
+        {!hideDefaultExport && (
+          onExport ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="h-8 w-8 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                  title="Export & Print"
+                >
+                  <Download className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-40">
+                <DropdownMenuItem onClick={() => onExport("csv")}>
+                  <FileSpreadsheet className="w-3.5 h-3.5 mr-2" /> Export CSV
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onExport("xlsx")}>
+                  <FileSpreadsheet className="w-3.5 h-3.5 mr-2" /> Export Excel
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onExport("pdf")}>
+                  <Download className="w-3.5 h-3.5 mr-2" /> Download PDF
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onExport("print")}>
+                  <Printer className="w-3.5 h-3.5 mr-2" /> Print Preview
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={handleExportCSV}
+              className="h-8 w-8 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+              title="Export CSV"
+            >
+              <Download className="h-4 w-4" />
+            </Button>
+          )
+        )}
       </div>
     </div>
   )

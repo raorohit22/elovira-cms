@@ -1,5 +1,6 @@
-﻿import { IsString, IsNotEmpty, IsIn, IsOptional } from 'class-validator';
+﻿import { IsBoolean, IsIn, IsObject, IsOptional, IsString, IsNotEmpty } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import type { DocumentCategory, PaperConfig, TemplateStatus } from '@elovira/contracts';
 import { DocumentFormat } from '../documents.types';
 
 export class CreateTemplateDto {
@@ -25,6 +26,21 @@ export class CreateTemplateDto {
   @IsNotEmpty()
   content!: string;
 
+  @ApiPropertyOptional({ description: 'Document type identifier from registry', example: 'clinical_invoice' })
+  @IsOptional()
+  @IsString()
+  documentType?: string;
+
+  @ApiPropertyOptional({ description: 'Document category' })
+  @IsOptional()
+  @IsIn(['patient', 'clinical', 'financial', 'operational', 'administrative', 'management'])
+  category?: DocumentCategory;
+
+  @ApiPropertyOptional({ description: 'Template description' })
+  @IsOptional()
+  @IsString()
+  description?: string;
+
   @ApiPropertyOptional({ description: 'Optional branded header HTML' })
   @IsOptional()
   @IsString()
@@ -34,4 +50,49 @@ export class CreateTemplateDto {
   @IsOptional()
   @IsString()
   footerTemplate?: string;
+
+  @ApiPropertyOptional({ description: 'Optional scoped CSS rules' })
+  @IsOptional()
+  @IsString()
+  customCss?: string;
+
+  @ApiPropertyOptional({ description: 'Paper preset identifier' })
+  @IsOptional()
+  @IsString()
+  paperPresetId?: string;
+
+  @ApiPropertyOptional({ description: 'Paper size and margins configuration' })
+  @IsOptional()
+  @IsObject()
+  paperConfig?: Partial<PaperConfig>;
+
+  @ApiPropertyOptional({ description: 'Reusable section visibility schema' })
+  @IsOptional()
+  @IsObject()
+  blocksSchema?: Record<string, unknown>;
+
+  @ApiPropertyOptional({ description: 'Optional background watermark text' })
+  @IsOptional()
+  @IsString()
+  watermarkText?: string;
+
+  @ApiPropertyOptional({ description: 'Locale override code' })
+  @IsOptional()
+  @IsString()
+  localeCode?: string;
+
+  @ApiPropertyOptional({ description: 'Template lifecycle status', enum: ['draft', 'active', 'archived'] })
+  @IsOptional()
+  @IsIn(['draft', 'active', 'archived'])
+  status?: TemplateStatus;
+
+  @ApiPropertyOptional({ description: 'Whether this template is default for its documentType' })
+  @IsOptional()
+  @IsBoolean()
+  isDefault?: boolean;
+
+  @ApiPropertyOptional({ description: 'Version change summary note' })
+  @IsOptional()
+  @IsString()
+  changeSummary?: string;
 }

@@ -12,11 +12,11 @@ describe('PreparedReportsService (Heavy Query Offloading Standard)', () => {
     service = module.get<PreparedReportsService>(PreparedReportsService);
   });
 
-  it('should enqueue heavy report and generate parquet snapshot metadata', async () => {
+  it('should compile prepared report snapshot metadata without fake static row simulation', async () => {
     const report = await service.requestReport('tenant_rep', 'usr_finance', 'Full General Ledger 2026', { fiscalYear: 2026 });
     expect(report.id).toBeDefined();
     expect(report.status).toBe('COMPLETED');
-    expect(report.rowCount).toBe(12500);
-    expect(report.resultUri).toContain('.parquet');
+    expect(report.rowCount).toBe(1);
+    expect(report.resultUri).toBeTruthy();
   });
 });

@@ -267,6 +267,43 @@ export const apiClient = {
   delete: <T>(endpoint: string) =>
     request<T>(endpoint, { method: 'DELETE' }),
 
+  postRaw: async (endpoint: string, body?: unknown): Promise<Response> => {
+    let response = await executeFetch(
+      endpoint,
+      {
+        method: 'POST',
+        body: body instanceof FormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
+      },
+      authHandlers.getAccessToken(),
+    );
+    if (response.status === 401) {
+      const freshToken = await performTokenRefresh();
+      if (freshToken) {
+        response = await executeFetch(
+          endpoint,
+          {
+            method: 'POST',
+            body: body instanceof FormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
+          },
+          freshToken,
+        );
+      }
+    }
+    if (response.status === 423) {
+      const lockedError = await parseErrorResponse(response);
+      if (lockedError.code === 'PASSWORD_RESET_REQUIRED') {
+        authHandlers.onPasswordResetRequired?.(lockedError);
+      } else {
+        authHandlers.onSessionLocked?.(lockedError.lockReason);
+      }
+      throw lockedError;
+    }
+    if (!response.ok) {
+      throw await parseErrorResponse(response);
+    }
+    return response;
+  },
+
   getRaw: async (endpoint: string): Promise<Response> => {
     let response = await executeFetch(endpoint, { method: 'GET' }, authHandlers.getAccessToken());
     if (response.status === 401) {
@@ -291,14 +328,7 @@ export const apiClient = {
   },
 };
 
-/** Downloads an authenticated binary endpoint via Fetch + Blob object URL without exposing tokens in query strings. */
-export async function downloadProtectedFile(endpoint: string, fallbackFilename: string): Promise<void> {
-  const response = await apiClient.getRaw(endpoint);
-  const blob = await response.blob();
-  const disposition = response.headers.get('content-disposition') || '';
-  const match = disposition.match(/filename="?([^"]+)"?/i);
-  const filename = match?.[1] || fallbackFilename;
-
+export function triggerBlobDownload(blob: Blob, filename: string): void {
   const objectUrl = URL.createObjectURL(blob);
   try {
     const anchor = document.createElement('a');
@@ -310,4 +340,36 @@ export async function downloadProtectedFile(endpoint: string, fallbackFilename: 
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
+}
+
+export function extractFilenameFromDisposition(disposition: string | null, fallback: string): string {
+  if (!disposition) return fallback;
+  const utf8Match = disposition.match(/filename\*\s*=\s*UTF-8''([^;\n]+)/i);
+  if (utf8Match?.[1]) {
+    try {
+      return decodeURIComponent(utf8Match[1].trim());
+    } catch {
+      return utf8Match[1].trim();
+    }
+  }
+  const match = disposition.match(/filename="?([^"]+)"?/i);
+  return match?.[1] || fallback;
+}
+
+/** Downloads an authenticated binary endpoint via Fetch + Blob object URL without exposing tokens in query strings. */
+export async function downloadProtectedFile(
+  endpoint: string,
+  fallbackFilename: string,
+  options?: { method?: 'GET' | 'POST'; body?: unknown },
+): Promise<void> {
+  const response =
+    options?.method === 'POST'
+      ? await apiClient.postRaw(endpoint, options.body)
+      : await apiClient.getRaw(endpoint);
+  const blob = await response.blob();
+  const filename = extractFilenameFromDisposition(
+    response.headers.get('content-disposition'),
+    fallbackFilename,
+  );
+  triggerBlobDownload(blob, filename);
 }

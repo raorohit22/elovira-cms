@@ -3,6 +3,27 @@ import { XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { cn } from "../../utils/cn";
 
+/** Supported width/layout presets for the shared Modal primitive. */
+export type ModalSize = "sm" | "md" | "lg" | "xl" | "full";
+
+const CENTERED_MODAL_BASE =
+  "animate-modal-slide fixed top-1/2 left-1/2 z-[1055] flex w-[calc(100%-2rem)] flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-lg outline-none";
+
+const MODAL_SIZE_CLASS_MAP: Record<ModalSize, string> = {
+  // Unprefixed max-w guarantees Tailwind className overrides (e.g. max-w-3xl) merge cleanly.
+  sm: `${CENTERED_MODAL_BASE} max-h-[90vh] max-w-[500px]`,
+  md: `${CENTERED_MODAL_BASE} max-h-[90vh] max-w-[680px]`,
+  lg: `${CENTERED_MODAL_BASE} max-h-[92vh] max-w-[960px]`,
+  xl: `${CENTERED_MODAL_BASE} max-h-[94vh] max-w-[1280px]`,
+  // Full-screen workspace avoids animate-modal-slide's translate(-50%, -50%) shift.
+  full: "animate-dialog-overlay fixed inset-0 top-0 left-0 z-[1055] flex h-dvh w-screen max-w-none max-h-none translate-x-0 translate-y-0 flex-col overflow-hidden rounded-none border-0 bg-card text-card-foreground shadow-none outline-none",
+};
+
+/** Resolves the DialogContent class list for a given Modal size preset and optional override. */
+export function getModalContentClasses(size: ModalSize = "sm", className?: string): string {
+  return cn(MODAL_SIZE_CLASS_MAP[size], className);
+}
+
 export interface ModalProps {
   /** Optional header title; renders a screen-reader fallback title when omitted. */
   title?: React.ReactNode;
@@ -12,6 +33,8 @@ export interface ModalProps {
   onClose: (isOpen: boolean) => void;
   /** Modal body contents. */
   children: React.ReactNode;
+  /** Preset dialog geometry (`full` renders a complete viewport workspace). */
+  size?: ModalSize;
   /** Additional classes applied to the modal surface container. */
   className?: string;
   /** Additional classes applied to the modal header row. */
@@ -34,6 +57,7 @@ export function Modal({
   isOpen,
   onClose,
   children,
+  size = "sm",
   className,
   headerClassName,
   titleClassName,
@@ -61,16 +85,15 @@ export function Modal({
         />
         <DialogPrimitive.Content
           data-slot="modal-content"
-          className={cn(
-            "animate-modal-slide fixed top-1/2 left-1/2 z-[1055] flex max-h-[90vh] w-full max-w-[calc(100%-2rem)] flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-lg outline-none sm:max-w-[500px]",
-            className
-          )}
+          data-modal-size={size}
+          className={getModalContentClasses(size, className)}
         >
           {title ? (
             <div
               data-slot="modal-header"
               className={cn(
-                "flex shrink-0 items-center justify-between border-b border-border px-4 py-3",
+                "flex shrink-0 items-center justify-between border-b border-border",
+                size === "full" ? "px-6 py-3.5" : "px-4 py-3",
                 headerClassName
               )}
             >

@@ -89,6 +89,7 @@ export const PERMISSION_MATRIX_CATALOG: readonly PermissionMatrixSectionSpec[] =
       { id: 'users', module: 'User Accounts & Staff Access', readPermissions: ['users:read'], writePermissions: ['users:write'] },
       { id: 'iam_roles', module: 'Roles & Permissions (IAM)', readPermissions: ['iam:roles:read'], writePermissions: ['iam:roles:create', 'iam:roles:write', 'iam:users:assign-role'] },
       { id: 'branding', module: 'Organization Branding', readPermissions: ['branding:read'], writePermissions: ['branding:write'] },
+      { id: 'documents_engine', module: 'Documents, Templates, Print & Export', readPermissions: ['documents:read', 'documents:templates:read', 'documents:settings:read'], writePermissions: ['documents:generate', 'documents:print', 'documents:download', 'documents:export', 'documents:templates:create', 'documents:templates:update', 'documents:settings:update'], deletePermissions: ['documents:templates:delete'] },
       { id: 'settings', module: 'System Settings & Notifications', readPermissions: ['settings:read', 'notifications:read'], writePermissions: ['settings:write', 'notifications:write'] },
       { id: 'localization', module: 'Localization & Languages', readPermissions: ['localization:read'], writePermissions: ['localization:write'] },
       { id: 'metadata', module: 'Custom Fields & Metadata', readPermissions: ['metadata:read'], writePermissions: ['metadata:write'] },

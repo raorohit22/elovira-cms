@@ -20,6 +20,7 @@ import {
   Smartphone,
   Monitor,
   DollarSign,
+  FileText,
   Settings2,
   ChevronDown,
 } from "lucide-react";
@@ -91,6 +92,21 @@ const SETTINGS_CATEGORIES: SettingsMenuCategory[] = [
       { title: "Invoice Templates", path: "/invoice-templates-settings", requiredPermissions: ["settings:read"] },
       { title: "Signatures", path: "/signatures-settings", requiredPermissions: ["settings:read"] },
       { title: "Custom Fields", path: "/custom-fields-settings", requiredPermissions: ["metadata:read"] },
+    ],
+  },
+  {
+    id: "documents",
+    title: "Documents & Printing",
+    icon: FileText,
+    requiredPermissions: ["documents:templates:read", "documents:settings:read", "documents:read", "settings:read"],
+    items: [
+      { title: "Document Templates", path: "/document-templates-settings", requiredPermissions: ["documents:templates:read", "documents:read", "settings:read"] },
+      { title: "Paper Sizes", path: "/paper-sizes-settings", requiredPermissions: ["documents:settings:read", "documents:read", "settings:read"] },
+      { title: "Print Defaults", path: "/print-defaults-settings", requiredPermissions: ["documents:settings:read", "settings:read"] },
+      { title: "PDF Settings", path: "/pdf-settings", requiredPermissions: ["documents:settings:read", "settings:read"] },
+      { title: "Excel & CSV Settings", path: "/export-settings", requiredPermissions: ["documents:settings:read", "settings:read"] },
+      { title: "Document Branding", path: "/document-branding-settings", requiredPermissions: ["branding:read", "documents:settings:read", "settings:read"] },
+      { title: "Export History", path: "/export-history-settings", requiredPermissions: ["documents:audit:read", "documents:read", "audit:read"] },
     ],
   },
   {

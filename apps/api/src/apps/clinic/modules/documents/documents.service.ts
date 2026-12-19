@@ -16,7 +16,9 @@ import {
 } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { AuthenticatedUser } from '../../../../common/types/auth.types';
+import { AuditService } from '../../../../modules/audit/audit.service';
 import { DocumentsService as CoreDocumentsService } from '../../../../modules/documents/documents.service';
+import { recordDocumentAudit } from '../../../../modules/documents/services/document-audit.helper';
 import { RenderedDocumentResult } from '../../../../modules/documents/documents.types';
 import { FileStorageService } from '../../../../modules/files/file-storage.service';
 import { DocumentRecord } from '../../clinic.types';
@@ -35,6 +37,7 @@ export class DocumentsService {
     @Optional() private readonly fileStorage?: FileStorageService,
     @Optional() private readonly coreDocuments?: CoreDocumentsService,
     @Optional() private readonly portalRepository?: PatientPortalRepository,
+    @Optional() private readonly auditService?: AuditService,
   ) {}
 
   private isStaffClinicalReader(user?: AuthenticatedUser): boolean {
@@ -114,6 +117,15 @@ export class DocumentsService {
       this.memory.documents.set(id, record);
     }
 
+    await recordDocumentAudit(this.auditService, {
+      tenantId,
+      actorId: uploadedBy,
+      action: 'DOCUMENT_ATTACHMENT_UPLOADED',
+      documentType: 'clinical_attachment',
+      resourceId: id,
+      format: dto.mimeType,
+    });
+
     this.logger.log(
       `[DocumentsService] Registered clinical document ${record.documentName} (ID: ${id}) for patient ${patientId}`,
     );
@@ -188,6 +200,14 @@ export class DocumentsService {
     }
 
     const { metadata, buffer } = await this.fileStorage.downloadFileContent(doc.filePath, user);
+    await recordDocumentAudit(this.auditService, {
+      tenantId,
+      actorId: user?.id || 'system',
+      action: 'DOCUMENT_ATTACHMENT_DOWNLOADED',
+      documentType: 'clinical_attachment',
+      resourceId: docId,
+      format: metadata.mimeType || doc.mimeType,
+    });
     return {
       document: doc,
       buffer,

@@ -171,6 +171,15 @@ export class LaboratoryService {
       (o) => o.tenantId === tenantId,
     );
   }
+  private async resolveLabOrder(tenantId: string, labOrderId: string): Promise<LabOrderRecord | null> {
+    if (this.repository) {
+      const dbOrd = await this.repository.findLabOrderById(tenantId, labOrderId);
+      if (dbOrd) return dbOrd;
+    }
+    const memOrd = (this.memory ? this.memory.labOrders : this.memoryLabOrders).get(labOrderId);
+    return memOrd && memOrd.tenantId === tenantId ? memOrd : null;
+  }
+
   /**
    * Generates an official rendered lab report document via the core document template engine.
    */
@@ -179,27 +188,84 @@ export class LaboratoryService {
     labOrderId: string,
     metadata?: { clinicName?: string; testName?: string },
   ): Promise<string> {
-    const order = (this.memory ? this.memory.labOrders : this.memoryLabOrders).get(labOrderId);
+    const order = await this.resolveLabOrder(tenantId, labOrderId);
     if (!order || order.tenantId !== tenantId) return 'Lab order not found';
     if (!this.coreDocuments) return `LAB REPORT: ${order.orderNumber} - ${order.resultValue}`;
 
-    try {
-      await this.coreDocuments.createTemplate(tenantId, {
-        code: 'CLINICAL_LAB_REPORT',
-        name: 'Lab Report',
-        format: 'html',
-        headerTemplate: '<div class="header"><h1>{{clinicName}} Diagnostics</h1></div>',
-        content: '<div><p>Order: {{orderNumber}}</p><p>Result: {{resultValue}} ({{resultInterpretation}})</p></div>',
-      });
-    } catch (_) {}
-
-    const result = await this.coreDocuments.renderDocument(tenantId, 'CLINICAL_LAB_REPORT', {
-      clinicName: metadata?.clinicName || 'Diagnostic Lab',
-      orderNumber: order.orderNumber,
-      resultValue: order.resultValue || 'PENDING',
-      resultInterpretation: order.resultInterpretation || 'N/A',
+    const preview = await this.coreDocuments.renderPreview(tenantId, {
+      documentType: 'clinical_lab_report',
+      templateCode: 'CLINICAL_LAB_REPORT',
+      entityId: order.id,
+      context: {
+        clinicName: metadata?.clinicName || 'Diagnostic Lab',
+        orderNumber: order.orderNumber,
+        testName: metadata?.testName || order.testName || order.orderNumber,
+        status: order.status,
+        resultValue: order.resultValue || 'PENDING',
+        resultInterpretation: order.resultInterpretation || 'N/A',
+        patient: { id: order.patientId, name: order.patientId },
+        document: { number: order.orderNumber, date: order.updatedAt ? new Date(order.updatedAt).toISOString() : new Date().toISOString(), notes: order.resultNotes },
+      },
     });
-    return result.content;
+    return preview.html;
+  }
+
+  async renderLabReportPdf(
+    tenantId: string,
+    labOrderId: string,
+    options?: { paperPreset?: string; actorId?: string },
+  ): Promise<{ buffer: Buffer; filename: string }> {
+    const order = await this.resolveLabOrder(tenantId, labOrderId);
+    if (!order) throw new Error(`Lab order '${labOrderId}' not found`);
+    if (!this.coreDocuments) throw new Error('Core document engine unavailable');
+    return this.coreDocuments.renderPdfDocument(
+      tenantId,
+      {
+        documentType: 'clinical_lab_report',
+        templateCode: 'CLINICAL_LAB_REPORT',
+        entityId: order.id,
+        paperConfig: options?.paperPreset ? { presetCode: options.paperPreset } : undefined,
+        context: {
+          orderNumber: order.orderNumber,
+          testName: order.testName || order.orderNumber,
+          status: order.status,
+          resultValue: order.resultValue || 'PENDING',
+          resultInterpretation: order.resultInterpretation || 'N/A',
+          patient: { id: order.patientId, name: order.patientId },
+          document: { number: order.orderNumber, date: order.updatedAt ? new Date(order.updatedAt).toISOString() : new Date().toISOString(), notes: order.resultNotes },
+        },
+      },
+      options?.actorId || 'system',
+    );
+  }
+
+  async renderLabReportPreview(
+    tenantId: string,
+    labOrderId: string,
+    options?: { paperPreset?: string; actorId?: string },
+  ) {
+    const order = await this.resolveLabOrder(tenantId, labOrderId);
+    if (!order) throw new Error(`Lab order '${labOrderId}' not found`);
+    if (!this.coreDocuments) throw new Error('Core document engine unavailable');
+    return this.coreDocuments.renderPreview(
+      tenantId,
+      {
+        documentType: 'clinical_lab_report',
+        templateCode: 'CLINICAL_LAB_REPORT',
+        entityId: order.id,
+        paperConfig: options?.paperPreset ? { presetCode: options.paperPreset } : undefined,
+        context: {
+          orderNumber: order.orderNumber,
+          testName: order.testName || order.orderNumber,
+          status: order.status,
+          resultValue: order.resultValue || 'PENDING',
+          resultInterpretation: order.resultInterpretation || 'N/A',
+          patient: { id: order.patientId, name: order.patientId },
+          document: { number: order.orderNumber, date: order.updatedAt ? new Date(order.updatedAt).toISOString() : new Date().toISOString(), notes: order.resultNotes },
+        },
+      },
+      options?.actorId || 'system',
+    );
   }
 
 }

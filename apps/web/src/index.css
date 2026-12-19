@@ -299,3 +299,51 @@ body[data-fast-locked="true"] [data-radix-portal]:not([data-fast-lock-portal="tr
   visibility: hidden !important;
   pointer-events: none !important;
 }
+
+/* Enterprise Print Stylesheet — hides application chrome and isolates printable surface */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  aside,
+  header,
+  nav,
+  .no-print,
+  [data-sidebar],
+  [data-topbar],
+  [role="complementary"],
+  .sonner-toaster {
+    display: none !important;
+  }
+
+  body,
+  html {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  main,
+  .print-surface {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  table {
+    border-collapse: collapse !important;
+    page-break-inside: auto;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

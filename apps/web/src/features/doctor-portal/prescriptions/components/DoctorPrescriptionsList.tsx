@@ -21,18 +21,20 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  toast,
 } from "@elovira/ui";
+import { PrintPreviewDialog } from "@/features/documents/components/PrintPreviewDialog";
 import {
   useDoctorPrescriptions,
   type DoctorPrescriptionRecord,
 } from "@/lib/hooks/use-doctor-portal";
 import { PrescriptionPreviewDialog } from "./PrescriptionPreviewDialog";
+import { buildDoctorPrescriptionRenderRequest } from "../utils/prescription-render";
 import user01 from "@/assets/img/users/user-01.jpg";
 
 export const DoctorPrescriptionsList: React.FC = () => {
   const [search, setSearch] = useState("");
   const [viewItem, setViewItem] = useState<DoctorPrescriptionRecord | null>(null);
+  const [printItem, setPrintItem] = useState<DoctorPrescriptionRecord | null>(null);
 
   const { data: prescriptions = [], isLoading } = useDoctorPrescriptions(undefined, search || undefined);
 
@@ -132,8 +134,8 @@ export const DoctorPrescriptionsList: React.FC = () => {
                         variant="outline"
                         size="icon"
                         className="h-7 w-7 rounded-xs border-slate-200 dark:border-slate-700 shadow-xs"
-                        onClick={() => toast.success(`Printing prescription ${item.id}...`)}
-                        title="Print"
+                        onClick={() => setPrintItem(item)}
+                        title="Print Preview"
                       >
                         <Printer className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
                       </Button>
@@ -151,6 +153,16 @@ export const DoctorPrescriptionsList: React.FC = () => {
         item={viewItem}
         onClose={() => setViewItem(null)}
       />
+
+      {printItem && (
+        <PrintPreviewDialog
+          key={`rx-list-preview-${printItem.id}`}
+          isOpen={Boolean(printItem)}
+          onClose={() => setPrintItem(null)}
+          title={`Prescription — ${printItem.id}`}
+          renderRequest={buildDoctorPrescriptionRenderRequest(printItem)}
+        />
+      )}
     </div>
   );
 };

@@ -183,6 +183,13 @@ export const ROUTE_POLICY_RULES: readonly RoutePolicyRule[] = [
   { pattern: '/ban-ip-address-settings', match: 'exact', access: 'permissions', requiredPermissions: ['security:read', 'settings:read'], permissionMode: 'any' },
   { pattern: '/cronjob-settings', match: 'exact', access: 'permissions', requiredPermissions: ['scheduling:read', 'settings:read'], permissionMode: 'any' },
   { pattern: '/queue-token-prefix-settings', match: 'exact', access: 'permissions', requiredPermissions: ['clinic:queue:write', 'settings:read'], permissionMode: 'any' },
+  { pattern: '/document-templates-settings', match: 'exact', access: 'permissions', requiredPermissions: ['documents:templates:read', 'documents:read', 'settings:read'], permissionMode: 'any' },
+  { pattern: '/paper-sizes-settings', match: 'exact', access: 'permissions', requiredPermissions: ['documents:settings:read', 'documents:read', 'settings:read'], permissionMode: 'any' },
+  { pattern: '/print-defaults-settings', match: 'exact', access: 'permissions', requiredPermissions: ['documents:settings:read', 'settings:read'], permissionMode: 'any' },
+  { pattern: '/pdf-settings', match: 'exact', access: 'permissions', requiredPermissions: ['documents:settings:read', 'settings:read'], permissionMode: 'any' },
+  { pattern: '/export-settings', match: 'exact', access: 'permissions', requiredPermissions: ['documents:settings:read', 'settings:read'], permissionMode: 'any' },
+  { pattern: '/document-branding-settings', match: 'exact', access: 'permissions', requiredPermissions: ['branding:read', 'documents:settings:read', 'settings:read'], permissionMode: 'any' },
+  { pattern: '/export-history-settings', match: 'exact', access: 'permissions', requiredPermissions: ['documents:audit:read', 'documents:read', 'audit:read'], permissionMode: 'any' },
   { pattern: '/system-update', match: 'exact', access: 'permissions', requiredPermissions: ['settings:read'] },
   { pattern: '-settings', match: 'prefix', access: 'permissions', requiredPermissions: ['settings:read'] },
 

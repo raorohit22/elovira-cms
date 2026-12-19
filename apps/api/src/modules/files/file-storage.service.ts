@@ -375,4 +375,26 @@ export class FileStorageService {
 
     return { metadata, buffer };
   }
+
+  /** Removes a stored asset from physical storage driver and file_records after ownership validation. */
+  async deleteFile(fileId: string, requestingUser?: AuthenticatedUser): Promise<{ deleted: boolean }> {
+    const metadata = await this.getFileForDownload(fileId, requestingUser);
+    let lookupKey = metadata.storagePath || `${metadata.tenantId}/${metadata.storedFilename}`;
+    if (lookupKey.startsWith('s3://')) {
+      const parts = lookupKey.replace(/^s3:\/\//, '').split('/');
+      parts.shift();
+      lookupKey = parts.join('/');
+    }
+    await this.driver.deleteObject(lookupKey).catch(() => undefined);
+    this.fileRegistry.delete(fileId);
+
+    if (this.dbService?.getPool?.()) {
+      await this.dbService.query(
+        `DELETE FROM file_records WHERE id = $1 AND tenant_id = $2`,
+        [fileId, metadata.tenantId],
+        metadata.tenantId,
+      ).catch(() => undefined);
+    }
+    return { deleted: true };
+  }
 }

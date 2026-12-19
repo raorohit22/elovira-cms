@@ -15,6 +15,7 @@ import {
   Loader2,
   MapPin,
   Phone,
+  Printer,
   Stethoscope,
 } from "lucide-react";
 
@@ -25,6 +26,7 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@elovira/ui";
+import { PrintPreviewDialog } from "@/features/documents/components/PrintPreviewDialog";
 import {
   usePatient,
   usePatientEhr,
@@ -64,6 +66,7 @@ export default function PatientDetailsPage() {
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [selectedEncounter, setSelectedEncounter] = useState<Encounter | null>(null);
   const [breakGlassOpen, setBreakGlassOpen] = useState(false);
+  const [printSummaryOpen, setPrintSummaryOpen] = useState(false);
   const [nowMs] = useState(() => Date.now());
 
   const ehr = ehrRaw as EhrSummaryView | undefined;
@@ -118,6 +121,11 @@ export default function PatientDetailsPage() {
           </Link>
         </Button>
         <div className="flex items-center gap-2">
+          <PermissionGate permission="documents:print">
+            <Button size="sm" variant="outline" onClick={() => setPrintSummaryOpen(true)} className="rounded-sm text-xs">
+              <Printer className="w-3.5 h-3.5 mr-1.5" /> Print Summary
+            </Button>
+          </PermissionGate>
           <PermissionGate permission="clinic:encounters:write">
             <Button size="sm" variant="outline" onClick={() => setBreakGlassOpen(true)} className="rounded-sm border-amber-300 text-amber-700 text-xs">
               Break-Glass Access
@@ -165,6 +173,37 @@ export default function PatientDetailsPage() {
           </Button>
         </PermissionGate>
       </div>
+
+      {printSummaryOpen && (
+        <PrintPreviewDialog
+          isOpen={printSummaryOpen}
+          onClose={() => setPrintSummaryOpen(false)}
+          title={`Patient Visit Summary — ${fullName}`}
+          renderRequest={{
+            documentType: "patient_visit_summary",
+            templateCode: "PATIENT_SUMMARY",
+            entityId: patient.id,
+            context: {
+              patient: {
+                name: fullName,
+                mrn: patient.mrn,
+                gender: patient.gender || "-",
+                dob: patient.dateOfBirth || "-",
+                phone: patient.phone || "-",
+                email: patient.email || "-",
+                city: patient.city || "-",
+              },
+              document: { number: patient.mrn, date: new Date().toISOString(), title: `Patient Summary — ${fullName}` },
+              items: encounters.slice(0, 10).map((enc) => ({
+                date: enc.startTime ? new Date(enc.startTime).toISOString().slice(0, 10) : "-",
+                summary: enc.chiefComplaint || enc.encounterNumber || "Consultation",
+                clinician: enc.practitionerId || "Clinician",
+                status: enc.status,
+              })),
+            },
+          }}
+        />
+      )}
 
       {allergies.length > 0 && (
         <div className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-sm flex items-center gap-2 flex-wrap text-xs">

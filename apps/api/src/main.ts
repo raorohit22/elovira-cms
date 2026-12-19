@@ -48,6 +48,11 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const configService = app.get(ConfigService);
 
+  // Raise Express body-parser cap from default 100kb so base64 clinic logos, watermarks, and bulk export payloads succeed
+  const bodyLimit = configService.get<string>('app.bodyLimit', '15mb');
+  app.useBodyParser('json', { limit: bodyLimit });
+  app.useBodyParser('urlencoded', { limit: bodyLimit, extended: true });
+
   // Configure verified Express proxy trust so req.ip and ThrottlerGuard defend against header spoofing
   const trustProxyRaw = configService.get<string>('app.trustProxy', 'false');
   app.set('trust proxy', toExpressTrustProxySetting(trustProxyRaw));

@@ -20,6 +20,7 @@ import {
 } from '../../../../common/decorators/require-permissions.decorator';
 import { AuthenticatedUser } from '../../../../common/types/auth.types';
 import { DocumentCategory } from '../../clinic.types';
+import { buildContentDisposition } from '../../../../modules/documents/engine/content-disposition.helper';
 import { DocumentsService } from './documents.service';
 
 @ApiTags('Clinic: 21. Documents & Attachments')
@@ -105,7 +106,7 @@ export class DocumentsController {
     const tenantId = RequestContext.getTenantId() || 'system';
     const result = await this.docsService.downloadDocumentContent(tenantId, docId, user, patientId);
     res.setHeader('Content-Type', result.mimeType);
-    res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
+    res.setHeader('Content-Disposition', buildContentDisposition('attachment', result.filename));
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.send(result.buffer);
   }
@@ -121,7 +122,7 @@ export class DocumentsController {
     const tenantId = RequestContext.getTenantId() || 'system';
     const result = await this.docsService.downloadDocumentContent(tenantId, docId, user);
     res.setHeader('Content-Type', result.mimeType);
-    res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
+    res.setHeader('Content-Disposition', buildContentDisposition('attachment', result.filename));
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.send(result.buffer);
   }

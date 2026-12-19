@@ -114,6 +114,15 @@ export class PrescriptionsService {
     }
     return Array.from((this.memory ? this.memory.prescriptions : this.memoryPrescriptions).values()).filter((p) => p.tenantId === tenantId && p.patientId === patientId);
   }
+  private async resolvePrescription(tenantId: string, prescriptionId: string): Promise<PrescriptionRecord | null> {
+    if (this.repository) {
+      const dbRx = await this.repository.findPrescriptionById(tenantId, prescriptionId);
+      if (dbRx) return dbRx;
+    }
+    const memRx = (this.memory ? this.memory.prescriptions : this.memoryPrescriptions).get(prescriptionId);
+    return memRx && memRx.tenantId === tenantId ? memRx : null;
+  }
+
   /**
    * Generates a rendered prescription slip via the core document templating engine.
    */
@@ -122,7 +131,7 @@ export class PrescriptionsService {
     prescriptionId: string,
     metadata?: { clinicName?: string; patientName?: string; mrn?: string },
   ): Promise<string> {
-    const rx = (this.memory ? this.memory.prescriptions : this.memoryPrescriptions).get(prescriptionId);
+    const rx = await this.resolvePrescription(tenantId, prescriptionId);
     if (!rx || rx.tenantId !== tenantId) {
       return 'Prescription not found';
     }
@@ -130,22 +139,75 @@ export class PrescriptionsService {
       return `PRESCRIPTION: ${rx.prescriptionNumber} for ${metadata?.patientName || rx.patientId}`;
     }
 
-    try {
-      await this.coreDocuments.createTemplate(tenantId, {
-        code: 'CLINICAL_RX',
-        name: 'Prescription Slip',
-        format: 'html',
-        headerTemplate: '<div class="header"><h1>{{clinicName}}</h1></div>',
-        content: '<div><p>RX: {{prescriptionNumber}}</p><ul>{{#each items}}<li>{{medicationName}} - {{dosage}} ({{quantity}})</li>{{/each}}</ul></div>',
-      });
-    } catch (_) {}
-
-    const result = await this.coreDocuments.renderDocument(tenantId, 'CLINICAL_RX', {
-      clinicName: metadata?.clinicName || 'Clinic Healthcare',
-      prescriptionNumber: rx.prescriptionNumber,
-      items: rx.items,
+    const preview = await this.coreDocuments.renderPreview(tenantId, {
+      documentType: 'clinical_prescription',
+      templateCode: 'CLINICAL_RX',
+      entityId: rx.id,
+      context: {
+        clinicName: metadata?.clinicName || 'Clinic Healthcare',
+        prescriptionNumber: rx.prescriptionNumber,
+        patient: { name: metadata?.patientName || rx.patientId, mrn: metadata?.mrn || '' },
+        document: {
+          number: rx.prescriptionNumber,
+          date: rx.createdAt ? new Date(rx.createdAt).toISOString() : new Date().toISOString(),
+          notes: rx.notes,
+        },
+        items: rx.items,
+      },
     });
-    return result.content;
+    return preview.html;
+  }
+
+  async renderPrescriptionPdf(
+    tenantId: string,
+    prescriptionId: string,
+    options?: { paperPreset?: string; actorId?: string },
+  ): Promise<{ buffer: Buffer; filename: string }> {
+    const rx = await this.resolvePrescription(tenantId, prescriptionId);
+    if (!rx) throw new Error(`Prescription '${prescriptionId}' not found`);
+    if (!this.coreDocuments) throw new Error('Core document engine unavailable');
+    return this.coreDocuments.renderPdfDocument(
+      tenantId,
+      {
+        documentType: 'clinical_prescription',
+        templateCode: 'CLINICAL_RX',
+        entityId: rx.id,
+        paperConfig: options?.paperPreset ? { presetCode: options.paperPreset } : undefined,
+        context: {
+          prescriptionNumber: rx.prescriptionNumber,
+          patient: { id: rx.patientId, name: rx.patientId },
+          document: { number: rx.prescriptionNumber, date: rx.createdAt ? new Date(rx.createdAt).toISOString() : new Date().toISOString(), notes: rx.notes },
+          items: rx.items,
+        },
+      },
+      options?.actorId || 'system',
+    );
+  }
+
+  async renderPrescriptionPreview(
+    tenantId: string,
+    prescriptionId: string,
+    options?: { paperPreset?: string; actorId?: string },
+  ) {
+    const rx = await this.resolvePrescription(tenantId, prescriptionId);
+    if (!rx) throw new Error(`Prescription '${prescriptionId}' not found`);
+    if (!this.coreDocuments) throw new Error('Core document engine unavailable');
+    return this.coreDocuments.renderPreview(
+      tenantId,
+      {
+        documentType: 'clinical_prescription',
+        templateCode: 'CLINICAL_RX',
+        entityId: rx.id,
+        paperConfig: options?.paperPreset ? { presetCode: options.paperPreset } : undefined,
+        context: {
+          prescriptionNumber: rx.prescriptionNumber,
+          patient: { id: rx.patientId, name: rx.patientId },
+          document: { number: rx.prescriptionNumber, date: rx.createdAt ? new Date(rx.createdAt).toISOString() : new Date().toISOString(), notes: rx.notes },
+          items: rx.items,
+        },
+      },
+      options?.actorId || 'system',
+    );
   }
 
 }

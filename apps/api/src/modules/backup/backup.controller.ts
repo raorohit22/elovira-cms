@@ -7,6 +7,7 @@ import { Body, Controller, Delete, Get, Param, Post, Res } from '@nestjs/common'
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
 import { RequestContext } from '../../common/context/request-context';
+import { buildContentDisposition } from '../documents/engine/content-disposition.helper';
 import { RequirePermissions } from '../../common/decorators/require-permissions.decorator';
 import { BackupService } from './backup.service';
 import { CreateBackupDto } from './dtos/create-backup.dto';
@@ -40,7 +41,7 @@ export class BackupController {
     const tenantId = RequestContext.getTenantId() || 'system';
     const result = await this.backupService.getSnapshotContent(tenantId, id);
     res.setHeader('Content-Type', 'application/sql');
-    res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
+    res.setHeader('Content-Disposition', buildContentDisposition('attachment', result.filename));
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.send(result.buffer);
   }

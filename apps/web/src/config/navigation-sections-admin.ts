@@ -188,6 +188,20 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly NavSection[] = [
         ],
       },
       {
+        id: 'documents_printing',
+        title: 'Documents & Printing',
+        icon: MonitorSmartphone,
+        children: [
+          { id: 'doc_tpls', title: 'Document Templates', path: '/document-templates-settings', requiredPermissions: ['documents:templates:read', 'documents:read', 'settings:read'], permissionMode: 'any' },
+          { id: 'doc_paper', title: 'Paper Sizes', path: '/paper-sizes-settings', requiredPermissions: ['documents:settings:read', 'settings:read'], permissionMode: 'any' },
+          { id: 'doc_print', title: 'Print Defaults', path: '/print-defaults-settings', requiredPermissions: ['documents:settings:read', 'settings:read'], permissionMode: 'any' },
+          { id: 'doc_pdf', title: 'PDF Settings', path: '/pdf-settings', requiredPermissions: ['documents:settings:read', 'settings:read'], permissionMode: 'any' },
+          { id: 'doc_exp', title: 'Excel & CSV Settings', path: '/export-settings', requiredPermissions: ['documents:settings:read', 'settings:read'], permissionMode: 'any' },
+          { id: 'doc_brand', title: 'Document Branding', path: '/document-branding-settings', requiredPermissions: ['branding:read', 'documents:settings:read', 'settings:read'], permissionMode: 'any' },
+          { id: 'doc_hist', title: 'Export History', path: '/export-history-settings', requiredPermissions: ['documents:audit:read', 'documents:read', 'audit:read'], permissionMode: 'any' },
+        ],
+      },
+      {
         id: 'system_settings',
         title: 'System & Finance Config',
         icon: Monitor,

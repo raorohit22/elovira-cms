@@ -1,7 +1,9 @@
-import { Controller, Get, Post, Body, Param, HttpCode, HttpStatus } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, NotFoundException, Param, Post, Query, Res } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { RequestContext } from '../../../../common/context/request-context';
 import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
+import { buildContentDisposition } from '../../../../modules/documents/engine/content-disposition.helper';
 import { LaboratoryService } from './laboratory.service';
 import { CreateLabOrderDto, EnterLabResultDto } from '../../dtos/clinic.dtos';
 
@@ -60,5 +62,39 @@ export class LaboratoryController {
   async listByPatient(@Param('id') patientId: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
     return this.labService.listLabOrders(tenantId, patientId);
+  }
+
+  @Get('lab-orders/:id/preview')
+  @RequirePermissions('clinic:lab:read')
+  @ApiOperation({ summary: 'Render branded laboratory diagnostic report preview' })
+  async previewLabReport(@Param('id') id: string, @Query('paperPreset') paperPreset?: string) {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    const actorId = RequestContext.getUserId() || 'system';
+    try {
+      return await this.labService.renderLabReportPreview(tenantId, id, { paperPreset, actorId });
+    } catch (err) {
+      throw new NotFoundException((err as Error).message);
+    }
+  }
+
+  @Get('lab-orders/:id/pdf')
+  @RequirePermissions('clinic:lab:read')
+  @ApiOperation({ summary: 'Download laboratory diagnostic report PDF' })
+  async downloadLabReportPdf(
+    @Param('id') id: string,
+    @Query('paperPreset') paperPreset: string | undefined,
+    @Res() res: Response,
+  ) {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    const actorId = RequestContext.getUserId() || 'system';
+    try {
+      const pdf = await this.labService.renderLabReportPdf(tenantId, id, { paperPreset, actorId });
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', buildContentDisposition('attachment', pdf.filename));
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.send(pdf.buffer);
+    } catch (err) {
+      throw new NotFoundException((err as Error).message);
+    }
   }
 }

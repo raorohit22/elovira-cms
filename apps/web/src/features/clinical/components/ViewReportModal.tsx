@@ -16,7 +16,7 @@ import {
   AvatarFallback,
   Label,
 } from "@elovira/ui";
-import { Download, FileText } from "lucide-react";
+import { Download, FileText, Printer } from "lucide-react";
 import type { LabReport } from "../types/clinical";
 
 export interface ViewReportModalProps {
@@ -24,6 +24,7 @@ export interface ViewReportModalProps {
   report: LabReport | null;
   onClose: () => void;
   onDownload?: (report: LabReport) => void;
+  onPrint?: (report: LabReport) => void;
 }
 
 export const ViewReportModal: React.FC<ViewReportModalProps> = ({
@@ -31,6 +32,7 @@ export const ViewReportModal: React.FC<ViewReportModalProps> = ({
   report,
   onClose,
   onDownload,
+  onPrint,
 }) => {
   if (!report) return null;
 
@@ -112,15 +114,28 @@ export const ViewReportModal: React.FC<ViewReportModalProps> = ({
                 <p className="text-[11px] text-slate-500">{report.fileSize || "1.4 MB"} &bull; PDF Document</p>
               </div>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onDownload?.(report)}
-              className="rounded-sm text-xs font-medium shrink-0 ml-2"
-            >
-              <Download className="w-3.5 h-3.5 mr-1" />
-              Download
-            </Button>
+            <div className="flex items-center gap-1.5 shrink-0 ml-2">
+              {onPrint && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onPrint(report)}
+                  className="rounded-sm text-xs font-medium"
+                >
+                  <Printer className="w-3.5 h-3.5 mr-1" />
+                  Print Preview
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onDownload?.(report)}
+                className="rounded-sm text-xs font-medium"
+              >
+                <Download className="w-3.5 h-3.5 mr-1" />
+                PDF
+              </Button>
+            </div>
           </div>
         </div>
       </div>

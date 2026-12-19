@@ -97,6 +97,10 @@ export class EnvironmentVariables {
 
   @IsString()
   @IsOptional()
+  HTTP_BODY_LIMIT?: string = '15mb';
+
+  @IsString()
+  @IsOptional()
   INITIAL_ADMIN_PASSWORD?: string;
 }
 

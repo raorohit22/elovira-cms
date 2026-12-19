@@ -12,9 +12,11 @@
  * @module features/hrm/payroll/components/PayslipModal
  */
 
-import React from "react";
+import React, { useState } from "react";
 import { Printer, Send } from "lucide-react";
 import { Modal, Button, Badge } from "@elovira/ui";
+import { PrintPreviewDialog } from "@/features/documents/components/PrintPreviewDialog";
+import { useDocumentBranding } from "@/features/documents/hooks/use-documents";
 import type { PayrollRecord } from "../types/payroll";
 
 export interface PayslipModalProps {
@@ -28,6 +30,9 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
   payroll,
   onClose,
 }) => {
+  const { data: branding } = useDocumentBranding();
+  const [isPrintOpen, setIsPrintOpen] = useState(false);
+
   if (!payroll) return null;
 
   const totalEarnings =
@@ -77,14 +82,16 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
         <div className="flex items-start justify-between flex-wrap gap-4 text-xs">
           <div>
             <h4 className="font-bold text-slate-900 dark:text-white text-sm">
-              Trustcare Clinic
+              {branding?.clinicName || "Elovira Clinic"}
             </h4>
             <p className="text-slate-500 dark:text-slate-400">
-              3864 Quiet Valley Lane, Las Vegas, NV 89109
+              {branding?.addressLines?.join(", ") || "Primary Clinic Campus"}
             </p>
-            <p className="text-slate-500 dark:text-slate-400">
-              GST / Tax No: TR-8924035
-            </p>
+            {branding?.taxId && (
+              <p className="text-slate-500 dark:text-slate-400">
+                GST / Tax No: {branding.taxId}
+              </p>
+            )}
           </div>
 
           <div className="text-right">
@@ -216,11 +223,11 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => window.print()}
+              onClick={() => setIsPrintOpen(true)}
               className="text-xs rounded-sm gap-1.5"
             >
               <Printer className="w-3.5 h-3.5" />
-              Print
+              Print Preview
             </Button>
             <Button
               type="button"
@@ -234,6 +241,28 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
           </div>
         </div>
       </div>
+      {isPrintOpen && (
+        <PrintPreviewDialog
+          isOpen={isPrintOpen}
+          onClose={() => setIsPrintOpen(false)}
+          title={`Payslip — ${payroll.employeeName}`}
+          renderRequest={{
+            documentType: "staff_directory_report",
+            templateCode: "GENERIC_REPORT_TABLE",
+            entityId: payroll.id,
+            paperConfig: { presetCode: "A4", orientation: "portrait" },
+            context: {
+              document: { title: `Salary Payslip — ${payroll.employeeName}`, date: new Date().toISOString(), rowCount: 3 },
+              headers: ["Component", "Details", "Amount"],
+              rows: [
+                ["Employee", `${payroll.employeeName} (${payroll.role})`, String(netSalary)],
+                ["Gross Earnings", "Base + Allowances", String(totalEarnings)],
+                ["Deductions", "TDS + PF + Prof Tax", String(totalDeductions)],
+              ],
+            },
+          }}
+        />
+      )}
     </Modal>
   );
 };

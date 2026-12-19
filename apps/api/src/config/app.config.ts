@@ -87,6 +87,12 @@ export const appConfig = registerAs('app', () => ({
   },
 
   /**
+   * Maximum HTTP JSON and URL-encoded payload size accepted by Express body parsers.
+   * Needed for clinic branding logos, watermarks, rich HTML previews, and large exports.
+   */
+  bodyLimit: process.env.HTTP_BODY_LIMIT || '15mb',
+
+  /**
    * Trusted reverse-proxy policy (e.g. 'false', '1', 'loopback,uniquelocal', or CIDR list).
    */
   trustProxy: process.env.TRUST_PROXY || 'false',

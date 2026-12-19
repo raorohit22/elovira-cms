@@ -863,6 +863,49 @@ export class ClinicRepository extends BasePostgresRepository<PatientRecord> {
     return list;
   }
 
+  async findPrescriptionById(tenantId: string, prescriptionId: string): Promise<PrescriptionRecord | null> {
+    const res = await this.executeQuery<any>(
+      `SELECT * FROM cln_prescriptions WHERE tenant_id = $1 AND id = $2 LIMIT 1`,
+      [tenantId, prescriptionId],
+      tenantId,
+    );
+    const r = res.rows[0];
+    if (!r) return null;
+    const itemsRes = await this.executeQuery<any>(
+      `SELECT * FROM cln_prescription_items WHERE tenant_id = $1 AND prescription_id = $2`,
+      [tenantId, r.id],
+      tenantId,
+    );
+    return {
+      id: r.id,
+      tenantId: r.tenant_id,
+      prescriptionNumber: r.prescription_number,
+      encounterId: r.encounter_id,
+      patientId: r.patient_id,
+      practitionerId: r.practitioner_id,
+      status: r.status,
+      notes: r.notes,
+      items: itemsRes.rows.map((it) => ({
+        id: it.id,
+        tenantId: it.tenant_id,
+        prescriptionId: it.prescription_id,
+        medicationId: it.medication_id,
+        medicationName: it.medication_name,
+        dosage: it.dosage,
+        doseUnit: it.dose_unit,
+        route: it.route,
+        frequency: it.frequency,
+        durationDays: it.duration_days,
+        quantity: Number(it.quantity),
+        instructions: it.instructions,
+        refillsAllowed: it.refills_allowed,
+        createdAt: new Date(it.created_at),
+      })),
+      createdAt: new Date(r.created_at),
+      updatedAt: new Date(r.updated_at),
+    };
+  }
+
   // ==========================================================================
   // Laboratory Orders & Results
   // ==========================================================================
@@ -942,6 +985,40 @@ export class ClinicRepository extends BasePostgresRepository<PatientRecord> {
       createdAt: new Date(r.created_at),
       updatedAt: new Date(r.updated_at),
     }));
+  }
+
+  async findLabOrderById(tenantId: string, labOrderId: string): Promise<LabOrderRecord | null> {
+    const res = await this.executeQuery<any>(
+      `SELECT o.*, t.test_name
+       FROM cln_lab_orders o
+       LEFT JOIN cln_lab_tests t ON t.id = o.test_id
+       WHERE o.tenant_id = $1 AND o.id = $2
+       LIMIT 1`,
+      [tenantId, labOrderId],
+      tenantId,
+    );
+    const r = res.rows[0];
+    if (!r) return null;
+    return {
+      id: r.id,
+      tenantId: r.tenant_id,
+      orderNumber: r.order_number,
+      encounterId: r.encounter_id,
+      patientId: r.patient_id,
+      testId: r.test_id,
+      practitionerId: r.practitioner_id,
+      status: r.status,
+      specimenCollectedAt: r.specimen_collected_at ? new Date(r.specimen_collected_at) : undefined,
+      resultValue: r.result_value,
+      resultNumeric: r.result_numeric ? Number(r.result_numeric) : undefined,
+      resultInterpretation: r.result_interpretation,
+      resultNotes: r.result_notes,
+      verifiedBy: r.verified_by,
+      verifiedAt: r.verified_at ? new Date(r.verified_at) : undefined,
+      testName: r.test_name,
+      createdAt: new Date(r.created_at),
+      updatedAt: new Date(r.updated_at),
+    };
   }
 
   async listAllLabTests(tenantId: string): Promise<any[]> {

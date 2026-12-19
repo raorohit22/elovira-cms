@@ -1,8 +1,10 @@
 import { Controller, Get, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
+import type { CsvDelimiter } from '@elovira/contracts';
 import { RequestContext } from '../../../../common/context/request-context';
 import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
+import { buildContentDisposition } from '../../../../modules/documents/engine/content-disposition.helper';
 import { ReportExportFormat, ReportExportService, ReportExportType } from './report-export.service';
 import { ReportsService } from './reports.service';
 
@@ -41,18 +43,28 @@ export class ReportsController {
 
   @Get('export')
   @RequirePermissions('clinic:reports:read')
-  @ApiOperation({ summary: 'Download real CSV, XLSX, or PDF report exports' })
+  @ApiOperation({ summary: 'Download enterprise CSV, XLSX, or PDF report exports' })
   async exportReport(
     @Query('type') type: ReportExportType = 'profit-loss',
     @Query('format') format: ReportExportFormat = 'csv',
     @Query('year') year: string = '2026',
-    @Res() res: Response,
+    @Query('dateFrom') dateFrom?: string,
+    @Query('dateTo') dateTo?: string,
+    @Query('status') status?: string,
+    @Query('delimiter') delimiter?: CsvDelimiter,
+    @Res() res?: Response,
   ) {
     const tenantId = RequestContext.getTenantId() || 'system';
-    const result = await this.exportService.generateExport(tenantId, type, format, year);
-    res.setHeader('Content-Type', result.mimeType);
-    res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.send(result.buffer);
+    const result = await this.exportService.generateExport(tenantId, type, format, {
+      year,
+      dateFrom,
+      dateTo,
+      status,
+      delimiter,
+    });
+    res!.setHeader('Content-Type', result.mimeType);
+    res!.setHeader('Content-Disposition', buildContentDisposition('attachment', result.filename));
+    res!.setHeader('X-Content-Type-Options', 'nosniff');
+    res!.send(result.buffer);
   }
 }

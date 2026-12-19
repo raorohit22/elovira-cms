@@ -15,7 +15,9 @@ import { useState, useMemo } from "react";
 import { FlaskConical, Upload } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
+import { downloadProtectedFile } from "@/lib/api-client";
+import { PrintPreviewDialog } from "@/features/documents/components/PrintPreviewDialog";
 
 import { LabReportTableView } from "@/features/clinical/components/LabReportTableView";
 import { ViewReportModal } from "@/features/clinical/components/ViewReportModal";
@@ -73,6 +75,7 @@ function LabReportsPage() {
 
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [selectedReport, setSelectedReport] = useState<LabReport | null>(null);
+  const [printReport, setPrintReport] = useState<LabReport | null>(null);
 
   // Handle View Report Details
   const handleViewReport = (report: LabReport) => {
@@ -80,17 +83,15 @@ function LabReportsPage() {
     setIsViewModalOpen(true);
   };
 
-  // Handle Download Report
-  const handleDownloadReport = (report: LabReport) => {
-    // Generate an anchor click to trigger download of a placeholder/blob
+  // Handle Download Genuine PDF Report
+  const handleDownloadReport = async (report: LabReport) => {
     const filename = report.fileName || `${report.reportId.toLowerCase().replace("#", "")}-report.pdf`;
-    const element = document.createElement("a");
-    const file = new Blob([`Laboratory Analysis Report: ${report.testName}\nPatient: ${report.patient.name}\nResult: ${report.result}\nReviewed By: ${report.reviewedBy}`], { type: "text/plain" });
-    element.href = URL.createObjectURL(file);
-    element.download = filename;
-    document.body.appendChild(element);
-    element.click();
-    document.body.removeChild(element);
+    try {
+      await downloadProtectedFile(`/clinic/lab-orders/${report.id}/pdf`, filename);
+      toast.success(`Downloaded ${filename}`);
+    } catch {
+      toast.error("Unable to download laboratory PDF report");
+    }
   };
 
   return (
@@ -142,7 +143,33 @@ function LabReportsPage() {
           setSelectedReport(null);
         }}
         onDownload={handleDownloadReport}
+        onPrint={(report) => {
+          setIsViewModalOpen(false);
+          setPrintReport(report);
+        }}
       />
+
+      {printReport && (
+        <PrintPreviewDialog
+          isOpen={Boolean(printReport)}
+          onClose={() => setPrintReport(null)}
+          title={`Lab Report — ${printReport.reportId}`}
+          renderRequest={{
+            documentType: "clinical_lab_report",
+            templateCode: "CLINICAL_LAB_REPORT",
+            entityId: printReport.id,
+            context: {
+              orderNumber: printReport.reportId,
+              testName: printReport.testName,
+              status: printReport.status,
+              resultValue: printReport.result,
+              resultInterpretation: printReport.status,
+              patient: { name: printReport.patient.name, mrn: printReport.patient.id },
+              document: { number: printReport.reportId, date: printReport.date },
+            },
+          }}
+        />
+      )}
     </div>
   );
 }

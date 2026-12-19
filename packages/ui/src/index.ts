@@ -103,7 +103,12 @@ export { EmptyState, type EmptyStateProps } from "./components/empty-state/empty
 export { FormField, type FormFieldProps } from "./components/form-field/form-field";
 export { Input } from "./components/input/input";
 export { Label } from "./components/label/label";
-export { Modal, type ModalProps } from "./components/modal/modal";
+export {
+  Modal,
+  getModalContentClasses,
+  type ModalProps,
+  type ModalSize,
+} from "./components/modal/modal";
 export { RadioGroup, RadioGroupItem } from "./components/radio-group/radio-group";
 export { Separator } from "./components/separator/separator";
 export { Skeleton } from "./components/skeleton/skeleton";

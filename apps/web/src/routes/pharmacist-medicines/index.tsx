@@ -5,54 +5,33 @@
  * @module routes/pharmacist-medicines/index
  */
 
-import { Download } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  toast,
-} from "@elovira/ui";
 import { PharmacistMedicinesList } from "@/features/pharmacist-portal/medicines/components/PharmacistMedicinesList";
+import { QuickDatasetExportMenu } from "@/features/documents/components/QuickDatasetExportMenu";
+import { usePharmacyInventory } from "@/lib/hooks/use-pharmacy";
 
 export default function PharmacistMedicinesPage() {
-  const handleExport = (format: string) => {
-    toast.success(`Exporting medicines catalog as ${format}...`);
-  };
+  const { data: inventory = [] } = usePharmacyInventory();
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Medicines"
         actions={
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-auto px-2.5 py-1.5 text-xs font-semibold rounded-sm shadow-xs border-slate-200 dark:border-slate-800"
-              >
-                <Download className="w-3.5 h-3.5 mr-1" />
-                Export
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-36 rounded-xs">
-              <DropdownMenuItem
-                onClick={() => handleExport("PDF")}
-                className="text-xs cursor-pointer"
-              >
-                Download as PDF
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => handleExport("Excel")}
-                className="text-xs cursor-pointer"
-              >
-                Download as Excel
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <QuickDatasetExportMenu
+            documentType="pharmacy_inventory_report"
+            title="Pharmacy Medicines Catalog"
+            filenamePrefix="pharmacy-medicines"
+            columns={[
+              { key: "name", header: "Medicine Name", type: "text", width: 28 },
+              { key: "category", header: "Category", type: "text", width: 16 },
+              { key: "manufacturer", header: "Manufacturer", type: "text", width: 22 },
+              { key: "stock", header: "In Stock", type: "number", width: 12, aggregate: "sum" },
+              { key: "unitPrice", header: "Unit Price", type: "currency", width: 14 },
+              { key: "status", header: "Status", type: "text", width: 14 },
+            ]}
+            rows={inventory as unknown as Array<Record<string, unknown>>}
+          />
         }
       />
       <PharmacistMedicinesList />

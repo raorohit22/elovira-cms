@@ -181,10 +181,95 @@ export class BillingService {
     );
   }
 
-  async renderInvoicePdf(tenantId: string, invoiceId: string): Promise<{ invoice: InvoiceRecord; buffer: Buffer }> {
+  async renderInvoicePdf(
+    tenantId: string,
+    invoiceId: string,
+    options?: { paperPreset?: string; templateCode?: string; actorId?: string },
+  ): Promise<{ invoice: InvoiceRecord; buffer: Buffer }> {
     const invoice = await this.resolveInvoice(tenantId, invoiceId);
+    if (this.coreDocuments) {
+      const templateCode =
+        options?.templateCode ||
+        (options?.paperPreset?.startsWith('THERMAL') ? 'THERMAL_RECEIPT_80MM' : 'CLINICAL_INVOICE');
+      const documentType = templateCode === 'THERMAL_RECEIPT_80MM' ? 'payment_receipt' : 'clinical_invoice';
+      const { buffer } = await this.coreDocuments.renderPdfDocument(
+        tenantId,
+        {
+          documentType,
+          templateCode,
+          entityId: invoice.id,
+          paperConfig: options?.paperPreset ? { presetCode: options.paperPreset } : undefined,
+          context: {
+            invoiceNumber: invoice.invoiceNumber,
+            status: invoice.status,
+            subtotal: invoice.subtotal,
+            discountAmount: invoice.discountAmount,
+            taxAmount: invoice.taxAmount,
+            totalAmount: invoice.totalAmount,
+            paidAmount: invoice.paidAmount,
+            balanceAmount: invoice.balanceAmount,
+            items: invoice.items || [],
+            patient: {
+              id: invoice.patientId,
+              name: invoice.patientName || invoice.patientId,
+            },
+            patientName: invoice.patientName || invoice.patientId,
+            document: {
+              number: invoice.invoiceNumber,
+              date: invoice.createdAt ? new Date(invoice.createdAt).toISOString() : new Date().toISOString(),
+              title: `Tax Invoice #${invoice.invoiceNumber}`,
+            },
+          },
+        },
+        options?.actorId || 'system',
+      );
+      return { invoice, buffer };
+    }
     const buffer = await buildInvoicePdfBuffer(invoice);
     return { invoice, buffer };
+  }
+
+  async renderInvoicePreview(
+    tenantId: string,
+    invoiceId: string,
+    options?: { paperPreset?: string; templateCode?: string; actorId?: string },
+  ) {
+    const invoice = await this.resolveInvoice(tenantId, invoiceId);
+    if (!this.coreDocuments) {
+      return { content: await this.renderInvoiceDocument(tenantId, invoiceId) };
+    }
+    const templateCode =
+      options?.templateCode ||
+      (options?.paperPreset?.startsWith('THERMAL') ? 'THERMAL_RECEIPT_80MM' : 'CLINICAL_INVOICE');
+    const documentType = templateCode === 'THERMAL_RECEIPT_80MM' ? 'payment_receipt' : 'clinical_invoice';
+    return this.coreDocuments.renderPreview(
+      tenantId,
+      {
+        documentType,
+        templateCode,
+        entityId: invoice.id,
+        paperConfig: options?.paperPreset ? { presetCode: options.paperPreset } : undefined,
+        context: {
+          invoiceNumber: invoice.invoiceNumber,
+          status: invoice.status,
+          subtotal: invoice.subtotal,
+          discountAmount: invoice.discountAmount,
+          taxAmount: invoice.taxAmount,
+          totalAmount: invoice.totalAmount,
+          paidAmount: invoice.paidAmount,
+          balanceAmount: invoice.balanceAmount,
+          items: invoice.items || [],
+          patient: { id: invoice.patientId, name: invoice.patientName || invoice.patientId },
+          patientName: invoice.patientName || invoice.patientId,
+          document: {
+            number: invoice.invoiceNumber,
+            date: invoice.createdAt ? new Date(invoice.createdAt).toISOString() : new Date().toISOString(),
+            title: `Tax Invoice #${invoice.invoiceNumber}`,
+          },
+        },
+      },
+      options?.actorId || 'system',
+    );
   }
 
   async renderInvoiceDocument(tenantId: string, invoiceId: string, clinicName = 'Clinic Healthcare'): Promise<string> {

@@ -85,7 +85,7 @@ export default function SelfCheckInKioskPage() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-xl space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between no-print">
           <div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
               Patient Self Check-In Kiosk
@@ -101,11 +101,11 @@ export default function SelfCheckInKioskPage() {
           </Button>
         </div>
 
-        <Card className="border-slate-200 dark:border-slate-800 shadow-sm">
+        <Card className="border-slate-200 dark:border-slate-800 shadow-sm print-surface">
           <CardContent className="p-6">
             {ticket ? (
               <div className="text-center space-y-4 py-4">
-                <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
+                <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto no-print" />
                 <p className="text-xs uppercase tracking-wider text-slate-500 font-semibold">
                   Your Queue Token
                 </p>
@@ -116,7 +116,7 @@ export default function SelfCheckInKioskPage() {
                   <p>Area: <strong>{ticket.roomNumber}</strong></p>
                   <p>Estimated Wait: <strong>~{ticket.estimatedWaitMinutes} mins</strong></p>
                 </div>
-                <div className="flex items-center justify-center gap-2 pt-3">
+                <div className="flex items-center justify-center gap-2 pt-3 no-print">
                   <Button variant="outline" size="sm" onClick={() => window.print()} className="gap-1.5">
                     <Printer className="w-4 h-4" /> Print Ticket
                   </Button>

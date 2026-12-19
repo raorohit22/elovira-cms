@@ -12,6 +12,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
+import { buildContentDisposition } from '../documents/engine/content-disposition.helper';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { RequirePermissions } from '../../common/decorators/require-permissions.decorator';
 import { AuthenticatedUser } from '../../common/types/auth.types';
@@ -75,7 +76,7 @@ export class FilesController {
   ) {
     const { metadata, buffer } = await this.storageService.downloadFileContent(fileId, user);
     res.setHeader('Content-Type', metadata.mimeType);
-    res.setHeader('Content-Disposition', `attachment; filename="${metadata.originalName}"`);
+    res.setHeader('Content-Disposition', buildContentDisposition('attachment', metadata.originalName));
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.send(buffer);
   }

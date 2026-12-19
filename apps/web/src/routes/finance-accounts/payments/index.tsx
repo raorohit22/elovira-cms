@@ -15,6 +15,7 @@ import { PaymentStatsCards } from "@/features/payments/components/PaymentStatsCa
 import { PaymentTableView } from "@/features/payments/components/PaymentTableView";
 import type { Payment, PaymentFormData } from "@/features/payments/types/payment";
 import { apiClient, downloadProtectedFile } from "@/lib/api-client";
+import { documentsApi } from "@/features/documents/services/documents-api";
 import { useInvoices, useRecordPayment } from "@/lib/hooks/use-billing";
 
 const DEFAULT_FORM: PaymentFormData & { otherInfo?: string } = {
@@ -106,13 +107,39 @@ function PaymentsPage() {
     }
   };
 
-  const handleDownload = async () => {
-    const firstInv = invoicesList[0];
-    if (!firstInv) {
-      toast.error("No linked invoice PDF found");
+  const handleDownload = async (payment: Payment) => {
+    const matchedInv = invoicesList.find(
+      (inv) =>
+        payment.doctor.includes(inv.invoiceNumber) ||
+        payment.paymentId.includes(inv.invoiceNumber),
+    );
+    if (matchedInv) {
+      await downloadProtectedFile(
+        `/clinic/invoices/${matchedInv.id}/pdf`,
+        `${matchedInv.invoiceNumber}.pdf`,
+      );
       return;
     }
-    await downloadProtectedFile(`/clinic/invoices/${firstInv.id}/pdf`, `${firstInv.invoiceNumber}.pdf`);
+    const numericAmt = Number(String(payment.amount).replace(/[^0-9.-]/g, "")) || 0;
+    await documentsApi.downloadPdfFromRequest(
+      {
+        documentType: "payment_receipt",
+        templateCode: "THERMAL_RECEIPT_80MM",
+        entityId: payment.id,
+        context: {
+          receiptNumber: payment.paymentId,
+          invoiceNumber: payment.paymentId,
+          paidAmount: numericAmt,
+          totalAmount: numericAmt,
+          balanceAmount: 0,
+          patient: { name: payment.patient.name },
+          patientName: payment.patient.name,
+          document: { number: payment.paymentId, date: payment.createdDate },
+          items: [{ description: payment.doctor, quantity: 1, amount: numericAmt }],
+        },
+      },
+      `${payment.paymentId}.pdf`,
+    );
   };
 
   return (

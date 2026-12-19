@@ -14,6 +14,8 @@
 
 import { Injectable, Logger, BadRequestException, NotFoundException, Optional } from '@nestjs/common';
 import { DatabaseService } from '../../../infrastructure/database/database.service';
+import { RequestContext } from '../../../common/context/request-context';
+import { AuditService } from '../../audit/audit.service';
 import { DocStatus, LedgerDocument, AmendmentChainNode } from './ledger.types';
 import * as crypto from 'crypto';
 
@@ -22,7 +24,10 @@ export class LedgerService {
   private readonly logger = new Logger(LedgerService.name);
   private readonly memoryStore = new Map<string, LedgerDocument>();
 
-  constructor(@Optional() private readonly dbService?: DatabaseService) {}
+  constructor(
+    @Optional() private readonly dbService?: DatabaseService,
+    @Optional() private readonly auditService?: AuditService,
+  ) {}
 
   /**
    * Creates an initial draft document in docstatus 0.
@@ -97,6 +102,14 @@ export class LedgerService {
     }
 
     this.memoryStore.set(`${tenantId}:${id}`, doc);
+    await this.auditService?.log({
+      actorId: RequestContext.getUserId() || 'system',
+      action: 'LEDGER_DOCUMENT_SUBMITTED',
+      resource: 'ledger_documents',
+      resourceId: id,
+      details: { entityType: doc.entityType, docstatus: doc.docstatus },
+      explicitTenantId: tenantId,
+    });
     this.logger.log(`[LedgerService] Submitted and FROZE ${doc.entityType} (${id})`);
     return doc;
   }
@@ -131,6 +144,14 @@ export class LedgerService {
     }
 
     this.memoryStore.set(`${tenantId}:${id}`, doc);
+    await this.auditService?.log({
+      actorId: RequestContext.getUserId() || 'system',
+      action: 'LEDGER_DOCUMENT_CANCELLED',
+      resource: 'ledger_documents',
+      resourceId: id,
+      details: { entityType: doc.entityType, reason },
+      explicitTenantId: tenantId,
+    });
     this.logger.log(`[LedgerService] Cancelled ${doc.entityType} (${id}): ${reason}`);
     return doc;
   }

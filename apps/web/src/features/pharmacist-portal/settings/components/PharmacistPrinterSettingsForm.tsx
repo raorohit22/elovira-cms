@@ -5,9 +5,10 @@
  * @module features/pharmacist-portal/settings/components/PharmacistPrinterSettingsForm
  */
 
-import React from "react";
+import React, { useState } from "react";
 import { Printer } from "lucide-react";
 import { Button, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, toast } from "@elovira/ui";
+import { PrintPreviewDialog } from "@/features/documents/components/PrintPreviewDialog";
 import { useServerDraft } from "@/hooks/useServerDraft";
 import { useProfilePreference } from "@/lib/hooks/use-iam-profile";
 
@@ -21,6 +22,7 @@ const DEFAULTS = {
 export const PharmacistPrinterSettingsForm: React.FC = () => {
   const { value, me, save, isSaving } = useProfilePreference("pharmacistPrinter", DEFAULTS);
   const [form, setForm] = useServerDraft(value, me);
+  const [isTestPrintOpen, setIsTestPrintOpen] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,13 +63,31 @@ export const PharmacistPrinterSettingsForm: React.FC = () => {
         </div>
       </div>
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={() => window.print()} className="h-8 text-xs rounded-xs">
+        <Button type="button" variant="outline" size="sm" onClick={() => setIsTestPrintOpen(true)} className="h-8 text-xs rounded-xs">
           <Printer className="w-3.5 h-3.5 mr-1" /> Print Test
         </Button>
         <Button type="submit" size="sm" disabled={isSaving} className="h-8 text-xs rounded-xs bg-primary text-white">
           {isSaving ? "Saving..." : "Save Configuration"}
         </Button>
       </div>
+      {isTestPrintOpen && (
+        <PrintPreviewDialog
+          isOpen={isTestPrintOpen}
+          onClose={() => setIsTestPrintOpen(false)}
+          title="Pharmacy Print Calibration Preview"
+          renderRequest={{
+            documentType: "clinical_prescription",
+            templateCode: "CLINICAL_RX",
+            paperConfig: { presetCode: form.paperSize === "Thermal 50x25mm" ? "LABEL_50X30MM" : form.paperSize.toUpperCase() },
+            context: {
+              prescriptionNumber: "RX-CALIBRATE-01",
+              patient: { name: "Test Label / Dispensary Slip" },
+              document: { date: new Date().toISOString() },
+              items: [{ medicationName: "Amoxicillin 500mg", dosage: "1 Tab", frequency: "TID", durationDays: 5, quantity: 15 }],
+            },
+          }}
+        />
+      )}
     </form>
   );
 };

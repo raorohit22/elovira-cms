@@ -5,54 +5,33 @@
  * @module routes/doctors-reviews/index
  */
 
-import { Download } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  toast,
-} from "@elovira/ui";
 import { DoctorReviewsView } from "@/features/doctor-portal/reviews/components/DoctorReviewsView";
+import { QuickDatasetExportMenu } from "@/features/documents/components/QuickDatasetExportMenu";
+import { useDoctorReviews } from "@/lib/hooks/use-doctor-portal";
 
 export default function DoctorReviewsPage() {
-  const handleExport = (format: string) => {
-    toast.success(`Exporting reviews as ${format}...`);
-  };
+  const { data } = useDoctorReviews();
+  const reviews = data?.reviews || [];
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Reviews"
         actions={
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-auto px-2.5 py-1.5 text-xs font-semibold rounded-sm shadow-xs border-slate-200 dark:border-slate-800"
-              >
-                <Download className="w-3.5 h-3.5 mr-1" />
-                Export
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-40 rounded-xs">
-              <DropdownMenuItem
-                onClick={() => handleExport("PDF")}
-                className="text-xs cursor-pointer"
-              >
-                Download as PDF
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => handleExport("Excel")}
-                className="text-xs cursor-pointer"
-              >
-                Download as Excel
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <QuickDatasetExportMenu
+            documentType="doctor_portal_report"
+            title="Patient Feedback & Reviews"
+            filenamePrefix="doctor-reviews"
+            columns={[
+              { key: "patientName", header: "Patient", type: "text", width: 22 },
+              { key: "date", header: "Date", type: "text", width: 16 },
+              { key: "rating", header: "Rating", type: "number", width: 12, aggregate: "avg" },
+              { key: "comment", header: "Feedback", type: "text", width: 40 },
+              { key: "reply", header: "Doctor Reply", type: "text", width: 32 },
+            ]}
+            rows={reviews as unknown as Array<Record<string, unknown>>}
+          />
         }
       />
 

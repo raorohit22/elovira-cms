@@ -41,12 +41,8 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
 
-    // Determine HTTP status code
+    // Determine HTTP status code (preserving HttpException and Express/body-parser HttpError codes such as 413/400)
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
-
-    if (exception instanceof HttpException) {
-      status = exception.getStatus();
-    }
 
     const exceptionResponse =
       exception instanceof HttpException ? exception.getResponse() : null;
@@ -54,6 +50,27 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     let message: string | string[] = 'Internal server error';
     let error = 'Internal Server Error';
     let errorCode: string | undefined = undefined;
+
+    const rawHttpStatus =
+      typeof exception === 'object' && exception !== null
+        ? (exception as { statusCode?: unknown; status?: unknown }).statusCode ??
+          (exception as { status?: unknown }).status
+        : undefined;
+
+    if (exception instanceof HttpException) {
+      status = exception.getStatus();
+    } else if (typeof rawHttpStatus === 'number' && rawHttpStatus >= 400 && rawHttpStatus < 600) {
+      status = rawHttpStatus;
+      error =
+        rawHttpStatus === HttpStatus.PAYLOAD_TOO_LARGE
+          ? 'Payload Too Large'
+          : rawHttpStatus < 500
+            ? 'Bad Request'
+            : 'Internal Server Error';
+      if (rawHttpStatus === HttpStatus.PAYLOAD_TOO_LARGE) {
+        errorCode = 'PAYLOAD_TOO_LARGE';
+      }
+    }
 
     if (typeof exceptionResponse === 'string') {
       message = exceptionResponse;

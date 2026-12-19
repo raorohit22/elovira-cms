@@ -46,6 +46,9 @@ export interface DataTableProps<TData> {
     setDate?: (range?: { from?: Date; to?: Date }) => void
   }
   extraActions?: React.ReactNode
+  onImport?: () => void
+  onExport?: (format: "csv" | "xlsx" | "pdf" | "print") => void
+  hideDefaultExport?: boolean
   virtualized?: boolean
   rowHeight?: number
   onCellValueChanged?: (event: CellValueChangedEvent<TData>) => void
@@ -66,6 +69,9 @@ function DataTableInner<TData>({
   tableClassName,
   dateRangeFilter,
   extraActions,
+  onImport,
+  onExport,
+  hideDefaultExport,
   rowHeight = 44,
 }: DataTableProps<TData>) {
   const tableContainerRef = useRef<HTMLDivElement>(null)
@@ -122,6 +128,9 @@ function DataTableInner<TData>({
         setGlobalFilter={setGlobalFilter}
         dateRangeFilter={dateRangeFilter}
         extraActions={extraActions}
+        onImport={onImport}
+        onExport={onExport}
+        hideDefaultExport={hideDefaultExport}
       />
 
       <div

@@ -10,6 +10,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Optional,
   Param,
   Patch,
   Post,
@@ -23,6 +24,10 @@ import { CurrentTenant } from '../../../common/decorators/current-tenant.decorat
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { RequireAnyPermission, RequirePermissions } from '../../../common/decorators/require-permissions.decorator';
 import type { AuthenticatedUser } from '../../../common/types/auth.types';
+import { AuditService } from '../../audit/audit.service';
+import { CsvExporterService } from '../../documents/engine/csv-exporter.service';
+import { buildContentDisposition } from '../../documents/engine/content-disposition.helper';
+import { recordDocumentAudit } from '../../documents/services/document-audit.helper';
 import {
   AccountActionReasonDto,
   CreateAccessPolicyDto,
@@ -41,7 +46,13 @@ import { SecurityCenterService } from '../services/security-center.service';
 @ApiBearerAuth()
 @Controller('security')
 export class SecurityCenterController {
-  constructor(private readonly securityCenter: SecurityCenterService) {}
+  private readonly csvFallback = new CsvExporterService();
+
+  constructor(
+    private readonly securityCenter: SecurityCenterService,
+    @Optional() private readonly csvExporter?: CsvExporterService,
+    @Optional() private readonly auditService?: AuditService,
+  ) {}
 
   @Get('dashboard')
   @RequirePermissions('security.dashboard.read')
@@ -438,22 +449,51 @@ export class SecurityCenterController {
 
   @Get('audit/export')
   @RequirePermissions('security.audit.read')
-  @ApiOperation({ summary: 'Export persisted security audit log records as RFC 4180 CSV' })
+  @ApiOperation({ summary: 'Export persisted security audit log records as hardened RFC 4180 CSV' })
   async exportSecurityAudit(
     @CurrentTenant() tenantId: string,
     @CurrentUser() user: AuthenticatedUser,
     @Res() res: Response,
   ) {
-    const logs = await this.securityCenter.listSecurityAuditLogs(tenantId || user.tenantId || 'system');
-    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const header = ['id', 'timestamp', 'actorId', 'action', 'resource', 'resourceId', 'ipAddress', 'userAgent'].join(',');
-    const lines = logs.map((l) =>
-      [l.id, l.createdAt.toISOString(), l.actorId, l.action, l.resource, l.resourceId || '', l.ipAddress || '', l.userAgent || '']
-        .map(esc)
-        .join(','),
+    const resolvedTenant = tenantId || user.tenantId || 'system';
+    const logs = await this.securityCenter.listSecurityAuditLogs(resolvedTenant);
+    const exporter = this.csvExporter || this.csvFallback;
+    const buffer = exporter.generateCsvBuffer(
+      [
+        { key: 'id', header: 'ID', type: 'text' },
+        { key: 'timestamp', header: 'Timestamp', type: 'datetime' },
+        { key: 'actorId', header: 'Actor ID', type: 'text' },
+        { key: 'action', header: 'Action', type: 'text' },
+        { key: 'resource', header: 'Resource', type: 'text' },
+        { key: 'resourceId', header: 'Resource ID', type: 'text' },
+        { key: 'ipAddress', header: 'IP Address', type: 'text' },
+        { key: 'userAgent', header: 'User Agent', type: 'text' },
+      ],
+      logs.map((l) => ({
+        id: l.id,
+        timestamp: l.createdAt.toISOString(),
+        actorId: l.actorId,
+        action: l.action,
+        resource: l.resource,
+        resourceId: l.resourceId || '',
+        ipAddress: l.ipAddress || '',
+        userAgent: l.userAgent || '',
+      })),
+      { includeBom: true },
     );
+
+    await recordDocumentAudit(this.auditService, {
+      tenantId: resolvedTenant,
+      actorId: user?.id || 'system',
+      action: 'DOCUMENT_EXPORTED_CSV',
+      documentType: 'security_audit_report',
+      format: 'csv',
+      rowCount: logs.length,
+    });
+
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="elovira-security-audit.csv"');
-    res.send([header, ...lines].join('\r\n'));
+    res.setHeader('Content-Disposition', buildContentDisposition('attachment', 'elovira-security-audit.csv'));
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.send(buffer);
   }
 }

@@ -4,11 +4,13 @@
  * @module routes/invoices/invoice-details
  */
 
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ChevronLeft } from "lucide-react";
 import { toast } from "@elovira/ui";
 import { PageHeader } from "@/components/common/PageHeader";
 import { InvoiceDetailCard } from "@/features/invoices/components/InvoiceDetailCard";
+import { PrintPreviewDialog } from "@/features/documents/components/PrintPreviewDialog";
 import { downloadProtectedFile } from "@/lib/api-client";
 import { useInvoice, useInvoices, type Invoice } from "@/lib/hooks/use-billing";
 
@@ -17,6 +19,7 @@ export default function InvoiceDetailsPage() {
   const id = searchParams.get("id") || undefined;
   const { data: selectedInvoice } = useInvoice(id || "");
   const { data: listData } = useInvoices(1, 1);
+  const [isPrintOpen, setIsPrintOpen] = useState(false);
 
   const fallbackList = Array.isArray(listData)
     ? listData
@@ -24,7 +27,7 @@ export default function InvoiceDetailsPage() {
   const invoice = selectedInvoice || (!id ? fallbackList[0] : undefined);
 
   const handlePrint = () => {
-    window.print();
+    setIsPrintOpen(true);
   };
 
   const handleDownload = async () => {
@@ -62,6 +65,36 @@ export default function InvoiceDetailsPage() {
             onPrint={handlePrint}
             onDownload={handleDownload}
           />
+
+          {invoice && isPrintOpen && (
+            <PrintPreviewDialog
+              isOpen={isPrintOpen}
+              onClose={() => setIsPrintOpen(false)}
+              title={`Invoice #${invoice.invoiceNumber} — Print & Export`}
+              renderRequest={{
+                documentType: "clinical_invoice",
+                templateCode: "CLINICAL_INVOICE",
+                entityId: invoice.id,
+                context: {
+                  invoiceNumber: invoice.invoiceNumber,
+                  status: invoice.status,
+                  subtotal: invoice.subtotal,
+                  discountAmount: invoice.discountAmount,
+                  taxAmount: invoice.taxAmount,
+                  totalAmount: invoice.totalAmount,
+                  paidAmount: invoice.paidAmount,
+                  balanceAmount: invoice.balanceAmount,
+                  items: invoice.items || [],
+                  patient: { id: invoice.patientId, name: invoice.patientName || invoice.patientId },
+                  document: {
+                    number: invoice.invoiceNumber,
+                    date: invoice.createdAt || new Date().toISOString(),
+                    title: `Tax Invoice #${invoice.invoiceNumber}`,
+                  },
+                },
+              }}
+            />
+          )}
         </div>
       </div>
     </div>

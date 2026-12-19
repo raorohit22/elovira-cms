@@ -5,54 +5,33 @@
  * @module routes/online-consultations/index
  */
 
-import { Download } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  toast,
-} from "@elovira/ui";
 import { OnlineConsultationsView } from "@/features/doctor-portal/consultations/components/OnlineConsultationsView";
+import { QuickDatasetExportMenu } from "@/features/documents/components/QuickDatasetExportMenu";
+import { useDoctorPortalAppointments } from "@/lib/hooks/use-doctor-portal";
 
 export default function OnlineConsultationsPage() {
-  const handleExport = (format: string) => {
-    toast.success(`Exporting consultation report as ${format}...`);
-  };
+  const { data: appointments = [] } = useDoctorPortalAppointments();
+  const onlineRows = appointments.filter((a) => a.mode === "Online Consultation");
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Online Consultations"
         actions={
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-auto px-2.5 py-1.5 text-xs font-semibold rounded-sm shadow-xs border-slate-200 dark:border-slate-800"
-              >
-                <Download className="w-3.5 h-3.5 mr-1" />
-                Export
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-40 rounded-xs">
-              <DropdownMenuItem
-                onClick={() => handleExport("PDF")}
-                className="text-xs cursor-pointer"
-              >
-                Download as PDF
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => handleExport("Excel")}
-                className="text-xs cursor-pointer"
-              >
-                Download as Excel
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <QuickDatasetExportMenu
+            documentType="doctor_portal_report"
+            title="Online Consultations Report"
+            filenamePrefix="online-consultations"
+            columns={[
+              { key: "id", header: "Session ID", type: "text", width: 18 },
+              { key: "dateTime", header: "Scheduled Time", type: "text", width: 22 },
+              { key: "patientName", header: "Patient", type: "text", width: 24 },
+              { key: "patientPhone", header: "Phone", type: "text", width: 16 },
+              { key: "status", header: "Status", type: "text", width: 14 },
+            ]}
+            rows={onlineRows as unknown as Array<Record<string, unknown>>}
+          />
         }
       />
 

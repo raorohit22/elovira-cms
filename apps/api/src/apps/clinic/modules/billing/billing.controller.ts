@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Param, Post, Res } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
 import { RequestContext } from '../../../../common/context/request-context';
 import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
+import { buildContentDisposition } from '../../../../modules/documents/engine/content-disposition.helper';
 import { CreateInvoiceDto, RecordPaymentDto } from '../../dtos/clinic.dtos';
 import { BillingService } from './billing.service';
 
@@ -28,14 +29,41 @@ export class BillingController {
     return this.billingService.getInvoice(tenantId, invoiceId);
   }
 
+  @Get('invoices/:id/preview')
+  @RequirePermissions('clinic:invoices:read')
+  @ApiOperation({ summary: 'Render branded HTML print preview for an invoice or thermal receipt' })
+  async previewInvoice(
+    @Param('id') invoiceId: string,
+    @Query('paperPreset') paperPreset?: string,
+    @Query('templateCode') templateCode?: string,
+  ) {
+    const tenantId = RequestContext.getTenantId() || 'system';
+    const actorId = RequestContext.getUserId() || 'system';
+    return this.billingService.renderInvoicePreview(tenantId, invoiceId, {
+      paperPreset,
+      templateCode,
+      actorId,
+    });
+  }
+
   @Get('invoices/:id/pdf')
   @RequirePermissions('clinic:invoices:read')
-  @ApiOperation({ summary: 'Download rendered PDF invoice receipt' })
-  async downloadPdf(@Param('id') invoiceId: string, @Res() res: Response) {
+  @ApiOperation({ summary: 'Download rendered PDF invoice or thermal receipt' })
+  async downloadPdf(
+    @Param('id') invoiceId: string,
+    @Query('paperPreset') paperPreset: string | undefined,
+    @Query('templateCode') templateCode: string | undefined,
+    @Res() res: Response,
+  ) {
     const tenantId = RequestContext.getTenantId() || 'system';
-    const { invoice, buffer } = await this.billingService.renderInvoicePdf(tenantId, invoiceId);
+    const actorId = RequestContext.getUserId() || 'system';
+    const { invoice, buffer } = await this.billingService.renderInvoicePdf(tenantId, invoiceId, {
+      paperPreset,
+      templateCode,
+      actorId,
+    });
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${invoice.invoiceNumber}.pdf"`);
+    res.setHeader('Content-Disposition', buildContentDisposition('attachment', `${invoice.invoiceNumber}.pdf`));
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.send(buffer);
   }

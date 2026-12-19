@@ -14,7 +14,8 @@ import { withSearch } from "@/router/navigation";
 import { useMemo } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@elovira/ui";
+import { Button, toast } from "@elovira/ui";
+import { downloadProtectedFile } from "@/lib/api-client";
 
 import { InvoiceStatsCards } from "@/features/invoices/components/InvoiceStatsCards";
 import { InvoiceTableView } from "@/features/invoices/components/InvoiceTableView";
@@ -69,8 +70,16 @@ function InvoicePage() {
     // Soft deletion handled via billing hooks
   };
 
-  const handleDownload = () => {
-    window.print();
+  const handleDownload = async (invoice: Invoice) => {
+    try {
+      await downloadProtectedFile(
+        `/clinic/invoices/${invoice.id}/pdf`,
+        `${invoice.invoiceId || invoice.id}.pdf`,
+      );
+      toast.success(`Downloaded ${invoice.invoiceId || invoice.id}.pdf`);
+    } catch {
+      toast.error("Unable to download invoice PDF");
+    }
   };
 
   return (

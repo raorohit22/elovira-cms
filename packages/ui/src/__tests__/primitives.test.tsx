@@ -1,4 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   Accordion,
@@ -35,6 +38,7 @@ import {
   Label,
   LoadingState,
   Modal,
+  getModalContentClasses,
   Pagination,
   PaginationContent,
   PaginationItem,
@@ -241,5 +245,32 @@ describe("@elovira/ui shared primitives & composed components", () => {
     expect(html).toContain('translateX(-0%)');
     expect(html).not.toContain("Archive");
     expect(typeof toast).toBe("function");
+  });
+
+  it("resolves Modal size presets and full-screen classes without slide transform conflict", () => {
+    const fullClasses = getModalContentClasses("full");
+    expect(fullClasses).toContain("inset-0");
+    expect(fullClasses).toContain("w-screen");
+    expect(fullClasses).toContain("h-dvh");
+    expect(fullClasses).toContain("max-w-none");
+    expect(fullClasses).not.toContain("animate-modal-slide");
+    expect(fullClasses).not.toContain("sm:max-w-[500px]");
+
+    const customOverride = getModalContentClasses("sm", "max-w-3xl");
+    expect(customOverride).toContain("max-w-3xl");
+    expect(customOverride).not.toContain("max-w-[500px]");
+  });
+
+  it("elevates floating portal overlays above centered and full-screen modals (z-[1100]+ > z-[1055])", () => {
+    const uiSrcDir = dirname(fileURLToPath(import.meta.url));
+    const selectSrc = readFileSync(resolve(uiSrcDir, "../components/select/select.tsx"), "utf8");
+    const menuSrc = readFileSync(resolve(uiSrcDir, "../components/dropdown-menu/dropdown-menu.tsx"), "utf8");
+    const popoverSrc = readFileSync(resolve(uiSrcDir, "../components/popover/popover.tsx"), "utf8");
+    const tooltipSrc = readFileSync(resolve(uiSrcDir, "../components/tooltip/tooltip.tsx"), "utf8");
+
+    expect(selectSrc).toContain("z-[1100]");
+    expect(menuSrc).toContain("z-[1100]");
+    expect(popoverSrc).toContain("z-[1100]");
+    expect(tooltipSrc).toContain("z-[1105]");
   });
 });

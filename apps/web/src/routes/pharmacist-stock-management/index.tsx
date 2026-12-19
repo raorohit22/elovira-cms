@@ -5,54 +5,34 @@
  * @module routes/pharmacist-stock-management/index
  */
 
-import { Download } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  toast,
-} from "@elovira/ui";
 import { PharmacistStockManagement } from "@/features/pharmacist-portal/inventory/components/PharmacistStockManagement";
+import { QuickDatasetExportMenu } from "@/features/documents/components/QuickDatasetExportMenu";
+import { usePharmacyInventory } from "@/lib/hooks/use-pharmacy";
 
 export default function PharmacistStockManagementPage() {
-  const handleExport = (format: string) => {
-    toast.success(`Exporting stock inventory sheet as ${format}...`);
-  };
+  const { data: inventory = [] } = usePharmacyInventory();
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Stock Management"
         actions={
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-auto px-2.5 py-1.5 text-xs font-semibold rounded-sm shadow-xs border-slate-200 dark:border-slate-800"
-              >
-                <Download className="w-3.5 h-3.5 mr-1" />
-                Export
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-36 rounded-xs">
-              <DropdownMenuItem
-                onClick={() => handleExport("PDF")}
-                className="text-xs cursor-pointer"
-              >
-                Download as PDF
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => handleExport("Excel")}
-                className="text-xs cursor-pointer"
-              >
-                Download as Excel
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <QuickDatasetExportMenu
+            documentType="pharmacy_inventory_report"
+            title="Pharmacy Stock Inventory"
+            filenamePrefix="pharmacy-stock"
+            columns={[
+              { key: "sku", header: "SKU", type: "text", width: 14 },
+              { key: "name", header: "Medication", type: "text", width: 28 },
+              { key: "batchNumber", header: "Batch #", type: "text", width: 16 },
+              { key: "expiryDate", header: "Expiry Date", type: "date", width: 14 },
+              { key: "stock", header: "Quantity", type: "number", width: 12, aggregate: "sum" },
+              { key: "reorderLevel", header: "Reorder Level", type: "number", width: 14 },
+              { key: "status", header: "Status", type: "text", width: 14 },
+            ]}
+            rows={inventory as unknown as Array<Record<string, unknown>>}
+          />
         }
       />
       <PharmacistStockManagement />

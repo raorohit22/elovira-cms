@@ -59,9 +59,27 @@ const SignatureForm: React.FC<Omit<SignatureModalProps, "isOpen">> = ({
   item,
 }) => {
   const [name, setName] = useState(item ? item.name : "");
+  const [image, setImage] = useState(item ? item.image : "");
   const [isDefault, setIsDefault] = useState(item ? item.isDefault : false);
   const [isActive, setIsActive] = useState(item ? item.status === "Active" : true);
   const [error, setError] = useState("");
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 1024 * 1024) {
+      setError("Signature image must be under 1 MB");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setImage(reader.result);
+        setError("");
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   /** Form submit handler with validation */
   const handleSubmit = (e: React.FormEvent) => {
@@ -74,7 +92,7 @@ const SignatureForm: React.FC<Omit<SignatureModalProps, "isOpen">> = ({
     onSave(
       {
         name: name.trim(),
-        image: item ? item.image : "",
+        image,
         isDefault,
         status: isActive ? "Active" : "Inactive",
       },
@@ -112,8 +130,16 @@ const SignatureForm: React.FC<Omit<SignatureModalProps, "isOpen">> = ({
           <Input
             type="file"
             accept="image/*,.svg"
+            onChange={handleFileChange}
             className="h-9 text-xs rounded-xs file:mr-3 file:py-1 file:px-2 file:rounded-xs file:border-0 file:text-xs file:font-medium file:bg-slate-100 dark:file:bg-slate-800 file:text-slate-700 dark:file:text-slate-300 hover:file:bg-slate-200 cursor-pointer"
           />
+          {image && (
+            <img
+              src={image}
+              alt="Signature preview"
+              className="mt-1.5 h-10 max-w-[180px] object-contain border border-slate-200 dark:border-slate-800 rounded-xs p-1 bg-white"
+            />
+          )}
         </div>
 
         {/* Make Default Toggle */}

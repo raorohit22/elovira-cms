@@ -7,7 +7,7 @@
 import { useMemo, useState } from "react";
 import { Download } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button, toast } from "@elovira/ui";
+import { Button, downloadCSV, toast } from "@elovira/ui";
 import { AttendanceToolbar } from "@/features/hrm/attendance/components/AttendanceToolbar";
 import { AttendanceMatrixTable } from "@/features/hrm/attendance/components/AttendanceMatrixTable";
 import type { AttendanceStatus, StaffAttendance } from "@/features/hrm/attendance/types/attendance";
@@ -131,15 +131,16 @@ function AttendancePage() {
             variant="outline"
             size="sm"
             onClick={() => {
-              const headers = "Staff,Role,Percentage\n";
-              const rows = filteredStaffList.map((s) => `"${s.name}","${s.role}",${s.percentage}%`).join("\n");
-              const blob = new Blob([headers + rows], { type: "text/csv" });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement("a");
-              a.href = url;
-              a.download = `attendance-${selectedMonthLabel.replace(" ", "-")}.csv`;
-              a.click();
-              URL.revokeObjectURL(url);
+              downloadCSV(
+                [
+                  { id: "name", label: "Staff" },
+                  { id: "role", label: "Role" },
+                  { id: "department", label: "Department" },
+                  { id: "percentage", label: "Attendance %" },
+                ],
+                filteredStaffList as unknown as Array<Record<string, unknown>>,
+                `attendance-${selectedMonthLabel.replace(/\s+/g, "-")}.csv`,
+              );
             }}
             className="rounded-sm border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xs text-xs font-medium h-9"
           >
