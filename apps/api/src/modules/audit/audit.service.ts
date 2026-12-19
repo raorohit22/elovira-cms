@@ -16,9 +16,10 @@
  * @enterprise-standard SOC 2 Type II / ISO 27001 Audit Logging & Compliance Standard
  */
 
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { v4 as uuidv4 } from 'uuid';
 import { RequestContext } from '../../common/context/request-context';
+import { DatabaseService } from '../../infrastructure/database/database.service';
 
 /**
  * Standard audit trail entry structure.
@@ -43,6 +44,8 @@ export class AuditService {
   private readonly logger = new Logger(AuditService.name);
   private readonly logs: AuditLogEntry[] = [];
 
+  constructor(@Optional() private readonly dbService?: DatabaseService) {}
+
   /**
    * Blocklist of sensitive field names that must never be recorded in audit trails.
    */
@@ -53,6 +56,13 @@ export class AuditService {
     'token',
     'apikey',
     'accesstoken',
+    'refreshtoken',
+    'pin',
+    'pinhash',
+    'currentpin',
+    'newpin',
+    'confirmpin',
+    'cookie',
   ]);
 
   /**
@@ -73,6 +83,8 @@ export class AuditService {
   }): Promise<AuditLogEntry> {
     const tenantId = entry.explicitTenantId || RequestContext.getTenantId() || 'system';
     const requestId = RequestContext.getRequestId();
+    const ipAddress = RequestContext.getClientIp();
+    const userAgent = RequestContext.getUserAgent();
 
     // Compute delta diff between old and new state if both are supplied
     let diff: Record<string, { old: any; new: any }> | undefined;
@@ -89,6 +101,8 @@ export class AuditService {
       resourceId: entry.resourceId,
       details: this.sanitizePayload(entry.details),
       diff,
+      ipAddress,
+      userAgent,
       requestId,
       createdAt: new Date(),
     };
@@ -98,6 +112,35 @@ export class AuditService {
     // Keep in-memory buffer bounded to prevent memory leaks
     if (this.logs.length > 5000) {
       this.logs.pop();
+    }
+
+    if (this.dbService?.getPool?.()) {
+      try {
+        await this.dbService.query(
+          `INSERT INTO audit_logs
+             (id, action, actor_id, actor_type, resource_type, resource_id, ip_address, user_agent, changes, tenant_id, created_at)
+           VALUES ($1, $2, $3, 'user', $4, $5, $6, $7, $8::jsonb, $9, $10)`,
+          [
+            logRecord.id,
+            logRecord.action,
+            logRecord.actorId,
+            logRecord.resource,
+            logRecord.resourceId || null,
+            ipAddress || null,
+            userAgent || null,
+            JSON.stringify({
+              details: logRecord.details,
+              diff: logRecord.diff,
+              requestId,
+            }),
+            tenantId,
+            logRecord.createdAt,
+          ],
+          tenantId,
+        );
+      } catch (err) {
+        this.logger.warn(`[AuditService] Persistent audit write failed: ${(err as Error).message}`);
+      }
     }
 
     this.logger.log(
@@ -163,6 +206,38 @@ export class AuditService {
    */
   async listLogs(tenantId: string): Promise<AuditLogEntry[]> {
     const isSuperAdmin = Boolean(RequestContext.getUser()?.isSuperAdmin);
+    if (this.dbService?.getPool?.()) {
+      try {
+        const res = await this.dbService.query<Record<string, unknown>>(
+          `SELECT id, tenant_id, actor_id, action, resource_type, resource_id, ip_address, user_agent, changes, created_at
+           FROM audit_logs
+           WHERE ($2::boolean OR tenant_id = $1)
+           ORDER BY created_at DESC
+           LIMIT 250`,
+          [tenantId, isSuperAdmin],
+          tenantId,
+        );
+        return res.rows.map((r) => {
+          const changes = (r.changes as Record<string, unknown>) || {};
+          return {
+            id: String(r.id),
+            tenantId: String(r.tenant_id),
+            actorId: String(r.actor_id),
+            action: String(r.action),
+            resource: String(r.resource_type),
+            resourceId: r.resource_id ? String(r.resource_id) : undefined,
+            details: changes.details as Record<string, any> | undefined,
+            diff: changes.diff as Record<string, { old: any; new: any }> | undefined,
+            ipAddress: r.ip_address ? String(r.ip_address) : undefined,
+            userAgent: r.user_agent ? String(r.user_agent) : undefined,
+            requestId: typeof changes.requestId === 'string' ? changes.requestId : undefined,
+            createdAt: new Date(String(r.created_at)),
+          };
+        });
+      } catch (err) {
+        this.logger.warn(`[AuditService] Persistent audit query fallback: ${(err as Error).message}`);
+      }
+    }
     return this.logs.filter((log) => log.tenantId === tenantId || isSuperAdmin);
   }
 }

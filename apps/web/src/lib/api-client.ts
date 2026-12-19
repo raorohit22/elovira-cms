@@ -17,6 +17,8 @@ export interface ApiError {
   retryAfterSeconds?: number;
   remainingAttempts?: number;
   isPinLockedOut?: boolean;
+  affectedUsersCount?: number;
+  affectedUsersSample?: Array<{ id: string; fullName: string; email: string }>;
 }
 
 export interface ApiEnvelope<T> {
@@ -37,6 +39,8 @@ export interface AuthTokenHandlers {
     isLocked?: boolean;
   }) => void;
   onSessionLocked?: (lockReason?: string) => void;
+  onAccessBlocked?: (error: ApiError) => void;
+  onPasswordResetRequired?: (error: ApiError) => void;
   onSessionExpired: () => void;
 }
 
@@ -123,6 +127,8 @@ async function parseErrorResponse(response: Response): Promise<ApiError> {
       retryAfterSeconds: typeof errJson.retryAfterSeconds === 'number' ? errJson.retryAfterSeconds : undefined,
       remainingAttempts: typeof errJson.remainingAttempts === 'number' ? errJson.remainingAttempts : undefined,
       isPinLockedOut: typeof errJson.isPinLockedOut === 'boolean' ? errJson.isPinLockedOut : undefined,
+      affectedUsersCount: typeof errJson.affectedUsersCount === 'number' ? errJson.affectedUsersCount : undefined,
+      affectedUsersSample: Array.isArray(errJson.affectedUsersSample) ? errJson.affectedUsersSample : undefined,
     };
   } catch {
     return {
@@ -175,8 +181,24 @@ async function request<T>(
 
   if (response.status === 423) {
     const lockedError = await parseErrorResponse(response);
-    authHandlers.onSessionLocked?.(lockedError.lockReason);
+    if (lockedError.code === 'PASSWORD_RESET_REQUIRED') {
+      authHandlers.onPasswordResetRequired?.(lockedError);
+    } else {
+      authHandlers.onSessionLocked?.(lockedError.lockReason);
+    }
     throw lockedError;
+  }
+
+  if (response.status === 403 && !isAuthEndpoint) {
+    const parsed403 = await parseErrorResponse(response);
+    if (
+      parsed403.code === 'IP_BLOCKED' ||
+      parsed403.code === 'ALLOWLIST_REQUIRED' ||
+      parsed403.code === 'ACCOUNT_SUSPENDED'
+    ) {
+      authHandlers.onAccessBlocked?.(parsed403);
+    }
+    throw parsed403;
   }
 
   if (response.status === 401) {
@@ -255,7 +277,11 @@ export const apiClient = {
     }
     if (response.status === 423) {
       const lockedError = await parseErrorResponse(response);
-      authHandlers.onSessionLocked?.(lockedError.lockReason);
+      if (lockedError.code === 'PASSWORD_RESET_REQUIRED') {
+        authHandlers.onPasswordResetRequired?.(lockedError);
+      } else {
+        authHandlers.onSessionLocked?.(lockedError.lockReason);
+      }
       throw lockedError;
     }
     if (!response.ok) {

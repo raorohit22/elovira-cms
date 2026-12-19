@@ -93,6 +93,8 @@ export const PERMISSION_MATRIX_CATALOG: readonly PermissionMatrixSectionSpec[] =
       { id: 'localization', module: 'Localization & Languages', readPermissions: ['localization:read'], writePermissions: ['localization:write'] },
       { id: 'metadata', module: 'Custom Fields & Metadata', readPermissions: ['metadata:read'], writePermissions: ['metadata:write'] },
       { id: 'backup', module: 'System & Database Backups', readPermissions: ['backup:read'], writePermissions: ['backup:write'] },
+      { id: 'security_ip', module: 'Security Center: IP Access & Networks', readPermissions: ['security:read'], writePermissions: ['security:write'] },
+      { id: 'security_ops', module: 'Security Center: Devices, Threats & Account Locks', readPermissions: ['security:read'], writePermissions: ['security:write'] },
       { id: 'audit_support', module: 'Audit Logs & Support Desk', readPermissions: ['audit:read'], writePermissions: ['clinic:support:write'] },
     ],
   },

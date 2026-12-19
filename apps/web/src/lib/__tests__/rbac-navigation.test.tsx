@@ -60,6 +60,7 @@ const ROLE_FIXTURES: Record<string, PermissionSubject> = {
       'accounting:*',
       'notifications:*',
       'iam:*',
+      'security:*',
       'metadata:*',
       'primitives:*',
       'regional:*',

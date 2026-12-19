@@ -42,6 +42,7 @@ export const OFFICIAL_SYSTEM_ROLES: readonly OfficialRoleDefinition[] = [
       'accounting:*',
       'notifications:*',
       'iam:*',
+      'security:*',
       'metadata:*',
       'primitives:*',
       'regional:*',

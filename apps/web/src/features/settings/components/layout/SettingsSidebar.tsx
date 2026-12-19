@@ -11,7 +11,7 @@
  * @module features/settings/components/layout/SettingsSidebar
  */
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Link, useLocation } from "react-router";
 import {
   UserCog,
@@ -24,17 +24,20 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { Button } from "@elovira/ui";
+import { usePermissions } from "@/hooks/use-permissions";
 import { cn } from "@/lib/utils";
 
 interface SettingsMenuItem {
   title: string;
   path: string;
+  requiredPermissions?: string[];
 }
 
 interface SettingsMenuCategory {
   id: string;
   title: string;
   icon: React.ComponentType<{ className?: string }>;
+  requiredPermissions?: string[];
   items: SettingsMenuItem[];
 }
 
@@ -47,28 +50,30 @@ const SETTINGS_CATEGORIES: SettingsMenuCategory[] = [
       { title: "Profile", path: "/profile-settings" },
       { title: "Security", path: "/security-settings" },
       { title: "Notifications", path: "/notifications-settings" },
-      { title: "Integrations", path: "/integrations-settings" },
+      { title: "Integrations", path: "/integrations-settings", requiredPermissions: ["settings:read"] },
     ],
   },
   {
     id: "website",
     title: "Website Settings",
     icon: Globe,
+    requiredPermissions: ["settings:read", "branding:read", "localization:read"],
     items: [
-      { title: "Organization", path: "/organization-settings" },
-      { title: "Localization", path: "/localization-settings" },
-      { title: "Prefixes", path: "/prefixes-settings" },
-      { title: "SEO Setup", path: "/seo-setup-settings" },
-      { title: "Language", path: "/language-settings" },
-      { title: "Maintenance Mode", path: "/maintenance-mode-settings" },
-      { title: "Login & Register", path: "/login-and-register-settings" },
-      { title: "Preferences", path: "/preferences-settings" },
+      { title: "Organization", path: "/organization-settings", requiredPermissions: ["branding:read"] },
+      { title: "Localization", path: "/localization-settings", requiredPermissions: ["localization:read"] },
+      { title: "Prefixes", path: "/prefixes-settings", requiredPermissions: ["branding:read"] },
+      { title: "SEO Setup", path: "/seo-setup-settings", requiredPermissions: ["branding:read"] },
+      { title: "Language", path: "/language-settings", requiredPermissions: ["localization:read"] },
+      { title: "Maintenance Mode", path: "/maintenance-mode-settings", requiredPermissions: ["settings:read"] },
+      { title: "Login & Register", path: "/login-and-register-settings", requiredPermissions: ["settings:read"] },
+      { title: "Preferences", path: "/preferences-settings", requiredPermissions: ["settings:read"] },
     ],
   },
   {
     id: "clinic",
     title: "Clinic Settings",
     icon: Building2,
+    requiredPermissions: ["settings:read"],
     items: [
       { title: "Appointment", path: "/appointment-settings" },
       { title: "Working Hours", path: "/working-hours-settings" },
@@ -79,49 +84,53 @@ const SETTINGS_CATEGORIES: SettingsMenuCategory[] = [
     id: "app",
     title: "App Settings",
     icon: Smartphone,
+    requiredPermissions: ["settings:read", "metadata:read"],
     items: [
-      { title: "Invoice Settings", path: "/invoice-settings" },
-      { title: "Invoice Templates", path: "/invoice-templates-settings" },
-      { title: "Signatures", path: "/signatures-settings" },
-      { title: "Custom Fields", path: "/custom-fields-settings" },
+      { title: "Invoice Settings", path: "/invoice-settings", requiredPermissions: ["settings:read"] },
+      { title: "Invoice Templates", path: "/invoice-templates-settings", requiredPermissions: ["settings:read"] },
+      { title: "Signatures", path: "/signatures-settings", requiredPermissions: ["settings:read"] },
+      { title: "Custom Fields", path: "/custom-fields-settings", requiredPermissions: ["metadata:read"] },
     ],
   },
   {
     id: "system",
     title: "System Settings",
     icon: Monitor,
+    requiredPermissions: ["settings:read", "notifications:read"],
     items: [
-      { title: "Email Settings", path: "/email-settings" },
-      { title: "Email Templates", path: "/email-templates-settings" },
-      { title: "SMS Gateways", path: "/sms-gateways-settings" },
-      { title: "SMS Templates", path: "/sms-templates-settings" },
-      { title: "GDPR Cookies", path: "/gdpr-cookies-settings" },
+      { title: "Email Settings", path: "/email-settings", requiredPermissions: ["settings:read"] },
+      { title: "Email Templates", path: "/email-templates-settings", requiredPermissions: ["notifications:read"] },
+      { title: "SMS Gateways", path: "/sms-gateways-settings", requiredPermissions: ["settings:read"] },
+      { title: "SMS Templates", path: "/sms-templates-settings", requiredPermissions: ["notifications:read"] },
+      { title: "GDPR Cookies", path: "/gdpr-cookies-settings", requiredPermissions: ["settings:read"] },
     ],
   },
   {
     id: "finance",
     title: "Finance & Accounts",
     icon: DollarSign,
+    requiredPermissions: ["settings:read", "regional:tax:read", "localization:read"],
     items: [
-      { title: "Payment Methods", path: "/payment-methods-settings" },
-      { title: "Bank Accounts", path: "/bank-accounts-settings" },
-      { title: "Tax Rates", path: "/tax-rates-settings" },
-      { title: "Currencies", path: "/currencies-settings" },
+      { title: "Payment Methods", path: "/payment-methods-settings", requiredPermissions: ["settings:read"] },
+      { title: "Bank Accounts", path: "/bank-accounts-settings", requiredPermissions: ["settings:read"] },
+      { title: "Tax Rates", path: "/tax-rates-settings", requiredPermissions: ["regional:tax:read"] },
+      { title: "Currencies", path: "/currencies-settings", requiredPermissions: ["localization:read"] },
     ],
   },
   {
     id: "other",
     title: "Other Settings",
     icon: Settings2,
+    requiredPermissions: ["settings:read", "backup:read", "security:read", "scheduling:read"],
     items: [
-      { title: "Sitemap", path: "/sitemap-settings" },
-      { title: "Clear Cache", path: "/clear-cache-settings" },
-      { title: "Storage", path: "/storage-settings" },
-      { title: "Cronjob", path: "/cronjob-settings" },
-      { title: "Ban IP Address", path: "/ban-ip-address-settings" },
-      { title: "System Backup", path: "/system-backup-settings" },
-      { title: "Database Backup", path: "/database-backup-settings" },
-      { title: "System Update", path: "/system-update" },
+      { title: "Sitemap", path: "/sitemap-settings", requiredPermissions: ["settings:read"] },
+      { title: "Clear Cache", path: "/clear-cache-settings", requiredPermissions: ["settings:read"] },
+      { title: "Storage", path: "/storage-settings", requiredPermissions: ["settings:read"] },
+      { title: "Cronjob", path: "/cronjob-settings", requiredPermissions: ["scheduling:read", "settings:read"] },
+      { title: "IP Access Control", path: "/security/ip-access-control", requiredPermissions: ["security.ip.read", "security:read", "settings:read"] },
+      { title: "System Backup", path: "/system-backup-settings", requiredPermissions: ["backup:read"] },
+      { title: "Database Backup", path: "/database-backup-settings", requiredPermissions: ["backup:read"] },
+      { title: "System Update", path: "/system-update", requiredPermissions: ["settings:read"] },
     ],
   },
 ];
@@ -129,6 +138,22 @@ const SETTINGS_CATEGORIES: SettingsMenuCategory[] = [
 export const SettingsSidebar: React.FC = () => {
   const location = useLocation();
   const currentPath = location.pathname;
+  const { hasAnyPermission } = usePermissions();
+
+  const visibleCategories = useMemo(() => {
+    return SETTINGS_CATEGORIES.map((category) => {
+      const catAllowed = !category.requiredPermissions || hasAnyPermission(category.requiredPermissions);
+      const visibleItems = category.items.filter(
+        (item) => {
+          const itemPerms = item.requiredPermissions ?? category.requiredPermissions;
+          return !itemPerms || hasAnyPermission(itemPerms);
+        },
+      );
+      if (!catAllowed && visibleItems.length === 0) return null;
+      if (visibleItems.length === 0) return null;
+      return { ...category, items: visibleItems };
+    }).filter((cat): cat is SettingsMenuCategory => Boolean(cat));
+  }, [hasAnyPermission]);
 
   // Track which submenus are expanded. Auto-expand category containing current route.
   const [openCategories, setOpenCategories] = useState<Record<string, boolean>>(() => {
@@ -151,7 +176,7 @@ export const SettingsSidebar: React.FC = () => {
   return (
     <aside className="w-full lg:w-64 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 shrink-0 bg-slate-50/50 dark:bg-slate-900/50 p-3">
       <nav aria-label="Settings navigation" className="space-y-1">
-        {SETTINGS_CATEGORIES.map((category) => {
+        {visibleCategories.map((category) => {
           const Icon = category.icon;
           const isCategoryActive = category.items.some(
             (item) => item.path === currentPath

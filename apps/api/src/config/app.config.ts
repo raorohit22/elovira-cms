@@ -87,6 +87,11 @@ export const appConfig = registerAs('app', () => ({
   },
 
   /**
+   * Trusted reverse-proxy policy (e.g. 'false', '1', 'loopback,uniquelocal', or CIDR list).
+   */
+  trustProxy: process.env.TRUST_PROXY || 'false',
+
+  /**
    * Application-layer rate limiting parameters.
    */
   throttler: {

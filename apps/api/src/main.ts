@@ -15,6 +15,7 @@
  */
 
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
@@ -22,6 +23,7 @@ import helmet from 'helmet';
 
 import { AppModule } from './app.module';
 import { createValidationPipe } from './common/pipes/validation.pipe';
+import { toExpressTrustProxySetting } from './common/utils/trusted-proxy-ip.helper';
 import { TeleconsultationSignalingGateway } from './apps/clinic/modules/teleconsultation/teleconsultation-signaling.gateway';
 
 /**
@@ -43,8 +45,12 @@ async function bootstrap(): Promise<void> {
     process.exit(1);
   });
 
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const configService = app.get(ConfigService);
+
+  // Configure verified Express proxy trust so req.ip and ThrottlerGuard defend against header spoofing
+  const trustProxyRaw = configService.get<string>('app.trustProxy', 'false');
+  app.set('trust proxy', toExpressTrustProxySetting(trustProxyRaw));
 
   // 1. Security Headers: Enforce HTTP header protections against common web vulnerabilities
   app.use(helmet());

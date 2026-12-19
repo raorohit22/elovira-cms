@@ -36,8 +36,10 @@ import { CreateUserDto } from './dtos/create-user.dto';
 import { CANONICAL_PERMISSION_CATALOG } from './constants/permission-catalog';
 import { UpdateUserDto } from './dtos/update-user.dto';
 import { UpdateMyProfileDto } from './dtos/update-my-profile.dto';
+import { randomBytes } from 'crypto';
 import { Public } from '../../common/decorators/public.decorator';
 import { AllowWhenLocked } from '../../common/decorators/allow-when-locked.decorator';
+import { AllowWhenPasswordResetRequired } from '../../common/decorators/allow-when-password-reset-required.decorator';
 import {
   RequireAnyPermission,
   RequirePermissions,
@@ -48,7 +50,9 @@ import { CurrentTenant } from '../../common/decorators/current-tenant.decorator'
 import { AuthenticatedUser } from '../../common/types/auth.types';
 
 const REFRESH_COOKIE_NAME = 'elovira_refresh_token';
+const DEVICE_COOKIE_NAME = 'elovira_device_id';
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
 /** Extracts a named cookie value from the HTTP `Cookie` header without extra dependencies. */
 function extractCookie(req: Request, cookieName: string): string | undefined {
@@ -85,14 +89,31 @@ export class IamController {
     return publicResponse;
   }
 
+  private ensureDeviceCookie(req: Request, res: Response): { deviceFingerprint: string; isRegisteredToken: boolean } {
+    const existing = extractCookie(req, DEVICE_COOKIE_NAME);
+    if (existing && /^dev_[a-f0-9]{16,32}$/.test(existing)) {
+      return { deviceFingerprint: existing, isRegisteredToken: true };
+    }
+    const generated = `dev_${randomBytes(12).toString('hex')}`;
+    res.cookie(DEVICE_COOKIE_NAME, generated, {
+      httpOnly: true,
+      secure: process.env.COOKIE_SECURE === 'true',
+      sameSite: 'strict',
+      path: '/',
+      maxAge: ONE_YEAR_MS,
+    });
+    return { deviceFingerprint: generated, isRegisteredToken: false };
+  }
+
   /**
    * Registers a new tenant user account.
    */
   @Public()
   @Post('register')
   @ApiOperation({ summary: 'Register a new user account' })
-  async register(@Body() dto: RegisterDto, @Res({ passthrough: true }) res: Response) {
-    const session = await this.iamService.register(dto);
+  async register(@Body() dto: RegisterDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const dev = this.ensureDeviceCookie(req, res);
+    const session = await this.iamService.register(dto, dev);
     return this.attachRefreshCookie(res, session);
   }
 
@@ -103,8 +124,23 @@ export class IamController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Authenticate user and receive token' })
-  async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
-    const session = await this.iamService.login(dto);
+  async login(@Body() dto: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const existingDev = extractCookie(req, DEVICE_COOKIE_NAME);
+    const hasExisting = Boolean(existingDev && /^dev_[a-f0-9]{16,32}$/.test(existingDev));
+    const deviceFingerprint = hasExisting ? existingDev! : `dev_${randomBytes(12).toString('hex')}`;
+    const session = await this.iamService.login(dto, {
+      deviceFingerprint,
+      isRegisteredToken: hasExisting,
+    });
+    if (!hasExisting) {
+      res.cookie(DEVICE_COOKIE_NAME, deviceFingerprint, {
+        httpOnly: true,
+        secure: process.env.COOKIE_SECURE === 'true',
+        sameSite: 'strict',
+        path: '/',
+        maxAge: ONE_YEAR_MS,
+      });
+    }
     return this.attachRefreshCookie(res, session);
   }
 
@@ -154,6 +190,7 @@ export class IamController {
   @Get('me')
   @ApiBearerAuth()
   @SelfService()
+  @AllowWhenPasswordResetRequired()
   @ApiOperation({ summary: 'Get profile and permissions of authenticated user' })
   async getMe(@CurrentUser() user: AuthenticatedUser) {
     return (await this.iamService.getUserById(user.id)) || user;
@@ -516,6 +553,7 @@ export class IamController {
   @Post('change-password')
   @ApiBearerAuth()
   @SelfService()
+  @AllowWhenPasswordResetRequired()
   @ApiOperation({ summary: 'Change user password' })
   async changePassword(
     @CurrentUser() user: AuthenticatedUser,

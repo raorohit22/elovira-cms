@@ -93,6 +93,10 @@ export class EnvironmentVariables {
 
   @IsString()
   @IsOptional()
+  TRUST_PROXY?: string = 'false';
+
+  @IsString()
+  @IsOptional()
   INITIAL_ADMIN_PASSWORD?: string;
 }
 

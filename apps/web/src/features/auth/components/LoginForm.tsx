@@ -53,7 +53,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 }) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { login, error: authError, clearError } = useAuthStore();
+  const { login, error: authError, errorCode, clearError } = useAuthStore();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
@@ -114,6 +114,11 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             className="mb-4 py-2.5 px-3 rounded-xs bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800"
           >
             <AlertDescription className="text-xs text-red-600 dark:text-red-400">
+              {errorCode === "IP_BLOCKED" || errorCode === "ALLOWLIST_REQUIRED" ? (
+                <span className="block font-semibold mb-0.5">Network Access Restricted</span>
+              ) : errorCode === "ACCOUNT_SUSPENDED" ? (
+                <span className="block font-semibold mb-0.5">Account Suspended</span>
+              ) : null}
               {authError}
             </AlertDescription>
           </Alert>

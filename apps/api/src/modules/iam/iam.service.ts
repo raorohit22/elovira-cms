@@ -24,6 +24,7 @@ import { TokenService, TokenPayload } from './services/token.service';
 import { IamSessionService } from './services/iam-session.service';
 import { AuthorizationEngineService } from './services/authorization-engine.service';
 import { FastLockRepository } from './repositories/fast-lock.repository';
+import { NetworkAccessService } from '../security-ops/services/network-access.service';
 import {
   IamRepository,
   PersistedRoleRecord,
@@ -69,6 +70,7 @@ export class IamService {
     @Optional() iamSessionService?: IamSessionService,
     @Optional() private readonly authzEngine?: AuthorizationEngineService,
     @Optional() private readonly fastLockRepo?: FastLockRepository,
+    @Optional() private readonly networkAccess?: NetworkAccessService,
   ) {
     this.repo = iamRepository || new IamRepository(dbService);
     this.sessionService = iamSessionService || new IamSessionService(redisService, tokenService);
@@ -88,7 +90,21 @@ export class IamService {
   }
 
   /** Registers a new user against PostgreSQL (when available) and mints initial session tokens. */
-  async register(dto: RegisterDto): Promise<AuthSessionResult> {
+  async register(
+    dto: RegisterDto,
+    authMeta?: { deviceFingerprint?: string; isRegisteredToken?: boolean },
+  ): Promise<AuthSessionResult> {
+    if (this.networkAccess) {
+      const preNet = await this.networkAccess.evaluateAccess({
+        tenantId: dto.tenantId?.trim(),
+        deviceId: authMeta?.deviceFingerprint,
+        skipPasswordResetCheck: true,
+      });
+      if (!preNet.allowed) {
+        throw new ForbiddenException({ message: preNet.reason, code: preNet.code });
+      }
+    }
+
     const email = dto.email.toLowerCase();
     const dbActive = this.repo.isAvailable();
 
@@ -149,34 +165,139 @@ export class IamService {
     }
     await this.cacheUser(user);
 
-    return this.buildAuthSession(user);
+    const sessionResult = await this.buildAuthSession(user);
+    if (this.networkAccess) {
+      await this.networkAccess
+        .recordAuthActivity({
+          tenantId: user.tenantId,
+          userId: user.id,
+          email: user.email,
+          deviceFingerprint: authMeta?.deviceFingerprint || null,
+          isRegisteredToken: authMeta?.isRegisteredToken,
+          eventType: 'login_success',
+          status: 'success',
+        })
+        .catch(() => undefined);
+    }
+    return sessionResult;
   }
 
   /** Authenticates user credentials against authoritative store and enforces lockout protection. */
-  async login(dto: LoginDto): Promise<AuthSessionResult> {
+  async login(
+    dto: LoginDto,
+    authMeta?: { deviceFingerprint?: string; isRegisteredToken?: boolean },
+  ): Promise<AuthSessionResult> {
     const email = dto.email.toLowerCase();
+    const foundUser = await this.findUserForLogin(email);
+    const resolvedTenant = foundUser?.tenantId;
+
+    if (this.networkAccess) {
+      const netCheck = await this.networkAccess.evaluateAccess({
+        tenantId: resolvedTenant,
+        userId: foundUser?.id,
+        roles: foundUser?.roles,
+        deviceId: authMeta?.deviceFingerprint,
+        skipPasswordResetCheck: true,
+      });
+      if (!netCheck.allowed) {
+        if (resolvedTenant) {
+          await this.networkAccess
+            .recordAuthActivity({
+              tenantId: resolvedTenant,
+              userId: foundUser?.id || null,
+              email,
+              deviceFingerprint: authMeta?.deviceFingerprint || null,
+              eventType: netCheck.code === 'IP_BLOCKED' ? 'ip_blocked_attempt' : 'account_restricted',
+              status: 'blocked',
+              failureReason: netCheck.reason || netCheck.code,
+            })
+            .catch(() => undefined);
+        }
+        throw new ForbiddenException({
+          message: netCheck.reason || 'Access denied by organization security policy',
+          code: netCheck.code || 'IP_BLOCKED',
+        });
+      }
+    }
+
     if (await this.sessionService.assertNotLocked(email)) {
+      if (resolvedTenant && this.networkAccess) {
+        await this.networkAccess
+          .recordAuthActivity({
+            tenantId: resolvedTenant,
+            userId: foundUser?.id || null,
+            email,
+            eventType: 'login_failed',
+            status: 'failure',
+            failureReason: 'ACCOUNT_LOCKED_BRUTE_FORCE',
+          })
+          .catch(() => undefined);
+      }
       throw new ForbiddenException(
         'Account is temporarily locked due to multiple failed login attempts. Please try again after 5 minutes.',
       );
     }
 
-    const foundUser = await this.findUserForLogin(email);
     if (!foundUser || !foundUser.isActive) {
       await this.sessionService.recordFailedAttempt(email);
+      if (resolvedTenant && this.networkAccess) {
+        await this.networkAccess
+          .recordAuthActivity({
+            tenantId: resolvedTenant,
+            userId: foundUser?.id || null,
+            email,
+            eventType: 'login_failed',
+            status: 'failure',
+            failureReason: foundUser ? 'ACCOUNT_INACTIVE' : 'INVALID_USER',
+          })
+          .catch(() => undefined);
+      }
       throw new UnauthorizedException('Invalid login credentials');
     }
 
     const validPassword = await this.passwordService.verifyPassword(dto.password, foundUser.passwordHash);
     if (!validPassword) {
       await this.sessionService.recordFailedAttempt(email);
+      if (this.networkAccess) {
+        await this.networkAccess
+          .recordAuthActivity({
+            tenantId: foundUser.tenantId,
+            userId: foundUser.id,
+            email,
+            eventType: 'login_failed',
+            status: 'failure',
+            failureReason: 'INVALID_PASSWORD',
+          })
+          .catch(() => undefined);
+      }
       throw new UnauthorizedException('Invalid login credentials');
     }
 
     await this.sessionService.clearFailedAttempts(email);
     const enrichedUser = await this.enrichUserWithAuthzEngine(foundUser);
     await this.cacheUser(enrichedUser);
-    return this.buildAuthSession(enrichedUser);
+    const authResult = await this.buildAuthSession(enrichedUser);
+
+    if (this.networkAccess) {
+      const issuedSid = this.tokenService.verifyToken(authResult.accessToken)?.sid || null;
+      await this.networkAccess
+        .recordAuthActivity({
+          tenantId: enrichedUser.tenantId,
+          userId: enrichedUser.id,
+          email: enrichedUser.email,
+          sessionId: issuedSid,
+          deviceFingerprint: authMeta?.deviceFingerprint || null,
+          isRegisteredToken: authMeta?.isRegisteredToken,
+          eventType: 'login_success',
+          status: 'success',
+          branchId: enrichedUser.allowedBranches?.[0] && enrichedUser.allowedBranches[0] !== '*'
+            ? enrichedUser.allowedBranches[0]
+            : null,
+        })
+        .catch(() => undefined);
+    }
+
+    return authResult;
   }
 
   /** Rotates refresh token and mints a fresh short-lived access token. */
@@ -189,6 +310,21 @@ export class IamService {
     const baseUser = await this.findUserByIdFull(rotated.userId, rotated.tenantId);
     if (!baseUser || !baseUser.isActive) {
       throw new UnauthorizedException('User account is unavailable or inactive');
+    }
+
+    if (this.networkAccess) {
+      const netCheck = await this.networkAccess.evaluateAccess({
+        tenantId: baseUser.tenantId,
+        userId: baseUser.id,
+        roles: baseUser.roles,
+        skipPasswordResetCheck: true,
+      });
+      if (!netCheck.allowed) {
+        throw new ForbiddenException({
+          message: netCheck.reason || 'Session refresh blocked by network or account policy',
+          code: netCheck.code || 'IP_BLOCKED',
+        });
+      }
     }
 
     const user = await this.enrichUserWithAuthzEngine(baseUser);
@@ -377,6 +513,18 @@ export class IamService {
     const payload = this.tokenService.verifyToken(token);
     if (payload?.sid) {
       await this.fastLockRepo?.revokeSessionDb(payload.sid);
+    }
+    if (payload && this.networkAccess) {
+      await this.networkAccess
+        .recordAuthActivity({
+          tenantId: payload.tenantId || 'system',
+          userId: payload.sub,
+          email: payload.email,
+          sessionId: payload.sid || fallbackSid || null,
+          eventType: 'logout',
+          status: 'success',
+        })
+        .catch(() => undefined);
     }
     return this.sessionService.revokeAccessToken(token);
   }

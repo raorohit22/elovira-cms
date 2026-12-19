@@ -15,6 +15,8 @@ import {
 import { AuthenticatedUser } from '../../../common/types/auth.types';
 import { AuditService } from '../../audit/audit.service';
 import { HashChainService } from '../../audit/services/hash-chain.service';
+import { RequestContext } from '../../../common/context/request-context';
+import { SecurityActivityRepository } from '../../security-ops/repositories/security-activity.repository';
 import {
   ChangeFastLockPinDto,
   DisableFastLockDto,
@@ -80,6 +82,7 @@ export class FastLockService {
     @Optional() private readonly iamRepo?: IamRepository,
     @Optional() private readonly auditService?: AuditService,
     @Optional() private readonly hashChainService?: HashChainService,
+    @Optional() private readonly activityRepo?: SecurityActivityRepository,
   ) {}
 
   /** Evaluates active session validity, lock state, and server-side inactivity timeout. */
@@ -803,5 +806,23 @@ export class FastLockService {
     await this.hashChainService
       ?.appendBlock(tenantId, { actorId: userId, action, sid: sid || null, ...metadata }, { module: 'fast_lock' })
       .catch(() => undefined);
+    if (this.activityRepo) {
+      await this.activityRepo
+        .recordLoginEvent({
+          tenantId,
+          userId,
+          sessionId: sid || null,
+          ipAddress: RequestContext.getClientIp() || '127.0.0.1',
+          ipVersion: (RequestContext.getIpVersion() || 4) as 4 | 6,
+          eventType: 'fast_lock',
+          status: action.includes('failed') ? 'failure' : 'success',
+          failureReason: action.includes('failed') ? action : null,
+          userAgent: RequestContext.getUserAgent() || null,
+          isSuspicious: action.includes('failed'),
+          riskScore: action.includes('failed') ? 45 : 0,
+          metadata: { action, ...metadata },
+        })
+        .catch(() => undefined);
+    }
   }
 }

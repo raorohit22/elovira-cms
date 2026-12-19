@@ -8,7 +8,9 @@ import type { IncomingMessage, Server as HttpServer } from 'http';
 import type { Duplex } from 'stream';
 import { WebSocket, WebSocketServer } from 'ws';
 import { hasAnyPermission } from '../../../../common/utils/permission-matcher';
+import { resolveClientNetwork } from '../../../../common/utils/trusted-proxy-ip.helper';
 import { IamService } from '../../../../modules/iam/iam.service';
+import { NetworkAccessService } from '../../../../modules/security-ops/services/network-access.service';
 import { TeleconsultationRepository } from './teleconsultation.repository';
 
 interface RoomPeer {
@@ -27,6 +29,7 @@ export class TeleconsultationSignalingGateway implements OnModuleDestroy {
   constructor(
     @Optional() private readonly iamService?: IamService,
     @Optional() private readonly teleRepo?: TeleconsultationRepository,
+    @Optional() private readonly networkAccess?: NetworkAccessService,
   ) {}
 
   /** Attaches native WebSocket signaling to Nest HTTP server on `/ws/telehealth`. */
@@ -64,6 +67,22 @@ export class TeleconsultationSignalingGateway implements OnModuleDestroy {
       socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
       socket.destroy();
       return;
+    }
+
+    if (this.networkAccess) {
+      const resolvedNet = resolveClientNetwork(req.socket?.remoteAddress, req.headers, process.env.TRUST_PROXY);
+      const netCheck = await this.networkAccess.evaluateAccess({
+        tenantId: user.tenantId,
+        clientIp: resolvedNet.clientIp,
+        userId: user.id,
+        roles: user.roles,
+        branchId: user.branchId,
+      });
+      if (!netCheck.allowed) {
+        socket.write(`HTTP/1.1 ${netCheck.code === 'PASSWORD_RESET_REQUIRED' ? '423 Locked' : '403 Forbidden'}\r\n\r\n`);
+        socket.destroy();
+        return;
+      }
     }
 
     if (user.sid && (await this.iamService.isSessionLocked(user.sid))) {

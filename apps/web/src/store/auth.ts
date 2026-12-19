@@ -76,6 +76,7 @@ interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
+  errorCode: string | null;
 
   login: (payload: LoginPayload) => Promise<AuthUser>;
   register: (payload: RegisterPayload) => Promise<AuthUser>;
@@ -102,9 +103,10 @@ export const useAuthStore = create<AuthState>()(
       isAuthenticated: false,
       isLoading: false,
       error: null,
+      errorCode: null,
 
       login: async (payload: LoginPayload) => {
-        set({ isLoading: true, error: null });
+        set({ isLoading: true, error: null, errorCode: null });
         try {
           queryClient.clear();
           useFastLockStore.getState().resetFastLockState();
@@ -117,10 +119,17 @@ export const useAuthStore = create<AuthState>()(
             isAuthenticated: true,
             isLoading: false,
             error: null,
+            errorCode: null,
           });
           return response.user;
         } catch (err) {
-          set({ isLoading: false, error: normalizeErrorMessage(err, 'Login failed'), isAuthenticated: false });
+          const apiErr = err as ApiError;
+          set({
+            isLoading: false,
+            error: normalizeErrorMessage(err, 'Login failed'),
+            errorCode: apiErr?.code || null,
+            isAuthenticated: false,
+          });
           throw err;
         }
       },
@@ -256,7 +265,7 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      clearError: () => set({ error: null }),
+      clearError: () => set({ error: null, errorCode: null }),
     }),
     {
       name: 'elovira-auth',
@@ -290,6 +299,28 @@ configureAuthHandlers({
     useFastLockStore.getState().setLockedImmediate(true, lockReason || 'MANUAL');
     if (uid) {
       broadcastFastLockEvent('LOCKED', uid, { lockReason });
+    }
+  },
+  onAccessBlocked: (err) => {
+    const msg = Array.isArray(err.message) ? err.message.join(', ') : err.message;
+    useFastLockStore.getState().resetFastLockState();
+    queryClient.clear();
+    useAuthStore.setState({
+      user: null,
+      accessToken: null,
+      availableTenants: [],
+      isAuthenticated: false,
+      isLoading: false,
+      error: msg || 'Access blocked by security policy',
+      errorCode: err.code || 'IP_BLOCKED',
+    });
+    if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
+      window.location.href = '/login-cover';
+    }
+  },
+  onPasswordResetRequired: () => {
+    if (typeof window !== 'undefined' && !window.location.pathname.includes('/security-settings')) {
+      window.location.href = '/security-settings';
     }
   },
   onSessionExpired: () => {

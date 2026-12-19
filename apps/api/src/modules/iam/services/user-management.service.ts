@@ -232,11 +232,17 @@ export class UserManagementService {
           tenantId,
         ],
       );
+      if (dto.isActive !== undefined) {
+        await client.query(`UPDATE user_tenant_memberships SET is_active = $3 WHERE user_id = $1 AND tenant_id = $2`, [userId, tenantId, dto.isActive]);
+      }
       if (nextRoleIds) {
         await replaceUserRoleMemberships(client, userId, tenantId, nextRoleIds, true);
       }
     }, tenantId);
 
+    if (dto.isActive === false || dto.password) {
+      await this.iamService?.revokeAllMySessions(userId, tenantId);
+    }
     await this.iamService?.invalidateTenantPermissions(tenantId, userId);
     return this.getUser(tenantId, userId, callerIsSuperAdmin);
   }
@@ -269,6 +275,7 @@ export class UserManagementService {
         await client.query(`DELETE FROM user_tenant_memberships WHERE user_id = $1 AND tenant_id = $2`, [userId, tenantId]);
         await client.query(`DELETE FROM users WHERE id = $1 AND tenant_id = $2`, [userId, tenantId]);
       }, tenantId);
+      await this.iamService?.revokeAllMySessions(userId, tenantId);
       await this.iamService?.invalidateTenantPermissions(tenantId, userId);
       return { deleted: true, deactivated: false };
     } catch (err: unknown) {
@@ -277,6 +284,7 @@ export class UserManagementService {
         await client.query(`UPDATE users SET status = 'inactive', updated_at = NOW() WHERE id = $1 AND tenant_id = $2`, [userId, tenantId]);
         await client.query(`UPDATE user_tenant_memberships SET is_active = false WHERE user_id = $1 AND tenant_id = $2`, [userId, tenantId]);
       }, tenantId);
+      await this.iamService?.revokeAllMySessions(userId, tenantId);
       await this.iamService?.invalidateTenantPermissions(tenantId, userId);
       return { deleted: false, deactivated: true };
     }
@@ -466,7 +474,13 @@ export class UserManagementService {
     const isValid = await this.passwordService.verifyPassword(currentPass, res.rows[0].password_hash);
     if (!isValid) throw new BadRequestException('Current password does not match');
     const newHash = await this.passwordService.hashPassword(newPass);
-    await this.dbService.query(`UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2`, [newHash, userId], tenantId);
+    await this.dbService.query(
+      `UPDATE users SET password_hash = $1, must_change_password = false, password_changed_at = NOW(), updated_at = NOW() WHERE id = $2`,
+      [newHash, userId],
+      tenantId,
+    );
+    await this.iamService?.revokeAllMySessions(userId, tenantId);
+    await this.iamService?.invalidateTenantPermissions(tenantId, userId);
     return true;
   }
 }

@@ -11,6 +11,7 @@
 
 import { AsyncLocalStorage } from 'async_hooks';
 import { AuthenticatedUser } from '../types/auth.types';
+import { HonestDeviceTelemetry } from '../utils/trusted-proxy-ip.helper';
 
 /**
  * Metadata record stored in thread-local storage for the lifecycle of a single HTTP/RPC request.
@@ -40,6 +41,36 @@ export interface RequestStore {
    * Identity of the authenticated caller, if authenticated.
    */
   user?: AuthenticatedUser;
+
+  /**
+   * Verified client IP address resolved using configured TRUST_PROXY policy.
+   */
+  ipAddress?: string;
+
+  /**
+   * IP family (4 or 6) of verified client IP.
+   */
+  ipVersion?: 4 | 6;
+
+  /**
+   * Direct TCP peer remote address prior to trusted proxy unwrapping.
+   */
+  rawRemoteAddress?: string;
+
+  /**
+   * Whether the immediate peer matched the configured trusted proxy policy.
+   */
+  trustedProxyHop?: boolean;
+
+  /**
+   * Sanitized HTTP User-Agent string.
+   */
+  userAgent?: string;
+
+  /**
+   * Honest browser/OS/device classification without fake hardware fingerprinting.
+   */
+  deviceTelemetry?: HonestDeviceTelemetry;
 
   /**
    * High-resolution millisecond timestamp when the request entered the pipeline.
@@ -139,6 +170,26 @@ export class RequestContext {
     if (store) {
       store.branchId = branchId;
     }
+  }
+
+  /** Returns the verified client IP address resolved under TRUST_PROXY rules. */
+  static getClientIp(): string | undefined {
+    return this.getStore()?.ipAddress;
+  }
+
+  /** Returns the verified client IP version (4 or 6). */
+  static getIpVersion(): 4 | 6 | undefined {
+    return this.getStore()?.ipVersion;
+  }
+
+  /** Returns the request User-Agent string. */
+  static getUserAgent(): string | undefined {
+    return this.getStore()?.userAgent;
+  }
+
+  /** Returns parsed browser/OS/edge-geo telemetry without fabricated hardware IDs. */
+  static getDeviceTelemetry(): HonestDeviceTelemetry | undefined {
+    return this.getStore()?.deviceTelemetry;
   }
 }
 
