@@ -37,12 +37,12 @@ apps/*/.env.*
 *.dump
 *.pgdump
 *.pgdmp
-backups/
-storage/
-apps/api/storage/
-apps/api/backups/
-storage-backups/
-dumps/
+/backups/
+/storage/
+/apps/api/storage/
+/apps/api/backups/
+/storage-backups/
+/dumps/
 *.sql.gz
 *.sqlite
 *.db
@@ -52,11 +52,11 @@ dumps/
 # runner reads SQL from apps/api's migrations directory (not from storage/).
 
 # --- Logs & temporary files ---------------------------------------------------
-logs/
+/logs/
 *.log
 *.log.*
-tmp/
-temp/
+/tmp/
+/temp/
 *.tmp
 *.swp
 *.swo
@@ -86,25 +86,26 @@ desktop.ini
 *.keystore
 id_rsa*
 id_ed25519*
-keys/
-secrets/
+/keys/
+/secrets/
 *.gitleaksruleset.yaml.disabled
 **/.git-credentials
 
 # --- Stray generated & scratch artifacts -------------------------------------
-project-structure.txt
+/project-structure.txt
 packages/*/src/*.js
 packages/*/src/*.js.map
 packages/*/src/*.d.ts
 
 # --- Test & benchmark artifacts ------------------------------------------------
-test-output/
-benchmarks/
+/test-output/
+/benchmarks/
 
 # --- Docker volumes & local data ------------------------------------------------
-docker-data/
-pgdata/
-redis-data/
+/docker-data/
+/pgdata/
+/redis-data/
 
 # --- Uploads / file storage (runtime state) ------------------------------------
-uploads/
+/uploads/
+/apps/api/uploads/

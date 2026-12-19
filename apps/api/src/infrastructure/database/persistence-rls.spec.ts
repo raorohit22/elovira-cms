@@ -52,8 +52,12 @@ describe('PostgreSQL Persistence & Row-Level Security (Phase 3 & 5)', () => {
   });
 
   afterAll(async () => {
-    await appUserClient.end();
-    await adminClient.end();
+    if (appUserClient) {
+      await appUserClient.end();
+    }
+    if (adminClient) {
+      await adminClient.end();
+    }
   });
 
   describe('1. Multi-Tenant Data Isolation via Row-Level Security', () => {

@@ -1,0 +1,31 @@
+name: Setup Elovira Workspace
+description: Configures pnpm (from root packageManager), Node.js 24 with store caching, workspace install, and shared contract prebuilds.
+
+inputs:
+  build-shared:
+    description: Prebuild @elovira/shared-types and @elovira/contracts dist artifacts
+    required: false
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    # Omit explicit `version` so pnpm/action-setup reads `packageManager` from root package.json as the single source of truth
+    - name: Setup pnpm
+      uses: pnpm/action-setup@v4
+
+    # Must run after Setup pnpm so actions/setup-node can resolve the pnpm store path cleanly
+    - name: Setup Node.js 24
+      uses: actions/setup-node@v4
+      with:
+        node-version: 24
+        cache: pnpm
+
+    - name: Install Dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    - name: Prebuild Shared Workspace Packages
+      if: inputs.build-shared == 'true'
+      shell: bash
+      run: pnpm run build:shared

@@ -6,7 +6,7 @@
 # =============================================================================
 
 # -- Stage 1: Install dependencies & build ------------------------------------
-FROM node:22-alpine AS builder
+FROM node:24-alpine AS builder
 
 WORKDIR /usr/src/app
 
@@ -29,8 +29,8 @@ COPY packages/ui/package.json packages/ui/package.json
 # Also need the api package.json for workspace resolution
 COPY apps/api/package.json apps/api/package.json
 
-# Install all dependencies
-RUN pnpm install --frozen-lockfile || pnpm install
+# Install all dependencies strictly from lockfile (fail fast on drift)
+RUN pnpm install --frozen-lockfile
 
 # Copy web source code and config files
 COPY apps/web/ apps/web/
@@ -42,8 +42,8 @@ COPY packages/ packages/
 ARG VITE_API_URL=/api
 ENV VITE_API_URL=${VITE_API_URL}
 
-# Build the Vite app
-RUN cd apps/web && npx vite build
+# Prebuild shared contracts and validate web types + production bundle
+RUN pnpm run build:shared && pnpm --filter @elovira/web build
 
 # -- Stage 2: Serve with nginx -------------------------------------------------
 FROM nginx:1.27-alpine AS runner

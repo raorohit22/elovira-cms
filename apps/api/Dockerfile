@@ -22,8 +22,8 @@ COPY apps/api/package.json apps/api/package.json
 COPY apps/web/package.json apps/web/package.json
 COPY packages/ packages/
 
-# Install workspace dependencies
-RUN pnpm install --frozen-lockfile || pnpm install
+# Install workspace dependencies strictly from lockfile (fail fast on drift)
+RUN pnpm install --frozen-lockfile
 
 # Copy API source and build configs
 COPY apps/api/ apps/api/

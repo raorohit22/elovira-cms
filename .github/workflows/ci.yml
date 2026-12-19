@@ -6,43 +6,26 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   typecheck:
-    name: TypeScript Verification
+    name: TypeScript & Lint Verification
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
+      - name: Setup Workspace
+        uses: ./.github/actions/setup-workspace
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 11
-
-      - name: Get pnpm store directory
-        shell: bash
-        run: |
-          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
-
-      - name: Cache pnpm dependencies
-        uses: actions/cache@v4
-        with:
-          path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-
-
-      - name: Install Dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Typecheck UI Library (@elovira/ui)
+        run: pnpm --filter @elovira/ui typecheck
 
       - name: Typecheck Backend (@elovira/api)
         run: pnpm --filter @elovira/api typecheck
@@ -50,41 +33,66 @@ jobs:
       - name: Typecheck Frontend (@elovira/web)
         run: pnpm --filter @elovira/web typecheck
 
+      - name: Lint UI Library (@elovira/ui)
+        run: pnpm --filter @elovira/ui lint
+
+      - name: Lint Frontend (@elovira/web)
+        run: pnpm --filter @elovira/web lint
+
   unit-tests:
-    name: Backend Unit Tests
+    name: Unit & Integration Tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
+      - name: Setup Workspace
+        uses: ./.github/actions/setup-workspace
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 11
+      - name: Run UI Unit Tests (@elovira/ui)
+        run: pnpm --filter @elovira/ui test
 
-      - name: Get pnpm store directory
-        shell: bash
-        run: |
-          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
+      - name: Run Web Unit Tests (@elovira/web)
+        run: pnpm --filter @elovira/web test
 
-      - name: Cache pnpm dependencies
-        uses: actions/cache@v4
-        with:
-          path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-
+      - name: Run Backend Unit & Integration Tests (@elovira/api)
+        run: pnpm --filter @elovira/api exec jest --testPathIgnorePatterns=persistence-rls --runInBand --forceExit
 
-      - name: Install Dependencies
-        run: pnpm install --frozen-lockfile
+  database-rls-tests:
+    name: Database Migrations & RLS Verification
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: enterprise_core
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d enterprise_core"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
 
-      - name: Run Backend Unit Tests
-        run: pnpm --filter @elovira/api test -- --runInBand --forceExit
+      - name: Setup Workspace
+        uses: ./.github/actions/setup-workspace
+
+      - name: Execute All SQL Migrations
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/enterprise_core?sslmode=disable
+          MIGRATION_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/enterprise_core?sslmode=disable
+        run: pnpm --filter @elovira/api db:migrate
+
+      - name: Run PostgreSQL Row-Level Security (RLS) Tests
+        env:
+          DATABASE_URL: postgresql://app_user:app_user_secure_pass_2026@localhost:5432/enterprise_core?sslmode=disable
+          MIGRATION_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/enterprise_core?sslmode=disable
+        run: pnpm --filter @elovira/api test:rls
 
   build:
     name: Production Bundling
@@ -93,31 +101,8 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 11
-
-      - name: Get pnpm store directory
-        shell: bash
-        run: |
-          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
-
-      - name: Cache pnpm dependencies
-        uses: actions/cache@v4
-        with:
-          path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-
-
-      - name: Install Dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Setup Workspace
+        uses: ./.github/actions/setup-workspace
 
       - name: Build Web SPA (@elovira/web)
         run: pnpm --filter @elovira/web build

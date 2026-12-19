@@ -7,6 +7,12 @@ on:
       - 'apps/api/**'
       - 'apps/web/**'
       - 'packages/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'tsconfig.base.json'
+      - '.npmrc'
+      - '.dockerignore'
       - 'docker-compose*.yml'
       - 'Dockerfile*'
       - '.github/workflows/docker-build.yml'
@@ -16,9 +22,18 @@ on:
       - 'apps/api/**'
       - 'apps/web/**'
       - 'packages/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'tsconfig.base.json'
+      - '.npmrc'
+      - '.dockerignore'
       - 'docker-compose*.yml'
       - 'Dockerfile*'
       - '.github/workflows/docker-build.yml'
+
+permissions:
+  contents: read
 
 concurrency:
   group: docker-${{ github.ref }}
@@ -52,5 +67,5 @@ jobs:
           file: ${{ matrix.dockerfile }}
           push: false
           tags: elovira-${{ matrix.service }}:ci-test
-          cache-from: type=gha,scope=${{ matrix.service }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+          cache-from: type=gha,scope=${{ matrix.service }}-node24
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}-node24

@@ -29,6 +29,7 @@
     "ignoreDeprecations": "6.0",
     "paths": {
       "@/*": ["./src/*"],
+      "@elovira/shared-types": ["../../packages/shared-types/src/index.ts"],
       "@elovira/contracts": ["../../packages/contracts/src/index.ts"],
       "@elovira/design-tokens": ["../../packages/design-tokens/src/index.ts"],
       "@elovira/ui/charts": ["../../packages/ui/src/components/charts/index.ts"],
