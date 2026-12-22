@@ -3,16 +3,19 @@
    Primitive palettes & semantic role aliases
    ========================================= */
 @theme {
-  /* Core Brand & Status Primitives */
-  --color-primary-base: #2e37a4;
-  --color-primary-hover-base: #3c449c;
-  --color-primary-alpha: #ecedf7;
+  /* Core Brand & Status Primitives (Elovira Healthcare Brand Kit) */
+  --color-primary-base: #2563eb;
+  --color-primary-hover-base: #1d4ed8;
+  --color-primary-alpha: #eff6ff;
+
+  --color-indigo-base: #4f46e5;
+  --color-light-blue-base: #e0f2fe;
 
   --color-secondary-base: #00d3c7;
   --color-secondary-hover-base: #17c2b9;
   --color-secondary-alpha: #e8fbfa;
 
-  --color-info-base: #2f80ed;
+  --color-info-base: #2563eb;
   --color-success-base: #27ae60;
   --color-warning-base: #e2b93b;
   --color-danger-base: #ef1e1e;
@@ -22,11 +25,11 @@
   --color-gray-200: #bcc0c8;
   --color-gray-300: #939cae;
   --color-gray-400: #8893a6;
-  --color-gray-500: #737f96;
+  --color-gray-500: #64748b;
   --color-gray-600: #5c6a82;
   --color-gray-700: #334564;
   --color-gray-800: #1a2e51;
-  --color-gray-900: #0a1b39;
+  --color-gray-900: #0b1f44;
 
   /* Semantic Brand */
   --color-primary: var(--color-primary-base);
@@ -37,11 +40,11 @@
   --color-secondary: var(--color-secondary-base);
   --color-secondary-hover: var(--color-secondary-hover-base);
   --color-secondary-transparent: var(--color-secondary-alpha);
-  --color-secondary-foreground: #0a1b39;
+  --color-secondary-foreground: #0b1f44;
 
   /* Semantic Status */
   --color-info: var(--color-info-base);
-  --color-info-subtle: #ebf3fe;
+  --color-info-subtle: #e0f2fe;
   --color-success: var(--color-success-base);
   --color-success-subtle: #eafaf1;
   --color-warning: var(--color-warning-base);

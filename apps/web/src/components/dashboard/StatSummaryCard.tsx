@@ -108,7 +108,7 @@ export function StatSummaryCard({
   trendType,
   trendText,
   bgImage,
-  chartColor = "#2E37A4",
+  chartColor = "#2563EB",
   chartData = [20, 40, 20, 60, 30, 50, 40],
   chartType = "bar-rounded",
   className,

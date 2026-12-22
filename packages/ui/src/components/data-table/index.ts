@@ -1,6 +1,6 @@
 /**
  * @file index.ts
- * @description Centralized export barrel for Preclinic 100% Custom Data Table & Grid Engine.
+ * @description Centralized export barrel for Elovira Custom Data Table & Grid Engine.
  *
  * Exposes our standalone custom table instance, pure virtual scroller, custom flexRender,
  * pagination controls, column headers with multi-sorting/pinning/hiding, view options,

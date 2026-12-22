@@ -9,7 +9,7 @@
  */
 
 const DEFAULT_FONT = '12px sans-serif';
-export const CHART_FONT_FAMILY = 'InterVar, Inter, "Geist", -apple-system, BlinkMacSystemFont, sans-serif';
+export const CHART_FONT_FAMILY = '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
 export function chartFont(fontSize: number): string {
   return `${fontSize}px ${CHART_FONT_FAMILY}`;

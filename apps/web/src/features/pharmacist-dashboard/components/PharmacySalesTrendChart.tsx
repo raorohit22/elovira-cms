@@ -26,7 +26,7 @@ export const PharmacySalesTrendChart: React.FC = () => {
     xAxis: { type: "category", data: rows.map((r) => r.label) },
     yAxis: { type: "value", minInterval: 1 },
     series: [
-      { name: "Units Prescribed", type: "bar", data: rows.map((r) => r.dispensedCount), itemStyle: { color: "#2E37A4" } },
+      { name: "Units Prescribed", type: "bar", data: rows.map((r) => r.dispensedCount), itemStyle: { color: "#2563EB" } },
       { name: "Estimated Value ($)", type: "line", data: rows.map((r) => r.revenue), itemStyle: { color: "#10b981" } },
     ],
   };

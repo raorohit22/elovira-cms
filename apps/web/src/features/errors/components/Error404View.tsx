@@ -17,8 +17,7 @@ import React from "react";
 import { Link } from "react-router";
 import { ChevronLeft } from "lucide-react";
 import { Button } from "@elovira/ui";
-import logo from "@/assets/img/logo.svg";
-import logoWhite from "@/assets/img/logo-white.svg";
+import { BrandLogo } from "@/components/common/BrandLogo";
 import error404Svg from "@/assets/img/error-404.svg";
 import bgTop from "@/assets/img/auth/auth-bg-top.png";
 import bgBot from "@/assets/img/auth/auth-bg-bot.png";
@@ -44,16 +43,7 @@ export const Error404View: React.FC = () => {
         {/* Brand Logo */}
         <div className="mb-6">
           <Link to="/" className="inline-block">
-            <img
-              src={logo}
-              alt="Elovira Logo"
-              className="h-9 dark:hidden mx-auto"
-            />
-            <img
-              src={logoWhite}
-              alt="Elovira Logo"
-              className="h-9 hidden dark:block mx-auto"
-            />
+            <BrandLogo variant="primary" className="h-11 mx-auto" />
           </Link>
         </div>
 

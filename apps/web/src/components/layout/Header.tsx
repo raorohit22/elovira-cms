@@ -49,8 +49,7 @@ import { resolveDefaultLandingRoute } from "@/config/route-permissions";
 import { ProfileDropdown } from "@/components/common/ProfileDropdown";
 import { NotificationDropdown } from "@/components/common/NotificationDropdown";
 import { FastLockButton } from "@/features/fast-lock/components/FastLockButton";
-import logo from "@/assets/img/logo.svg";
-import logoWhite from "@/assets/img/logo-white.svg";
+import { BrandLogo } from "@/components/common/BrandLogo";
 
 /**
  * Top application header navigation bar.
@@ -62,9 +61,9 @@ export function Header() {
     resolvedTheme,
     setThemeMode,
     sidebarCollapsed,
+    topbarColor,
   } = useLayoutStore();
   const {
-    branding,
     activeLocale,
     setActiveLocale,
     selectedBranchId,
@@ -122,9 +121,9 @@ export function Header() {
         {/* Horizontal Layout Logo (Desktop) */}
         {layoutMode === "horizontal" && (
           <Link to={homePath} className="hidden lg:flex items-center mr-2 flex-shrink-0">
-            <img
-              src={resolvedTheme === "dark" ? (branding.logoDarkUrl || logoWhite) : (branding.logoUrl || logo)}
-              alt={branding.appTitle}
+            <BrandLogo
+              variant="compact"
+              surface={resolvedTheme === "dark" || (topbarColor !== "white" && topbarColor !== "topbar1") ? "dark" : "light"}
               className="h-[30px]"
             />
           </Link>

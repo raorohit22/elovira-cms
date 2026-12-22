@@ -16,8 +16,7 @@
 import React from "react";
 import { Link } from "react-router";
 import { LoginForm } from "./LoginForm";
-import logo from "@/assets/img/logo.svg";
-import logoWhite from "@/assets/img/logo-white.svg";
+import { BrandLogo } from "@/components/common/BrandLogo";
 import coverImg1 from "@/assets/img/auth/cover-imgs-1.png";
 import coverImg2 from "@/assets/img/auth/cover-imgs-2.png";
 
@@ -65,16 +64,7 @@ export const LoginCoverView: React.FC = () => {
           {/* Brand Logo */}
           <div className="text-center mb-6">
             <Link to="/" className="inline-block">
-              <img
-                src={logo}
-                alt="Elovira Logo"
-                className="h-9 dark:hidden mx-auto"
-              />
-              <img
-                src={logoWhite}
-                alt="Elovira Logo"
-                className="h-9 hidden dark:block mx-auto"
-              />
+              <BrandLogo variant="primary" className="h-11 mx-auto" />
             </Link>
           </div>
 

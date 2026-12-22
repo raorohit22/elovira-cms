@@ -16,7 +16,7 @@ describe('BrandingService (Module 21)', () => {
     const config = await service.getBranding(tenantA);
     expect(config.tenantId).toBe(tenantA);
     expect(config.theme.primaryColor).toBe('#2563eb');
-    expect(config.assets.appTitle).toBe('Enterprise Core Platform');
+    expect(config.assets.appTitle).toBe('Elovira Healthcare');
   });
 
   it('should update theme colors and synthesize CSS variables', async () => {
@@ -65,7 +65,7 @@ describe('BrandingService (Module 21)', () => {
 
     await service.resetToDefault(tenantA);
     config = await service.getBranding(tenantA);
-    expect(config.assets.appTitle).toBe('Enterprise Core Platform');
+    expect(config.assets.appTitle).toBe('Elovira Healthcare');
     expect(config.assets.logoUrl).toBeUndefined();
   });
 });

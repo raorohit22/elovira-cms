@@ -9,7 +9,7 @@ import ReactECharts from "echarts-for-react";
 import { Loader2 } from "lucide-react";
 import { useAdminDashboardTelemetry } from "@/lib/hooks/use-dashboard-stats";
 
-const SLICE_COLORS = ["#00cfe8", "#7367f0", "#2e37a4", "#28c76f", "#ff9f43"];
+const SLICE_COLORS = ["#2563EB", "#4F46E5", "#0B1F44", "#27AE60", "#00D3C7"];
 
 export const TopDepartmentsChart: React.FC = () => {
   const { data: telemetry, isLoading } = useAdminDashboardTelemetry();

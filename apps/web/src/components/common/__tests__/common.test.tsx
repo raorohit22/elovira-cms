@@ -1,7 +1,23 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router";
 import { StatusBadge } from "@elovira/ui";
+
+vi.mock("@/store/enterprise-context", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/store/enterprise-context")>();
+  type StoreState = ReturnType<typeof actual.useEnterpriseContext.getState>;
+  const storeProxy = function useEnterpriseContextProxy<T = StoreState>(
+    selector?: (state: StoreState) => T,
+  ): T | StoreState {
+    const state = actual.useEnterpriseContext.getState();
+    return selector ? selector(state) : state;
+  };
+  Object.assign(storeProxy, actual.useEnterpriseContext);
+  return { ...actual, useEnterpriseContext: storeProxy };
+});
+
+import { useEnterpriseContext } from "@/store/enterprise-context";
+import { BrandLogo } from "../BrandLogo";
 import {
   AvatarGroup,
   type AvatarItem,
@@ -69,5 +85,38 @@ describe("@elovira/web common components", () => {
       <DeleteConfirmModal isOpen={false} onClose={() => {}} onConfirm={() => {}} />
     );
     expect(html).not.toContain("Yes, Delete");
+  });
+
+  it("renders official Elovira BrandLogo variants and respects tenant white-label overrides", () => {
+    const compactHtml = renderToStaticMarkup(<BrandLogo variant="compact" />);
+    expect(compactHtml).toContain("elovira-logo-compact");
+    expect(compactHtml).toContain("elovira-logo-compact-white");
+    expect(compactHtml).toContain('alt="Elovira Healthcare"');
+
+    const primaryHtml = renderToStaticMarkup(<BrandLogo variant="primary" />);
+    expect(primaryHtml).toContain("elovira-logo-primary");
+    expect(primaryHtml).toContain("elovira-logo-primary-white");
+
+    const markHtml = renderToStaticMarkup(<BrandLogo variant="mark" />);
+    expect(markHtml).toContain("elovira-icon-mark");
+
+    const darkSurfaceHtml = renderToStaticMarkup(<BrandLogo variant="compact" surface="dark" />);
+    expect(darkSurfaceHtml).toContain("elovira-logo-compact-white");
+    expect(darkSurfaceHtml).not.toContain("dark:hidden");
+
+    const prevBranding = useEnterpriseContext.getState().branding;
+    useEnterpriseContext.setState({
+      branding: {
+        ...prevBranding,
+        appTitle: "Apex Heart Clinic",
+        logoUrl: "https://cdn.apex.test/logo.png",
+        logoDarkUrl: "https://cdn.apex.test/logo-white.png",
+      },
+    });
+    const customHtml = renderToStaticMarkup(<BrandLogo variant="primary" />);
+    expect(customHtml).toContain("https://cdn.apex.test/logo.png");
+    expect(customHtml).toContain("https://cdn.apex.test/logo-white.png");
+    expect(customHtml).toContain('alt="Apex Heart Clinic"');
+    useEnterpriseContext.setState({ branding: prevBranding });
   });
 });

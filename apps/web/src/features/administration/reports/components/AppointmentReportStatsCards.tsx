@@ -118,7 +118,7 @@ export const AppointmentReportStatsCards: React.FC<AppointmentReportStatsCardsPr
   const getBaseColor = (scheme: string) => {
     switch (scheme) {
       case "primary":
-        return "#2E37A4";
+        return "#2563EB";
       case "success":
         return "#27AE60";
       case "warning":
@@ -126,7 +126,7 @@ export const AppointmentReportStatsCards: React.FC<AppointmentReportStatsCardsPr
       case "danger":
         return "#E84646";
       default:
-        return "#2E37A4";
+        return "#2563EB";
     }
   };
 

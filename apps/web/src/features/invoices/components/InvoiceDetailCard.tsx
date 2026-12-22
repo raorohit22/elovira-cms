@@ -19,8 +19,7 @@ import {
   TableRow,
 } from "@elovira/ui";
 import type { Invoice } from "@/lib/hooks/use-billing";
-import logo from "@/assets/img/logo.svg";
-import logoWhite from "@/assets/img/logo-white.svg";
+import { BrandLogo } from "@/components/common/BrandLogo";
 import { formatStatusText } from "@/lib/display-labels";
 
 export interface InvoiceDetailCardProps {
@@ -70,8 +69,7 @@ export const InvoiceDetailCard: React.FC<InvoiceDetailCardProps> = ({
       <CardContent className="p-4 md:p-6 space-y-5">
         <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
           <div>
-            <img src={logo} className="dark:hidden h-8" alt="Elovira" />
-            <img src={logoWhite} className="hidden dark:block h-8" alt="Elovira" />
+            <BrandLogo variant="primary" className="h-10" />
           </div>
           <Badge className={`${badgeClass} border-0 py-1 px-2.5 rounded-sm text-xs font-medium shadow-none`}>
             {formatStatusText(invoice.status || "Issued")}

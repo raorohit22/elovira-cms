@@ -57,7 +57,7 @@ export const DoctorStatCards: React.FC<DoctorStatCardsProps> = ({ kpis: propKpis
         chartData: kpis?.totalAppointments?.chartData?.length
           ? kpis.totalAppointments.chartData
           : [0, 0, 0, 0, 0, 0, 0],
-        chartColor: "#2E37A4",
+        chartColor: "#2563EB",
         trendPercentage: kpis?.totalAppointments?.badge ?? "0%",
         trendDirection: "up",
         trendText: "in last 7 Days",

@@ -30,7 +30,7 @@ export const NurseVitalsTrendChart: React.FC = () => {
     yAxis: { type: "value", splitLine: { lineStyle: { color: isDark ? "#334155" : "#e2e8f0", type: "dashed" } } },
     series: [
       { name: "Avg Pulse (bpm)", type: "line", smooth: true, data: rows.map((r) => r.avgPulse), itemStyle: { color: "#ef4444" } },
-      { name: "Avg Systolic (mmHg)", type: "line", smooth: true, data: rows.map((r) => r.avgSystolic), itemStyle: { color: "#2E37A4" } },
+      { name: "Avg Systolic (mmHg)", type: "line", smooth: true, data: rows.map((r) => r.avgSystolic), itemStyle: { color: "#2563EB" } },
       { name: "Avg SpO2 (%)", type: "line", smooth: true, data: rows.map((r) => r.avgSpo2), itemStyle: { color: "#10b981" } },
     ],
   };

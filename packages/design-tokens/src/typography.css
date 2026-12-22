@@ -3,7 +3,7 @@
    Font family & responsive type scale
    ========================================= */
 @theme {
-  --font-sans: "Geist", sans-serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;

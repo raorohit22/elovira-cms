@@ -31,7 +31,7 @@ export function ExecutiveKpisWidget({ data }: ExecutiveKpisWidgetProps) {
           trendText={`+${(data?.newPatientsInRange ?? 0).toLocaleString()} in selected range`}
           icon={<Users className="h-4 w-4 text-white" />}
           iconBgClass="bg-primary"
-          chartColor="#2E37A4"
+          chartColor="#2563EB"
           chartType="bar-rounded"
           chartData={formatSpark(kpis?.patients.sparkline)}
         />

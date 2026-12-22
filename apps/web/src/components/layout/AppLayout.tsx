@@ -1,7 +1,7 @@
 /**
  * Enterprise Application Shell Layout Component
  *
- * Coordinates the master frame layout of the Preclinic application:
+ * Coordinates the master frame layout of the Elovira Healthcare application:
  * 1. Synchronizes `themeMode` ('light' / 'dark') directly with the `html.dark` classList.
  * 2. Injects dataset attributes (`data-sidebar`, `data-topbar`, `data-color`, `data-layout`)
  *    onto the outer container to trigger CSS custom property styling tokens.

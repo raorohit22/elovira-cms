@@ -10,8 +10,7 @@ import { ShieldAlert, ChevronLeft, LogIn } from 'lucide-react';
 import { Button } from '@elovira/ui';
 import { useCurrentUser } from '@/hooks/use-permissions';
 import { resolveDefaultLandingRoute } from '@/config/route-permissions';
-import logo from '@/assets/img/logo.svg';
-import logoWhite from '@/assets/img/logo-white.svg';
+import { BrandLogo } from '@/components/common/BrandLogo';
 import bgTop from '@/assets/img/auth/auth-bg-top.png';
 import bgBot from '@/assets/img/auth/auth-bg-bot.png';
 
@@ -39,8 +38,7 @@ export const Error403View: React.FC<{ requestedPath?: string }> = ({ requestedPa
       <div className="relative z-10 max-w-lg w-full flex flex-col items-center text-center my-auto py-8">
         <div className="mb-6">
           <Link to={safeLanding} className="inline-block">
-            <img src={logo} alt="Elovira Logo" className="h-9 dark:hidden mx-auto" />
-            <img src={logoWhite} alt="Elovira Logo" className="h-9 hidden dark:block mx-auto" />
+            <BrandLogo variant="primary" className="h-11 mx-auto" />
           </Link>
         </div>
 

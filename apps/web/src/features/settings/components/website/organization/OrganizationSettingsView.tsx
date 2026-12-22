@@ -46,16 +46,16 @@ export const OrganizationSettingsView: React.FC = () => {
 
   const baseBranding = useMemo(
     () => ({
-      appTitle: data?.assets?.appTitle || "Elovira Clinic Management",
+      appTitle: data?.assets?.appTitle || "Elovira Healthcare",
       copyrightNotice: data
         ? data.assets?.copyrightNotice || ""
         : "© 2026 Elovira Healthcare. All rights reserved.",
       supportUrl: data ? data.assets?.supportUrl || "" : "https://support.elovira.dev",
       logoUrl: data?.assets?.logoUrl || "",
       logoDarkUrl: data?.assets?.logoDarkUrl || "",
-      primaryColor: data?.theme?.primaryColor || "#2563eb",
-      secondaryColor: data?.theme?.secondaryColor || "#475569",
-      accentColor: data?.theme?.accentColor || "#f59e0b",
+      primaryColor: data?.theme?.primaryColor || "#2563EB",
+      secondaryColor: data?.theme?.secondaryColor || "#4F46E5",
+      accentColor: data?.theme?.accentColor || "#0B1F44",
       customCss: data?.customCss || "",
     }),
     [data],
@@ -83,7 +83,7 @@ export const OrganizationSettingsView: React.FC = () => {
         customCss,
       });
       return apiClient.put("/branding/assets", {
-        appTitle: appTitle.trim() || "Elovira CMS",
+        appTitle: appTitle.trim() || "Elovira Healthcare",
         copyrightNotice: copyrightNotice.trim() || undefined,
         supportUrl: supportUrl.trim() || undefined,
         logoUrl: logoUrl.trim() || undefined,
@@ -130,7 +130,7 @@ export const OrganizationSettingsView: React.FC = () => {
             <Input
               value={appTitle}
               onChange={(e) => setForm((p) => ({ ...p, appTitle: e.target.value }))}
-              placeholder="Elovira Clinic Management"
+              placeholder="Elovira Healthcare"
               className="h-9 text-xs rounded-xs"
             />
           </div>

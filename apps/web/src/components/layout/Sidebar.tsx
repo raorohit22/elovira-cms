@@ -7,16 +7,13 @@ import { useMemo } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Menu, X } from 'lucide-react';
 import { Button, Sheet, SheetContent, SheetTitle } from '@elovira/ui';
+import { BrandLogo } from '@/components/common/BrandLogo';
 import { useLayoutStore } from '@/store/layout';
-import { useEnterpriseContext } from '@/store/enterprise-context';
 import { useCurrentUser } from '@/hooks/use-permissions';
 import { NAVIGATION_REGISTRY } from '@/config/navigation';
 import { filterNavigationSections } from '@/lib/navigation-filter';
 import { resolveDefaultLandingRoute } from '@/config/route-permissions';
 import { SidebarNavItem } from './SidebarNavItem';
-import logo from '@/assets/img/logo.svg';
-import logoWhite from '@/assets/img/logo-white.svg';
-import logoSmall from '@/assets/img/logo-small.svg';
 
 function SidebarContent({
   isMini,
@@ -27,19 +24,16 @@ function SidebarContent({
 }) {
   const location = useLocation();
   const user = useCurrentUser();
-  const { branding } = useEnterpriseContext();
-  const { resolvedTheme, layoutMode, setSidebarHovered, toggleSidebar } = useLayoutStore();
+  const { resolvedTheme, layoutMode, sidebarColor, setSidebarHovered, toggleSidebar } = useLayoutStore();
   const visibleSections = useMemo(
     () => filterNavigationSections(NAVIGATION_REGISTRY, user),
     [user],
   );
   const homePath = resolveDefaultLandingRoute(user);
-
-  const logoSrc = isMini
-    ? logoSmall
-    : resolvedTheme === 'dark'
-      ? branding.logoDarkUrl || logoWhite
-      : branding.logoUrl || logo;
+  const logoSurface =
+    resolvedTheme === 'dark' || (sidebarColor !== 'light' && sidebarColor !== 'sidebar2')
+      ? 'dark'
+      : 'light';
 
   return (
     <div
@@ -49,7 +43,11 @@ function SidebarContent({
     >
       <div className="flex h-[var(--topbar-height)] items-center justify-between px-4 border-b border-[var(--sidebar-border)]">
         <Link to={homePath} onClick={onNavigate} className="flex items-center gap-2 min-w-0">
-          <img src={logoSrc} alt={branding.appTitle} className="h-8 w-auto object-contain" />
+          <BrandLogo
+            variant={isMini ? 'mark' : 'compact'}
+            surface={logoSurface}
+            className="h-8"
+          />
         </Link>
         {onNavigate && (
           <Button

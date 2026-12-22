@@ -15,17 +15,17 @@ import { UpdateAssetsDto } from './dtos/update-assets.dto';
 
 const DEFAULT_THEME: ThemeTokens = {
   primaryColor: '#2563eb',
-  secondaryColor: '#475569',
-  accentColor: '#f59e0b',
+  secondaryColor: '#4f46e5',
+  accentColor: '#0b1f44',
   backgroundColor: '#ffffff',
-  textColor: '#0f172a',
+  textColor: '#0b1f44',
   borderRadius: '0.375rem',
-  fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
+  fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
 };
 
 const DEFAULT_ASSETS: BrandingAssets = {
-  appTitle: 'Enterprise Core Platform',
-  copyrightNotice: '© 2026 Enterprise Core. All rights reserved.',
+  appTitle: 'Elovira Healthcare',
+  copyrightNotice: '© 2026 Elovira Healthcare. All rights reserved.',
 };
 
 interface BrandConfigRow {

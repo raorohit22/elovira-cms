@@ -36,7 +36,7 @@ describe('Clinic White-Label Branding & Portal Customization', () => {
     const summary = await portalService.getPatientPortalSummary(tenantId, 'pat_001');
     expect(summary.branding).toBeDefined();
     expect(summary.branding.primaryColor).toBe('#2563eb');
-    expect(summary.branding.fontFamily).toContain('Inter');
+    expect(summary.branding.fontFamily).toContain('Plus Jakarta Sans');
   });
 
   it('should update branch branding and reflect in patient portal summary', async () => {

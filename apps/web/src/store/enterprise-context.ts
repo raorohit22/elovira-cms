@@ -27,11 +27,11 @@ export interface BrandingState {
 }
 
 const DEFAULT_BRANDING: BrandingState = {
-  appTitle: 'Elovira CMS',
+  appTitle: 'Elovira Healthcare',
   copyrightNotice: '© 2026 Elovira Healthcare. All rights reserved.',
-  primaryColor: '#2563eb',
-  secondaryColor: '#475569',
-  accentColor: '#f59e0b',
+  primaryColor: '#2563EB',
+  secondaryColor: '#4F46E5',
+  accentColor: '#0B1F44',
 };
 
 const BUILTIN_DICTIONARY: Record<string, Record<string, Record<string, string>>> = {
@@ -113,6 +113,12 @@ function applyThemeTokens(branding: BrandingState, localeCode: string, isRtl: bo
   root.lang = localeCode || 'en-US';
   if (branding.appTitle) {
     document.title = branding.appTitle;
+  }
+  if (branding.faviconUrl) {
+    const iconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (iconLink) {
+      iconLink.href = branding.faviconUrl;
+    }
   }
 }
 

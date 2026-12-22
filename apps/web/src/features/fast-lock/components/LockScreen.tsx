@@ -32,9 +32,7 @@ import { formatUserRolesLabel } from '@/lib/role-display';
 import { useEnterpriseContext } from '@/store/enterprise-context';
 import { useFastLockStore } from '@/store/fast-lock';
 import type { ApiError } from '@/lib/api-client';
-import logo from '@/assets/img/logo.svg';
-import logoWhite from '@/assets/img/logo-white.svg';
-import { useLayoutStore } from '@/store/layout';
+import { BrandLogo } from '@/components/common/BrandLogo';
 import { useRecoverSessionMutation, useVerifyPinMutation } from '../hooks/useFastLock';
 import { PinInput } from './PinInput';
 import { UnlockStatus } from './UnlockStatus';
@@ -70,7 +68,6 @@ export const LockScreen: React.FC = () => {
   const authUser = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const { branding } = useEnterpriseContext();
-  const resolvedTheme = useLayoutStore((s) => s.resolvedTheme);
 
   const status = useFastLockStore((s) => s.status);
   const lockReason = useFastLockStore((s) => s.lockReason);
@@ -193,11 +190,7 @@ export const LockScreen: React.FC = () => {
       {/* Top Bar: Branding & Clock */}
       <div className="mx-auto flex w-full max-w-5xl items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <img
-            src={resolvedTheme === 'dark' ? (branding.logoDarkUrl || logoWhite) : (branding.logoUrl || logo)}
-            alt={branding.appTitle}
-            className="h-8"
-          />
+          <BrandLogo variant="compact" className="h-8" />
           <Badge variant="outline" className="hidden sm:inline-flex gap-1 text-[11px] rounded-xs">
             <ShieldCheck className="h-3 w-3 text-primary" />
             Protected Session

@@ -84,49 +84,49 @@ export const FONT_SCALE_OPTIONS: ReadonlyArray<{
 export const SOLID_SIDEBAR_COLORS: ReadonlyArray<{ value: SidebarColor; label: string; class: string }> = [
   { value: 'light', label: 'Light Default', class: 'bg-white' },
   { value: 'sidebar2', label: 'Cool Gray', class: 'bg-[#F5F6F8]' },
-  { value: 'sidebar3', label: 'Midnight Navy', class: 'bg-[#0A1B39]' },
-  { value: 'sidebar4', label: 'Clinical Indigo', class: 'bg-[#2E37A4]' },
+  { value: 'sidebar3', label: 'Deep Navy', class: 'bg-[#0B1F44]' },
+  { value: 'sidebar4', label: 'Elovira Blue', class: 'bg-[#2563EB]' },
   { value: 'sidebar5', label: 'Medical Teal', class: 'bg-[#00D3C7]' },
   { value: 'sidebar6', label: 'Azure Blue', class: 'bg-[#2F80ED]' },
-  { value: 'sidebar7', label: 'Royal Violet', class: 'bg-[#6610f2]' },
+  { value: 'sidebar7', label: 'Elovira Indigo', class: 'bg-[#4F46E5]' },
 ];
 
 export const GRADIENT_SIDEBAR_COLORS: ReadonlyArray<{ value: SidebarColor; label: string; class: string }> = [
-  { value: 'gradientsidebar1', label: 'Violet Indigo', class: 'bg-gradient-to-b from-[#6610f2] to-[#2E37A4]' },
-  { value: 'gradientsidebar2', label: 'Indigo Violet', class: 'bg-gradient-to-b from-[#2E37A4] to-[#6610f2]' },
-  { value: 'gradientsidebar3', label: 'Teal Indigo', class: 'bg-gradient-to-b from-[#00D3C7] to-[#2E37A4]' },
-  { value: 'gradientsidebar4', label: 'Slate Navy', class: 'bg-gradient-to-b from-[#0A1B39] to-[#334564]' },
-  { value: 'gradientsidebar5', label: 'Purple Indigo', class: 'bg-gradient-to-b from-[#6f42c1] to-[#2E37A4]' },
-  { value: 'gradientsidebar6', label: 'Amber Indigo', class: 'bg-gradient-to-b from-[#fd7e14] to-[#2E37A4]' },
+  { value: 'gradientsidebar1', label: 'Indigo Blue', class: 'bg-gradient-to-b from-[#4F46E5] to-[#2563EB]' },
+  { value: 'gradientsidebar2', label: 'Blue Indigo', class: 'bg-gradient-to-b from-[#2563EB] to-[#4F46E5]' },
+  { value: 'gradientsidebar3', label: 'Teal Blue', class: 'bg-gradient-to-b from-[#00D3C7] to-[#2563EB]' },
+  { value: 'gradientsidebar4', label: 'Deep Navy', class: 'bg-gradient-to-b from-[#0B1F44] to-[#1E3A8A]' },
+  { value: 'gradientsidebar5', label: 'Purple Blue', class: 'bg-gradient-to-b from-[#6f42c1] to-[#2563EB]' },
+  { value: 'gradientsidebar6', label: 'Amber Blue', class: 'bg-gradient-to-b from-[#fd7e14] to-[#2563EB]' },
   { value: 'gradientsidebar7', label: 'Azure Teal', class: 'bg-gradient-to-b from-[#2F80ED] to-[#00D3C7]' },
 ];
 
 export const SOLID_TOPBAR_COLORS: ReadonlyArray<{ value: TopbarColor; label: string; class: string }> = [
   { value: 'white', label: 'White Default', class: 'bg-white' },
   { value: 'topbar1', label: 'Soft Slate', class: 'bg-[#F5F6F8]' },
-  { value: 'topbar2', label: 'Midnight Navy', class: 'bg-[#0A1B39]' },
-  { value: 'topbar3', label: 'Clinical Indigo', class: 'bg-[#2E37A4]' },
+  { value: 'topbar2', label: 'Deep Navy', class: 'bg-[#0B1F44]' },
+  { value: 'topbar3', label: 'Elovira Blue', class: 'bg-[#2563EB]' },
   { value: 'topbar4', label: 'Medical Teal', class: 'bg-[#00D3C7]' },
   { value: 'topbar5', label: 'Azure Blue', class: 'bg-[#2F80ED]' },
-  { value: 'topbar6', label: 'Royal Violet', class: 'bg-[#6610f2]' },
+  { value: 'topbar6', label: 'Elovira Indigo', class: 'bg-[#4F46E5]' },
 ];
 
 export const GRADIENT_TOPBAR_COLORS: ReadonlyArray<{ value: TopbarColor; label: string; class: string }> = [
-  { value: 'gradienttopbar1', label: 'Violet Indigo', class: 'bg-gradient-to-r from-[#6610f2] to-[#2E37A4]' },
-  { value: 'gradienttopbar2', label: 'Indigo Violet', class: 'bg-gradient-to-r from-[#2E37A4] to-[#6610f2]' },
-  { value: 'gradienttopbar3', label: 'Teal Indigo', class: 'bg-gradient-to-r from-[#00D3C7] to-[#2E37A4]' },
-  { value: 'gradienttopbar4', label: 'Slate Navy', class: 'bg-gradient-to-r from-[#0A1B39] to-[#334564]' },
-  { value: 'gradienttopbar5', label: 'Purple Indigo', class: 'bg-gradient-to-r from-[#6f42c1] to-[#2E37A4]' },
-  { value: 'gradienttopbar6', label: 'Amber Indigo', class: 'bg-gradient-to-r from-[#fd7e14] to-[#2E37A4]' },
+  { value: 'gradienttopbar1', label: 'Indigo Blue', class: 'bg-gradient-to-r from-[#4F46E5] to-[#2563EB]' },
+  { value: 'gradienttopbar2', label: 'Blue Indigo', class: 'bg-gradient-to-r from-[#2563EB] to-[#4F46E5]' },
+  { value: 'gradienttopbar3', label: 'Teal Blue', class: 'bg-gradient-to-r from-[#00D3C7] to-[#2563EB]' },
+  { value: 'gradienttopbar4', label: 'Deep Navy', class: 'bg-gradient-to-r from-[#0B1F44] to-[#1E3A8A]' },
+  { value: 'gradienttopbar5', label: 'Purple Blue', class: 'bg-gradient-to-r from-[#6f42c1] to-[#2563EB]' },
+  { value: 'gradienttopbar6', label: 'Amber Blue', class: 'bg-gradient-to-r from-[#fd7e14] to-[#2563EB]' },
   { value: 'gradienttopbar7', label: 'Azure Teal', class: 'bg-gradient-to-r from-[#2F80ED] to-[#00D3C7]' },
 ];
 
 export const THEME_COLORS: ReadonlyArray<{ value: ThemeColor; label: string; class: string }> = [
-  { value: 'primary', label: 'Elovira Indigo', class: 'bg-[#2E37A4]' },
+  { value: 'primary', label: 'Elovira Blue', class: 'bg-[#2563EB]' },
   { value: 'secondary', label: 'Clinical Teal', class: 'bg-[#00D3C7]' },
   { value: 'orange', label: 'Warm Amber', class: 'bg-[#fd7e14]' },
   { value: 'teal', label: 'Mint Emerald', class: 'bg-[#20c997]' },
   { value: 'purple', label: 'Deep Purple', class: 'bg-[#6f42c1]' },
-  { value: 'indigo', label: 'Electric Violet', class: 'bg-[#6610f2]' },
+  { value: 'indigo', label: 'Elovira Indigo', class: 'bg-[#4F46E5]' },
   { value: 'info', label: 'Azure Blue', class: 'bg-[#2F80ED]' },
 ];

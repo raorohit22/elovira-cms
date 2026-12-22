@@ -38,7 +38,7 @@ export const ReceptionistDailyFootfallChart: React.FC = () => {
       splitLine: { lineStyle: { color: isDark ? "#334155" : "#e2e8f0", type: "dashed" } },
     },
     series: [
-      { name: "Appointments", type: "bar", data: rows.map((r) => r.appointments), itemStyle: { color: "#2E37A4" } },
+      { name: "Appointments", type: "bar", data: rows.map((r) => r.appointments), itemStyle: { color: "#2563EB" } },
       { name: "Walk-ins", type: "bar", data: rows.map((r) => r.walkIns), itemStyle: { color: "#00D1D1" } },
     ],
   };

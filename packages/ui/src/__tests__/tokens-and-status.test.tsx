@@ -68,11 +68,14 @@ describe("@elovira/design-tokens & @elovira/ui helpers", () => {
 
   it("exports centralized light, dark, and semantic subtle CSS variables", () => {
     const colorsCss = readFileSync(resolve(tokensRoot, "colors.css"), "utf8");
+    const typographyCss = readFileSync(resolve(tokensRoot, "typography.css"), "utf8");
     const lightCss = readFileSync(resolve(tokensRoot, "themes/light.css"), "utf8");
     const darkCss = readFileSync(resolve(tokensRoot, "themes/dark.css"), "utf8");
 
-    expect(colorsCss).toContain("--color-primary-base: #2e37a4;");
+    expect(colorsCss).toContain("--color-primary-base: #2563eb;");
+    expect(colorsCss).toContain("--color-indigo-base: #4f46e5;");
     expect(colorsCss).toContain("--color-success-subtle:");
+    expect(typographyCss).toContain("Plus Jakarta Sans");
     expect(lightCss).toContain("--color-background: #ffffff;");
     expect(darkCss).toContain("@custom-variant dark");
     expect(darkCss).toContain("--color-background: #03041a;");

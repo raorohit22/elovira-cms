@@ -344,8 +344,8 @@ export class DatabaseSeederService {
         INSERT INTO tenant_brand_configs (tenant_id, theme_tokens, branding_assets)
         VALUES (
           'system',
-          '{"primaryColor":"#2563eb","secondaryColor":"#475569","accentColor":"#f59e0b","backgroundColor":"#ffffff","textColor":"#0f172a","borderRadius":"0.375rem","fontFamily":"Inter, sans-serif"}'::jsonb,
-          '{"appTitle":"Elovira Clinic Management","copyrightNotice":"© 2026 Elovira Healthcare. All rights reserved."}'::jsonb
+          '{"primaryColor":"#2563eb","secondaryColor":"#4f46e5","accentColor":"#0b1f44","backgroundColor":"#ffffff","textColor":"#0b1f44","borderRadius":"0.375rem","fontFamily":"Plus Jakarta Sans, sans-serif"}'::jsonb,
+          '{"appTitle":"Elovira Healthcare","copyrightNotice":"© 2026 Elovira Healthcare. All rights reserved."}'::jsonb
         )
         ON CONFLICT (tenant_id) DO NOTHING;
       `);
