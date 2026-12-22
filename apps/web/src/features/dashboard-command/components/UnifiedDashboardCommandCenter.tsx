@@ -157,11 +157,11 @@ export function UnifiedDashboardCommandCenter() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-[var(--density-section-gap,0.75rem)]">
+      <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+            <h1 className="text-[17px] sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white">
               Enterprise Clinic Command Center
             </h1>
             {preferencesQuery.data?.isCustom && (

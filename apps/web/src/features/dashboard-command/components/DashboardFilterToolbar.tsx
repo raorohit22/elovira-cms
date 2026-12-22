@@ -84,7 +84,7 @@ export function DashboardFilterToolbar({
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-sm border border-slate-200 bg-white p-3 shadow-xs dark:border-slate-800 dark:bg-slate-900 xl:flex-row xl:items-center xl:justify-between">
+    <div className="flex flex-col gap-2 rounded-sm border border-slate-200 bg-white px-[var(--density-toolbar-px,0.75rem)] py-[var(--density-toolbar-py,0.5rem)] shadow-xs dark:border-slate-800 dark:bg-slate-900 xl:flex-row xl:items-center xl:justify-between">
       <div className="flex flex-wrap items-center gap-2.5">
         <div className="flex items-center gap-1.5">
           <CalendarRange className="h-4 w-4 text-slate-400" />

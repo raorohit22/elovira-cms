@@ -17,7 +17,7 @@
  */
 
 import React, { useCallback } from "react"
-import { Download, Search, Calendar as CalendarIcon, Upload, FileSpreadsheet, Printer } from "lucide-react"
+import { Download, Search, Calendar as CalendarIcon, Upload, FileSpreadsheet, Printer, Maximize2, Minimize2 } from "lucide-react"
 import { format } from "date-fns"
 
 import { Button } from "../button/button"
@@ -53,6 +53,9 @@ export interface DataTableToolbarProps<TData = any> {
   onImport?: () => void
   onExport?: (format: "csv" | "xlsx" | "pdf" | "print") => void
   hideDefaultExport?: boolean
+  isExpandedHeight?: boolean
+  onToggleExpandHeight?: () => void
+  isCompactToolbar?: boolean
 }
 
 export function DataTableToolbar<TData = any>({
@@ -65,6 +68,9 @@ export function DataTableToolbar<TData = any>({
   onImport,
   onExport,
   hideDefaultExport = false,
+  isExpandedHeight = false,
+  onToggleExpandHeight,
+  isCompactToolbar = true,
 }: DataTableToolbarProps<TData>) {
   const [isSearchExpanded, setIsSearchExpanded] = React.useState(false)
   const searchInputRef = React.useRef<HTMLInputElement>(null)
@@ -95,12 +101,18 @@ export function DataTableToolbar<TData = any>({
   }, [table])
 
   return (
-    <div className="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+    <div
+      data-slot="data-table-toolbar"
+      className={cn(
+        "flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-[var(--density-toolbar-px,0.75rem)]",
+        isCompactToolbar ? "py-[var(--density-toolbar-py,0.5rem)]" : "py-3"
+      )}
+    >
       {/* Left side: Table Name */}
-      <div className="flex flex-1 items-center space-x-2">
+      <div className="flex flex-1 items-center gap-2 min-w-0">
         {tableName && (
           typeof tableName === "string" ? (
-            <h2 className="text-[20px] font-semibold tracking-tight text-slate-800 dark:text-slate-200">
+            <h2 className="text-[15px] font-semibold tracking-tight text-slate-800 dark:text-slate-200 truncate">
               {tableName}
             </h2>
           ) : (
@@ -203,8 +215,21 @@ export function DataTableToolbar<TData = any>({
         {/* Advanced Filters Modal */}
         <DataTableFilterModal table={table} />
 
-        {/* Column Visibility Options */}
+        {/* Column Visibility & Reorder Options */}
         <DataTableViewOptions table={table} />
+
+        {onToggleExpandHeight && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={onToggleExpandHeight}
+            className="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+            title={isExpandedHeight ? "Restore table height" : "Expand table viewport"}
+          >
+            {isExpandedHeight ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+          </Button>
+        )}
 
         {extraActions}
 

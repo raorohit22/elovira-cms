@@ -78,10 +78,10 @@ export class UpdateThemeDto {
   @MaxLength(32)
   defaultThemeColor?: string;
 
-  @ApiPropertyOptional({ description: 'Organization default content density', enum: ['comfortable', 'compact'] })
+  @ApiPropertyOptional({ description: 'Organization default content density', enum: ['comfortable', 'compact', 'ultra-compact'] })
   @IsOptional()
-  @IsIn(['comfortable', 'compact'])
-  defaultDensity?: 'comfortable' | 'compact';
+  @IsIn(['comfortable', 'compact', 'ultra-compact'])
+  defaultDensity?: 'comfortable' | 'compact' | 'ultra-compact';
 
   @ApiPropertyOptional({ description: 'Organization default border radius', enum: ['sharp', 'default', 'rounded'] })
   @IsOptional()

@@ -21,7 +21,7 @@ export interface ThemeTokens {
   defaultSidebarColor?: string;
   defaultTopbarColor?: string;
   defaultThemeColor?: string;
-  defaultDensity?: 'comfortable' | 'compact';
+  defaultDensity?: 'comfortable' | 'compact' | 'ultra-compact';
   defaultBorderRadius?: 'sharp' | 'default' | 'rounded';
   enforceOrgPalette?: boolean;
 }

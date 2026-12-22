@@ -1,17 +1,11 @@
 /**
  * @file data-table-virtual-body.tsx
- * @description High-performance windowed virtual table body powered by custom virtual scroller.
- *
- * Renders only visible rows in the viewport buffer plus an overscan margin,
- * supporting tens of thousands of records at locked 60 FPS scrolling speeds.
- *
- * Architecture Notes:
- * - Employs pure custom virtualizer with no external dependencies (Rule 25).
- * - Maximum line count strictly capped under 300 lines (Rule 22).
- * - 100% standalone and decoupled from third-party table packages.
+ * @description Windowed virtual table body supporting loading skeletons, empty states, and expandable sub-rows.
  */
 
 import React from "react"
+import { EmptyState } from "../empty-state/empty-state"
+import { Skeleton } from "../skeleton/skeleton"
 import { TableBody, TableCell, TableRow } from "../table/table"
 import { DataTableRow } from "./data-table-row"
 import { useCustomVirtualizer } from "./use-custom-virtualizer"
@@ -23,15 +17,24 @@ export interface DataTableVirtualBodyProps<TData> {
   parentRef: React.RefObject<HTMLDivElement | null>
   rowHeight?: number
   overscan?: number
+  loading?: boolean
+  emptyState?: React.ReactNode
+  renderSubComponent?: (row: CustomRow<TData>) => React.ReactNode
 }
 
 export function DataTableVirtualBody<TData>({
   rows,
   columnCount,
   parentRef,
-  rowHeight = 44,
+  rowHeight = 38,
   overscan = 8,
+  loading = false,
+  emptyState,
+  renderSubComponent,
 }: DataTableVirtualBodyProps<TData>) {
+  const effectiveColSpan = columnCount + (renderSubComponent ? 1 : 0)
+  const hasAnyExpanded = Boolean(renderSubComponent && rows.some((r) => r.getIsExpanded()))
+
   const rowVirtualizer = useCustomVirtualizer({
     count: rows.length,
     getScrollElement: () => parentRef.current,
@@ -39,39 +42,58 @@ export function DataTableVirtualBody<TData>({
     overscan,
   })
 
-  const virtualItems = rowVirtualizer.getVirtualItems()
-  const totalSize = rowVirtualizer.getTotalSize()
+  if (loading) {
+    return (
+      <TableBody>
+        {Array.from({ length: 6 }).map((_, rIdx) => (
+          <TableRow key={`skeleton_${rIdx}`} className="h-[var(--density-table-row-h,38px)]">
+            <TableCell colSpan={effectiveColSpan} className="px-[var(--density-table-cell-px,10px)] py-1.5">
+              <Skeleton className="h-4 w-full opacity-60" />
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    )
+  }
 
   if (rows.length === 0) {
     return (
       <TableBody>
         <TableRow>
-          <TableCell
-            colSpan={columnCount}
-            className="h-32 text-center text-slate-500 text-xs"
-          >
-            No results found.
+          <TableCell colSpan={effectiveColSpan} className="p-0">
+            {emptyState ?? <EmptyState title="No matching records" description="Try clearing active filters or expanding your search criteria." className="py-8" />}
           </TableCell>
         </TableRow>
       </TableBody>
     )
   }
 
+  if (hasAnyExpanded) {
+    return (
+      <TableBody>
+        {rows.map((row, idx) => (
+          <DataTableRow
+            key={row.id}
+            row={row}
+            rowIndex={idx}
+            renderSubComponent={renderSubComponent}
+          />
+        ))}
+      </TableBody>
+    )
+  }
+
+  const virtualItems = rowVirtualizer.getVirtualItems()
+  const totalSize = rowVirtualizer.getTotalSize()
   const paddingTop = virtualItems.length > 0 ? virtualItems[0].start : 0
   const paddingBottom =
-    virtualItems.length > 0
-      ? totalSize - virtualItems[virtualItems.length - 1].end
-      : 0
+    virtualItems.length > 0 ? totalSize - virtualItems[virtualItems.length - 1].end : 0
 
   return (
     <TableBody>
       {paddingTop > 0 && (
         <TableRow>
-          <TableCell
-            colSpan={columnCount}
-            style={{ height: `${paddingTop}px` }}
-            className="p-0 border-0"
-          />
+          <TableCell colSpan={effectiveColSpan} style={{ height: `${paddingTop}px` }} className="p-0 border-0" />
         </TableRow>
       )}
 
@@ -82,17 +104,14 @@ export function DataTableVirtualBody<TData>({
             key={row.id}
             row={row}
             rowIndex={virtualRow.index}
+            renderSubComponent={renderSubComponent}
           />
         )
       })}
 
       {paddingBottom > 0 && (
         <TableRow>
-          <TableCell
-            colSpan={columnCount}
-            style={{ height: `${paddingBottom}px` }}
-            className="p-0 border-0"
-          />
+          <TableCell colSpan={effectiveColSpan} style={{ height: `${paddingBottom}px` }} className="p-0 border-0" />
         </TableRow>
       )}
     </TableBody>

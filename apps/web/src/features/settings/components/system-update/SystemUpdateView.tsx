@@ -74,7 +74,7 @@ export const SystemUpdateView: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6 max-w-4xl elovira-flow-container">
       <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
         <div>
           <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Software Version &amp; Updates</h3>

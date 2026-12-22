@@ -87,7 +87,7 @@ function EditDoctorPage() {
   };
 
   return (
-    <div className="w-full space-y-4 max-w-5xl mx-auto">
+    <div className="w-full space-y-4 max-w-5xl mx-auto elovira-flow-container">
       <div>
         <Button asChild variant="ghost" size="sm" className="h-8 px-2 text-xs font-semibold text-slate-500">
           <Link to={withSearch("/clinic/doctors/doctor-details", { id: resolvedId })}>

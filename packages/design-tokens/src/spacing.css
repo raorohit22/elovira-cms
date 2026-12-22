@@ -9,6 +9,7 @@
   --breakpoint-xl: 1200px;
   --breakpoint-2xl: 1400px;
 
-  --page-gutter: 1.5rem;
-  --page-max-width: 1400px;
+  --page-gutter: 1rem;
+  --page-max-width: 1160px;
+  --page-wide-width: 1440px;
 }

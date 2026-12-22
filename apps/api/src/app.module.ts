@@ -79,6 +79,7 @@ import { CommentsModule } from './modules/comments/comments.module';
 import { MigrationsModule } from './modules/migrations/migrations.module';
 import { HistoryModule } from './modules/history/history.module';
 import { SecurityOpsModule } from './modules/security-ops/security-ops.module';
+import { PreferencesModule } from './modules/preferences/preferences.module';
 // Group B — Clinic dependency closure (services used directly by apps/clinic).
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
@@ -149,6 +150,7 @@ import { RegionalModule } from './modules/regional/regional.module';
     MigrationsModule,
     HistoryModule,
     SecurityOpsModule,
+    PreferencesModule,
 
     // Clinic dependency closure (services imported directly by apps/clinic)
     CatalogModule,

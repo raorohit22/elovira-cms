@@ -29,6 +29,23 @@ import {
 } from "@elovira/ui";
 import { Eye, Download } from "lucide-react";
 import type { LabReport } from "../types/clinical";
+import { useModuleTableView } from "@/hooks/useModuleTableView";
+import type { DataTableSavedViewItem } from "@elovira/ui/data-table";
+
+const LAB_REPORT_PRESETS: DataTableSavedViewItem[] = [
+  {
+    id: "preset_lab_abnormal",
+    name: "Abnormal Results",
+    isPreset: true,
+    state: { columnFilters: [{ id: "result", operator: "contains", value: "Abnormal" }] },
+  },
+  {
+    id: "preset_lab_pending",
+    name: "Pending Review",
+    isPreset: true,
+    state: { columnFilters: [{ id: "status", operator: "not_contains", value: "Reviewed" }] },
+  },
+];
 
 export interface LabReportTableViewProps {
   reports: LabReport[];
@@ -44,6 +61,10 @@ export const LabReportTableView: React.FC<LabReportTableViewProps> = ({
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
+  const tableViewProps = useModuleTableView({
+    moduleKey: "clinic.lab-reports",
+    presetViews: LAB_REPORT_PRESETS,
+  });
 
   const columnHelper = createColumnHelper<typeof stockFeatures, LabReport>();
 
@@ -269,6 +290,7 @@ export const LabReportTableView: React.FC<LabReportTableViewProps> = ({
       columnFilters={columnFilters}
       setColumnFilters={setColumnFilters}
       tableClassName="min-w-full"
+      {...tableViewProps}
     />
   );
 };

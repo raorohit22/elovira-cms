@@ -56,7 +56,16 @@ export function ColorSwatchPicker<T extends string>({
                 selected ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : 'border-border',
               )}
             >
-              {selected ? <Check className="h-4 w-4 text-white drop-shadow-md" /> : null}
+              {selected ? (
+                <Check
+                  className={cn(
+                    'h-4 w-4 drop-shadow-xs',
+                    ['light', 'white', 'sidebar2', 'topbar1', 'sidebar5', 'topbar4'].includes(opt.value)
+                      ? 'text-slate-900'
+                      : 'text-white',
+                  )}
+                />
+              ) : null}
             </Button>
           );
         })}

@@ -24,7 +24,7 @@ import { NAVIGATION_REGISTRY, flattenNavigationItems } from '@/config/navigation
 import { isRouteAuthorized } from '@/config/route-permissions';
 import { filterNavigationSections } from '@/lib/navigation-filter';
 import { LoginForm } from '@/features/auth/components/LoginForm';
-import { SettingsSidebar } from '@/features/settings/components/layout/SettingsSidebar';
+import { SettingsLayout } from '@/features/settings/components/layout/SettingsLayout';
 import { useAuthStore } from '@/store/auth';
 import { SecurityLayoutShell } from '../components/SecurityLayoutShell';
 import { IpRuleUsersCell } from '../components/IpRuleUsersCell';
@@ -97,7 +97,7 @@ describe('Enterprise Security Center Frontend Suite', () => {
     expect(isRouteAuthorized('/security/users', { id: 'u_sec', roles: ['custom_sec'], permissions: ['security.users.read'] })).toBe(true);
   });
 
-  it('filters SettingsSidebar items strictly by permissions and renders Security Center tabs', () => {
+  it('filters Settings navigation strictly by permissions and renders Security Center tabs without duplicate sidebar', () => {
     const shellHtml = withProviders(
       <SecurityLayoutShell title="Security Overview">
         <div>Content</div>
@@ -115,10 +115,22 @@ describe('Enterprise Security Center Frontend Suite', () => {
         permissions: ['clinic:patients:*'],
       },
     });
-    const doctorSidebar = withProviders(<SettingsSidebar />, '/profile-settings');
-    expect(doctorSidebar).toContain('Account Settings');
-    expect(doctorSidebar).not.toContain('IP Access Control');
-    expect(doctorSidebar).not.toContain('Database Backup');
+    const doctorUser = useAuthStore.getState().user!;
+    const doctorNavPaths = flattenNavigationItems(
+      filterNavigationSections(NAVIGATION_REGISTRY, doctorUser),
+    ).map((item) => item.path);
+    expect(doctorNavPaths).toContain('/profile-settings');
+    expect(doctorNavPaths).not.toContain('/security/ip-access-control');
+    expect(doctorNavPaths).not.toContain('/database-backup-settings');
+
+    const settingsHtml = withProviders(
+      <SettingsLayout title="Profile Settings">
+        <div>Settings Body</div>
+      </SettingsLayout>,
+      '/profile-settings',
+    );
+    expect(settingsHtml).not.toContain('Account Settings');
+    expect(settingsHtml).not.toContain('Database Backup');
   });
 
   it('renders independent user account suspension controls and Network/Account error banners cleanly', () => {

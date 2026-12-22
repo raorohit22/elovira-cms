@@ -1,37 +1,36 @@
 /**
  * Enterprise Application Shell Layout Component
  *
- * Coordinates the master frame layout of the Elovira Healthcare application:
- * 1. Synchronizes `themeMode` ('light' / 'dark') directly with the `html.dark` classList.
- * 2. Injects dataset attributes (`data-sidebar`, `data-topbar`, `data-color`, `data-layout`)
- *    onto the outer container to trigger CSS custom property styling tokens.
- * 3. Dynamically calculates left margin offsets based on active sidebar presentation modes:
- *    - Full Width: 0px offset
- *    - Hidden: 0px (desktop) or expanded via drawer
- *    - Mini (Compact): `var(--sidenav-width-sm)` (or expanded on cursor hover)
- *    - Default: `var(--sidenav-width)`
- * 4. Mounts the persistent `Sidebar`, `Header`, and `<Outlet />` router viewport.
+ * Coordinates the master frame layout of Elovira Healthcare across all five
+ * enterprise layout modes (`default`, `mini`, `hidden`, `full-width`, `horizontal`)
+ * via centralized `resolveShellGeometry()` without shifting viewport content on hover
+ * or hardcoding navigation exceptions.
  *
  * @module components/layout/AppLayout
  */
 
-import { Outlet, Link, useLocation } from "react-router";
-import { Header } from "./Header";
-import { Sidebar } from "./Sidebar";
-import { HorizontalNav } from "./HorizontalNav";
-import { ProtectedRoute } from "@/components/common/ProtectedRoute";
-import { useLayoutStore } from "@/store/layout";
-import { useEnterpriseContext } from "@/store/enterprise-context";
-import { useAppearanceRuntime } from "@/hooks/useAppearanceRuntime";
-import { cn } from "@/lib/utils";
-import { Suspense, useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
-import { Loader2 } from "lucide-react";
-import { useAuthStore } from "@/store/auth";
-import { useFastLockStore } from "@/store/fast-lock";
-import { useFastLockRuntime } from "@/features/fast-lock/hooks/useFastLockRuntime";
-import { LockScreen } from "@/features/fast-lock/components/LockScreen";
-import { PinSetupDialog } from "@/features/fast-lock/components/PinSetupDialog";
+import { Suspense, useEffect, useRef, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
+import { Loader2 } from 'lucide-react';
+import { Outlet, useLocation } from 'react-router';
+import { ProtectedRoute } from '@/components/common/ProtectedRoute';
+import { resolveDefaultLandingRoute } from '@/config/route-permissions';
+import { useLayoutShortcuts } from '@/features/layout-engine/hooks/useLayoutShortcuts';
+import { resolveShellGeometry } from '@/features/layout-engine/layout-config';
+import { LockScreen } from '@/features/fast-lock/components/LockScreen';
+import { PinSetupDialog } from '@/features/fast-lock/components/PinSetupDialog';
+import { useFastLockRuntime } from '@/features/fast-lock/hooks/useFastLockRuntime';
+import { useAppearanceRuntime } from '@/hooks/useAppearanceRuntime';
+import { useCurrentUser } from '@/hooks/use-permissions';
+import { cn } from '@/lib/utils';
+import { useAuthStore } from '@/store/auth';
+import { useEnterpriseContext } from '@/store/enterprise-context';
+import { useFastLockStore } from '@/store/fast-lock';
+import { useLayoutStore } from '@/store/layout';
+import { Header } from './Header';
+import { HorizontalNav } from './HorizontalNav';
+import { Sidebar } from './Sidebar';
+import { WorkspaceContainer } from './WorkspaceContainer';
 
 function RouteSuspenseFallback() {
   return (
@@ -41,11 +40,10 @@ function RouteSuspenseFallback() {
   );
 }
 
-/**
- * Shell layout container wrapping all sub-route views.
- */
+/** Master shell layout container wrapping all authenticated and public route views. */
 export function AppLayout() {
   const location = useLocation();
+  const user = useCurrentUser();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const { branding, bootstrapEnterpriseContext } = useEnterpriseContext();
   const isLocked = useFastLockStore((s) => s.isLocked);
@@ -54,56 +52,67 @@ export function AppLayout() {
   const openSetupDialog = useFastLockStore((s) => s.openSetupDialog);
   const closeSetupDialog = useFastLockStore((s) => s.closeSetupDialog);
   const shellRef = useRef<HTMLDivElement | null>(null);
-  const {
-    layoutMode,
-    sidebarCollapsed,
-    resolvedTheme,
-    sidebarHovered,
-    sidebarColor,
-    topbarColor,
-    themeColor,
-  } = useLayoutStore();
+
+  const layoutMode = useLayoutStore((s) => s.layoutMode);
+  const desktopSidebarCollapsed = useLayoutStore((s) => s.desktopSidebarCollapsed);
+  const sidebarHovered = useLayoutStore((s) => s.sidebarHovered);
+  const miniHoverExpand = useLayoutStore((s) => s.miniHoverExpand);
+  const fullWidthWorkspace = useLayoutStore((s) => s.fullWidthWorkspace);
+  const pageWidthMode = useLayoutStore((s) => s.pageWidthMode);
+  const sidebarWidth = useLayoutStore((s) => s.sidebarWidth);
+  const compactSidebarWidth = useLayoutStore((s) => s.compactSidebarWidth);
+  const stickyHeader = useLayoutStore((s) => s.stickyHeader);
+  const navDensity = useLayoutStore((s) => s.navDensity);
+  const resolvedTheme = useLayoutStore((s) => s.resolvedTheme);
+  const sidebarColor = useLayoutStore((s) => s.sidebarColor);
+  const topbarColor = useLayoutStore((s) => s.topbarColor);
+  const themeColor = useLayoutStore((s) => s.themeColor);
+
   useAppearanceRuntime();
-  const effectiveThemeColor = branding.enforceOrgPalette ? "primary" : themeColor;
-  const isDarkTheme = resolvedTheme === "dark";
+  useLayoutShortcuts();
+
+  const effectiveThemeColor = branding.enforceOrgPalette ? 'primary' : themeColor;
+  const isDarkTheme = resolvedTheme === 'dark';
 
   const isAuthRoute =
-    location.pathname.startsWith("/login") ||
-    location.pathname.startsWith("/register") ||
-    location.pathname.startsWith("/forgot-password") ||
-    location.pathname.startsWith("/reset-password") ||
-    location.pathname.startsWith("/email-verification") ||
-    location.pathname.startsWith("/two-step-verification") ||
-    location.pathname.startsWith("/lock-screen") ||
-    location.pathname.startsWith("/error-") ||
-    location.pathname.startsWith("/kiosk") ||
-    location.pathname.startsWith("/queue-display");
+    location.pathname.startsWith('/login') ||
+    location.pathname.startsWith('/register') ||
+    location.pathname.startsWith('/forgot-password') ||
+    location.pathname.startsWith('/reset-password') ||
+    location.pathname.startsWith('/email-verification') ||
+    location.pathname.startsWith('/two-step-verification') ||
+    location.pathname.startsWith('/lock-screen') ||
+    location.pathname.startsWith('/error-') ||
+    location.pathname.startsWith('/kiosk') ||
+    location.pathname.startsWith('/queue-display');
 
-  const baseIsMini = layoutMode === "mini" || sidebarCollapsed;
-  const isMini = baseIsMini && !sidebarHovered;
-  const isHidden = layoutMode === "hidden";
-  const isFullWidth = layoutMode === "full-width";
-  const isHorizontal = layoutMode === "horizontal";
+  const geometry = resolveShellGeometry({
+    layoutMode,
+    desktopSidebarCollapsed,
+    sidebarHovered,
+    miniHoverExpand,
+    fullWidthWorkspace,
+    sidebarWidth,
+    compactSidebarWidth,
+  });
+
   const showFastLockOverlay = Boolean(!isAuthRoute && isAuthenticated && isLocked);
-
   useFastLockRuntime(!isAuthRoute);
 
   useEffect(() => {
-    document.body.dataset.fastLocked = showFastLockOverlay ? "true" : "false";
+    document.body.dataset.fastLocked = showFastLockOverlay ? 'true' : 'false';
     if (shellRef.current) {
       (shellRef.current as HTMLElement & { inert: boolean }).inert = showFastLockOverlay;
     }
     return () => {
-      document.body.dataset.fastLocked = "false";
+      document.body.dataset.fastLocked = 'false';
     };
   }, [showFastLockOverlay]);
 
-  // Synchronize tenant white-label branding + locale on boot
   useEffect(() => {
     void bootstrapEnterpriseContext();
   }, [bootstrapEnterpriseContext]);
 
-  // When rendering authentication routes, provide standalone full-screen presentation
   if (isAuthRoute) {
     return (
       <div
@@ -112,8 +121,8 @@ export function AppLayout() {
         data-color={effectiveThemeColor}
         data-layout={layoutMode}
         className={cn(
-          "relative min-h-screen w-full bg-background text-foreground",
-          isDarkTheme ? "dark" : ""
+          'relative min-h-screen w-full bg-background text-foreground',
+          isDarkTheme ? 'dark' : '',
         )}
       >
         <Suspense fallback={<RouteSuspenseFallback />}>
@@ -123,60 +132,50 @@ export function AppLayout() {
     );
   }
 
+  const workspaceStyle = {
+    '--workspace-desktop-margin': `${geometry.desktopWorkspaceMarginPx}px`,
+  } as CSSProperties;
+
   return (
     <div
       data-sidebar={sidebarColor}
       data-topbar={topbarColor}
       data-color={effectiveThemeColor}
       data-layout={layoutMode}
+      data-full-width={geometry.isFullWidthWorkspace ? 'true' : 'false'}
+      data-sticky-header={stickyHeader ? 'true' : 'false'}
+      data-nav-density={navDensity}
       className={cn(
-        "relative flex min-h-screen w-full bg-background text-foreground",
-        isDarkTheme ? "dark" : "",
+        'relative flex min-h-screen w-full bg-background text-foreground',
+        isDarkTheme ? 'dark' : '',
       )}
     >
       <div
         ref={shellRef}
         aria-hidden={showFastLockOverlay}
-        className={cn("contents", showFastLockOverlay && "hidden")}
+        className={cn('contents', showFastLockOverlay && 'hidden')}
       >
         <Sidebar />
         <div
-          className={cn(
-            "flex flex-1 min-w-0 flex-col transition-all duration-300",
-            isFullWidth || isHorizontal
-              ? "ml-0"
-              : isHidden
-                ? sidebarCollapsed
-                  ? "lg:ml-[var(--sidenav-width)]"
-                  : "ml-0"
-                : isMini
-                  ? "lg:ml-[var(--sidenav-width-sm)]"
-                  : "lg:ml-[var(--sidenav-width)]",
-          )}
+          data-slot="workspace-shell"
+          style={workspaceStyle}
+          className="elovira-workspace-shell flex flex-1 min-w-0 flex-col transition-[margin] duration-200"
         >
           <Header />
-          {isHorizontal && <HorizontalNav />}
-          <main className="flex-1 p-4 bg-[var(--color-muted)]">
+          {geometry.navigationKind === 'horizontal' && <HorizontalNav />}
+          <WorkspaceContainer
+            isFullWidthWorkspace={geometry.isFullWidthWorkspace}
+            pageWidthMode={geometry.isFullWidthWorkspace ? 'full-width' : pageWidthMode}
+            appTitle={branding.appTitle}
+            copyrightNotice={branding.copyrightNotice}
+            homePath={resolveDefaultLandingRoute(user)}
+          >
             <ProtectedRoute>
               <Suspense fallback={<RouteSuspenseFallback />}>
                 <Outlet />
               </Suspense>
             </ProtectedRoute>
-          </main>
-
-          {/* Footer Start */}
-          <div className="text-center bg-[var(--color-card)] p-0.5 border-t border-[var(--color-border)]">
-            <p className="text-[var(--color-foreground)] mb-0 text-[10px]">
-              <Link
-                to="/"
-                className="text-primary hover:underline transition-colors"
-              >
-                {branding.appTitle}
-              </Link>{" "}
-              {branding.copyrightNotice}
-            </p>
-          </div>
-          {/* Footer End */}
+          </WorkspaceContainer>
         </div>
       </div>
 
@@ -186,7 +185,7 @@ export function AppLayout() {
         lockAfterSetup={lockAfterSetup}
       />
 
-      {showFastLockOverlay && typeof document !== "undefined"
+      {showFastLockOverlay && typeof document !== 'undefined'
         ? createPortal(
             <div data-fast-lock-portal="true">
               <LockScreen />

@@ -25,6 +25,16 @@ export type SortingState = ColumnSortState[]
 export interface ColumnFilterState {
   id: string
   value: unknown
+  operator?:
+    | "contains"
+    | "not_contains"
+    | "equals"
+    | "not_equals"
+    | "starts_with"
+    | "ends_with"
+    | "is_empty"
+    | "not_empty"
+    | "any_of"
 }
 export type ColumnFiltersState = ColumnFilterState[]
 
@@ -43,6 +53,8 @@ export interface CustomTableState {
   rowSelection: Record<string, boolean>
   columnVisibility: Record<string, boolean>
   columnPinning: Record<string, "left" | "right" | false>
+  columnOrder: string[]
+  expanded: Record<string, boolean>
 }
 
 /** Context provided to custom cell renderers */
@@ -125,6 +137,8 @@ export interface CustomRow<TData> {
   original: TData
   getIsSelected: () => boolean
   toggleSelected: (selected?: boolean) => void
+  getIsExpanded: () => boolean
+  toggleExpanded: (expanded?: boolean) => void
   getVisibleCells: () => CustomCell<TData, unknown>[]
 }
 
@@ -141,7 +155,19 @@ export interface CustomTableInstance<TData> {
   getIsAllPageRowsSelected: () => boolean
   getIsSomePageRowsSelected: () => boolean
   toggleAllPageRowsSelected: (selected?: boolean) => void
+  clearRowSelection: () => void
+  setColumnOrder: (order: string[]) => void
+  moveColumn: (columnId: string, direction: "up" | "down") => void
+  resetColumnOrder: () => void
+  setColumnVisibility: (visibility: Record<string, boolean>) => void
+  resetColumnVisibility: () => void
+  setColumnPinning: (pinning: Record<string, "left" | "right" | false>) => void
+  setSorting?: (sorting: SortingState) => void
+  setColumnFilters?: (filters: ColumnFiltersState) => void
+  setGlobalFilter?: (query: string) => void
   resetColumnFilters: () => void
+  toggleRowExpanded: (rowId: string, expanded?: boolean) => void
+  collapseAllRows: () => void
   setPageSize: (size: number) => void
   setPageIndex: (index: number) => void
   getPageCount: () => number

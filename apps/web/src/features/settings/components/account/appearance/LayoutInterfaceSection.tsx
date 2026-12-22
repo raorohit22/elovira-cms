@@ -1,6 +1,9 @@
 /**
- * @fileoverview Layout & Interface Customization Section (Navigation Layout, Density & Corner Radius)
+ * @fileoverview Layout & Interface Customization Section
  * @module features/settings/components/account/appearance/LayoutInterfaceSection
+ * @description
+ * Provides Settings -> Appearance & Personalization controls for selecting any of Elovira's
+ * five shell layout modes, adjusting density & radius tokens, and composing sidebar behavior settings.
  */
 
 import React from 'react';
@@ -9,6 +12,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@elov
 import { cn } from '@/lib/utils';
 import { useLayoutStore } from '@/store/layout';
 import { DENSITY_OPTIONS, LAYOUT_OPTIONS, RADIUS_OPTIONS } from '../../../constants/appearance-presets';
+import { LayoutBehaviorCard } from './LayoutBehaviorCard';
+import { WorkspacePreferencesCard } from './WorkspacePreferencesCard';
 
 export const LayoutInterfaceSection: React.FC = () => {
   const {
@@ -26,14 +31,18 @@ export const LayoutInterfaceSection: React.FC = () => {
         <CardHeader className="pb-3">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
             <LayoutTemplate className="h-4 w-4 text-primary" />
-            Navigation & Shell Layout
+            Navigation &amp; Shell Layout
           </CardTitle>
           <CardDescription className="text-xs">
-            Choose sidebar presentation mode (expanded, collapsed rail, drawer, full-width, or horizontal bar).
+            Choose shell presentation mode across workspace breakpoints (Shortcut: Alt + B toggles drawer/rail).
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3" role="radiogroup" aria-label="Shell layout mode">
+          <div
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"
+            role="radiogroup"
+            aria-label="Shell layout mode"
+          >
             {LAYOUT_OPTIONS.map((layout) => {
               const selected = layoutMode === layout.value;
               return (
@@ -67,20 +76,22 @@ export const LayoutInterfaceSection: React.FC = () => {
         </CardContent>
       </Card>
 
+      <LayoutBehaviorCard />
+
       <Card className="rounded-xs shadow-none border-border">
         <CardHeader className="pb-3">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
             <SlidersHorizontal className="h-4 w-4 text-primary" />
-            Interface Density & Surface Geometry
+            Interface Density &amp; Surface Geometry
           </CardTitle>
           <CardDescription className="text-xs">
             Tune data table spacing, page gutters, and component corner radius across Elovira views.
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="space-y-2.5">
-            <p className="text-xs font-semibold text-foreground">Content & Table Density</p>
-            <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Content density">
+        <CardContent className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="space-y-2 lg:col-span-7">
+            <p className="text-xs font-semibold text-foreground">Content &amp; Table Density</p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5" role="radiogroup" aria-label="Content density">
               {DENSITY_OPTIONS.map((opt) => {
                 const selected = contentDensity === opt.value;
                 return (
@@ -91,19 +102,19 @@ export const LayoutInterfaceSection: React.FC = () => {
                     aria-checked={selected}
                     onClick={() => setContentDensity(opt.value)}
                     className={cn(
-                      'rounded-md border p-3 text-left transition-colors',
+                      'rounded-md border p-2.5 text-left transition-colors',
                       selected ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:bg-muted/50',
                     )}
                   >
                     <p className="text-xs font-semibold text-foreground">{opt.label}</p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">{opt.description}</p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">{opt.description}</p>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="space-y-2 lg:col-span-5">
             <p className="text-xs font-semibold text-foreground">Corner Radius Style</p>
             <div className="grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="Corner radius">
               {RADIUS_OPTIONS.map((opt) => {
@@ -129,6 +140,8 @@ export const LayoutInterfaceSection: React.FC = () => {
           </div>
         </CardContent>
       </Card>
+
+      <WorkspacePreferencesCard />
     </div>
   );
 };

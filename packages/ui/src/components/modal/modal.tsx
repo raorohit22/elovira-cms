@@ -93,7 +93,9 @@ export function Modal({
               data-slot="modal-header"
               className={cn(
                 "flex shrink-0 items-center justify-between border-b border-border",
-                size === "full" ? "px-6 py-3.5" : "px-4 py-3",
+                size === "full"
+                  ? "px-[var(--density-modal-p,1.25rem)] py-3"
+                  : "px-[var(--density-modal-p,1rem)] py-2.5",
                 headerClassName
               )}
             >
@@ -132,7 +134,7 @@ export function Modal({
           </DialogPrimitive.Description>
           <div
             data-slot="modal-body"
-            className={cn("relative min-h-0 flex-auto overflow-y-auto p-4", bodyClassName)}
+            className={cn("relative min-h-0 flex-auto overflow-y-auto p-[var(--density-modal-p,1rem)]", bodyClassName)}
           >
             {children}
           </div>

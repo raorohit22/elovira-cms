@@ -5,59 +5,115 @@
 
 @layer base {
   [data-color="secondary"] {
-    --color-primary: var(--color-secondary);
-    --color-primary-hover: var(--color-secondary-hover);
-    --color-primary-transparent: var(--color-secondary-transparent);
+    --color-primary: #0d9488;
+    --color-primary-hover: #0f766e;
+    --color-primary-transparent: rgba(13, 148, 136, 0.12);
+    --color-primary-foreground: #ffffff;
   }
   [data-color="orange"] {
-    --color-primary: #fd7e14;
-    --color-primary-hover: #e86f0c;
-    --color-primary-transparent: rgba(253, 126, 20, 0.1);
+    --color-primary: #c25700;
+    --color-primary-hover: #9a4300;
+    --color-primary-transparent: rgba(194, 87, 0, 0.12);
+    --color-primary-foreground: #ffffff;
   }
   [data-color="teal"] {
-    --color-primary: #20c997;
-    --color-primary-hover: #1ba87e;
-    --color-primary-transparent: rgba(32, 201, 151, 0.1);
+    --color-primary: #059669;
+    --color-primary-hover: #047857;
+    --color-primary-transparent: rgba(5, 150, 105, 0.12);
+    --color-primary-foreground: #ffffff;
   }
   [data-color="purple"] {
     --color-primary: #6f42c1;
     --color-primary-hover: #59359a;
-    --color-primary-transparent: rgba(111, 66, 193, 0.1);
+    --color-primary-transparent: rgba(111, 66, 193, 0.12);
+    --color-primary-foreground: #ffffff;
   }
   [data-color="indigo"] {
     --color-primary: #4f46e5;
     --color-primary-hover: #4338ca;
     --color-primary-transparent: rgba(79, 70, 229, 0.12);
+    --color-primary-foreground: #ffffff;
   }
   [data-color="info"] {
-    --color-primary: #2563eb;
-    --color-primary-hover: #1d4ed8;
-    --color-primary-transparent: rgba(37, 99, 235, 0.12);
+    --color-primary: #1d6ce0;
+    --color-primary-hover: #1558bd;
+    --color-primary-transparent: rgba(29, 108, 224, 0.12);
+    --color-primary-foreground: #ffffff;
   }
 
   .dark,
   [data-bs-theme="dark"] {
     --color-background: #03041a;
-    --color-foreground: #d9dcff;
+    --color-foreground: #e2e8f0;
 
     --color-card: #0c0d27;
-    --color-card-foreground: #d9dcff;
+    --color-card-foreground: #e2e8f0;
 
     --color-popover: #0c0d27;
-    --color-popover-foreground: #d9dcff;
+    --color-popover-foreground: #e2e8f0;
 
     --color-muted: #161641;
-    --color-muted-foreground: #828997;
+    --color-muted-foreground: #94a3b8;
 
     --color-accent: #161641;
-    --color-accent-foreground: #d9dcff;
+    --color-accent-foreground: #e2e8f0;
 
-    --color-border: #202a36;
-    --color-input: #202a36;
+    --color-border: #243044;
+    --color-input: #243044;
 
     --color-success-subtle: rgba(39, 174, 96, 0.14);
     --color-warning-subtle: rgba(226, 185, 59, 0.14);
     --color-danger-subtle: rgba(239, 30, 30, 0.14);
     --color-info-subtle: rgba(47, 128, 237, 0.14);
+  }
+
+  .dark[data-color="primary"],
+  .dark [data-color="primary"] {
+    --color-primary: #3b82f6;
+    --color-primary-hover: #60a5fa;
+    --color-primary-transparent: rgba(59, 130, 246, 0.18);
+    --color-primary-foreground: #ffffff;
+  }
+  .dark[data-color="secondary"],
+  .dark [data-color="secondary"] {
+    --color-primary: #14b8a6;
+    --color-primary-hover: #2dd4bf;
+    --color-primary-transparent: rgba(20, 184, 166, 0.18);
+    --color-primary-foreground: #042f2e;
+  }
+  .dark[data-color="orange"],
+  .dark [data-color="orange"] {
+    --color-primary: #f59e0b;
+    --color-primary-hover: #fbbf24;
+    --color-primary-transparent: rgba(245, 158, 11, 0.18);
+    --color-primary-foreground: #0b1f44;
+  }
+  .dark[data-color="teal"],
+  .dark [data-color="teal"] {
+    --color-primary: #10b981;
+    --color-primary-hover: #34d399;
+    --color-primary-transparent: rgba(16, 185, 129, 0.18);
+    --color-primary-foreground: #052e16;
+  }
+  .dark[data-color="purple"],
+  .dark [data-color="purple"] {
+    --color-primary: #8b5cf6;
+    --color-primary-hover: #a78bfa;
+    --color-primary-transparent: rgba(139, 92, 246, 0.18);
+    --color-primary-foreground: #ffffff;
+  }
+  .dark[data-color="indigo"],
+  .dark [data-color="indigo"] {
+    --color-primary: #6366f1;
+    --color-primary-hover: #818cf8;
+    --color-primary-transparent: rgba(99, 102, 241, 0.18);
+    --color-primary-foreground: #ffffff;
+  }
+  .dark[data-color="info"],
+  .dark [data-color="info"] {
+    --color-primary: #3b82f6;
+    --color-primary-hover: #60a5fa;
+    --color-primary-transparent: rgba(59, 130, 246, 0.18);
+    --color-primary-foreground: #ffffff;
   }
 }

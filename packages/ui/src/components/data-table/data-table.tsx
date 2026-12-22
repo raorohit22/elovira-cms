@@ -1,29 +1,31 @@
 /**
  * @file data-table.tsx
- * @description 100% custom enterprise data table powered by custom table core & virtualizer.
- *
- * Implements complete gp-grid spreadsheet features: cell selection, drag-to-fill sequences,
- * inline editing, multi-column sorting, column pinning, resizing, TSV clipboard, and virtualized
- * scrolling, while maintaining 100% backward compatibility with all application views.
- *
- * Architecture Notes:
- * - Completely independent from @tanstack/react-table and @tanstack/react-virtual (Rule 37).
- * - Implements Staff Engineer standards: single responsibility, strict typing, clean composition (Rules 1-41).
- * - Strictly under 300 lines (Rule 22).
+ * @description Enterprise custom data table supporting density metrics, saved views,
+ * column reordering/resizing/pinning, bulk actions, expandable master-detail rows, and virtualization.
  */
 
-import React, { useState, useRef, useEffect, useCallback, useMemo } from "react"
-import { Table, TableHeader, TableRow } from "../table/table"
+import React, { useState, useRef, useMemo } from "react"
+import { Table, TableHead, TableHeader, TableRow } from "../table/table"
+import { DataTableBulkBar } from "./data-table-bulk-bar"
 import { DataTablePagination } from "./data-table-pagination"
 import { DataTableToolbar } from "./data-table-toolbar"
 import { DataTableHeaderCell } from "./data-table-header-cell"
+import {
+  DataTableViewsBar,
+  applySavedViewToTable,
+  type DataTableSavedViewItem,
+  type DataTableViewStateSnapshot,
+} from "./data-table-views-bar"
 import { DataTableVirtualBody } from "./data-table-virtual-body"
+import { useEditableGridData } from "./custom-table-helpers"
 import { GridProvider, useGridContext } from "./grid-context"
 import { getColumnSortPriority } from "./grid-sorting"
 import { extractDistinctEntries } from "./grid-filters"
 import { useCustomTable } from "./use-custom-table"
+import { useTableDensityMetrics } from "./use-table-density-metrics"
 import type {
   CustomColumnDef,
+  CustomRow,
   SortingState,
   ColumnFiltersState,
 } from "./custom-table-types"
@@ -34,6 +36,7 @@ export interface DataTableProps<TData> {
   columns: CustomColumnDef<TData, any>[] | any[]
   data: TData[]
   tableName?: React.ReactNode
+  tableId?: string
   globalFilter?: string
   setGlobalFilter?: (value: string) => void
   columnFilters?: ColumnFiltersState
@@ -46,6 +49,22 @@ export interface DataTableProps<TData> {
     setDate?: (range?: { from?: Date; to?: Date }) => void
   }
   extraActions?: React.ReactNode
+  bulkActions?: (selectedRows: TData[], clearSelection: () => void) => React.ReactNode
+  renderSubComponent?: (row: CustomRow<TData>) => React.ReactNode
+  savedViews?: DataTableSavedViewItem[]
+  activeViewId?: string | null
+  onSelectSavedView?: (view: DataTableSavedViewItem | null) => void
+  onSaveCurrentView?: (payload: {
+    name: string
+    scope: "personal" | "organization"
+    isDefault: boolean
+    state: DataTableViewStateSnapshot
+  }) => void
+  onDeleteSavedView?: (viewId: string) => void
+  canShareOrgViews?: boolean
+  loading?: boolean
+  emptyState?: React.ReactNode
+  defaultPageSize?: number
   onImport?: () => void
   onExport?: (format: "csv" | "xlsx" | "pdf" | "print") => void
   hideDefaultExport?: boolean
@@ -55,7 +74,6 @@ export interface DataTableProps<TData> {
   onDataChange?: (newData: TData[]) => void
 }
 
-/** Internal body orchestrator wired to GridContext and custom table instance */
 function DataTableInner<TData>({
   columns,
   data,
@@ -69,103 +87,164 @@ function DataTableInner<TData>({
   tableClassName,
   dateRangeFilter,
   extraActions,
+  bulkActions,
+  renderSubComponent,
+  savedViews = [],
+  activeViewId,
+  onSelectSavedView,
+  onSaveCurrentView,
+  onDeleteSavedView,
+  canShareOrgViews,
+  loading,
+  emptyState,
+  defaultPageSize,
   onImport,
   onExport,
   hideDefaultExport,
-  rowHeight = 44,
+  rowHeight,
 }: DataTableProps<TData>) {
   const tableContainerRef = useRef<HTMLDivElement>(null)
-  const { handleKeyDown } = useGridContext()
+  const [isExpandedHeight, setIsExpandedHeight] = useState(false)
+  const { handleKeyDown, columnWidths, columnPins, replaceColumnWidths, replaceColumnPins } = useGridContext()
+  const density = useTableDensityMetrics()
+  const effectiveRowHeight = rowHeight ?? density.rowHeightPx
+  const effectivePageSize = defaultPageSize ?? density.defaultPageSize
 
-  // 100% Custom Headless Table Instance (Zero TanStack!)
   const table = useCustomTable({
     data,
     columns: columns as CustomColumnDef<TData, unknown>[],
-    state: {
-      sorting,
-      columnFilters,
-      globalFilter,
-    },
+    initialPageSize: effectivePageSize,
+    state: { sorting, columnFilters, globalFilter },
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onGlobalFilterChange: setGlobalFilter,
   })
 
-  // Multi-column sorting priority resolution
-  const activeSortItems = useMemo<ColumnSortItem[]>(() => {
-    return (table.state.sorting ?? []).map((item) => ({ id: item.id, desc: item.desc }))
-  }, [table.state.sorting])
+  const handleSelectView = (view: DataTableSavedViewItem | null) => {
+    applySavedViewToTable({
+      table,
+      snap: view?.state ?? null,
+      defaultPageSize: effectivePageSize,
+      replaceColumnWidths,
+      replaceColumnPins,
+    })
+    onSelectSavedView?.(view)
+  }
 
-  // Compute distinct entries for each column filter popup
+  const handleSaveView = (meta: { name: string; scope: "personal" | "organization"; isDefault: boolean }) => {
+    onSaveCurrentView?.({
+      ...meta,
+      state: {
+        columnOrder: table.state.columnOrder,
+        columnVisibility: table.state.columnVisibility,
+        columnPinning: { ...table.state.columnPinning, ...columnPins },
+        columnWidths,
+        sorting: table.state.sorting,
+        columnFilters: table.state.columnFilters,
+        globalFilter: table.state.globalFilter,
+        pageSize: table.state.pagination.pageSize,
+      },
+    })
+  }
+
+  const activeSortItems = useMemo<ColumnSortItem[]>(
+    () => (table.state.sorting ?? []).map((item) => ({ id: item.id, desc: item.desc })),
+    [table.state.sorting]
+  )
+
   const distinctValuesMap = useMemo(() => {
     const map = new Map<string, string[]>()
     for (const col of table.getAllColumns()) {
       if (col.getCanFilter()) {
-        const entries = extractDistinctEntries(data, (row) => {
-          const val = (row as Record<string, unknown>)[col.id]
-          return val as CellValue
-        })
+        const entries = extractDistinctEntries(data, (row) => (row as Record<string, unknown>)[col.id] as CellValue)
         map.set(col.id, entries.map((e) => e.value))
       }
     }
     return map
   }, [data, table])
 
-  // Get displayed rows and headers
   const rows = table.getRowModel().rows
   const headerGroups = table.getHeaderGroups()
+  const selectedRowsData = useMemo(
+    () => table.getFilteredSelectedRowModel().rows.map((r) => r.original),
+    [table]
+  )
 
   return (
     <div
       tabIndex={0}
       onKeyDown={handleKeyDown}
+      data-table-density={density.uiDensity}
       className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-sm shadow-xs overflow-hidden focus:outline-none"
     >
       <DataTableToolbar
         table={table}
         tableName={tableName}
-        globalFilter={globalFilter}
-        setGlobalFilter={setGlobalFilter}
+        globalFilter={globalFilter ?? table.state.globalFilter}
+        setGlobalFilter={setGlobalFilter ?? table.setGlobalFilter}
         dateRangeFilter={dateRangeFilter}
         extraActions={extraActions}
         onImport={onImport}
         onExport={onExport}
         hideDefaultExport={hideDefaultExport}
+        isExpandedHeight={isExpandedHeight}
+        onToggleExpandHeight={() => setIsExpandedHeight((prev) => !prev)}
+        isCompactToolbar={density.toolbarMode === "compact"}
       />
+
+      {(savedViews.length > 0 || onSaveCurrentView) && (
+        <DataTableViewsBar
+          views={savedViews}
+          activeViewId={activeViewId}
+          onSelectView={handleSelectView}
+          onSaveView={onSaveCurrentView ? handleSaveView : undefined}
+          onDeleteView={onDeleteSavedView}
+          canShareOrgViews={canShareOrgViews}
+        />
+      )}
+
+      {bulkActions && (
+        <DataTableBulkBar
+          selectedRows={selectedRowsData}
+          onClearSelection={table.clearRowSelection}
+        >
+          {bulkActions(selectedRowsData, table.clearRowSelection)}
+        </DataTableBulkBar>
+      )}
 
       <div
         ref={tableContainerRef}
-        className="max-h-[500px] overflow-auto relative border-b border-slate-200 dark:border-slate-800"
+        className={cn(
+          "overflow-auto relative border-b border-slate-200 dark:border-slate-800",
+          isExpandedHeight ? "max-h-[calc(100dvh-140px)]" : "max-h-[calc(100dvh-260px)] min-h-[280px]"
+        )}
       >
         <Table className={cn("w-full border-collapse", tableClassName)}>
           <TableHeader className="sticky top-0 z-30 bg-slate-50 dark:bg-slate-900 shadow-[0_1px_0_0_#e2e8f0] dark:shadow-[0_1px_0_0_#1e293b]">
             {headerGroups.map((headerGroup) => (
-              <TableRow
-                key={headerGroup.id}
-                className="border-slate-200 dark:border-slate-800"
-              >
-                {headerGroup.headers.map((header, colIndex) => {
-                  const priority = getColumnSortPriority(activeSortItems, header.column.id)
-                  const distinct = distinctValuesMap.get(header.column.id) ?? []
-                  return (
-                    <DataTableHeaderCell
-                      key={header.id}
-                      header={header}
-                      colIndex={colIndex}
-                      sortPriority={priority}
-                      distinctValues={distinct}
-                    />
-                  )
-                })}
+              <TableRow key={headerGroup.id} className="border-slate-200 dark:border-slate-800">
+                {renderSubComponent && <TableHead className="w-8 px-1.5" />}
+                {headerGroup.headers.map((header, colIndex) => (
+                  <DataTableHeaderCell
+                    key={header.id}
+                    header={header}
+                    colIndex={colIndex}
+                    sortPriority={getColumnSortPriority(activeSortItems, header.column.id)}
+                    distinctValues={distinctValuesMap.get(header.column.id) ?? []}
+                  />
+                ))}
               </TableRow>
             ))}
           </TableHeader>
 
           <DataTableVirtualBody
             rows={rows}
-            columnCount={columns.length}
+            columnCount={headerGroups[0]?.headers.length ?? columns.length}
             parentRef={tableContainerRef}
-            rowHeight={rowHeight}
+            rowHeight={effectiveRowHeight}
+            loading={loading}
+            emptyState={emptyState}
+            renderSubComponent={renderSubComponent}
           />
         </Table>
       </div>
@@ -175,71 +254,20 @@ function DataTableInner<TData>({
   )
 }
 
-/**
- * Enterprise Custom DataTable Component
- *
- * 100% custom data table providing full gp-grid spreadsheet capabilities:
- * virtual scrolling, cell range selection, drag-to-fill, inline editing, and CSV export.
- */
-export function DataTable<TData>(
-  props: DataTableProps<TData>
-) {
+/** Enterprise Custom DataTable Component */
+export function DataTable<TData>(props: DataTableProps<TData>) {
   const { data, columns, onCellValueChanged, onDataChange } = props
-  const [localData, setLocalData] = useState<TData[]>(data)
-
-  useEffect(() => {
-    setLocalData(data)
-  }, [data])
-
-  const visibleColumnIds = useMemo(() => {
-    return columns.map((col: any, idx: number) => col.id ?? col.accessorKey ?? `col_${idx}`)
-  }, [columns])
-
-  const getColumnId = useCallback(
-    (colIndex: number) => visibleColumnIds[colIndex] ?? `col_${colIndex}`,
-    [visibleColumnIds]
-  )
-
-  const getCellValue = useCallback(
-    (row: number, col: number): CellValue => {
-      const record = localData[row] as Record<string, unknown> | undefined
-      if (!record) return null
-      const colId = getColumnId(col)
-      return (record[colId] ?? null) as CellValue
-    },
-    [localData, getColumnId]
-  )
-
-  const setCellValue = useCallback(
-    (row: number, col: number, value: CellValue) => {
-      setLocalData((prev) => {
-        if (!prev[row]) return prev
-        const updated = [...prev]
-        const colId = getColumnId(col)
-        const oldRecord = updated[row] as Record<string, unknown>
-        const oldValue = oldRecord[colId] as CellValue
-        const newRecord = { ...oldRecord, [colId]: value } as TData
-        updated[row] = newRecord
-
-        onCellValueChanged?.({
-          rowIndex: row,
-          columnIndex: col,
-          columnId: colId,
-          oldValue,
-          newValue: value,
-          rowData: newRecord,
-        })
-        onDataChange?.(updated)
-        return updated
-      })
-    },
-    [getColumnId, onCellValueChanged, onDataChange]
-  )
+  const { localData, colCount, getColumnId, getCellValue, setCellValue } = useEditableGridData({
+    data,
+    columns,
+    onCellValueChanged,
+    onDataChange,
+  })
 
   return (
     <GridProvider
       rowCount={localData.length}
-      colCount={visibleColumnIds.length}
+      colCount={colCount}
       getColumnId={getColumnId}
       getCellValue={getCellValue}
       setCellValue={setCellValue}

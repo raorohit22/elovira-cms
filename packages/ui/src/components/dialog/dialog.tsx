@@ -64,7 +64,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "animate-modal-slide fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] gap-4 rounded-sm border bg-background p-6 shadow-lg outline-none sm:max-w-lg",
+          "animate-modal-slide fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] gap-[var(--density-modal-gap,0.75rem)] rounded-sm border bg-background p-[var(--density-modal-p,1rem)] shadow-lg outline-none sm:max-w-lg",
           className
         )}
         {...props}

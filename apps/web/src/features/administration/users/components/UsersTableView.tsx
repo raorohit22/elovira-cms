@@ -26,6 +26,23 @@ import { Edit, MoreVertical, ShieldCheck, SlidersHorizontal, Trash2 } from "luci
 import { getDisplayRoleNames } from "@/lib/role-display";
 import type { User } from "@/lib/hooks/use-users";
 import { PermissionGate } from "@/components/auth/PermissionGate";
+import { useModuleTableView } from "@/hooks/useModuleTableView";
+import type { DataTableSavedViewItem } from "@elovira/ui/data-table";
+
+const USERS_PRESET_VIEWS: DataTableSavedViewItem[] = [
+  {
+    id: "preset_users_active",
+    name: "Active Accounts",
+    isPreset: true,
+    state: { columnFilters: [{ id: "isActive", operator: "equals", value: true }] },
+  },
+  {
+    id: "preset_users_inactive",
+    name: "Inactive",
+    isPreset: true,
+    state: { columnFilters: [{ id: "isActive", operator: "equals", value: false }] },
+  },
+];
 
 export interface UsersTableViewProps {
   users: User[];
@@ -47,6 +64,10 @@ export const UsersTableView: React.FC<UsersTableViewProps> = ({
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
+  const tableViewProps = useModuleTableView({
+    moduleKey: "admin.users",
+    presetViews: USERS_PRESET_VIEWS,
+  });
 
   const columns = useMemo(
     () =>
@@ -191,6 +212,23 @@ export const UsersTableView: React.FC<UsersTableViewProps> = ({
       columnFilters={columnFilters}
       setColumnFilters={setColumnFilters}
       tableClassName="min-w-full"
+      renderSubComponent={(row) => (
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="space-y-0.5">
+            <span className="text-muted-foreground">Account ID: </span>
+            <span className="font-mono text-foreground">{row.original.id}</span>
+            <span className="mx-2 text-muted-foreground">·</span>
+            <span className="text-muted-foreground">Roles: </span>
+            <span className="font-medium text-foreground">{getDisplayRoleNames(row.original).join(", ") || "None"}</span>
+          </div>
+          {onOpenWorkbench && (
+            <Button type="button" variant="outline" size="xs" onClick={() => onOpenWorkbench(row.original)}>
+              Open Access Workbench
+            </Button>
+          )}
+        </div>
+      )}
+      {...tableViewProps}
     />
   );
 };

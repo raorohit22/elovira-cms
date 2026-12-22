@@ -20,6 +20,7 @@ import type {
   ColumnPinPosition,
   EditSession,
   FillHandleState,
+  GridContextValue,
 } from "./grid-types"
 import { clampCellPosition, createRangeFromAnchor, executeClearRange } from "./grid-selection"
 import { calculateFilledCells } from "./grid-fill"
@@ -28,39 +29,7 @@ import { copyTextToClipboard, serializeCellsToTSV, readTextFromClipboard, parseT
 import { handleGridKeyboardEvent } from "./grid-keyboard"
 import { GridHistoryManager, type CellChange } from "./grid-history"
 
-export interface GridContextValue {
-  activeCell: CellPosition | null
-  selectionRange: CellRange | null
-  startSelection: (pos: CellPosition, shift?: boolean) => void
-  extendSelection: (pos: CellPosition) => void
-  clearSelection: () => void
-  selectAll: () => void
-  fillState: FillHandleState | null
-  isDraggingFill: boolean
-  startFillDrag: (sourceRange: CellRange) => void
-  updateFillDrag: (targetRow: number, targetCol: number) => void
-  commitFillDrag: () => void
-  cancelFillDrag: () => void
-  editingSession: EditSession | null
-  startEditing: (row: number, col: number, columnId: string, value: CellValue) => void
-  updateEditValue: (value: CellValue) => void
-  commitEdit: () => void
-  cancelEdit: () => void
-  canUndo: boolean
-  canRedo: boolean
-  undo: () => void
-  redo: () => void
-  clearSelectionValues: () => void
-  pasteClipboard: () => Promise<void>
-  columnWidths: Record<string, number>
-  setColumnWidth: (colId: string, width: number) => void
-  columnPins: Record<string, ColumnPinPosition>
-  setColumnPin: (colId: string, pin: ColumnPinPosition) => void
-  filterRules: Record<string, ColumnFilterRule>
-  setFilterRule: (colId: string, rule: ColumnFilterRule | null) => void
-  handleKeyDown: (e: React.KeyboardEvent) => void
-  copySelection: () => Promise<void>
-}
+export type { GridContextValue }
 
 const GridContext = createContext<GridContextValue | null>(null)
 
@@ -225,8 +194,20 @@ export function GridProvider({
     setColumnWidths((prev) => ({ ...prev, [colId]: width }))
   }, [])
 
+  const replaceColumnWidths = useCallback((widths: Record<string, number>) => {
+    setColumnWidths(widths || {})
+  }, [])
+
+  const resetColumnWidths = useCallback(() => {
+    setColumnWidths({})
+  }, [])
+
   const setColumnPin = useCallback((colId: string, pin: ColumnPinPosition) => {
     setColumnPins((prev) => ({ ...prev, [colId]: pin }))
+  }, [])
+
+  const replaceColumnPins = useCallback((pins: Record<string, ColumnPinPosition>) => {
+    setColumnPins(pins || {})
   }, [])
 
   const setFilterRule = useCallback((colId: string, rule: ColumnFilterRule | null) => {
@@ -271,14 +252,16 @@ export function GridProvider({
       commitFillDrag, cancelFillDrag, editingSession, startEditing, updateEditValue,
       commitEdit, cancelEdit, canUndo: history.canUndo(), canRedo: history.canRedo(),
       undo, redo, clearSelectionValues, pasteClipboard, columnWidths, setColumnWidth,
-      columnPins, setColumnPin, filterRules, setFilterRule, handleKeyDown, copySelection,
+      replaceColumnWidths, resetColumnWidths, columnPins, setColumnPin, replaceColumnPins,
+      filterRules, setFilterRule, handleKeyDown, copySelection,
     }),
     [
       activeCell, selectionRange, startSelection, extendSelection, clearSelection, selectAll,
       fillState, startFillDrag, updateFillDrag, commitFillDrag, cancelFillDrag,
       editingSession, startEditing, updateEditValue, commitEdit, cancelEdit,
       history, undo, redo, clearSelectionValues, pasteClipboard,
-      columnWidths, setColumnWidth, columnPins, setColumnPin, filterRules, setFilterRule,
+      columnWidths, setColumnWidth, replaceColumnWidths, resetColumnWidths,
+      columnPins, setColumnPin, replaceColumnPins, filterRules, setFilterRule,
       handleKeyDown, copySelection,
     ]
   )

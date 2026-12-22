@@ -3,12 +3,12 @@
  * @module features/dashboard-command/components/SortableDashboardWidgetCard
  */
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { DashboardWidgetPreference } from '@elovira/contracts';
 import { Badge, Button, cn } from '@elovira/ui';
-import { EyeOff, GripVertical, Maximize2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, EyeOff, GripVertical, Maximize2 } from 'lucide-react';
 import { WIDGET_META_MAP, WIDGET_SPAN_CLASSES } from '../constants/dashboard-catalog';
 
 export interface SortableDashboardWidgetCardProps {
@@ -26,6 +26,7 @@ export function SortableDashboardWidgetCard({
   onHideWidget,
   children,
 }: SortableDashboardWidgetCardProps) {
+  const [collapsed, setCollapsed] = useState(false);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: preference.widgetId,
     disabled: !isCustomizing,
@@ -41,14 +42,16 @@ export function SortableDashboardWidgetCard({
     <div
       ref={setNodeRef}
       style={style}
+      data-widget-collapsed={collapsed ? 'true' : 'false'}
       className={cn(
+        'group/widget relative',
         WIDGET_SPAN_CLASSES[preference.size] || 'col-span-12',
         isDragging && 'z-20 opacity-80 ring-2 ring-primary/40 rounded-sm',
         isCustomizing && 'rounded-sm border border-dashed border-primary/40 p-2 bg-primary/[0.02]',
       )}
     >
-      {isCustomizing && (
-        <div className="mb-2 flex items-center justify-between gap-2 rounded-xs bg-slate-100 px-2.5 py-1.5 text-xs dark:bg-slate-800/80">
+      {isCustomizing ? (
+        <div className="mb-1.5 flex items-center justify-between gap-2 rounded-xs bg-slate-100 px-2.5 py-1 text-xs dark:bg-slate-800/80">
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
@@ -91,8 +94,30 @@ export function SortableDashboardWidgetCard({
             </Button>
           </div>
         </div>
+      ) : collapsed ? (
+        <button
+          type="button"
+          onClick={() => setCollapsed(false)}
+          className="flex w-full items-center justify-between gap-2 rounded-sm border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+        >
+          <span className="flex items-center gap-1.5">
+            <ChevronRight className="h-3.5 w-3.5" />
+            {meta?.title || preference.widgetId}
+          </span>
+          <span className="text-[11px] text-primary">Expand widget</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          aria-label={`Collapse ${meta?.title || preference.widgetId}`}
+          title="Collapse widget"
+          onClick={() => setCollapsed(true)}
+          className="absolute right-2 top-2 z-20 inline-flex h-5 w-5 items-center justify-center rounded-xs bg-background/80 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover/widget:opacity-100"
+        >
+          <ChevronDown className="h-3.5 w-3.5" />
+        </button>
       )}
-      {children}
+      {!collapsed && children}
     </div>
   );
 }

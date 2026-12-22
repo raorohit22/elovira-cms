@@ -16,102 +16,175 @@
 }
 
 @layer base {
-  .dark,
-  [data-bs-theme="dark"] {
-    /* Dynamic Sidebar overrides for dark mode default */
-    --sidebar-bg: var(--color-background);
-    --sidebar-fg: var(--color-foreground);
-    --sidebar-border: var(--color-border);
-    --sidebar-hover-bg: var(--color-muted);
-
-    /* Dynamic Topbar overrides for dark mode default */
-    --topbar-bg: var(--color-background);
-    --topbar-fg: var(--color-foreground);
-    --topbar-border: var(--color-border);
-  }
-
   body,
   [data-layout] {
-    /* Dynamic Sidebar Variables */
+    /* Semantic Sidebar Tokens */
     --sidebar-bg: var(--color-background);
     --sidebar-fg: var(--color-foreground);
     --sidebar-muted: var(--color-muted-foreground);
-    --sidebar-active-bg: var(--color-primary-transparent);
-    --sidebar-active-fg: var(--color-primary);
     --sidebar-border: var(--color-border);
     --sidebar-hover-bg: var(--color-muted);
+    --sidebar-hover-fg: var(--color-foreground);
+    --sidebar-active-bg: var(--color-primary);
+    --sidebar-active-fg: var(--color-primary-foreground);
+    --sidebar-group-active-bg: var(--color-primary-transparent);
+    --sidebar-group-active-fg: var(--color-primary);
 
-    /* Dynamic Topbar Variables */
+    /* Semantic Topbar Tokens */
     --topbar-bg: var(--color-background);
     --topbar-fg: var(--color-foreground);
+    --topbar-muted: var(--color-muted-foreground);
     --topbar-border: var(--color-border);
+    --topbar-control-bg: var(--color-muted);
+    --topbar-control-border: var(--color-border);
+    --topbar-hover-bg: var(--color-primary);
+    --topbar-hover-fg: var(--color-primary-foreground);
+    --topbar-accent-icon: var(--color-primary);
   }
 
-  /* Sidebar Dark Colors */
-  [data-sidebar="sidebar3"],
-  [data-sidebar="sidebar4"],
-  [data-sidebar="sidebar5"],
-  [data-sidebar="sidebar6"],
-  [data-sidebar="sidebar7"],
-  [data-sidebar^="gradientsidebar"] {
-    --sidebar-fg: #ffffff;
-    --sidebar-muted: rgba(255, 255, 255, 0.7);
-    --sidebar-active-bg: rgba(255, 255, 255, 0.1);
-    --sidebar-active-fg: #ffffff;
-    --sidebar-border: rgba(255, 255, 255, 0.1);
-    --sidebar-hover-bg: rgba(255, 255, 255, 0.05);
+  .dark,
+  [data-bs-theme="dark"] {
+    --sidebar-bg: var(--color-background);
+    --sidebar-fg: var(--color-foreground);
+    --sidebar-muted: var(--color-muted-foreground);
+    --sidebar-border: var(--color-border);
+    --sidebar-hover-bg: var(--color-muted);
+    --sidebar-hover-fg: var(--color-foreground);
+    --sidebar-active-bg: var(--color-primary);
+    --sidebar-active-fg: var(--color-primary-foreground);
+    --sidebar-group-active-bg: var(--color-primary-transparent);
+    --sidebar-group-active-fg: var(--color-primary);
+
+    --topbar-bg: var(--color-background);
+    --topbar-fg: var(--color-foreground);
+    --topbar-muted: var(--color-muted-foreground);
+    --topbar-border: var(--color-border);
+    --topbar-control-bg: var(--color-muted);
+    --topbar-control-border: var(--color-border);
+    --topbar-hover-bg: var(--color-primary);
+    --topbar-hover-fg: var(--color-primary-foreground);
+    --topbar-accent-icon: var(--color-primary);
   }
 
+  /* Sidebar Default (tracks active Light / Dark theme cleanly) */
   [data-sidebar="light"] {
     --sidebar-bg: var(--color-background);
     --sidebar-fg: var(--color-foreground);
+    --sidebar-muted: var(--color-muted-foreground);
     --sidebar-border: var(--color-border);
+    --sidebar-hover-bg: var(--color-muted);
+    --sidebar-hover-fg: var(--color-foreground);
+    --sidebar-active-bg: var(--color-primary);
+    --sidebar-active-fg: var(--color-primary-foreground);
+    --sidebar-group-active-bg: var(--color-primary-transparent);
+    --sidebar-group-active-fg: var(--color-primary);
   }
-  [data-sidebar="sidebar2"] { --sidebar-bg: #f5f6f8; }
+
+  /* Sidebar Fixed Light Surface (Cool Gray - preserves crisp dark ink even when OS/app is Dark Mode) */
+  [data-sidebar="sidebar2"] {
+    --sidebar-bg: #f5f6f8;
+    --sidebar-fg: #0b1f44;
+    --sidebar-muted: #475569;
+    --sidebar-border: #dce1e7;
+    --sidebar-hover-bg: #e2e8f0;
+    --sidebar-hover-fg: #0b1f44;
+    --sidebar-active-bg: var(--color-primary);
+    --sidebar-active-fg: var(--color-primary-foreground);
+    --sidebar-group-active-bg: rgba(37, 99, 235, 0.12);
+    --sidebar-group-active-fg: #1d4ed8;
+  }
+
+  /* Sidebar Dark & Brand Saturated Surfaces (high-contrast white text & legible muted headings) */
+  [data-sidebar="sidebar3"],
+  [data-sidebar="sidebar4"],
+  [data-sidebar="sidebar6"],
+  [data-sidebar="sidebar7"] {
+    --sidebar-fg: #ffffff;
+    --sidebar-muted: rgba(255, 255, 255, 0.84);
+    --sidebar-border: rgba(255, 255, 255, 0.16);
+    --sidebar-hover-bg: rgba(255, 255, 255, 0.14);
+    --sidebar-hover-fg: #ffffff;
+    --sidebar-active-bg: rgba(255, 255, 255, 0.24);
+    --sidebar-active-fg: #ffffff;
+    --sidebar-group-active-bg: rgba(255, 255, 255, 0.15);
+    --sidebar-group-active-fg: #ffffff;
+  }
   [data-sidebar="sidebar3"] { --sidebar-bg: #0b1f44; }
   [data-sidebar="sidebar4"] { --sidebar-bg: #2563eb; }
-  [data-sidebar="sidebar5"] { --sidebar-bg: #00d3c7; }
-  [data-sidebar="sidebar6"] { --sidebar-bg: #2f80ed; }
+  [data-sidebar="sidebar6"] { --sidebar-bg: #1d6ce0; }
   [data-sidebar="sidebar7"] { --sidebar-bg: #4f46e5; }
 
-  [data-sidebar="gradientsidebar1"] { --sidebar-bg: linear-gradient(180deg, #4f46e5 0%, #2563eb 100%); }
-  [data-sidebar="gradientsidebar2"] { --sidebar-bg: linear-gradient(180deg, #2563eb 0%, #4f46e5 100%); }
-  [data-sidebar="gradientsidebar3"] { --sidebar-bg: linear-gradient(180deg, #00d3c7 0%, #2563eb 100%); }
-  [data-sidebar="gradientsidebar4"] { --sidebar-bg: linear-gradient(180deg, #0b1f44 0%, #1e3a8a 100%); }
-  [data-sidebar="gradientsidebar5"] { --sidebar-bg: linear-gradient(180deg, #6f42c1 0%, #2563eb 100%); }
-  [data-sidebar="gradientsidebar6"] { --sidebar-bg: linear-gradient(180deg, #fd7e14 0%, #2563eb 100%); }
-  [data-sidebar="gradientsidebar7"] { --sidebar-bg: linear-gradient(180deg, #2f80ed 0%, #00d3c7 100%); }
-
-  /* Topbar Dark Colors */
-  [data-topbar="topbar2"],
-  [data-topbar="topbar3"],
-  [data-topbar="topbar4"],
-  [data-topbar="topbar5"],
-  [data-topbar="topbar6"],
-  [data-topbar^="gradienttopbar"] {
-    --topbar-fg: #ffffff;
-    --topbar-border: rgba(255, 255, 255, 0.1);
+  /* Sidebar Bright Medical Teal (uses deep navy text for AAA readability) */
+  [data-sidebar="sidebar5"] {
+    --sidebar-bg: #00d3c7;
+    --sidebar-fg: #06283d;
+    --sidebar-muted: #0b3b54;
+    --sidebar-border: rgba(6, 40, 61, 0.18);
+    --sidebar-hover-bg: rgba(6, 40, 61, 0.10);
+    --sidebar-hover-fg: #06283d;
+    --sidebar-active-bg: #06283d;
+    --sidebar-active-fg: #ffffff;
+    --sidebar-group-active-bg: rgba(6, 40, 61, 0.14);
+    --sidebar-group-active-fg: #06283d;
   }
 
+  /* Topbar Default (tracks active Light / Dark theme cleanly) */
   [data-topbar="white"] {
     --topbar-bg: var(--color-background);
     --topbar-fg: var(--color-foreground);
+    --topbar-muted: var(--color-muted-foreground);
     --topbar-border: var(--color-border);
+    --topbar-control-bg: var(--color-muted);
+    --topbar-control-border: var(--color-border);
+    --topbar-hover-bg: var(--color-primary);
+    --topbar-hover-fg: var(--color-primary-foreground);
+    --topbar-accent-icon: var(--color-primary);
   }
-  [data-topbar="topbar1"] { --topbar-bg: #f5f6f8; }
+
+  /* Topbar Fixed Light Surface (Soft Slate - preserves crisp dark ink in Dark Mode) */
+  [data-topbar="topbar1"] {
+    --topbar-bg: #f5f6f8;
+    --topbar-fg: #0b1f44;
+    --topbar-muted: #475569;
+    --topbar-border: #dce1e7;
+    --topbar-control-bg: #ffffff;
+    --topbar-control-border: #cbd5e1;
+    --topbar-hover-bg: #e2e8f0;
+    --topbar-hover-fg: #0b1f44;
+    --topbar-accent-icon: #1d4ed8;
+  }
+
+  /* Topbar Dark & Brand Saturated Surfaces */
+  [data-topbar="topbar2"],
+  [data-topbar="topbar3"],
+  [data-topbar="topbar5"],
+  [data-topbar="topbar6"] {
+    --topbar-fg: #ffffff;
+    --topbar-muted: rgba(255, 255, 255, 0.82);
+    --topbar-border: rgba(255, 255, 255, 0.18);
+    --topbar-control-bg: rgba(255, 255, 255, 0.14);
+    --topbar-control-border: rgba(255, 255, 255, 0.25);
+    --topbar-hover-bg: rgba(255, 255, 255, 0.24);
+    --topbar-hover-fg: #ffffff;
+    --topbar-accent-icon: #ffffff;
+  }
   [data-topbar="topbar2"] { --topbar-bg: #0b1f44; }
   [data-topbar="topbar3"] { --topbar-bg: #2563eb; }
-  [data-topbar="topbar4"] { --topbar-bg: #00d3c7; }
-  [data-topbar="topbar5"] { --topbar-bg: #2f80ed; }
+  [data-topbar="topbar5"] { --topbar-bg: #1d6ce0; }
   [data-topbar="topbar6"] { --topbar-bg: #4f46e5; }
 
-  [data-topbar="gradienttopbar1"] { --topbar-bg: linear-gradient(to right, #4f46e5 0%, #2563eb 100%); }
-  [data-topbar="gradienttopbar2"] { --topbar-bg: linear-gradient(to right, #2563eb 0%, #4f46e5 100%); }
-  [data-topbar="gradienttopbar3"] { --topbar-bg: linear-gradient(to right, #00d3c7 0%, #2563eb 100%); }
-  [data-topbar="gradienttopbar4"] { --topbar-bg: linear-gradient(to right, #0b1f44 0%, #1e3a8a 100%); }
-  [data-topbar="gradienttopbar5"] { --topbar-bg: linear-gradient(to right, #6f42c1 0%, #2563eb 100%); }
-  [data-topbar="gradienttopbar6"] { --topbar-bg: linear-gradient(to right, #fd7e14 0%, #2563eb 100%); }
-  [data-topbar="gradienttopbar7"] { --topbar-bg: linear-gradient(to right, #2f80ed 0%, #00d3c7 100%); }
+  /* Topbar Bright Medical Teal (uses deep navy text & controls for AAA readability) */
+  [data-topbar="topbar4"] {
+    --topbar-bg: #00d3c7;
+    --topbar-fg: #06283d;
+    --topbar-muted: #0b3b54;
+    --topbar-border: rgba(6, 40, 61, 0.18);
+    --topbar-control-bg: rgba(255, 255, 255, 0.72);
+    --topbar-control-border: rgba(6, 40, 61, 0.22);
+    --topbar-hover-bg: rgba(6, 40, 61, 0.14);
+    --topbar-hover-fg: #06283d;
+    --topbar-accent-icon: #06283d;
+  }
 
   *,
   ::after,
@@ -143,14 +216,14 @@
     --radius-xl: 1.25rem;
   }
 
-  /* Layout Preference: Compact Content & Table Density */
-  html[data-density="compact"] {
-    --page-gutter: 1rem;
+  /* Enterprise UI Density baseline typography & dense list rhythm (token values come from @elovira/design-tokens/density.css) */
+  html[data-density] body {
+    font-size: var(--density-text-body);
   }
-  html[data-density="compact"] table th,
-  html[data-density="compact"] table td {
-    padding-top: 0.4rem;
-    padding-bottom: 0.4rem;
+  html[data-density] table th,
+  html[data-density] table td {
+    padding-top: var(--density-table-cell-py);
+    padding-bottom: var(--density-table-cell-py);
   }
 
   /* Accessibility: Typography Readability Scale */
@@ -190,6 +263,23 @@
 /* =========================================
    GLOBAL APPLICATION UTILITY CLASSES & KEYFRAMES
    ========================================= */
+.elovira-workspace-shell {
+  margin-left: 0;
+}
+
+@media (min-width: 1024px) {
+  .elovira-workspace-shell {
+    margin-left: var(--workspace-desktop-margin, 0px);
+  }
+}
+
+/* Full-width workspace mode automatically relaxes centered inner form constraints */
+html[data-full-width="true"] [data-slot="workspace-container"] .elovira-flow-container,
+[data-full-width="true"] [data-slot="workspace-container"] .elovira-flow-container {
+  max-width: none !important;
+  width: 100% !important;
+}
+
 .sidebar-submenu-item {
   position: relative;
 }

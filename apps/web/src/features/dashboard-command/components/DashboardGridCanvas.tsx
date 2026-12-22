@@ -128,12 +128,14 @@ export function DashboardGridCanvas({
   }
 
   const compactMode =
-    activeView === 'overview' && (telemetry.authorizedSections.includes('executive') ?? false);
+    typeof document !== 'undefined'
+      ? document.documentElement.dataset.dashboardDensity !== 'standard'
+      : activeView === 'overview' && (telemetry.authorizedSections.includes('executive') ?? false);
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
       <SortableContext items={displayedWidgets.map((w) => w.widgetId)} strategy={rectSortingStrategy}>
-        <div className="grid grid-cols-12 gap-5">
+        <div className="grid grid-cols-12 gap-[var(--density-section-gap,0.75rem)]">
           {displayedWidgets.map((pref) => (
             <SortableDashboardWidgetCard
               key={pref.widgetId}

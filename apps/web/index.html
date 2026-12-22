@@ -27,10 +27,36 @@
           if (isDark) root.classList.add('dark');
           else root.classList.remove('dark');
           root.dataset.theme = isDark ? 'dark' : 'light';
-          root.dataset.density = (s && s.contentDensity) || 'comfortable';
+          var validDensities = ['comfortable', 'compact', 'ultra-compact'];
+          root.dataset.density = (s && validDensities.indexOf(s.contentDensity) !== -1) ? s.contentDensity : 'compact';
+          var validRows = ['compact', 'standard', 'expanded'];
+          root.dataset.tableRows = (s && validRows.indexOf(s.tableRowDensity) !== -1) ? s.tableRowDensity : 'standard';
+          var validPageSizes = [10, 25, 50, 100];
+          root.dataset.defaultPageSize = String(s && validPageSizes.indexOf(s.defaultPageSize) !== -1 ? s.defaultPageSize : 25);
           root.dataset.radius = (s && s.borderRadius) || 'default';
           root.dataset.contrast = s && s.highContrast ? 'high' : 'normal';
           root.dataset.fontScale = (s && s.fontScale) || 'default';
+          if (s && s.sidebarColor) root.dataset.sidebar = s.sidebarColor;
+          if (s && s.topbarColor) root.dataset.topbar = s.topbarColor;
+          var validLayouts = ['default', 'mini', 'hidden', 'full-width', 'horizontal'];
+          var layoutMode = s && validLayouts.indexOf(s.layoutMode) !== -1 ? s.layoutMode : 'default';
+          root.dataset.layout = layoutMode;
+          root.dataset.navDensity = (s && s.navDensity) || 'comfortable';
+          root.dataset.stickyHeader = String(s && typeof s.stickyHeader === 'boolean' ? s.stickyHeader : true);
+          var validWidths = ['standard', 'wide', 'full-width'];
+          var pageWidth = layoutMode === 'full-width' || (s && s.fullWidthWorkspace)
+            ? 'full-width'
+            : (s && validWidths.indexOf(s.pageWidthMode) !== -1 ? s.pageWidthMode : 'standard');
+          root.dataset.pageWidth = pageWidth;
+          root.dataset.fullWidth = String(pageWidth === 'full-width');
+          root.dataset.filterBehavior = (s && s.defaultFilterBehavior === 'reset') ? 'reset' : 'remember';
+          var validDashDensities = ['compact', 'standard', 'ultra-compact'];
+          root.dataset.dashboardDensity = (s && validDashDensities.indexOf(s.dashboardDensity) !== -1) ? s.dashboardDensity : 'compact';
+          root.dataset.toolbarMode = (s && s.toolbarMode === 'expanded') ? 'expanded' : 'compact';
+          var sw = s && typeof s.sidebarWidth === 'number' && s.sidebarWidth >= 240 && s.sidebarWidth <= 320 ? Math.round(s.sidebarWidth) : 276;
+          var cw = s && typeof s.compactSidebarWidth === 'number' && s.compactSidebarWidth >= 64 && s.compactSidebarWidth <= 88 ? Math.round(s.compactSidebarWidth) : 70;
+          root.style.setProperty('--sidenav-width', sw + 'px');
+          root.style.setProperty('--sidenav-width-sm', cw + 'px');
           var rm = s && s.reducedMotion;
           var reduce = rm === 'reduce' || (rm !== 'full' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
           root.dataset.motion = reduce ? 'reduced' : 'normal';

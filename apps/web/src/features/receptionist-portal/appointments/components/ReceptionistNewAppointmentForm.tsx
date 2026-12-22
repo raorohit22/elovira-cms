@@ -104,7 +104,7 @@ export const ReceptionistNewAppointmentForm: React.FC = () => {
   };
 
   return (
-    <div className="space-y-5 max-w-4xl mx-auto">
+    <div className="space-y-5 max-w-4xl mx-auto elovira-flow-container">
       <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-2">
           <Button asChild variant="ghost" size="icon-xs" className="h-8 w-8 text-muted-foreground">

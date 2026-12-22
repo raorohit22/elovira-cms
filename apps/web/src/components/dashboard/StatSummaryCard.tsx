@@ -144,12 +144,12 @@ export function StatSummaryCard({
         />
       )}
 
-      <div className="p-2 relative z-10">
+      <div className="p-[var(--density-card-p,0.75rem)] relative z-10 space-y-1.5">
         {/* Top Row: Icon and Trend */}
-        <div className="flex items-start justify-between mb-0">
+        <div className="flex items-center justify-between gap-2">
           <span
             className={cn(
-              "flex h-[40px] w-[40px] items-center justify-center rounded-full flex-shrink-0",
+              "flex h-9 w-9 items-center justify-center rounded-full shrink-0",
               iconBgClass
             )}
           >
@@ -158,7 +158,7 @@ export function StatSummaryCard({
           <div className="text-right">
             <span
               className={cn(
-                "mb-1.5 inline-flex items-center rounded px-2 py-1 text-[12px] font-semibold",
+                "mb-0.5 inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-semibold",
                 trendType === "up"
                   ? "bg-success text-white"
                   : "bg-danger text-white"
@@ -166,25 +166,25 @@ export function StatSummaryCard({
             >
               {trendValue}
             </span>
-            <p className="text-[13px] text-[var(--color-muted-foreground)] m-0">
+            <p className="text-[11px] text-[var(--color-muted-foreground)] m-0 leading-none">
               {trendText}
             </p>
           </div>
         </div>
 
         {/* Bottom Row: Title/Value and Chart */}
-        <div className="flex items-end justify-between">
-          <div>
-            <p className="mb-1 text-[15px] text-[var(--color-muted-foreground)]">
+        <div className="flex items-end justify-between gap-2">
+          <div className="min-w-0">
+            <p className="mb-0.5 text-[12px] font-medium text-[var(--color-muted-foreground)] truncate">
               {title}
             </p>
-            <h3 className="m-0 text-[26px] font-bold text-[var(--color-foreground)] tracking-tight">
+            <h3 className="m-0 text-[22px] leading-tight font-bold text-[var(--color-foreground)] tracking-tight">
               {value}
             </h3>
           </div>
 
           {/* Sparkline EChart */}
-          <div className="w-[85px] h-[45px] flex-shrink-0">
+          <div className="w-[76px] h-[38px] shrink-0">
             <ReactECharts
               option={chartOptions}
               style={{ height: "100%", width: "100%" }}

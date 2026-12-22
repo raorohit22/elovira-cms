@@ -10,8 +10,6 @@ import { cn } from '@/lib/utils';
 import { useEnterpriseContext } from '@/store/enterprise-context';
 import { useLayoutStore } from '@/store/layout';
 import {
-  GRADIENT_SIDEBAR_COLORS,
-  GRADIENT_TOPBAR_COLORS,
   SOLID_SIDEBAR_COLORS,
   SOLID_TOPBAR_COLORS,
   THEME_COLORS,
@@ -105,18 +103,12 @@ export const ThemeAppearanceSection: React.FC = () => {
         <Card className="rounded-xs shadow-none border-border">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-semibold">Sidebar Surface</CardTitle>
-            <CardDescription className="text-xs">Select solid or gradient backdrop for vertical navigation.</CardDescription>
+            <CardDescription className="text-xs">Select solid backdrop for vertical navigation.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <ColorSwatchPicker
               label="Solid Colors"
               options={SOLID_SIDEBAR_COLORS}
-              value={sidebarColor}
-              onChange={setSidebarColor}
-            />
-            <ColorSwatchPicker
-              label="Gradient Schemes"
-              options={GRADIENT_SIDEBAR_COLORS}
               value={sidebarColor}
               onChange={setSidebarColor}
             />
@@ -126,18 +118,12 @@ export const ThemeAppearanceSection: React.FC = () => {
         <Card className="rounded-xs shadow-none border-border">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-semibold">Top Navigation Bar</CardTitle>
-            <CardDescription className="text-xs">Select solid or gradient backdrop for the application header.</CardDescription>
+            <CardDescription className="text-xs">Select solid backdrop for the application header.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <ColorSwatchPicker
               label="Solid Colors"
               options={SOLID_TOPBAR_COLORS}
-              value={topbarColor}
-              onChange={setTopbarColor}
-            />
-            <ColorSwatchPicker
-              label="Gradient Schemes"
-              options={GRADIENT_TOPBAR_COLORS}
               value={topbarColor}
               onChange={setTopbarColor}
             />

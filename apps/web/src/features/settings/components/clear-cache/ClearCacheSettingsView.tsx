@@ -76,7 +76,7 @@ export const ClearCacheSettingsView: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="space-y-6 max-w-3xl elovira-flow-container">
       <div className="p-4 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded-xs">
         <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed mb-0">
           Clearing server and browser query caches forces immediate fresh reads from PostgreSQL without logging out signed-in users.

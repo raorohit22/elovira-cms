@@ -23,6 +23,12 @@ export function useAppearanceRuntime(): void {
 
   const themeMode = useLayoutStore((s) => s.themeMode);
   const contentDensity = useLayoutStore((s) => s.contentDensity);
+  const tableRowDensity = useLayoutStore((s) => s.tableRowDensity);
+  const defaultPageSize = useLayoutStore((s) => s.defaultPageSize);
+  const pageWidthMode = useLayoutStore((s) => s.pageWidthMode);
+  const defaultFilterBehavior = useLayoutStore((s) => s.defaultFilterBehavior);
+  const dashboardDensity = useLayoutStore((s) => s.dashboardDensity);
+  const toolbarMode = useLayoutStore((s) => s.toolbarMode);
   const borderRadius = useLayoutStore((s) => s.borderRadius);
   const reducedMotion = useLayoutStore((s) => s.reducedMotion);
   const highContrast = useLayoutStore((s) => s.highContrast);
@@ -31,10 +37,20 @@ export function useAppearanceRuntime(): void {
   const sidebarColor = useLayoutStore((s) => s.sidebarColor);
   const topbarColor = useLayoutStore((s) => s.topbarColor);
   const themeColor = useLayoutStore((s) => s.themeColor);
+  const sidebarWidth = useLayoutStore((s) => s.sidebarWidth);
+  const compactSidebarWidth = useLayoutStore((s) => s.compactSidebarWidth);
+  const miniHoverExpand = useLayoutStore((s) => s.miniHoverExpand);
+  const stickyHeader = useLayoutStore((s) => s.stickyHeader);
+  const fullWidthWorkspace = useLayoutStore((s) => s.fullWidthWorkspace);
+  const groupExpansionMode = useLayoutStore((s) => s.groupExpansionMode);
+  const rememberExpandedGroups = useLayoutStore((s) => s.rememberExpandedGroups);
+  const navDensity = useLayoutStore((s) => s.navDensity);
+  const showNavIcons = useLayoutStore((s) => s.showNavIcons);
+  const showNavBadges = useLayoutStore((s) => s.showNavBadges);
   const refreshResolvedTheme = useLayoutStore((s) => s.refreshResolvedTheme);
   const hydratePreferences = useLayoutStore((s) => s.hydratePreferences);
 
-  // 1. Keep document attributes synchronized whenever relevant store tokens change
+  // 1. Keep document attributes & CSS geometry properties synchronized whenever store tokens change
   useEffect(() => {
     applyAppearanceToDocument(
       {
@@ -44,10 +60,26 @@ export function useAppearanceRuntime(): void {
         topbarColor,
         themeColor,
         contentDensity,
+        tableRowDensity,
+        defaultPageSize,
+        pageWidthMode,
+        defaultFilterBehavior,
+        dashboardDensity,
+        toolbarMode,
         borderRadius,
         reducedMotion,
         highContrast,
         fontScale,
+        sidebarWidth,
+        compactSidebarWidth,
+        miniHoverExpand,
+        stickyHeader,
+        fullWidthWorkspace,
+        groupExpansionMode,
+        rememberExpandedGroups,
+        navDensity,
+        showNavIcons,
+        showNavBadges,
       },
       Boolean(branding.enforceOrgPalette),
     );
@@ -58,10 +90,26 @@ export function useAppearanceRuntime(): void {
     topbarColor,
     themeColor,
     contentDensity,
+    tableRowDensity,
+    defaultPageSize,
+    pageWidthMode,
+    defaultFilterBehavior,
+    dashboardDensity,
+    toolbarMode,
     borderRadius,
     reducedMotion,
     highContrast,
     fontScale,
+    sidebarWidth,
+    compactSidebarWidth,
+    miniHoverExpand,
+    stickyHeader,
+    fullWidthWorkspace,
+    groupExpansionMode,
+    rememberExpandedGroups,
+    navDensity,
+    showNavIcons,
+    showNavBadges,
     branding.enforceOrgPalette,
   ]);
 

@@ -1,10 +1,9 @@
 /**
  * Global Layout & Appearance Preferences Store
  *
- * Coordinates shell layout mode, light/dark/system theme resolution, sidebar & topbar palettes,
- * brand accent tokens, content density, corner radius, and accessibility preferences.
- * Persists user settings to `localStorage` (`elovira-theme-storage`) and synchronizes across
- * browser tabs and organization defaults without rendering floating UI triggers.
+ * Separates persisted layout & appearance preferences (`elovira-theme-storage`),
+ * remembered navigation group expansion history, and ephemeral UI interaction state
+ * (slide-over drawer visibility, temporary desktop rail collapse, hover overlay preview).
  *
  * @module store/layout
  */
@@ -12,177 +11,264 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import {
+  COMPACT_SIDEBAR_WIDTH_BOUNDS,
+  SIDEBAR_WIDTH_BOUNDS,
+  clampNumericPreference,
+  normalizeExpandedGroupIds,
+  normalizeLayoutPreferences,
+  type GroupExpansionMode,
+  type LayoutMode,
+  type NavDensity,
+} from '@/features/layout-engine/layout-config';
+import {
   APPEARANCE_STORAGE_KEY,
   DEFAULT_APPEARANCE_PREFERENCES,
   applyAppearanceToDocument,
+  normalizeSidebarColor,
+  normalizeTopbarColor,
   resolveThemeMode,
   type ContentDensity,
   type CornerRadiusPreset,
+  type DashboardDensity,
+  type DefaultFilterBehavior,
+  type DefaultPageSize,
   type FontScalePreset,
-  type LayoutMode,
+  type PageWidthMode,
   type PersistedAppearancePreferences,
   type ReducedMotionPreference,
   type ResolvedThemeMode,
   type SidebarColor,
+  type TableRowDensity,
   type ThemeColor,
   type ThemeMode,
+  type ToolbarMode,
   type TopbarColor,
 } from '@/lib/appearance-runtime';
+import {
+  INITIAL_PERSISTED_SLICE,
+  buildPersistedSnapshot,
+  resolveWidthTransition,
+  type LayoutState,
+  type PersistedSlice,
+} from './layout-snapshot';
 
 export type {
   ContentDensity,
   CornerRadiusPreset,
+  DashboardDensity,
+  DefaultFilterBehavior,
+  DefaultPageSize,
   FontScalePreset,
+  GroupExpansionMode,
   LayoutMode,
+  LayoutState,
+  NavDensity,
+  PageWidthMode,
   PersistedAppearancePreferences,
   ReducedMotionPreference,
   ResolvedThemeMode,
   SidebarColor,
+  TableRowDensity,
   ThemeColor,
   ThemeMode,
+  ToolbarMode,
   TopbarColor,
-};
-
-interface LayoutState extends PersistedAppearancePreferences {
-  /** Concrete light/dark resolution (resolves `'system'` against OS media query) */
-  resolvedTheme: ResolvedThemeMode;
-  /** Ephemeral toggle for mobile drawer sidebar visibility */
-  sidebarCollapsed: boolean;
-  /** Ephemeral hover status when sidebar is in mini mode (expands on hover) */
-  sidebarHovered: boolean;
-
-  setThemeMode: (mode: ThemeMode) => void;
-  setLayoutMode: (mode: LayoutMode) => void;
-  setSidebarColor: (color: SidebarColor) => void;
-  setTopbarColor: (color: TopbarColor) => void;
-  setThemeColor: (color: ThemeColor) => void;
-  setContentDensity: (density: ContentDensity) => void;
-  setBorderRadius: (radius: CornerRadiusPreset) => void;
-  setReducedMotion: (motion: ReducedMotionPreference) => void;
-  setHighContrast: (enabled: boolean) => void;
-  setFontScale: (scale: FontScalePreset) => void;
-  setSidebarHovered: (hovered: boolean) => void;
-  toggleSidebar: () => void;
-  refreshResolvedTheme: () => void;
-  hydratePreferences: (prefs: Partial<PersistedAppearancePreferences>) => void;
-  resetTheme: (overrides?: Partial<PersistedAppearancePreferences>) => void;
-}
-
-const initialState: Omit<LayoutState, 'setThemeMode' | 'setLayoutMode' | 'setSidebarColor' | 'setTopbarColor' | 'setThemeColor' | 'setContentDensity' | 'setBorderRadius' | 'setReducedMotion' | 'setHighContrast' | 'setFontScale' | 'setSidebarHovered' | 'toggleSidebar' | 'refreshResolvedTheme' | 'hydratePreferences' | 'resetTheme'> = {
-  ...DEFAULT_APPEARANCE_PREFERENCES,
-  resolvedTheme: resolveThemeMode(DEFAULT_APPEARANCE_PREFERENCES.themeMode),
-  sidebarCollapsed: false,
-  sidebarHovered: false,
 };
 
 export const useLayoutStore = create<LayoutState>()(
   persist(
-    (set, get) => ({
-      ...initialState,
-
-      setThemeMode: (themeMode) => {
-        const next = { ...get(), themeMode };
-        const resolvedTheme = applyAppearanceToDocument(next);
-        set({ themeMode, resolvedTheme });
-      },
-
-      setLayoutMode: (layoutMode) => set({ layoutMode }),
-
-      setSidebarColor: (sidebarColor) => set({ sidebarColor }),
-
-      setTopbarColor: (topbarColor) => set({ topbarColor }),
-
-      setThemeColor: (themeColor) => set({ themeColor }),
-
-      setContentDensity: (contentDensity) => {
-        const next = { ...get(), contentDensity };
-        applyAppearanceToDocument(next);
-        set({ contentDensity });
-      },
-
-      setBorderRadius: (borderRadius) => {
-        const next = { ...get(), borderRadius };
-        applyAppearanceToDocument(next);
-        set({ borderRadius });
-      },
-
-      setReducedMotion: (reducedMotion) => {
-        const next = { ...get(), reducedMotion };
-        applyAppearanceToDocument(next);
-        set({ reducedMotion });
-      },
-
-      setHighContrast: (highContrast) => {
-        const next = { ...get(), highContrast };
-        applyAppearanceToDocument(next);
-        set({ highContrast });
-      },
-
-      setFontScale: (fontScale) => {
-        const next = { ...get(), fontScale };
-        applyAppearanceToDocument(next);
-        set({ fontScale });
-      },
-
-      setSidebarHovered: (sidebarHovered) => set({ sidebarHovered }),
-
-      toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
-
-      refreshResolvedTheme: () => {
-        const resolvedTheme = applyAppearanceToDocument(get());
-        set({ resolvedTheme });
-      },
-
-      hydratePreferences: (prefs) => {
-        const current = get();
-        const merged: PersistedAppearancePreferences = {
-          themeMode: prefs.themeMode ?? current.themeMode,
-          layoutMode: prefs.layoutMode ?? current.layoutMode,
-          sidebarColor: prefs.sidebarColor ?? current.sidebarColor,
-          topbarColor: prefs.topbarColor ?? current.topbarColor,
-          themeColor: prefs.themeColor ?? current.themeColor,
-          contentDensity: prefs.contentDensity ?? current.contentDensity,
-          borderRadius: prefs.borderRadius ?? current.borderRadius,
-          reducedMotion: prefs.reducedMotion ?? current.reducedMotion,
-          highContrast: prefs.highContrast ?? current.highContrast,
-          fontScale: prefs.fontScale ?? current.fontScale,
+    (set, get) => {
+      /** Applies an appearance token to the DOM runtime and stores it atomically. */
+      const applyField =
+        <K extends keyof PersistedAppearancePreferences>(key: K) =>
+        (value: PersistedAppearancePreferences[K]) => {
+          applyAppearanceToDocument({ ...get(), [key]: value });
+          set({ [key]: value } as Partial<LayoutState>);
         };
-        const resolvedTheme = applyAppearanceToDocument(merged);
-        set({ ...merged, resolvedTheme });
-      },
 
-      resetTheme: (overrides) => {
-        const next: PersistedAppearancePreferences = {
-          ...DEFAULT_APPEARANCE_PREFERENCES,
-          ...overrides,
-        };
-        const resolvedTheme = applyAppearanceToDocument(next);
-        set({
-          ...next,
-          resolvedTheme,
-          sidebarCollapsed: false,
-          sidebarHovered: false,
-        });
-      },
-    }),
+      return {
+        ...INITIAL_PERSISTED_SLICE,
+        resolvedTheme: resolveThemeMode(DEFAULT_APPEARANCE_PREFERENCES.themeMode),
+        drawerOpen: false,
+        desktopSidebarCollapsed: false,
+        sidebarHovered: false,
+
+        setThemeMode: (themeMode) => {
+          const resolvedTheme = applyAppearanceToDocument({ ...get(), themeMode });
+          set({ themeMode, resolvedTheme });
+        },
+
+        setLayoutMode: (rawMode) => {
+          const current = get();
+          const normalized = normalizeLayoutPreferences({ ...current, layoutMode: rawMode });
+          const nextFullWidth =
+            normalized.layoutMode === 'full-width'
+              ? true
+              : current.layoutMode === 'full-width'
+                ? false
+                : current.fullWidthWorkspace;
+          const nextPageWidth: PageWidthMode =
+            normalized.layoutMode === 'full-width'
+              ? 'full-width'
+              : current.layoutMode === 'full-width'
+                ? 'standard'
+                : current.pageWidthMode;
+
+          applyAppearanceToDocument({
+            ...current,
+            layoutMode: normalized.layoutMode,
+            fullWidthWorkspace: nextFullWidth,
+            pageWidthMode: nextPageWidth,
+          });
+          set({
+            layoutMode: normalized.layoutMode,
+            fullWidthWorkspace: nextFullWidth,
+            pageWidthMode: nextPageWidth,
+            drawerOpen: false,
+            desktopSidebarCollapsed: false,
+            sidebarHovered: false,
+          });
+        },
+
+        setSidebarColor: (sidebarColor) => set({ sidebarColor: normalizeSidebarColor(sidebarColor) }),
+        setTopbarColor: (topbarColor) => set({ topbarColor: normalizeTopbarColor(topbarColor) }),
+        setThemeColor: applyField('themeColor'),
+        setContentDensity: applyField('contentDensity'),
+        setTableRowDensity: applyField('tableRowDensity'),
+        setDefaultPageSize: applyField('defaultPageSize'),
+        setPageWidthMode: (pageWidthMode) => {
+          const patch = resolveWidthTransition(get(), pageWidthMode);
+          applyAppearanceToDocument({ ...get(), ...patch });
+          set(patch);
+        },
+        setDefaultFilterBehavior: applyField('defaultFilterBehavior'),
+        setDashboardDensity: applyField('dashboardDensity'),
+        setToolbarMode: applyField('toolbarMode'),
+        setBorderRadius: applyField('borderRadius'),
+        setReducedMotion: applyField('reducedMotion'),
+        setHighContrast: applyField('highContrast'),
+        setFontScale: applyField('fontScale'),
+        setSidebarWidth: (rawWidth) => {
+          const sidebarWidth = clampNumericPreference(
+            rawWidth,
+            SIDEBAR_WIDTH_BOUNDS.min,
+            SIDEBAR_WIDTH_BOUNDS.max,
+            SIDEBAR_WIDTH_BOUNDS.default,
+          );
+          applyAppearanceToDocument({ ...get(), sidebarWidth });
+          set({ sidebarWidth });
+        },
+        setCompactSidebarWidth: (rawWidth) => {
+          const compactSidebarWidth = clampNumericPreference(
+            rawWidth,
+            COMPACT_SIDEBAR_WIDTH_BOUNDS.min,
+            COMPACT_SIDEBAR_WIDTH_BOUNDS.max,
+            COMPACT_SIDEBAR_WIDTH_BOUNDS.default,
+          );
+          applyAppearanceToDocument({ ...get(), compactSidebarWidth });
+          set({ compactSidebarWidth });
+        },
+        setMiniHoverExpand: (miniHoverExpand) =>
+          set({ miniHoverExpand, sidebarHovered: miniHoverExpand ? get().sidebarHovered : false }),
+        setStickyHeader: applyField('stickyHeader'),
+        setFullWidthWorkspace: (fullWidthWorkspace) => {
+          const patch = resolveWidthTransition(get(), fullWidthWorkspace ? 'full-width' : 'standard');
+          applyAppearanceToDocument({ ...get(), ...patch });
+          set(patch);
+        },
+        setGroupExpansionMode: (groupExpansionMode) => set({ groupExpansionMode }),
+        setRememberExpandedGroups: (rememberExpandedGroups) =>
+          set((state) => ({
+            rememberExpandedGroups,
+            expandedNavGroups: rememberExpandedGroups ? state.expandedNavGroups : [],
+          })),
+        setNavDensity: applyField('navDensity'),
+        setShowNavIcons: (showNavIcons) => set({ showNavIcons }),
+        setShowNavBadges: (showNavBadges) => set({ showNavBadges }),
+        setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
+        toggleDrawer: () => set((state) => ({ drawerOpen: !state.drawerOpen })),
+        setDesktopSidebarCollapsed: (desktopSidebarCollapsed) =>
+          set({ desktopSidebarCollapsed, sidebarHovered: false }),
+        toggleDesktopCollapse: () =>
+          set((state) => ({
+            desktopSidebarCollapsed: !state.desktopSidebarCollapsed,
+            sidebarHovered: false,
+          })),
+        setSidebarHovered: (sidebarHovered) => set({ sidebarHovered }),
+
+        toggleNavGroup: (groupId) =>
+          set((state) => {
+            const isOpen = state.expandedNavGroups.includes(groupId);
+            if (state.groupExpansionMode === 'accordion') {
+              return { expandedNavGroups: isOpen ? [] : [groupId] };
+            }
+            return {
+              expandedNavGroups: isOpen
+                ? state.expandedNavGroups.filter((id) => id !== groupId)
+                : [...state.expandedNavGroups, groupId],
+            };
+          }),
+
+        setExpandedNavGroups: (groupIds) =>
+          set({ expandedNavGroups: normalizeExpandedGroupIds(groupIds) }),
+
+        refreshResolvedTheme: () => {
+          const resolvedTheme = applyAppearanceToDocument(get());
+          set({ resolvedTheme });
+        },
+
+        hydratePreferences: (prefs) => {
+          const merged = buildPersistedSnapshot({ ...get(), ...prefs });
+          const resolvedTheme = applyAppearanceToDocument(merged);
+          set({
+            ...merged,
+            resolvedTheme,
+            drawerOpen: false,
+            desktopSidebarCollapsed: false,
+            sidebarHovered: false,
+          });
+        },
+
+        resetTheme: (overrides) => {
+          const next = buildPersistedSnapshot({ ...DEFAULT_APPEARANCE_PREFERENCES, ...overrides });
+          const resolvedTheme = applyAppearanceToDocument(next);
+          set({
+            ...next,
+            expandedNavGroups: [],
+            resolvedTheme,
+            drawerOpen: false,
+            desktopSidebarCollapsed: false,
+            sidebarHovered: false,
+          });
+        },
+      };
+    },
     {
       name: APPEARANCE_STORAGE_KEY,
       partialize: (state) => ({
-        themeMode: state.themeMode,
-        layoutMode: state.layoutMode,
-        sidebarColor: state.sidebarColor,
-        topbarColor: state.topbarColor,
-        themeColor: state.themeColor,
-        contentDensity: state.contentDensity,
-        borderRadius: state.borderRadius,
-        reducedMotion: state.reducedMotion,
-        highContrast: state.highContrast,
-        fontScale: state.fontScale,
+        ...buildPersistedSnapshot(state),
+        expandedNavGroups: state.rememberExpandedGroups ? state.expandedNavGroups : [],
       }),
+      merge: (persistedState, currentState) => {
+        const raw =
+          persistedState && typeof persistedState === 'object'
+            ? (persistedState as Partial<PersistedSlice>)
+            : {};
+        const safePrefs = buildPersistedSnapshot({ ...currentState, ...raw });
+        return {
+          ...currentState,
+          ...safePrefs,
+          expandedNavGroups: safePrefs.rememberExpandedGroups
+            ? normalizeExpandedGroupIds(raw.expandedNavGroups)
+            : [],
+          resolvedTheme: resolveThemeMode(safePrefs.themeMode),
+          drawerOpen: false,
+          desktopSidebarCollapsed: false,
+          sidebarHovered: false,
+        };
+      },
       onRehydrateStorage: () => (state) => {
-        if (state) {
-          state.refreshResolvedTheme();
-        }
+        state?.refreshResolvedTheme();
       },
     },
   ),

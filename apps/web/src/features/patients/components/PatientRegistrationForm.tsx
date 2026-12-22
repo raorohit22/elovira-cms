@@ -11,15 +11,18 @@ import { z } from "zod";
 import { ChevronLeft, Loader2, Save, UserPlus } from "lucide-react";
 import {
   Button,
+  FormField,
+  FormGrid,
+  FormSection,
   Input,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  StickyFormFooter,
   Textarea,
   toast,
-  Label,
 } from "@elovira/ui";
 import {
   useCreatePatient,
@@ -148,9 +151,9 @@ export const PatientRegistrationForm: React.FC<PatientRegistrationFormProps> = (
   }
 
   return (
-    <div className="w-full space-y-4 max-w-4xl mx-auto">
-      <div>
-        <Button asChild variant="ghost" size="sm" className="rounded-sm h-8 px-2 text-xs font-semibold text-slate-500">
+    <div className="w-full space-y-[var(--density-section-gap,0.75rem)] max-w-5xl mx-auto elovira-flow-container">
+      <div className="flex items-center justify-between gap-2">
+        <Button asChild variant="ghost" size="sm" className="px-2 text-xs font-semibold text-muted-foreground">
           <Link to={backTo}>
             <ChevronLeft className="w-4 h-4 mr-1" />
             Back to Patients
@@ -158,36 +161,27 @@ export const PatientRegistrationForm: React.FC<PatientRegistrationFormProps> = (
         </Button>
       </div>
 
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-sm shadow-xs p-5 sm:p-6">
-        <div className="flex items-center gap-2 pb-4 mb-5 border-b border-slate-100 dark:border-slate-800">
-          <UserPlus className="w-5 h-5 text-primary" />
-          <div>
-            <h5 className="font-semibold text-slate-900 dark:text-slate-100 text-base m-0">
-              {title || (isEditMode ? "Update Patient Demographics" : "Patient Registration Form")}
-            </h5>
-            {subtitle && <p className="text-xs text-muted-foreground m-0 mt-0.5">{subtitle}</p>}
-          </div>
-        </div>
-
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label className="block text-xs font-medium mb-1">First Name *</Label>
-              <Input {...register("firstName")} placeholder="First name" className="h-9 text-xs rounded-sm" />
-              {errors.firstName && <p className="text-[11px] text-rose-500 mt-1">{errors.firstName.message}</p>}
-            </div>
-            <div>
-              <Label className="block text-xs font-medium mb-1">Last Name *</Label>
-              <Input {...register("lastName")} placeholder="Last name" className="h-9 text-xs rounded-sm" />
-              {errors.lastName && <p className="text-[11px] text-rose-500 mt-1">{errors.lastName.message}</p>}
-            </div>
-            <div>
-              <Label className="block text-xs font-medium mb-1">Date of Birth *</Label>
-              <Input type="date" {...register("dateOfBirth")} className="h-9 text-xs rounded-sm" />
-              {errors.dateOfBirth && <p className="text-[11px] text-rose-500 mt-1">{errors.dateOfBirth.message}</p>}
-            </div>
-            <div>
-              <Label className="block text-xs font-medium mb-1">Gender *</Label>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-[var(--density-section-gap,0.75rem)]">
+        <FormSection
+          title={
+            <span className="flex items-center gap-2">
+              <UserPlus className="w-4 h-4 text-primary" />
+              {title || (isEditMode ? "Update Patient Demographics" : "Patient Demographics & Identity")}
+            </span>
+          }
+          description={subtitle || "Core patient identity and primary clinical contact details."}
+        >
+          <FormGrid columns={3}>
+            <FormField label="First Name" required error={errors.firstName?.message}>
+              <Input {...register("firstName")} placeholder="First name" />
+            </FormField>
+            <FormField label="Last Name" required error={errors.lastName?.message}>
+              <Input {...register("lastName")} placeholder="Last name" />
+            </FormField>
+            <FormField label="Date of Birth" required error={errors.dateOfBirth?.message}>
+              <Input type="date" {...register("dateOfBirth")} />
+            </FormField>
+            <FormField label="Gender" required>
               <Select
                 value={gender || "UNKNOWN"}
                 onValueChange={(value) =>
@@ -196,7 +190,7 @@ export const PatientRegistrationForm: React.FC<PatientRegistrationFormProps> = (
                   })
                 }
               >
-                <SelectTrigger className="w-full h-9 text-xs rounded-sm">
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select gender" />
                 </SelectTrigger>
                 <SelectContent>
@@ -206,58 +200,54 @@ export const PatientRegistrationForm: React.FC<PatientRegistrationFormProps> = (
                   <SelectItem value="UNKNOWN">Prefer not to disclose</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-            <div>
-              <Label className="block text-xs font-medium mb-1">Phone Number *</Label>
-              <Input {...register("phone")} placeholder="+1 555 234 5678" className="h-9 text-xs rounded-sm" />
-              {errors.phone && <p className="text-[11px] text-rose-500 mt-1">{errors.phone.message}</p>}
-            </div>
-            <div>
-              <Label className="block text-xs font-medium mb-1">Email Address</Label>
-              <Input type="email" {...register("email")} placeholder="patient@example.com" className="h-9 text-xs rounded-sm" />
-              {errors.email && <p className="text-[11px] text-rose-500 mt-1">{errors.email.message}</p>}
-            </div>
-            <div>
-              <Label className="block text-xs font-medium mb-1">Blood Group</Label>
-              <Input {...register("bloodGroup")} placeholder="O+, A-, B+..." className="h-9 text-xs rounded-sm" />
-            </div>
-            <div>
-              <Label className="block text-xs font-medium mb-1">City</Label>
-              <Input {...register("city")} placeholder="City" className="h-9 text-xs rounded-sm" />
-            </div>
-          </div>
+            </FormField>
+            <FormField label="Phone Number" required error={errors.phone?.message}>
+              <Input {...register("phone")} placeholder="+1 555 234 5678" />
+            </FormField>
+            <FormField label="Email Address" error={errors.email?.message}>
+              <Input type="email" {...register("email")} placeholder="patient@example.com" />
+            </FormField>
+            <FormField label="Blood Group">
+              <Input {...register("bloodGroup")} placeholder="O+, A-, B+..." />
+            </FormField>
+            <FormField label="City">
+              <Input {...register("city")} placeholder="City" />
+            </FormField>
+            <FormField label="Street Address" className="sm:col-span-2 lg:col-span-3">
+              <Textarea {...register("address")} placeholder="Street address, apartment/suite" rows={2} />
+            </FormField>
+          </FormGrid>
+        </FormSection>
 
-          <div>
-            <Label className="block text-xs font-medium mb-1">Street Address</Label>
-            <Textarea {...register("address")} placeholder="Street address, apartment/suite" rows={2} className="text-xs rounded-sm" />
-          </div>
+        <FormSection
+          title="Emergency Contact & Next of Kin"
+          description="Optional secondary contact details for urgent escalation."
+          collapsible
+          defaultOpen={isEditMode}
+        >
+          <FormGrid columns={3}>
+            <FormField label="Emergency Contact Name">
+              <Input {...register("emergencyContactName")} placeholder="Contact full name" />
+            </FormField>
+            <FormField label="Emergency Phone">
+              <Input {...register("emergencyContactPhone")} placeholder="+1 555 000 0000" />
+            </FormField>
+            <FormField label="Relationship">
+              <Input {...register("emergencyContactRelation")} placeholder="Spouse / Parent" />
+            </FormField>
+          </FormGrid>
+        </FormSection>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
-            <div>
-              <Label className="block text-xs font-medium mb-1">Emergency Contact Name</Label>
-              <Input {...register("emergencyContactName")} placeholder="Contact full name" className="h-9 text-xs rounded-sm" />
-            </div>
-            <div>
-              <Label className="block text-xs font-medium mb-1">Emergency Phone</Label>
-              <Input {...register("emergencyContactPhone")} placeholder="+1 555 000 0000" className="h-9 text-xs rounded-sm" />
-            </div>
-            <div>
-              <Label className="block text-xs font-medium mb-1">Relationship</Label>
-              <Input {...register("emergencyContactRelation")} placeholder="Spouse / Parent" className="h-9 text-xs rounded-sm" />
-            </div>
-          </div>
-
-          <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100 dark:border-slate-800">
-            <Button asChild type="button" variant="outline" size="sm" className="rounded-sm">
-              <Link to={backTo}>Cancel</Link>
-            </Button>
-            <Button type="submit" size="sm" disabled={isSubmitting} className="rounded-sm bg-primary text-white">
-              <Save className="w-4 h-4 mr-1.5" />
-              {isSubmitting ? "Saving..." : isEditMode ? "Update Patient" : "Save Patient"}
-            </Button>
-          </div>
-        </form>
-      </div>
+        <StickyFormFooter statusText="All required clinical fields marked with *">
+          <Button asChild type="button" variant="outline" size="sm">
+            <Link to={backTo}>Cancel</Link>
+          </Button>
+          <Button type="submit" size="sm" disabled={isSubmitting}>
+            <Save className="w-4 h-4 mr-1.5" />
+            {isSubmitting ? "Saving..." : isEditMode ? "Update Patient" : "Save Patient"}
+          </Button>
+        </StickyFormFooter>
+      </form>
     </div>
   );
 };

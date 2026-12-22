@@ -27,6 +27,23 @@ import {
   formatPaymentMethodLabel,
   formatStatusText,
 } from "@/lib/display-labels";
+import { useModuleTableView } from "@/hooks/useModuleTableView";
+import type { DataTableSavedViewItem } from "@elovira/ui/data-table";
+
+const TX_PRESETS: DataTableSavedViewItem[] = [
+  {
+    id: "preset_tx_completed",
+    name: "Settled / Completed",
+    isPreset: true,
+    state: { columnFilters: [{ id: "status", operator: "any_of", value: "completed, paid, settled" }] },
+  },
+  {
+    id: "preset_tx_pending",
+    name: "Pending",
+    isPreset: true,
+    state: { columnFilters: [{ id: "status", operator: "equals", value: "pending" }] },
+  },
+];
 
 export interface TransactionsTableViewProps {
   transactions: TransactionItem[];
@@ -38,6 +55,10 @@ export const TransactionsTableView: React.FC<TransactionsTableViewProps> = ({
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
+  const tableViewProps = useModuleTableView({
+    moduleKey: "finance.transactions",
+    presetViews: TX_PRESETS,
+  });
 
   const columnHelper =
     createColumnHelper<typeof stockFeatures, TransactionItem>();
@@ -192,6 +213,7 @@ export const TransactionsTableView: React.FC<TransactionsTableViewProps> = ({
       columnFilters={columnFilters}
       setColumnFilters={setColumnFilters}
       tableClassName="min-w-full"
+      {...tableViewProps}
     />
   );
 };

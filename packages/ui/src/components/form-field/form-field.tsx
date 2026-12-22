@@ -3,7 +3,7 @@ import { cn } from "../../utils/cn";
 import { Label } from "../label/label";
 
 export interface FormFieldProps extends React.ComponentProps<"div"> {
-  /** Label text displayed above the control. */
+  /** Label text displayed above or beside the control. */
   label: React.ReactNode;
   /** Target control `id` wired to `<Label htmlFor>` for keyboard and screen-reader accessibility. */
   htmlFor?: string;
@@ -13,6 +13,8 @@ export interface FormFieldProps extends React.ComponentProps<"div"> {
   hint?: React.ReactNode;
   /** Validation error message rendered with semantic `role="alert"`. */
   error?: React.ReactNode;
+  /** Label alignment layout (`vertical` stacked or `inline` side-by-side). */
+  orientation?: "vertical" | "inline";
   /** Label override classes. */
   labelClassName?: string;
 }
@@ -27,6 +29,7 @@ function FormField({
   required = false,
   hint,
   error,
+  orientation = "vertical",
   labelClassName,
   className,
   children,
@@ -35,12 +38,18 @@ function FormField({
   return (
     <div
       data-slot="form-field"
-      className={cn("space-y-1.5", className)}
+      data-orientation={orientation}
+      className={cn(
+        orientation === "inline"
+          ? "grid grid-cols-[minmax(120px,180px)_1fr] items-center gap-x-3 gap-y-1"
+          : "space-y-[var(--density-field-gap,0.25rem)]",
+        className
+      )}
       {...props}
     >
       <Label
         htmlFor={htmlFor}
-        className={cn("text-xs font-medium text-foreground", labelClassName)}
+        className={cn("text-[length:var(--density-text-label,0.75rem)] font-medium text-foreground", labelClassName)}
       >
         <span>{label}</span>
         {required && (
@@ -49,14 +58,16 @@ function FormField({
           </span>
         )}
       </Label>
-      {children}
-      {error ? (
-        <p role="alert" className="text-xs font-medium text-destructive">
-          {error}
-        </p>
-      ) : (
-        hint && <p className="text-xs text-muted-foreground">{hint}</p>
-      )}
+      <div className={orientation === "inline" ? "min-w-0 space-y-1" : "contents"}>
+        {children}
+        {error ? (
+          <p role="alert" className="text-xs font-medium text-destructive">
+            {error}
+          </p>
+        ) : (
+          hint && <p className="text-[11px] text-muted-foreground">{hint}</p>
+        )}
+      </div>
     </div>
   );
 }

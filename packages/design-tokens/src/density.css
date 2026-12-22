@@ -1,0 +1,159 @@
+/* ============================================================================
+   ELOVIRA DESIGN TOKENS — ENTERPRISE UI DENSITY & SPACE ALLOCATION
+   Governs all interactive controls, tables, cards, modals, forms & toolbars
+   across `comfortable`, `compact` (default), and `ultra-compact` density tiers.
+   ============================================================================ */
+
+:root,
+html,
+html[data-density="compact"] {
+  --page-gutter: 1rem;
+  --density-section-gap: 0.75rem;
+
+  /* Interactive Controls & Inputs */
+  --density-control-h: 2rem;          /* 32px */
+  --density-control-h-sm: 1.75rem;    /* 28px */
+  --density-control-h-lg: 2.25rem;    /* 36px */
+  --density-control-h-xs: 1.5rem;     /* 24px */
+  --density-control-px: 0.75rem;
+  --density-control-px-sm: 0.625rem;
+  --density-input-h: 2rem;            /* 32px */
+  --density-input-px: 0.625rem;
+  --density-input-py: 0.25rem;
+  --density-textarea-min-h: 3.5rem;   /* 56px */
+
+  /* Cards, Modals, Drawers & Navigation Tabs */
+  --density-card-p: 0.875rem;         /* 14px */
+  --density-card-gap: 0.75rem;        /* 12px */
+  --density-card-header-gap: 0.25rem; /* 4px */
+  --density-modal-p: 1rem;            /* 16px */
+  --density-modal-gap: 0.75rem;       /* 12px */
+  --density-tabs-h: 2rem;             /* 32px */
+  --density-tab-px: 0.625rem;
+
+  /* Forms, Filter Strips & Toolbars */
+  --density-field-gap: 0.25rem;       /* 4px */
+  --density-form-gap: 0.75rem;        /* 12px */
+  --density-toolbar-py: 0.5rem;       /* 8px */
+  --density-toolbar-px: 0.75rem;      /* 12px */
+  --density-badge-py: 0.125rem;       /* 2px */
+
+  /* Data Tables & Lists */
+  --density-table-header-h: 36px;
+  --density-table-row-h: 38px;
+  --density-table-cell-px: 10px;
+  --density-table-cell-py: 0.375rem;
+
+  /* Enterprise Typographic Density Scale */
+  --density-text-body: 0.8125rem;     /* 13px */
+  --density-text-table: 0.78125rem;   /* 12.5px */
+  --density-text-label: 0.75rem;      /* 12px */
+}
+
+html[data-density="comfortable"] {
+  --page-gutter: 1.5rem;
+  --density-section-gap: 1.25rem;
+
+  --density-control-h: 2.375rem;      /* 38px */
+  --density-control-h-sm: 2rem;       /* 32px */
+  --density-control-h-lg: 2.625rem;   /* 42px */
+  --density-control-h-xs: 1.625rem;   /* 26px */
+  --density-control-px: 1rem;
+  --density-control-px-sm: 0.75rem;
+  --density-input-h: 2.375rem;        /* 38px */
+  --density-input-px: 0.75rem;
+  --density-input-py: 0.375rem;
+  --density-textarea-min-h: 4.5rem;   /* 72px */
+
+  --density-card-p: 1.25rem;          /* 20px */
+  --density-card-gap: 1rem;           /* 16px */
+  --density-card-header-gap: 0.375rem;
+  --density-modal-p: 1.5rem;          /* 24px */
+  --density-modal-gap: 1rem;
+  --density-tabs-h: 2.375rem;         /* 38px */
+  --density-tab-px: 0.75rem;
+
+  --density-field-gap: 0.375rem;      /* 6px */
+  --density-form-gap: 1rem;           /* 16px */
+  --density-toolbar-py: 0.875rem;     /* 14px */
+  --density-toolbar-px: 1rem;
+  --density-badge-py: 0.125rem;
+
+  --density-table-header-h: 44px;
+  --density-table-row-h: 48px;
+  --density-table-cell-px: 12px;
+  --density-table-cell-py: 0.5rem;
+
+  --density-text-body: 0.875rem;      /* 14px */
+  --density-text-table: 0.84375rem;   /* 13.5px */
+  --density-text-label: 0.75rem;      /* 12px */
+}
+
+html[data-density="ultra-compact"] {
+  --page-gutter: 0.625rem;
+  --density-section-gap: 0.5rem;
+
+  --density-control-h: 1.75rem;       /* 28px */
+  --density-control-h-sm: 1.5rem;     /* 24px */
+  --density-control-h-lg: 2rem;       /* 32px */
+  --density-control-h-xs: 1.375rem;   /* 22px */
+  --density-control-px: 0.625rem;
+  --density-control-px-sm: 0.5rem;
+  --density-input-h: 1.75rem;         /* 28px */
+  --density-input-px: 0.5rem;
+  --density-input-py: 0.1875rem;
+  --density-textarea-min-h: 3rem;     /* 48px */
+
+  --density-card-p: 0.625rem;         /* 10px */
+  --density-card-gap: 0.5rem;         /* 8px */
+  --density-card-header-gap: 0.1875rem;
+  --density-modal-p: 0.75rem;         /* 12px */
+  --density-modal-gap: 0.5rem;
+  --density-tabs-h: 1.75rem;          /* 28px */
+  --density-tab-px: 0.5rem;
+
+  --density-field-gap: 0.1875rem;     /* 3px */
+  --density-form-gap: 0.5rem;         /* 8px */
+  --density-toolbar-py: 0.375rem;     /* 6px */
+  --density-toolbar-px: 0.5rem;
+  --density-badge-py: 0.0625rem;      /* 1px */
+
+  --density-table-header-h: 32px;
+  --density-table-row-h: 30px;
+  --density-table-cell-px: 8px;
+  --density-table-cell-py: 0.25rem;
+
+  --density-text-body: 0.78125rem;    /* 12.5px */
+  --density-text-table: 0.75rem;      /* 12px */
+  --density-text-label: 0.71875rem;   /* 11.5px */
+}
+
+/* Independent Table Row Density Overrides (Compact / Standard / Expanded) */
+html[data-density="comfortable"][data-table-rows="compact"] {
+  --density-table-row-h: 38px;
+  --density-table-cell-py: 0.35rem;
+}
+html[data-density="comfortable"][data-table-rows="expanded"] {
+  --density-table-row-h: 54px;
+  --density-table-cell-py: 0.625rem;
+}
+
+html[data-density="compact"][data-table-rows="compact"],
+html:not([data-density])[data-table-rows="compact"] {
+  --density-table-row-h: 32px;
+  --density-table-cell-py: 0.25rem;
+}
+html[data-density="compact"][data-table-rows="expanded"],
+html:not([data-density])[data-table-rows="expanded"] {
+  --density-table-row-h: 46px;
+  --density-table-cell-py: 0.5rem;
+}
+
+html[data-density="ultra-compact"][data-table-rows="compact"] {
+  --density-table-row-h: 28px;
+  --density-table-cell-py: 0.1875rem;
+}
+html[data-density="ultra-compact"][data-table-rows="expanded"] {
+  --density-table-row-h: 36px;
+  --density-table-cell-py: 0.35rem;
+}

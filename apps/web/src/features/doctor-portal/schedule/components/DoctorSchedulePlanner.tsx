@@ -87,7 +87,7 @@ export const DoctorSchedulePlanner: React.FC = () => {
   };
 
   return (
-    <form onSubmit={handleSave} className="space-y-4 max-w-5xl mx-auto">
+    <form onSubmit={handleSave} className="space-y-4 max-w-5xl mx-auto elovira-flow-container">
       {/* Configuration Header Card */}
       <div className="border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900 shadow-xs p-4">
         <h5 className="text-sm font-bold text-slate-900 dark:text-slate-100 pb-3 mb-4 border-b border-slate-100 dark:border-slate-800">

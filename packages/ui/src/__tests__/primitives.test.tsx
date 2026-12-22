@@ -34,6 +34,9 @@ import {
   ConfirmDialog,
   EmptyState,
   FormField,
+  FormGrid,
+  FormSection,
+  StickyFormFooter,
   Input,
   Label,
   LoadingState,
@@ -87,7 +90,9 @@ describe("@elovira/ui shared primitives & composed components", () => {
     );
     expect(linkHtml).toContain("<a ");
     expect(linkHtml).toContain('data-slot="button"');
-    expect(buttonVariants({ variant: "default", size: "icon" })).toContain("size-9");
+    expect(buttonVariants({ variant: "default", size: "icon" })).toContain(
+      "size-[var(--density-control-h,2rem)]"
+    );
   });
 
   it("renders form primitives with semantic invalid & disabled attributes", () => {
@@ -272,5 +277,28 @@ describe("@elovira/ui shared primitives & composed components", () => {
     expect(menuSrc).toContain("z-[1100]");
     expect(popoverSrc).toContain("z-[1100]");
     expect(tooltipSrc).toContain("z-[1105]");
+  });
+
+  it("binds density CSS tokens across controls, cards, and form layout primitives", () => {
+    const html = renderToStaticMarkup(
+      <FormSection title="Patient Demographics" description="Core registration fields">
+        <FormGrid columns={3}>
+          <FormField label="Full Name" orientation="inline" required>
+            <Input placeholder="John Doe" />
+          </FormField>
+        </FormGrid>
+        <StickyFormFooter statusText="Unsaved changes">
+          <Button size="sm">Save Record</Button>
+        </StickyFormFooter>
+      </FormSection>
+    );
+
+    expect(html).toContain('data-slot="form-section"');
+    expect(html).toContain('data-slot="form-grid"');
+    expect(html).toContain('data-slot="sticky-form-footer"');
+    expect(html).toContain('data-orientation="inline"');
+    expect(html).toContain('var(--density-input-h,2rem)');
+    expect(html).toContain('var(--density-form-gap,0.75rem)');
+    expect(html).toContain('var(--density-control-h-sm,1.75rem)');
   });
 });

@@ -42,19 +42,19 @@ export function PageHeader({
     <div className={className}>
       <div
         className={cn(
-          "flex flex-col justify-between gap-2 pb-2 sm:flex-row sm:items-center",
-          children ? "" : "mb-2"
+          "flex flex-col justify-between gap-2 pb-1.5 sm:flex-row sm:items-center",
+          children ? "" : "mb-1.5"
         )}
       >
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           {title && (
-            <h4 className="mb-1 text-[18px] font-semibold text-foreground">
+            <h4 className="mb-0.5 text-[16px] sm:text-[17px] font-semibold tracking-tight text-foreground leading-snug">
               {title}
             </h4>
           )}
           {breadcrumb && breadcrumb.length > 0 && (
             <Breadcrumb>
-              <BreadcrumbList className="text-[14px] sm:gap-1.5">
+              <BreadcrumbList className="text-xs sm:gap-1">
                 {breadcrumb.map((item, index) => {
                   const isLast = index === breadcrumb.length - 1;
                   return (

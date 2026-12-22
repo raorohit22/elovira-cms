@@ -54,17 +54,24 @@ export const MetricProgressCard: React.FC<MetricProgressCardProps> = ({
 
   return (
     <Card className={cn("justify-between rounded-sm py-0 shadow-xs", className)}>
-      <CardContent className="flex h-full flex-col justify-between p-6">
-        <div>
-          <p className="mb-1 text-[14px] font-medium text-muted-foreground">
-            {title}
-          </p>
-          <h4 className="mb-6 text-[24px] font-bold text-foreground">{value}</h4>
+      <CardContent className="flex h-full flex-col justify-between gap-2 p-[var(--density-card-p,0.875rem)]">
+        <div className="flex items-baseline justify-between gap-2">
+          <div className="min-w-0">
+            <p className="mb-0.5 text-[12px] font-medium text-muted-foreground truncate">
+              {title}
+            </p>
+            <h4 className="text-[20px] leading-tight font-bold text-foreground">{value}</h4>
+          </div>
+          {trendText && (
+            <span className={cn("shrink-0 text-xs font-semibold", TREND_CLASSES[trendType])}>
+              {trendText}
+            </span>
+          )}
         </div>
         <div>
           <Progress
             value={clamped}
-            className="mb-2 h-[5px] bg-muted"
+            className="mb-1.5 h-[4px] bg-muted"
             style={
               progressColor
                 ? ({ "--primary": progressColor } as React.CSSProperties)

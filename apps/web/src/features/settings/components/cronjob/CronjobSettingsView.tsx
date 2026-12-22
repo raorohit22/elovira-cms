@@ -95,7 +95,7 @@ export const CronjobSettingsView: React.FC = () => {
   const activeCount = tasks.filter((t) => t.isActive).length;
 
   return (
-    <form onSubmit={handleSave} className="space-y-6 max-w-4xl">
+    <form onSubmit={handleSave} className="space-y-6 max-w-4xl elovira-flow-container">
       {savedFeedback && (
         <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xs flex items-center gap-2 text-emerald-800 dark:text-emerald-300 text-xs">
           <CheckCircle2 className="w-4 h-4 shrink-0" />

@@ -123,10 +123,50 @@ export type ColumnPinPosition = "left" | "right" | false
 /** Metadata extensions attached to column definitions */
 export interface GridColumnMeta {
   className?: string
+  label?: string
+  truncate?: boolean
   editable?: boolean
   filterType?: "text" | "number" | "date"
   minWidth?: number
   maxWidth?: number
   defaultWidth?: number
   pinned?: ColumnPinPosition
+}
+
+/** Public GridContext contract controlling selection, editing, fill, pinning, and widths */
+export interface GridContextValue {
+  activeCell: CellPosition | null
+  selectionRange: CellRange | null
+  startSelection: (pos: CellPosition, shift?: boolean) => void
+  extendSelection: (pos: CellPosition) => void
+  clearSelection: () => void
+  selectAll: () => void
+  fillState: FillHandleState | null
+  isDraggingFill: boolean
+  startFillDrag: (sourceRange: CellRange) => void
+  updateFillDrag: (targetRow: number, targetCol: number) => void
+  commitFillDrag: () => void
+  cancelFillDrag: () => void
+  editingSession: EditSession | null
+  startEditing: (row: number, col: number, columnId: string, value: CellValue) => void
+  updateEditValue: (value: CellValue) => void
+  commitEdit: () => void
+  cancelEdit: () => void
+  canUndo: boolean
+  canRedo: boolean
+  undo: () => void
+  redo: () => void
+  clearSelectionValues: () => void
+  pasteClipboard: () => Promise<void>
+  columnWidths: Record<string, number>
+  setColumnWidth: (colId: string, width: number) => void
+  replaceColumnWidths: (widths: Record<string, number>) => void
+  resetColumnWidths: () => void
+  columnPins: Record<string, ColumnPinPosition>
+  setColumnPin: (colId: string, pin: ColumnPinPosition) => void
+  replaceColumnPins: (pins: Record<string, ColumnPinPosition>) => void
+  filterRules: Record<string, ColumnFilterRule>
+  setFilterRule: (colId: string, rule: ColumnFilterRule | null) => void
+  handleKeyDown: (e: React.KeyboardEvent) => void
+  copySelection: () => Promise<void>
 }

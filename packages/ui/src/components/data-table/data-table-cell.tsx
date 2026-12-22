@@ -68,12 +68,27 @@ export function DataTableCell<TData>({
 
   const inputRef = useRef<HTMLInputElement>(null)
 
+  const cellTextRef = useRef<HTMLDivElement>(null)
+  const [overflowTitle, setOverflowTitle] = React.useState<string | undefined>(undefined)
+
   useEffect(() => {
     if (isEditing) {
       inputRef.current?.focus()
       inputRef.current?.select()
     }
   }, [isEditing])
+
+  const handleCellMouseEnter = () => {
+    if (meta?.truncate === false || isEditing) return
+    const el = cellTextRef.current
+    if (!el) return
+    if (el.scrollWidth > el.clientWidth + 1) {
+      const txt = el.textContent?.trim()
+      if (txt) setOverflowTitle(txt)
+    } else if (overflowTitle !== undefined) {
+      setOverflowTitle(undefined)
+    }
+  }
 
   const currentPin = columnPins[columnId] ?? meta?.pinned ?? false
   const customWidth = columnWidths[columnId] ?? meta?.defaultWidth
@@ -120,9 +135,10 @@ export function DataTableCell<TData>({
       style={style}
       onPointerDown={handlePointerDown}
       onPointerEnter={handlePointerEnter}
+      onMouseEnter={handleCellMouseEnter}
       onDoubleClick={handleDoubleClick}
       className={cn(
-        "relative text-xs px-3 py-2.5 transition-colors select-none",
+        "relative text-[length:var(--density-text-table,0.78125rem)] px-[var(--density-table-cell-px,10px)] py-[var(--density-table-cell-py,0.375rem)] transition-colors select-none",
         currentPin && "bg-white dark:bg-slate-900",
         selected && "bg-blue-50/70 dark:bg-blue-950/40",
         active && "ring-2 ring-blue-500 dark:ring-blue-400 ring-inset z-20",
@@ -140,8 +156,14 @@ export function DataTableCell<TData>({
           className="h-7 w-full text-xs px-1.5 py-0 bg-white dark:bg-slate-800 border-primary focus-visible:ring-1 focus-visible:ring-primary shadow-xs"
         />
       ) : (
-        <div className="truncate">
-          {flexRender(column.columnDef.cell, cell.getContext())}
+        <div
+          ref={cellTextRef}
+          title={overflowTitle}
+          className={meta?.truncate === false ? undefined : "truncate"}
+        >
+          {column.columnDef.cell !== undefined
+            ? flexRender(column.columnDef.cell, cell.getContext())
+            : (cell.renderValue() as React.ReactNode)}
         </div>
       )}
 

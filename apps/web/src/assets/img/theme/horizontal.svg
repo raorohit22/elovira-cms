@@ -1,38 +1,24 @@
 <svg width="96" height="72" viewBox="0 0 96 72" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g clip-path="url(#clip0_horiz)">
-<!-- Window chrome bar -->
-<path d="M0 0H96V5.28H0V0Z" fill="white"/>
-<circle cx="3.36" cy="3.36" r="0.72" fill="#FF0000"/>
-<circle cx="5.76" cy="3.36" r="0.72" fill="#3EB780"/>
-<circle cx="8.16" cy="3.36" r="0.72" fill="#FFCA18"/>
-<!-- Header bar area -->
-<rect x="0" y="5.28" width="96" height="4" fill="#01060B"/>
-<!-- Logo placeholder in header -->
-<rect x="2.4" y="6.2" width="10" height="2.2" rx="1" fill="white"/>
-<!-- Header dots -->
-<circle cx="86.88" cy="7.31" r="0.96" fill="white"/>
-<circle cx="89.76" cy="7.31" r="0.96" fill="white"/>
-<circle cx="92.64" cy="7.31" r="0.96" fill="white"/>
-<!-- Horizontal navigation bar below header -->
-<rect x="0" y="9.28" width="96" height="5.5" fill="#F0F1F3"/>
-<rect x="0" y="9.28" width="96" height="5.5" stroke="#E5E7EB" stroke-width="0.24"/>
-<!-- Nav items in horizontal bar -->
-<rect x="3" y="10.78" width="10" height="2.5" rx="1" fill="#2E37A4"/>
-<rect x="15" y="10.78" width="10" height="2.5" rx="1" fill="#D1D5DB"/>
-<rect x="27" y="10.78" width="10" height="2.5" rx="1" fill="#D1D5DB"/>
-<rect x="39" y="10.78" width="10" height="2.5" rx="1" fill="#D1D5DB"/>
-<rect x="51" y="10.78" width="10" height="2.5" rx="1" fill="#D1D5DB"/>
-<rect x="63" y="10.78" width="10" height="2.5" rx="1" fill="#D1D5DB"/>
-<rect x="75" y="10.78" width="10" height="2.5" rx="1" fill="#D1D5DB"/>
-<!-- Content area -->
-<rect x="2" y="16.78" width="92" height="51" rx="3" fill="white"/>
-<!-- Footer -->
-<rect x="30" y="69.5" width="36" height="1.5" rx="0.75" fill="white"/>
-</g>
-<rect x="0.5" y="0.5" width="95" height="71" rx="4.5" stroke="#01060B"/>
-<defs>
-<clipPath id="clip0_horiz">
-<rect width="96" height="72" rx="5" fill="white"/>
-</clipPath>
-</defs>
+  <rect x="0.5" y="0.5" width="95" height="71" rx="4.5" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <!-- Header Chrome -->
+  <path d="M1 5C1 2.79086 2.79086 1 5 1H91C93.2091 1 95 2.79086 95 5V9.5H1V5Z" fill="#0B1F44"/>
+  <rect x="4" y="4" width="12" height="2.8" rx="1" fill="#FFFFFF" fill-opacity="0.9"/>
+  <circle cx="85" cy="5.5" r="1.5" fill="#94A3B8"/>
+  <circle cx="90" cy="5.5" r="1.5" fill="#2563EB"/>
+  <!-- Sticky Single-Row Horizontal Bar -->
+  <rect x="1" y="9.5" width="94" height="7.5" fill="#FFFFFF"/>
+  <line x1="1" y1="17" x2="95" y2="17" stroke="#E2E8F0" stroke-width="0.75"/>
+  <!-- Active Primary Pill + Menu Items + More Trigger -->
+  <rect x="4" y="11.5" width="13" height="3.5" rx="1.2" fill="#2563EB"/>
+  <rect x="20" y="12" width="11" height="2.5" rx="1" fill="#CBD5E1"/>
+  <rect x="34" y="12" width="11" height="2.5" rx="1" fill="#CBD5E1"/>
+  <rect x="48" y="12" width="11" height="2.5" rx="1" fill="#CBD5E1"/>
+  <rect x="62" y="12" width="11" height="2.5" rx="1" fill="#CBD5E1"/>
+  <rect x="81" y="11.5" width="11" height="3.5" rx="1.2" fill="#E0F2FE"/>
+  <!-- Full-Width Workspace Below -->
+  <rect x="4" y="21" width="42" height="16" rx="2" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.75"/>
+  <rect x="50" y="21" width="42" height="16" rx="2" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.75"/>
+  <rect x="4" y="40" width="88" height="28" rx="2" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.75"/>
+  <rect x="8" y="45" width="32" height="3" rx="1" fill="#E2E8F0"/>
+  <rect x="8" y="51" width="78" height="2.5" rx="1" fill="#F1F5F9"/>
 </svg>

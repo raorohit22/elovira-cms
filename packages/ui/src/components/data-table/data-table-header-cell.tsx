@@ -79,7 +79,7 @@ export function DataTableHeaderCell<TData>({
     <TableHead
       style={style}
       className={cn(
-        "relative select-none text-[13px] font-semibold text-slate-700 dark:text-slate-300 group/head h-11 px-3",
+        "relative select-none text-[length:var(--density-text-table,0.78125rem)] font-semibold text-slate-700 dark:text-slate-300 group/head h-[var(--density-table-header-h,36px)] px-[var(--density-table-cell-px,10px)]",
         currentPin && "bg-slate-50 dark:bg-slate-900 shadow-xs",
         meta?.className
       )}

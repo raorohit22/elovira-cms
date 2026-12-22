@@ -1,73 +1,129 @@
 /**
- * @fileoverview Unified Permission-Driven Sidebar Component
+ * @fileoverview Unified Permission-Driven Sidebar & Slide-Over Drawer Component
  * @module components/layout/Sidebar
+ * @description
+ * Orchestrates vertical desktop sidebars (`default`, `full-width`), compact mini rails (`mini`)
+ * with non-shifting overlay hover expansion, and universal accessible slide-over Sheet drawers
+ * (`hidden` mode across all viewports + mobile `< lg` fallback for every layout mode).
  */
 
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Link, useLocation } from 'react-router';
-import { Menu, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { Button, Sheet, SheetContent, SheetTitle } from '@elovira/ui';
 import { BrandLogo } from '@/components/common/BrandLogo';
-import { useLayoutStore } from '@/store/layout';
-import { useCurrentUser } from '@/hooks/use-permissions';
-import { NAVIGATION_REGISTRY } from '@/config/navigation';
-import { filterNavigationSections } from '@/lib/navigation-filter';
 import { resolveDefaultLandingRoute } from '@/config/route-permissions';
+import { NAVIGATION_REGISTRY } from '@/config/navigation';
+import { resolveShellGeometry } from '@/features/layout-engine/layout-config';
+import { useCurrentUser } from '@/hooks/use-permissions';
+import { hasActiveDescendant } from '@/lib/navigation-active';
+import { filterNavigationSections } from '@/lib/navigation-filter';
+import { cn } from '@/lib/utils';
+import { useLayoutStore } from '@/store/layout';
+import type { NavItem, NavSection } from '@/types/navigation';
 import { SidebarNavItem } from './SidebarNavItem';
+
+/** Collects ancestor group IDs along the active route so initial/route changes reveal active leaves. */
+function collectActiveGroupIds(sections: readonly NavSection[], pathname: string): string[] {
+  const activeIds: string[] = [];
+  const visit = (items: readonly NavItem[]) => {
+    for (const item of items) {
+      if (item.children && item.children.length > 0) {
+        if (hasActiveDescendant(item.children, pathname)) {
+          activeIds.push(item.id);
+        }
+        visit(item.children);
+      }
+    }
+  };
+  for (const section of sections) {
+    visit(section.items);
+  }
+  return activeIds;
+}
+
+interface SidebarContentProps {
+  isMini: boolean;
+  isDrawer?: boolean;
+  onCloseDrawer?: () => void;
+}
 
 function SidebarContent({
   isMini,
-  onNavigate,
-}: {
-  isMini: boolean;
-  onNavigate?: () => void;
-}) {
+  isDrawer = false,
+  onCloseDrawer,
+}: SidebarContentProps) {
   const location = useLocation();
   const user = useCurrentUser();
-  const { resolvedTheme, layoutMode, sidebarColor, setSidebarHovered, toggleSidebar } = useLayoutStore();
+  const resolvedTheme = useLayoutStore((s) => s.resolvedTheme);
+  const sidebarColor = useLayoutStore((s) => s.sidebarColor);
+  const expandedNavGroups = useLayoutStore((s) => s.expandedNavGroups);
+  const setExpandedNavGroups = useLayoutStore((s) => s.setExpandedNavGroups);
+  const groupExpansionMode = useLayoutStore((s) => s.groupExpansionMode);
+
   const visibleSections = useMemo(
     () => filterNavigationSections(NAVIGATION_REGISTRY, user),
     [user],
   );
+
+  // Sync active route ancestor groups when pathname changes
+  useEffect(() => {
+    const activeIds = collectActiveGroupIds(visibleSections, location.pathname);
+    if (activeIds.length === 0) return;
+    if (groupExpansionMode === 'accordion') {
+      setExpandedNavGroups([activeIds[activeIds.length - 1]]);
+      return;
+    }
+    const next = Array.from(new Set([...expandedNavGroups, ...activeIds]));
+    if (next.length !== expandedNavGroups.length) {
+      setExpandedNavGroups(next);
+    }
+    // Intentionally scoped to pathname + user section tree changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname, visibleSections]);
+
   const homePath = resolveDefaultLandingRoute(user);
+  const darkSidebarSurfaces = new Set(['sidebar3', 'sidebar4', 'sidebar6', 'sidebar7']);
   const logoSurface =
-    resolvedTheme === 'dark' || (sidebarColor !== 'light' && sidebarColor !== 'sidebar2')
+    darkSidebarSurfaces.has(sidebarColor) || (sidebarColor === 'light' && resolvedTheme === 'dark')
       ? 'dark'
       : 'light';
 
   return (
-    <div
-      className="flex h-full flex-col bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] border-r border-[var(--sidebar-border)]"
-      onMouseEnter={() => layoutMode === 'mini' && setSidebarHovered(true)}
-      onMouseLeave={() => layoutMode === 'mini' && setSidebarHovered(false)}
-    >
-      <div className="flex h-[var(--topbar-height)] items-center justify-between px-4 border-b border-[var(--sidebar-border)]">
-        <Link to={homePath} onClick={onNavigate} className="flex items-center gap-2 min-w-0">
+    <div className="flex h-full flex-col bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] border-r border-[var(--sidebar-border)]">
+      <div
+        className={cn(
+          'flex h-[var(--topbar-height)] items-center border-b border-[var(--sidebar-border)] shrink-0',
+          isMini ? 'justify-center px-2' : 'justify-between px-4',
+        )}
+      >
+        <Link to={homePath} onClick={onCloseDrawer} className="flex items-center gap-2 min-w-0">
           <BrandLogo
             variant={isMini ? 'mark' : 'compact'}
             surface={logoSurface}
             className="h-8"
           />
         </Link>
-        {onNavigate && (
+
+        {isDrawer && onCloseDrawer && (
           <Button
+            type="button"
             variant="ghost"
             size="icon-xs"
-            onClick={toggleSidebar}
-            aria-label="Close Sidebar"
-            className="lg:hidden"
+            onClick={onCloseDrawer}
+            aria-label="Close navigation drawer"
           >
             <X className="h-4 w-4" />
           </Button>
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 py-4">
-        <nav aria-label="Main Navigation" className="space-y-5">
+      <div className="flex-1 overflow-y-auto custom-scrollbar px-3 py-4">
+        <nav aria-label={isDrawer ? 'Drawer Navigation' : 'Main Navigation'} className="space-y-5">
           {visibleSections.map((section) => (
             <div key={section.id} className="space-y-1.5">
               {!isMini && (
-                <div className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--sidebar-muted)]">
                   {section.sectionTitle}
                 </div>
               )}
@@ -78,7 +134,7 @@ function SidebarContent({
                     item={item}
                     pathname={location.pathname}
                     isMini={isMini}
-                    onNavigate={onNavigate}
+                    onNavigate={onCloseDrawer}
                   />
                 ))}
               </ul>
@@ -90,54 +146,82 @@ function SidebarContent({
   );
 }
 
+/**
+ * Renders desktop vertical sidebar rail/panel (when enabled by active layout mode)
+ * and the accessible slide-over navigation drawer Sheet.
+ */
 export function Sidebar() {
-  const { layoutMode, sidebarCollapsed, sidebarHovered, toggleSidebar } = useLayoutStore();
-  const isMini = (layoutMode === 'mini' || sidebarCollapsed) && !sidebarHovered;
-  const isHidden = layoutMode === 'hidden';
-  const isFullWidth = layoutMode === 'full-width';
-  const isHorizontal = layoutMode === 'horizontal';
+  const layoutMode = useLayoutStore((s) => s.layoutMode);
+  const desktopSidebarCollapsed = useLayoutStore((s) => s.desktopSidebarCollapsed);
+  const sidebarHovered = useLayoutStore((s) => s.sidebarHovered);
+  const miniHoverExpand = useLayoutStore((s) => s.miniHoverExpand);
+  const fullWidthWorkspace = useLayoutStore((s) => s.fullWidthWorkspace);
+  const sidebarWidth = useLayoutStore((s) => s.sidebarWidth);
+  const compactSidebarWidth = useLayoutStore((s) => s.compactSidebarWidth);
+  const drawerOpen = useLayoutStore((s) => s.drawerOpen);
+  const setDrawerOpen = useLayoutStore((s) => s.setDrawerOpen);
+  const setSidebarHovered = useLayoutStore((s) => s.setSidebarHovered);
+
+  const geometry = resolveShellGeometry({
+    layoutMode,
+    desktopSidebarCollapsed,
+    sidebarHovered,
+    miniHoverExpand,
+    fullWidthWorkspace,
+    sidebarWidth,
+    compactSidebarWidth,
+  });
+
+  const renderVisualMini = geometry.isDesktopSidebarRail && !geometry.isOverlayExpanded;
+  const allowDesktopDrawer = layoutMode === 'hidden';
 
   return (
     <>
-      {!isHorizontal && !isFullWidth && (!isHidden || sidebarHovered) && (
+      {geometry.hasDesktopSidebar && (
         <aside
           data-sidebar-shell="desktop"
-          style={{
-            width: isMini ? 'var(--sidenav-width-sm)' : 'var(--sidenav-width)',
+          data-mini={geometry.isDesktopSidebarRail ? 'true' : 'false'}
+          data-overlay-expanded={geometry.isOverlayExpanded ? 'true' : 'false'}
+          style={{ width: `${geometry.desktopAsideWidthPx}px` }}
+          onMouseEnter={() => {
+            if (geometry.isDesktopSidebarRail && miniHoverExpand) {
+              setSidebarHovered(true);
+            }
           }}
-          className="fixed inset-y-0 left-0 z-40 hidden lg:block transition-all duration-300"
+          onMouseLeave={() => {
+            if (sidebarHovered) {
+              setSidebarHovered(false);
+            }
+          }}
+          className={cn(
+            'fixed inset-y-0 left-0 hidden lg:block transition-[width,box-shadow] duration-200',
+            geometry.isOverlayExpanded
+              ? 'z-50 shadow-2xl ring-1 ring-black/5 dark:ring-white/10'
+              : 'z-40',
+          )}
         >
-          <SidebarContent isMini={isMini} />
+          <SidebarContent isMini={renderVisualMini} />
         </aside>
       )}
 
-      <Sheet
-        open={sidebarCollapsed}
-        onOpenChange={(open) => {
-          if (open !== sidebarCollapsed) toggleSidebar();
-        }}
-      >
+      <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
         <SheetContent
           side="left"
           showCloseButton={false}
-          className="lg:hidden w-[var(--sidenav-width)] max-w-[85vw] border-0 p-0 gap-0"
+          data-sidebar-shell="drawer"
+          className={cn(
+            'w-[var(--sidenav-width)] max-w-[85vw] border-0 p-0 gap-0',
+            !allowDesktopDrawer && 'lg:hidden',
+          )}
         >
-          <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
-          <SidebarContent isMini={false} onNavigate={toggleSidebar} />
+          <SheetTitle className="sr-only">Navigation Drawer</SheetTitle>
+          <SidebarContent
+            isMini={false}
+            isDrawer
+            onCloseDrawer={() => setDrawerOpen(false)}
+          />
         </SheetContent>
       </Sheet>
-
-      {isHidden && (
-        <Button
-          variant="outline"
-          size="icon-sm"
-          onClick={toggleSidebar}
-          aria-label="Open Navigation Menu"
-          className="fixed bottom-4 left-4 z-40 hidden lg:flex rounded-full shadow-md"
-        >
-          <Menu className="h-4 w-4" />
-        </Button>
-      )}
     </>
   );
 }

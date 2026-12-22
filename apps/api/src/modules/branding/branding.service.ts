@@ -142,7 +142,7 @@ export class BrandingService {
       defaultSidebarColor: dto.defaultSidebarColor ?? current.theme.defaultSidebarColor ?? 'light',
       defaultTopbarColor: dto.defaultTopbarColor ?? current.theme.defaultTopbarColor ?? 'white',
       defaultThemeColor: dto.defaultThemeColor ?? current.theme.defaultThemeColor ?? 'primary',
-      defaultDensity: dto.defaultDensity ?? current.theme.defaultDensity ?? 'comfortable',
+      defaultDensity: dto.defaultDensity ?? current.theme.defaultDensity ?? 'compact',
       defaultBorderRadius: dto.defaultBorderRadius ?? current.theme.defaultBorderRadius ?? 'default',
       enforceOrgPalette: dto.enforceOrgPalette ?? current.theme.enforceOrgPalette ?? false,
     };

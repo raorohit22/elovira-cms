@@ -33,9 +33,9 @@ import {
 import { useAuthStore } from "@/store/auth";
 import { isRouteAuthorized, resolveDefaultLandingRoute } from "@/config/route-permissions";
 import { DemoRoleQuickSelect } from "./DemoRoleQuickSelect";
-import facebookIcon from "@/assets/img/icons/facebook-logo.svg";
-import googleIcon from "@/assets/img/icons/google-logo.svg";
-import appleIcon from "@/assets/img/icons/apple-logo.svg";
+// import facebookIcon from "@/assets/img/icons/facebook-logo.svg";
+// import googleIcon from "@/assets/img/icons/google-logo.svg";
+// import appleIcon from "@/assets/img/icons/apple-logo.svg";
 
 export interface LoginFormProps {
   /** Target route path for forgot password recovery */
@@ -48,7 +48,6 @@ export interface LoginFormProps {
 
 export const LoginForm: React.FC<LoginFormProps> = ({
   forgotPasswordPath,
-  registerPath,
   redirectTo,
 }) => {
   const navigate = useNavigate();
@@ -221,15 +220,15 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           </Button>
 
           {/* "OR" Divider */}
-          <div className="relative my-4 flex items-center justify-center">
+          {/* <div className="relative my-4 flex items-center justify-center">
             <div className="w-full border-t border-slate-200 dark:border-slate-800" />
             <span className="absolute bg-white dark:bg-slate-900 px-3 text-[11px] font-medium text-slate-400 uppercase tracking-wider">
               OR
             </span>
-          </div>
+          </div> */}
 
           {/* Social Sign-in Buttons */}
-          <div className="flex items-center justify-between gap-3 pt-1">
+          {/* <div className="flex items-center justify-between gap-3 pt-1">
             <Button
               type="button"
               variant="outline"
@@ -254,10 +253,10 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             >
               <img src={appleIcon} alt="Apple" className="w-4 h-4" />
             </Button>
-          </div>
+          </div> */}
 
           {/* Register Prompt */}
-          <div className="text-center pt-2">
+          {/* <div className="text-center pt-2">
             <p className="text-xs text-slate-600 dark:text-slate-400">
               Don’t have an account yet?{" "}
               <Link
@@ -267,7 +266,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
                 Register
               </Link>
             </p>
-          </div>
+          </div> */}
         </form>
       </CardContent>
     </Card>

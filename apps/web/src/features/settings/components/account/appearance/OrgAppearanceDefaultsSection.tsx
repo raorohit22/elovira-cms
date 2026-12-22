@@ -37,7 +37,7 @@ interface BrandingThemePayload {
   accentColor: string;
   defaultThemeMode: 'light' | 'dark' | 'system';
   defaultLayoutMode: 'default' | 'mini' | 'hidden' | 'full-width' | 'horizontal';
-  defaultDensity: 'comfortable' | 'compact';
+  defaultDensity: 'comfortable' | 'compact' | 'ultra-compact';
   defaultBorderRadius: 'sharp' | 'default' | 'rounded';
   enforceOrgPalette: boolean;
 }
@@ -64,7 +64,7 @@ export const OrgAppearanceDefaultsSection: React.FC = () => {
       accentColor: data?.theme?.accentColor || branding.accentColor || '#f59e0b',
       defaultThemeMode: data?.theme?.defaultThemeMode || 'light',
       defaultLayoutMode: data?.theme?.defaultLayoutMode || 'default',
-      defaultDensity: data?.theme?.defaultDensity || 'comfortable',
+      defaultDensity: data?.theme?.defaultDensity || 'compact',
       defaultBorderRadius: data?.theme?.defaultBorderRadius || 'default',
       enforceOrgPalette: Boolean(data?.theme?.enforceOrgPalette),
     }),

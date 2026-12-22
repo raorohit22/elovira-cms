@@ -80,7 +80,88 @@ export function applyGlobalFilter<TData>(
 }
 
 /**
- * Filters rows using column-specific filter state criteria.
+ * Resolves a human-readable column label from column metadata, string header, or formatted ID.
+ */
+export function getColumnDisplayLabel<TData>(col: CustomColumnDef<TData, unknown>, index: number): string {
+  if (col.meta?.label) return col.meta.label
+  if (typeof col.header === "string" && col.header.trim()) return col.header
+  const id = getColumnId(col, index)
+  return id
+    .replace(/([A-Z])/g, " $1")
+    .replace(/[_.-]+/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .trim()
+}
+
+/**
+ * Resolves ordered column definitions while keeping `select` first and `actions` last if unpinned in order.
+ */
+export function orderColumnDefs<TData>(
+  columns: CustomColumnDef<TData, unknown>[],
+  columnOrder: string[]
+): CustomColumnDef<TData, unknown>[] {
+  if (!columnOrder || columnOrder.length === 0) return columns
+  const byId = new Map<string, CustomColumnDef<TData, unknown>>()
+  const fallbackIds: string[] = []
+  columns.forEach((c, idx) => {
+    const id = getColumnId(c, idx)
+    byId.set(id, c)
+    fallbackIds.push(id)
+  })
+  const ordered: CustomColumnDef<TData, unknown>[] = []
+  const seen = new Set<string>()
+  for (const id of columnOrder) {
+    const col = byId.get(id)
+    if (col && !seen.has(id)) {
+      ordered.push(col)
+      seen.add(id)
+    }
+  }
+  for (const id of fallbackIds) {
+    if (!seen.has(id)) {
+      const col = byId.get(id)
+      if (col) ordered.push(col)
+    }
+  }
+  return ordered
+}
+
+function matchesColumnOperator(cellVal: unknown, filter: ColumnFilterState): boolean {
+  const op = filter.operator ?? "contains"
+  const rawStr = cellVal === null || cellVal === undefined ? "" : String(cellVal)
+  const lowerVal = rawStr.toLowerCase()
+  const lowerTarget = filter.value === undefined || filter.value === null ? "" : String(filter.value).toLowerCase()
+
+  switch (op) {
+    case "is_empty":
+      return rawStr.trim() === ""
+    case "not_empty":
+      return rawStr.trim() !== ""
+    case "not_contains":
+      return !lowerVal.includes(lowerTarget)
+    case "equals":
+      return typeof filter.value === "string" ? lowerVal === lowerTarget : cellVal === filter.value
+    case "not_equals":
+      return typeof filter.value === "string" ? lowerVal !== lowerTarget : cellVal !== filter.value
+    case "starts_with":
+      return lowerVal.startsWith(lowerTarget)
+    case "ends_with":
+      return lowerVal.endsWith(lowerTarget)
+    case "any_of": {
+      const list = Array.isArray(filter.value)
+        ? filter.value.map((v) => String(v).trim().toLowerCase())
+        : lowerTarget.split(",").map((v) => v.trim()).filter(Boolean)
+      return list.length === 0 || list.includes(lowerVal)
+    }
+    case "contains":
+    default:
+      if (filter.value === undefined || filter.value === "") return true
+      return typeof filter.value === "string" ? lowerVal.includes(lowerTarget) : cellVal === filter.value
+  }
+}
+
+/**
+ * Filters rows using column-specific filter state criteria and optional rule operators.
  */
 export function applyColumnFilters<TData>(
   data: TData[],
@@ -97,13 +178,7 @@ export function applyColumnFilters<TData>(
       const colDef = colMap.get(filter.id)
       if (!colDef) return true
       const cellVal = getRecordValue(row, colDef)
-      if (filter.value === undefined || filter.value === "") return true
-
-      if (typeof filter.value === "string") {
-        const strVal = String(cellVal ?? "").toLowerCase()
-        return strVal.includes(filter.value.toLowerCase())
-      }
-      return cellVal === filter.value
+      return matchesColumnOperator(cellVal, filter)
     })
   })
 }

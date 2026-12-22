@@ -23,7 +23,7 @@ function EmptyState({
     <div
       data-slot="empty-state"
       className={cn(
-        "flex flex-col items-center justify-center gap-2 px-4 py-10 text-center",
+        "flex flex-col items-center justify-center gap-[var(--density-card-header-gap,0.5rem)] px-[var(--density-card-p,1rem)] py-[calc(var(--density-card-p,1rem)*1.75)] text-center",
         className
       )}
       {...props}

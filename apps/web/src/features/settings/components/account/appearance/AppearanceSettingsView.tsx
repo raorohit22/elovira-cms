@@ -24,6 +24,7 @@ import { useLayoutStore } from '@/store/layout';
 import { AccessibilitySection } from './AccessibilitySection';
 import { LayoutInterfaceSection } from './LayoutInterfaceSection';
 import { OrgAppearanceDefaultsSection } from './OrgAppearanceDefaultsSection';
+import { SavedTableViewsManagerCard } from './SavedTableViewsManagerCard';
 import { ThemeAppearanceSection } from './ThemeAppearanceSection';
 
 export const AppearanceSettingsView: React.FC = () => {
@@ -43,10 +44,26 @@ export const AppearanceSettingsView: React.FC = () => {
     topbarColor,
     themeColor,
     contentDensity,
+    tableRowDensity,
+    defaultPageSize,
+    pageWidthMode,
+    defaultFilterBehavior,
+    dashboardDensity,
+    toolbarMode,
     borderRadius,
     reducedMotion,
     highContrast,
     fontScale,
+    sidebarWidth,
+    compactSidebarWidth,
+    miniHoverExpand,
+    stickyHeader,
+    fullWidthWorkspace,
+    groupExpansionMode,
+    rememberExpandedGroups,
+    navDensity,
+    showNavIcons,
+    showNavBadges,
     resetTheme,
   } = useLayoutStore();
 
@@ -57,10 +74,26 @@ export const AppearanceSettingsView: React.FC = () => {
     topbarColor,
     themeColor,
     contentDensity,
+    tableRowDensity,
+    defaultPageSize,
+    pageWidthMode,
+    defaultFilterBehavior,
+    dashboardDensity,
+    toolbarMode,
     borderRadius,
     reducedMotion,
     highContrast,
     fontScale,
+    sidebarWidth,
+    compactSidebarWidth,
+    miniHoverExpand,
+    stickyHeader,
+    fullWidthWorkspace,
+    groupExpansionMode,
+    rememberExpandedGroups,
+    navDensity,
+    showNavIcons,
+    showNavBadges,
   };
 
   const buildOrgOverrideDefaults = (): Partial<PersistedAppearancePreferences> => ({
@@ -127,7 +160,19 @@ export const AppearanceSettingsView: React.FC = () => {
                 Layout: {layoutMode}
               </Badge>
               <Badge variant="outline" className="text-[11px] rounded-xs">
+                Width: {layoutMode === 'full-width' || fullWidthWorkspace ? 'Edge-to-Edge' : pageWidthMode === 'wide' ? 'Wide (1440px)' : 'Standard'}
+              </Badge>
+              <Badge variant="outline" className="text-[11px] rounded-xs">
                 Density: {contentDensity}
+              </Badge>
+              <Badge variant="outline" className="text-[11px] rounded-xs">
+                Rows: {tableRowDensity} ({defaultPageSize}/pg)
+              </Badge>
+              <Badge variant="outline" className="text-[11px] rounded-xs">
+                Dashboard: {dashboardDensity}
+              </Badge>
+              <Badge variant="outline" className="text-[11px] rounded-xs">
+                Toolbar: {toolbarMode}
               </Badge>
               <Badge variant="outline" className="text-[11px] rounded-xs">
                 Radius: {borderRadius}
@@ -183,6 +228,7 @@ export const AppearanceSettingsView: React.FC = () => {
           <TabsContent value="personal" className="space-y-4 mt-4">
             <ThemeAppearanceSection />
             <LayoutInterfaceSection />
+            <SavedTableViewsManagerCard />
             <AccessibilitySection />
           </TabsContent>
 
@@ -194,6 +240,7 @@ export const AppearanceSettingsView: React.FC = () => {
         <div className="space-y-4">
           <ThemeAppearanceSection />
           <LayoutInterfaceSection />
+          <SavedTableViewsManagerCard />
           <AccessibilitySection />
         </div>
       )}

@@ -59,7 +59,7 @@ export function NotificationDropdown() {
           variant="ghost"
           size="icon-sm"
           data-title="Notifications"
-          className="relative border border-[var(--topbar-border)] text-[var(--topbar-fg)] hover:bg-[var(--topbar-fg)]/10 hover:text-[var(--topbar-fg)] transition-colors"
+          className="relative border border-[var(--topbar-control-border)] bg-[var(--topbar-control-bg)] text-[var(--topbar-fg)] hover:bg-[var(--topbar-hover-bg)] hover:text-[var(--topbar-hover-fg)] transition-colors"
         >
           <Bell className="h-4 w-4" />
           {unreadCount > 0 && (

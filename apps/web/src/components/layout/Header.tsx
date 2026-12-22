@@ -1,254 +1,164 @@
 /**
- * Top Application Header Navigation Bar
- *
- * Sticky header component providing global interaction controls:
- * - Mobile sidebar drawer toggle with directional icons based on layout state.
- * - Global application search bar with shortcut key badge (Command / Ctrl).
- * - Calendar and Settings navigation shortcuts.
- * - Light / Dark mode quick-toggle button with sun/moon icon state.
- * - Clinical notification dropdown drawer.
- * - User authentication profile dropdown.
- *
- * The background and border colors adapt reactively using CSS custom properties
- * (`--topbar-bg`, `--topbar-border`, `--topbar-fg`).
- *
+ * @fileoverview Top Application Header Navigation Bar
  * @module components/layout/Header
+ * @description
+ * Global command header providing:
+ * - Breakpoint-aware slide-over drawer toggle (`hidden` desktop + all `< lg` viewports).
+ * - Desktop sidebar rail collapse toggle (`default` and `full-width` modes).
+ * - High-contrast search bar, organization/branch/locale selectors, calendar, notifications, and profile.
  */
 
-import { useLayoutStore } from "@/store/layout";
-import { useEnterpriseContext } from "@/store/enterprise-context";
-import { useAuthStore } from "@/store/auth";
-import { useQuery } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api-client";
 import {
-  Search,
   Calendar,
-  Settings,
-  Moon,
-  Sun,
   Command,
-  ArrowRight,
-  ListSortDescendingIcon,
-  Globe,
-  MapPin,
-  Building2,
-} from "lucide-react";
-import { Link } from "react-router";
-import {
-  Button,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@elovira/ui";
-import { cn } from "@/lib/utils";
-import { usePermissions } from "@/hooks/use-permissions";
-import { resolveDefaultLandingRoute } from "@/config/route-permissions";
-import { ProfileDropdown } from "@/components/common/ProfileDropdown";
-import { NotificationDropdown } from "@/components/common/NotificationDropdown";
-import { FastLockButton } from "@/features/fast-lock/components/FastLockButton";
-import { BrandLogo } from "@/components/common/BrandLogo";
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+} from 'lucide-react';
+import { Link } from 'react-router';
+import { Button, Input } from '@elovira/ui';
+import { BrandLogo } from '@/components/common/BrandLogo';
+import { NotificationDropdown } from '@/components/common/NotificationDropdown';
+import { ProfileDropdown } from '@/components/common/ProfileDropdown';
+import { resolveDefaultLandingRoute } from '@/config/route-permissions';
+import { resolveShellGeometry } from '@/features/layout-engine/layout-config';
+import { usePermissions } from '@/hooks/use-permissions';
+import { cn } from '@/lib/utils';
+import { useLayoutStore } from '@/store/layout';
+import { HeaderScopeSelectors } from './HeaderScopeSelectors';
 
-/**
- * Top application header navigation bar.
- */
+const DARK_TOPBAR_SURFACES = new Set(['topbar2', 'topbar3', 'topbar5', 'topbar6']);
+
+/** Top application header bar aligned with centralized shell geometry and WCAG surface contrast. */
 export function Header() {
-  const {
+  const layoutMode = useLayoutStore((s) => s.layoutMode);
+  const resolvedTheme = useLayoutStore((s) => s.resolvedTheme);
+  const topbarColor = useLayoutStore((s) => s.topbarColor);
+  const stickyHeader = useLayoutStore((s) => s.stickyHeader);
+  const drawerOpen = useLayoutStore((s) => s.drawerOpen);
+  const toggleDrawer = useLayoutStore((s) => s.toggleDrawer);
+  const desktopSidebarCollapsed = useLayoutStore((s) => s.desktopSidebarCollapsed);
+  const toggleDesktopCollapse = useLayoutStore((s) => s.toggleDesktopCollapse);
+  const sidebarHovered = useLayoutStore((s) => s.sidebarHovered);
+  const miniHoverExpand = useLayoutStore((s) => s.miniHoverExpand);
+  const fullWidthWorkspace = useLayoutStore((s) => s.fullWidthWorkspace);
+  const sidebarWidth = useLayoutStore((s) => s.sidebarWidth);
+  const compactSidebarWidth = useLayoutStore((s) => s.compactSidebarWidth);
+
+  const geometry = resolveShellGeometry({
     layoutMode,
-    toggleSidebar,
-    resolvedTheme,
-    setThemeMode,
-    sidebarCollapsed,
-    topbarColor,
-  } = useLayoutStore();
-  const {
-    activeLocale,
-    setActiveLocale,
-    selectedBranchId,
-    setSelectedBranchId,
-    bootstrapEnterpriseContext,
-  } = useEnterpriseContext();
-  const {
-    availableTenants,
-    switchTenant,
-    setSelectedBranchId: setAuthBranchId,
-  } = useAuthStore();
-  const { user, hasPermission } = usePermissions();
-  const canReadBranches = hasPermission("clinic:branches:read");
-  const { data: branches = [] } = useQuery<Array<{ id: string; name: string; code: string }>>({
-    queryKey: ["header-branches"],
-    queryFn: () => apiClient.get<Array<{ id: string; name: string; code: string }>>("/clinic/branches"),
-    enabled: canReadBranches,
-    staleTime: 60_000,
-    retry: false,
+    desktopSidebarCollapsed,
+    sidebarHovered,
+    miniHoverExpand,
+    fullWidthWorkspace,
+    sidebarWidth,
+    compactSidebarWidth,
   });
-  const canAccessAllBranches = Boolean(
-    user?.isSuperAdmin || !user?.allowedBranches || user.allowedBranches.includes("*"),
-  );
-  const authorizedBranches = canAccessAllBranches
-    ? branches
-    : branches.filter((b) => user!.allowedBranches!.includes(b.id));
-  const activeBranchValue =
-    selectedBranchId || (canAccessAllBranches ? "" : authorizedBranches[0]?.id || "");
 
-  const handleBranchChange = (branchId: string) => {
-    setSelectedBranchId(branchId);
-    setAuthBranchId(branchId || null);
-  };
-
-  const handleTenantChange = async (tenantId: string) => {
-    await switchTenant(tenantId);
-    setSelectedBranchId("");
-    await bootstrapEnterpriseContext();
-  };
-  const isMini = layoutMode === "mini";
+  const { user, hasPermission } = usePermissions();
   const homePath = resolveDefaultLandingRoute(user);
-  const calendarTarget = hasPermission("clinic:appointments:read")
-    ? "/receptionist-appointment-calendar"
-    : hasPermission("clinic:doctor-portal:read")
-      ? "/doctors-schedules"
-      : "/profile";
-  const settingsTarget = hasPermission("branding:read") ? "/organization-settings" : "/profile-settings";
+  const calendarTarget = hasPermission('clinic:appointments:read')
+    ? '/receptionist-appointment-calendar'
+    : hasPermission('clinic:doctor-portal:read')
+      ? '/doctors-schedules'
+      : '/profile';
+
+  const isDesktopHiddenMode = geometry.navigationKind === 'hidden-drawer';
+  const topbarLogoSurface: 'light' | 'dark' =
+    DARK_TOPBAR_SURFACES.has(topbarColor) || (topbarColor === 'white' && resolvedTheme === 'dark')
+      ? 'dark'
+      : 'light';
+
+  const triggerBtnClass =
+    'rounded-full border border-[var(--topbar-control-border)] bg-[var(--topbar-control-bg)] text-[var(--topbar-fg)] hover:bg-[var(--topbar-hover-bg)] hover:text-[var(--topbar-hover-fg)] transition-colors';
+  const actionBtnClass =
+    'border border-[var(--topbar-control-border)] bg-[var(--topbar-control-bg)] text-[var(--topbar-fg)] hover:bg-[var(--topbar-hover-bg)] hover:text-[var(--topbar-hover-fg)] transition-colors';
 
   return (
     <header
-      style={{ background: "var(--topbar-bg)" }}
-      className="sticky top-0 z-50 flex h-[var(--topbar-height)] w-full items-center justify-between border-b border-[var(--topbar-border)] px-5 transition-all duration-300"
+      data-topbar-sticky={stickyHeader ? 'true' : 'false'}
+      style={{ background: 'var(--topbar-bg)' }}
+      className={cn(
+        'z-30 flex h-[var(--topbar-height)] w-full items-center justify-between border-b border-[var(--topbar-border)] px-5 transition-all duration-200',
+        stickyHeader ? 'sticky top-0' : 'relative',
+      )}
     >
-      <div className="flex items-center gap-3 flex-1">
-        {/* Horizontal Layout Logo (Desktop) */}
-        {layoutMode === "horizontal" && (
+      <div className="flex items-center gap-3 flex-1 min-w-0">
+        {geometry.navigationKind === 'horizontal' && (
           <Link to={homePath} className="hidden lg:flex items-center mr-2 flex-shrink-0">
-            <BrandLogo
-              variant="compact"
-              surface={resolvedTheme === "dark" || (topbarColor !== "white" && topbarColor !== "topbar1") ? "dark" : "light"}
-              className="h-[30px]"
-            />
+            <BrandLogo variant="compact" surface={topbarLogoSurface} className="h-[30px]" />
           </Link>
         )}
 
-        {/* Sidebar Mobile / Full-Width / Hidden / Horizontal Button */}
-        <Button
-          onClick={toggleSidebar}
-          size="icon-xs"
-          className={cn(
-            "rounded-full bg-[var(--color-muted)] text-[var(--color-foreground)] hover:bg-[var(--color-primary)] hover:text-[var(--color-background)] transition-colors",
-            layoutMode === "hidden" && sidebarCollapsed
-              ? "hidden"
-              : layoutMode === "full-width" || layoutMode === "hidden"
-                ? "flex"
-                : "lg:hidden",
-          )}
-          data-title="Toggle Sidebar"
-        >
-          {isMini || layoutMode === "hidden" ? (
-            <ArrowRight className="h-4 w-4" />
-          ) : (
-            <ListSortDescendingIcon className="h-4 w-4 scale-x-[-1]" />
-          )}
-        </Button>
+        {geometry.showHeaderDrawerButton && (
+          <Button
+            type="button"
+            onClick={toggleDrawer}
+            size="icon-xs"
+            data-testid="header-drawer-toggle"
+            aria-label={drawerOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={drawerOpen}
+            data-title="Navigation Menu (Alt+B)"
+            className={cn(triggerBtnClass, isDesktopHiddenMode ? 'flex' : 'flex lg:hidden')}
+          >
+            <Menu className="h-4 w-4" />
+          </Button>
+        )}
 
-        {/* Global Search */}
+        {geometry.showHeaderCollapseButton && (
+          <Button
+            type="button"
+            onClick={toggleDesktopCollapse}
+            size="icon-xs"
+            data-testid="header-collapse-toggle"
+            aria-label={desktopSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!desktopSidebarCollapsed}
+            data-title={
+              desktopSidebarCollapsed ? 'Expand Sidebar (Alt+B)' : 'Collapse Sidebar (Alt+B)'
+            }
+            className={cn(triggerBtnClass, 'hidden lg:flex')}
+          >
+            {desktopSidebarCollapsed ? (
+              <PanelLeftOpen className="h-4 w-4" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" />
+            )}
+          </Button>
+        )}
+
         <div className="hidden lg:flex relative items-center">
-          <Search className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute left-2.5 h-4 w-4 text-[var(--topbar-muted)]" />
           <Input
             type="text"
             placeholder="Search"
-            className="h-8 w-53! bg-background/50 pl-8 pr-8 text-xs text-[var(--topbar-fg)] placeholder:text-[var(--topbar-fg)]/60 shadow-xs border-[var(--topbar-border)] focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary transition-colors"
+            className="h-8 w-53! bg-[var(--topbar-control-bg)] pl-8 pr-8 text-xs text-[var(--topbar-fg)] placeholder:text-[var(--topbar-muted)] shadow-xs border-[var(--topbar-control-border)] focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary transition-colors"
           />
-          <div className="absolute right-1.5 flex h-[22px] w-[22px] items-center justify-center rounded bg-background shadow-[0_1px_2px_rgba(0,0,0,0.1)]">
-            <Command className="h-3.5 w-3.5 text-foreground" />
+          <div className="absolute right-1.5 flex h-[22px] w-[22px] items-center justify-center rounded border border-[var(--topbar-control-border)] bg-[var(--topbar-bg)] shadow-2xs">
+            <Command className="h-3.5 w-3.5 text-[var(--topbar-fg)]" />
           </div>
         </div>
       </div>
 
       <div className="flex items-center gap-2">
-        {/* Mobile Search */}
         <Button
           variant="ghost"
           size="icon-sm"
-          className="lg:hidden border border-[var(--topbar-border)] text-[var(--topbar-fg)] hover:bg-[var(--topbar-fg)]/10 hover:text-[var(--topbar-fg)] transition-colors"
+          className={cn('lg:hidden', actionBtnClass)}
           data-title="Search"
+          aria-label="Search"
         >
           <Search className="h-4 w-4" />
         </Button>
 
-        {/* Enterprise Tenant & Branch Switcher + Multilingual Selector */}
-        <div className="hidden md:flex items-center gap-2 mr-1">
-          {availableTenants.length > 1 && user && (
-            <Select value={user.tenantId} onValueChange={(v) => void handleTenantChange(v)}>
-              <SelectTrigger
-                size="sm"
-                aria-label="Active Organization"
-                className="h-8 max-w-[165px] gap-1.5 rounded-xs border-[var(--topbar-border)] bg-background/60 px-2 text-xs shadow-none"
-              >
-                <Building2 className="h-3.5 w-3.5 text-primary shrink-0" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {availableTenants.map((t) => (
-                  <SelectItem key={t.tenantId} value={t.tenantId} className="text-xs">
-                    {t.tenantName || t.tenantId}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
+        <HeaderScopeSelectors />
 
-          {authorizedBranches.length > 0 && (
-            <Select
-              value={activeBranchValue || "__all__"}
-              onValueChange={(v) => handleBranchChange(v === "__all__" ? "" : v)}
-            >
-              <SelectTrigger
-                size="sm"
-                aria-label="Active Branch"
-                className="h-8 max-w-[165px] gap-1.5 rounded-xs border-[var(--topbar-border)] bg-background/60 px-2 text-xs shadow-none"
-              >
-                <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {canAccessAllBranches && (
-                  <SelectItem value="__all__" className="text-xs">
-                    All Branches
-                  </SelectItem>
-                )}
-                {authorizedBranches.map((b) => (
-                  <SelectItem key={b.id} value={b.id} className="text-xs">
-                    {b.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-
-          <Select value={activeLocale} onValueChange={(v) => void setActiveLocale(v)}>
-            <SelectTrigger
-              size="sm"
-              aria-label="Language"
-              className="h-8 w-[108px] gap-1.5 rounded-xs border-[var(--topbar-border)] bg-background/60 px-2 text-xs shadow-none"
-            >
-              <Globe className="h-3.5 w-3.5 text-primary shrink-0" />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="en-US" className="text-xs">EN</SelectItem>
-              <SelectItem value="es-ES" className="text-xs">ES</SelectItem>
-              <SelectItem value="ar-SA" className="text-xs">AR (RTL)</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Icon Buttons */}
         <div className="flex items-center gap-2">
           <Button
             asChild
             variant="ghost"
             size="icon-sm"
-            className="border border-[var(--topbar-border)] text-[var(--topbar-fg)] hover:bg-[var(--topbar-fg)]/10 hover:text-[var(--topbar-fg)] transition-colors"
+            className={actionBtnClass}
             data-title="Calendar"
           >
             <Link to={calendarTarget} aria-label="Calendar">
@@ -256,40 +166,9 @@ export function Header() {
             </Link>
           </Button>
 
-          <Button
-            asChild
-            variant="ghost"
-            size="icon-sm"
-            className="border border-[var(--topbar-border)] text-[var(--topbar-fg)] hover:bg-[var(--topbar-fg)]/10 hover:text-[var(--topbar-fg)] transition-colors"
-            data-title="Settings"
-          >
-            <Link to={settingsTarget} aria-label="Settings">
-              <Settings className="h-4 w-4" />
-            </Link>
-          </Button>
-
-          <FastLockButton />
-
-          <Button
-            onClick={() =>
-              setThemeMode(resolvedTheme === "light" ? "dark" : "light")
-            }
-            variant="ghost"
-            size="icon-sm"
-            className="hidden sm:flex border border-[var(--topbar-border)] text-[var(--topbar-fg)] hover:bg-[var(--topbar-fg)]/10 hover:text-[var(--topbar-fg)] transition-colors"
-            data-title={resolvedTheme === "dark" ? "Light Mode" : "Dark Mode"}
-          >
-            {resolvedTheme === "dark" ? (
-              <Sun className="h-4 w-4" />
-            ) : (
-              <Moon className="h-4 w-4" />
-            )}
-          </Button>
-
           <NotificationDropdown />
         </div>
 
-        {/* Profile Dropdown */}
         <ProfileDropdown />
       </div>
     </header>

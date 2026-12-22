@@ -15,6 +15,7 @@
     "./colors.css": "./src/colors.css",
     "./typography.css": "./src/typography.css",
     "./spacing.css": "./src/spacing.css",
+    "./density.css": "./src/density.css",
     "./radius.css": "./src/radius.css",
     "./shadows.css": "./src/shadows.css",
     "./themes/light.css": "./src/themes/light.css",

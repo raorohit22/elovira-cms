@@ -46,6 +46,24 @@ import {
 import type { Patient } from "../types/patient";
 import { PermissionGate } from "@/components/auth/PermissionGate";
 import { usePermissions } from "@/hooks/use-permissions";
+import { useModuleTableView } from "@/hooks/useModuleTableView";
+import type { DataTableSavedViewItem } from "@elovira/ui/data-table";
+import { downloadCSV } from "@elovira/ui/data-table";
+
+const PATIENT_PRESET_VIEWS: DataTableSavedViewItem[] = [
+  {
+    id: "preset_patients_available",
+    name: "Available Patients",
+    isPreset: true,
+    state: { columnFilters: [{ id: "status", value: "Available" }] },
+  },
+  {
+    id: "preset_patients_unavailable",
+    name: "Follow-up / Unavailable",
+    isPreset: true,
+    state: { columnFilters: [{ id: "status", value: "Unavailable" }] },
+  },
+];
 
 export interface PatientTableViewProps {
   patients: Patient[];
@@ -69,6 +87,10 @@ export const PatientTableView: React.FC<PatientTableViewProps> = ({
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
   const { hasPermission } = usePermissions();
+  const tableViewProps = useModuleTableView({
+    moduleKey: "clinic.patients",
+    presetViews: PATIENT_PRESET_VIEWS,
+  });
 
   const calendarRoute = hasPermission("clinic:doctor-portal:read")
     ? "/doctors-appointments"
@@ -121,7 +143,7 @@ export const PatientTableView: React.FC<PatientTableViewProps> = ({
  
  className="shrink-0"
  >
-                <Avatar className="w-10 h-10 rounded-full shrink-0 border border-slate-200 dark:border-slate-700">
+                <Avatar className="w-8 h-8 rounded-full shrink-0 border border-slate-200 dark:border-slate-700">
                   <AvatarImage
                     src={patient.avatar}
                     alt={patient.name}
@@ -346,6 +368,55 @@ export const PatientTableView: React.FC<PatientTableViewProps> = ({
       setGlobalFilter={setGlobalFilter}
       columnFilters={columnFilters}
       setColumnFilters={setColumnFilters}
+      bulkActions={(selected, clearSelection) => (
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          onClick={() => {
+            downloadCSV(
+              [
+                { id: "name", label: "Patient" },
+                { id: "phone", label: "Phone" },
+                { id: "lastVisit", label: "Last Visit" },
+                { id: "status", label: "Status" },
+              ],
+              selected as unknown as Record<string, unknown>[],
+              "selected-patients.csv"
+            );
+            clearSelection();
+          }}
+        >
+          Export Selected ({selected.length})
+        </Button>
+      )}
+      renderSubComponent={(row) => {
+        const p = row.original;
+        return (
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+            <div>
+              <span className="text-muted-foreground block">Patient</span>
+              <span className="font-semibold text-foreground">{p.name} ({p.age}, {p.gender})</span>
+            </div>
+            <div>
+              <span className="text-muted-foreground block">Attending Physician</span>
+              <span className="font-medium text-foreground">{p.doctor.name} — {p.doctor.specialization}</span>
+            </div>
+            <div>
+              <span className="text-muted-foreground block">Contact &amp; Address</span>
+              <span className="text-foreground">{p.phone} · {p.address}</span>
+            </div>
+            <div className="flex items-center sm:justify-end">
+              <Button asChild size="xs" variant="outline">
+                <Link to={withSearch("/clinic/patients/patient-details", { id: p.id })}>
+                  Open Patient Chart
+                </Link>
+              </Button>
+            </div>
+          </div>
+        );
+      }}
+      {...tableViewProps}
     />
   );
 };

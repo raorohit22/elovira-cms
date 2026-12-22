@@ -50,8 +50,12 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { NAVIGATION_REGISTRY, flattenNavigationItems } from '@/config/navigation';
 import { isRouteAuthorized } from '@/config/route-permissions';
 import { filterNavigationSections } from '@/lib/navigation-filter';
-import { SettingsSidebar } from '@/features/settings/components/layout/SettingsSidebar';
-import { resolveThemeMode } from '@/lib/appearance-runtime';
+import { SettingsLayout } from '@/features/settings/components/layout/SettingsLayout';
+import {
+  normalizeSidebarColor,
+  normalizeTopbarColor,
+  resolveThemeMode,
+} from '@/lib/appearance-runtime';
 import { useAuthStore } from '@/store/auth';
 import { useEnterpriseContext } from '@/store/enterprise-context';
 import { useLayoutStore } from '@/store/layout';
@@ -99,6 +103,8 @@ describe('Appearance & Personalization Settings Suite', () => {
     expect(resolveThemeMode('light')).toBe('light');
     expect(resolveThemeMode('dark')).toBe('dark');
     expect(resolveThemeMode('system')).toBe('light');
+    expect(normalizeSidebarColor('gradientsidebar1')).toBe('light');
+    expect(normalizeTopbarColor('gradienttopbar1')).toBe('white');
 
     const store = useLayoutStore.getState();
     store.setThemeMode('dark');
@@ -106,7 +112,13 @@ describe('Appearance & Personalization Settings Suite', () => {
     store.setSidebarColor('sidebar4');
     store.setTopbarColor('topbar3');
     store.setThemeColor('teal');
-    store.setContentDensity('compact');
+    store.setContentDensity('ultra-compact');
+    store.setTableRowDensity('compact');
+    store.setDefaultPageSize(50);
+    store.setPageWidthMode('wide');
+    store.setDefaultFilterBehavior('reset');
+    store.setDashboardDensity('ultra-compact');
+    store.setToolbarMode('expanded');
     store.setBorderRadius('rounded');
     store.setReducedMotion('reduce');
     store.setHighContrast(true);
@@ -119,7 +131,13 @@ describe('Appearance & Personalization Settings Suite', () => {
     expect(updated.sidebarColor).toBe('sidebar4');
     expect(updated.topbarColor).toBe('topbar3');
     expect(updated.themeColor).toBe('teal');
-    expect(updated.contentDensity).toBe('compact');
+    expect(updated.contentDensity).toBe('ultra-compact');
+    expect(updated.tableRowDensity).toBe('compact');
+    expect(updated.defaultPageSize).toBe(50);
+    expect(updated.pageWidthMode).toBe('wide');
+    expect(updated.defaultFilterBehavior).toBe('reset');
+    expect(updated.dashboardDensity).toBe('ultra-compact');
+    expect(updated.toolbarMode).toBe('expanded');
     expect(updated.borderRadius).toBe('rounded');
     expect(updated.reducedMotion).toBe('reduce');
     expect(updated.highContrast).toBe(true);
@@ -129,11 +147,13 @@ describe('Appearance & Personalization Settings Suite', () => {
     const reset = useLayoutStore.getState();
     expect(reset.themeMode).toBe('system');
     expect(reset.contentDensity).toBe('compact');
+    expect(reset.defaultPageSize).toBe(25);
+    expect(reset.pageWidthMode).toBe('standard');
     expect(reset.layoutMode).toBe('default');
     expect(reset.highContrast).toBe(false);
   });
 
-  it('exposes /appearance-settings across navigation, routes, and SettingsSidebar for all authenticated roles', () => {
+  it('exposes /appearance-settings across unified navigation & routes without rendering a second Settings sidebar', () => {
     const doctorUser = useAuthStore.getState().user!;
     expect(isRouteAuthorized('/appearance-settings', doctorUser)).toBe(true);
 
@@ -142,8 +162,15 @@ describe('Appearance & Personalization Settings Suite', () => {
     );
     expect(navPaths).toContain('/appearance-settings');
 
-    const sidebarHtml = withProviders(<SettingsSidebar />, '/appearance-settings');
-    expect(sidebarHtml).toContain('Appearance &amp; Personalization');
+    const settingsHtml = withProviders(
+      <SettingsLayout title="Appearance & Personalization">
+        <div>Appearance Body</div>
+      </SettingsLayout>,
+      '/appearance-settings',
+    );
+    expect(settingsHtml).toContain('Appearance &amp; Personalization');
+    expect(settingsHtml).not.toContain('Account Settings');
+    expect(settingsHtml).not.toContain('Website Settings');
   });
 
   it('shows Personal Preferences to clinicians and gates Organization Defaults & Branding via IAM permissions', () => {
@@ -151,7 +178,11 @@ describe('Appearance & Personalization Settings Suite', () => {
     expect(doctorHtml).toContain('Color Mode &amp; Theme Palette');
     expect(doctorHtml).toContain('Navigation &amp; Shell Layout');
     expect(doctorHtml).toContain('Interface Density &amp; Surface Geometry');
+    expect(doctorHtml).toContain('Ultra Compact');
+    expect(doctorHtml).toContain('Data Tables, Workspace Width &amp; Dashboard Preferences');
+    expect(doctorHtml).toContain('Saved Table Views &amp; Filter Presets');
     expect(doctorHtml).toContain('Accessibility &amp; Readability');
+    expect(doctorHtml).not.toContain('Gradient Schemes');
     expect(doctorHtml).not.toContain('Organization Defaults &amp; Branding');
 
     useAuthStore.setState({
