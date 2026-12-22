@@ -40,7 +40,7 @@ export const RegisterBasicView: React.FC = () => {
         {/* Brand Logo */}
         <div className="text-center mb-6">
           <Link to="/" className="inline-block">
-            <BrandLogo variant="primary" className="h-11 mx-auto" />
+            <BrandLogo variant="primary" className="mx-auto" />
           </Link>
         </div>
 

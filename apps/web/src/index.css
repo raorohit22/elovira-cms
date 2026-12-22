@@ -12,7 +12,7 @@
 @theme {
   --sidenav-width: 276px;
   --sidenav-width-sm: 70px;
-  --topbar-height: 55px;
+  --topbar-height: 60px;
 }
 
 @layer base {

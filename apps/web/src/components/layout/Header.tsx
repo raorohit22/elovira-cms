@@ -87,7 +87,7 @@ export function Header() {
       <div className="flex items-center gap-3 flex-1 min-w-0">
         {geometry.navigationKind === 'horizontal' && (
           <Link to={homePath} className="hidden lg:flex items-center mr-2 flex-shrink-0">
-            <BrandLogo variant="compact" surface={topbarLogoSurface} className="h-[30px]" />
+            <BrandLogo variant="compact" surface={topbarLogoSurface} />
           </Link>
         )}
 

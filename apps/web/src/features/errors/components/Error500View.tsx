@@ -43,7 +43,7 @@ export const Error500View: React.FC = () => {
         {/* Brand Logo */}
         <div className="mb-6">
           <Link to="/" className="inline-block">
-            <BrandLogo variant="primary" className="h-11 mx-auto" />
+            <BrandLogo variant="primary" className="mx-auto" />
           </Link>
         </div>
 

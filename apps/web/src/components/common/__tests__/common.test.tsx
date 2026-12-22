@@ -91,14 +91,17 @@ describe("@elovira/web common components", () => {
     const compactHtml = renderToStaticMarkup(<BrandLogo variant="compact" />);
     expect(compactHtml).toContain("elovira-logo-compact");
     expect(compactHtml).toContain("elovira-logo-compact-white");
+    expect(compactHtml).toContain("h-11");
     expect(compactHtml).toContain('alt="Elovira Healthcare"');
 
     const primaryHtml = renderToStaticMarkup(<BrandLogo variant="primary" />);
     expect(primaryHtml).toContain("elovira-logo-primary");
     expect(primaryHtml).toContain("elovira-logo-primary-white");
+    expect(primaryHtml).toContain("h-14 sm:h-16");
 
     const markHtml = renderToStaticMarkup(<BrandLogo variant="mark" />);
     expect(markHtml).toContain("elovira-icon-mark");
+    expect(markHtml).toContain("h-10 w-10");
 
     const darkSurfaceHtml = renderToStaticMarkup(<BrandLogo variant="compact" surface="dark" />);
     expect(darkSurfaceHtml).toContain("elovira-logo-compact-white");

@@ -190,7 +190,7 @@ export const LockScreen: React.FC = () => {
       {/* Top Bar: Branding & Clock */}
       <div className="mx-auto flex w-full max-w-5xl items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <BrandLogo variant="compact" className="h-8" />
+          <BrandLogo variant="compact" />
           <Badge variant="outline" className="hidden sm:inline-flex gap-1 text-[11px] rounded-xs">
             <ShieldCheck className="h-3 w-3 text-primary" />
             Protected Session

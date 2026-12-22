@@ -40,11 +40,12 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         src={eloviraIconMark}
         alt={resolvedAlt}
         decoding="async"
-        className={cn('h-8 w-8 object-contain', className)}
+        className={cn('h-10 w-10 object-contain', className)}
       />
     );
   }
 
+  const defaultSizeClass = variant === 'primary' ? 'h-14 sm:h-16 w-auto' : 'h-11 w-auto';
   const defaultLight = variant === 'primary' ? eloviraLogoPrimary : eloviraLogoCompact;
   const defaultDark = variant === 'primary' ? eloviraLogoPrimaryWhite : eloviraLogoCompactWhite;
   const lightSrc = branding.logoUrl || defaultLight;
@@ -56,7 +57,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         src={lightSrc}
         alt={resolvedAlt}
         decoding="async"
-        className={cn('h-8 w-auto object-contain', className)}
+        className={cn(defaultSizeClass, 'object-contain', className)}
       />
     );
   }
@@ -67,7 +68,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         src={darkSrc}
         alt={resolvedAlt}
         decoding="async"
-        className={cn('h-8 w-auto object-contain', className)}
+        className={cn(defaultSizeClass, 'object-contain', className)}
       />
     );
   }
@@ -78,7 +79,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         src={lightSrc}
         alt={resolvedAlt}
         decoding="async"
-        className={cn('h-9 w-auto object-contain', className)}
+        className={cn(defaultSizeClass, 'object-contain', className)}
       />
     );
   }
@@ -89,13 +90,13 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         src={lightSrc}
         alt={resolvedAlt}
         decoding="async"
-        className={cn('h-9 w-auto object-contain dark:hidden', className)}
+        className={cn(defaultSizeClass, 'object-contain dark:hidden', className)}
       />
       <img
         src={darkSrc}
         alt={resolvedAlt}
         decoding="async"
-        className={cn('h-9 w-auto object-contain hidden dark:block', className)}
+        className={cn(defaultSizeClass, 'object-contain hidden dark:block', className)}
       />
     </>
   );

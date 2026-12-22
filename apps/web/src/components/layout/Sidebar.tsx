@@ -101,7 +101,6 @@ function SidebarContent({
           <BrandLogo
             variant={isMini ? 'mark' : 'compact'}
             surface={logoSurface}
-            className="h-8"
           />
         </Link>
 

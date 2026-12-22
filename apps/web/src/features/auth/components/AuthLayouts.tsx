@@ -69,7 +69,7 @@ export const AuthCoverLayout: React.FC<AuthLayoutProps> = ({ children }) => {
           {/* Brand Logo */}
           <div className="text-center mb-6">
             <Link to="/" className="inline-block">
-              <BrandLogo variant="primary" className="h-11 mx-auto" />
+              <BrandLogo variant="primary" className="mx-auto" />
             </Link>
           </div>
 
@@ -122,7 +122,7 @@ export const AuthIllustrationLayout: React.FC<AuthIllustrationLayoutProps> = ({
           {/* Brand Logo */}
           <div className="text-center mb-6">
             <Link to="/" className="inline-block">
-              <BrandLogo variant="primary" className="h-11 mx-auto" />
+              <BrandLogo variant="primary" className="mx-auto" />
             </Link>
           </div>
 
@@ -168,7 +168,7 @@ export const AuthBasicLayout: React.FC<AuthLayoutProps> = ({ children }) => {
         {/* Brand Logo */}
         <div className="text-center mb-6">
           <Link to="/" className="inline-block">
-            <BrandLogo variant="primary" className="h-11 mx-auto" />
+            <BrandLogo variant="primary" className="mx-auto" />
           </Link>
         </div>
 

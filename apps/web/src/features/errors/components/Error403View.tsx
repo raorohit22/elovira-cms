@@ -38,7 +38,7 @@ export const Error403View: React.FC<{ requestedPath?: string }> = ({ requestedPa
       <div className="relative z-10 max-w-lg w-full flex flex-col items-center text-center my-auto py-8">
         <div className="mb-6">
           <Link to={safeLanding} className="inline-block">
-            <BrandLogo variant="primary" className="h-11 mx-auto" />
+            <BrandLogo variant="primary" className="mx-auto" />
           </Link>
         </div>
 

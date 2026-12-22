@@ -69,7 +69,7 @@ export const InvoiceDetailCard: React.FC<InvoiceDetailCardProps> = ({
       <CardContent className="p-4 md:p-6 space-y-5">
         <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
           <div>
-            <BrandLogo variant="primary" className="h-10" />
+            <BrandLogo variant="primary" className="h-12" />
           </div>
           <Badge className={`${badgeClass} border-0 py-1 px-2.5 rounded-sm text-xs font-medium shadow-none`}>
             {formatStatusText(invoice.status || "Issued")}
