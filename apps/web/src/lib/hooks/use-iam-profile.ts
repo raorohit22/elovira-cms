@@ -27,7 +27,21 @@ export function useMyProfile() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   return useQuery<EnrichedAuthUser>({
     queryKey: ['iam', 'me'],
-    queryFn: () => apiClient.get<EnrichedAuthUser>('/iam/me'),
+    queryFn: async () => {
+      const me = await apiClient.get<EnrichedAuthUser>('/iam/me');
+      useAuthStore.setState((state) => ({
+        user: state.user
+          ? {
+              ...state.user,
+              fullName: me.fullName || state.user.fullName,
+              roles: me.roles || state.user.roles,
+              roleDetails: me.roleDetails ?? state.user.roleDetails,
+              permissions: me.permissions || state.user.permissions,
+            }
+          : state.user,
+      }));
+      return me;
+    },
     enabled: isAuthenticated,
     staleTime: 60_000,
   });
@@ -46,7 +60,14 @@ export function useUpdateMyProfile() {
       qc.setQueryData(['iam', 'me'], updated);
       qc.invalidateQueries({ queryKey: ['iam', 'me'] });
       useAuthStore.setState((state) => ({
-        user: state.user ? { ...state.user, fullName: updated.fullName } : state.user,
+        user: state.user
+          ? {
+              ...state.user,
+              fullName: updated.fullName,
+              roles: updated.roles ?? state.user.roles,
+              roleDetails: updated.roleDetails ?? state.user.roleDetails,
+            }
+          : state.user,
       }));
     },
   });

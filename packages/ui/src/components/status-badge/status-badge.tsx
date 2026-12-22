@@ -20,6 +20,8 @@ export type StatusVariant =
 export interface StatusBadgeProps {
   /** Human-readable status text or workflow state label. */
   status: StatusVariant | string;
+  /** Optional explicit human label overriding formatted status text. */
+  label?: string;
   /** Optional explicit semantic tone override; otherwise derived from `status`. */
   tone?: StatusTone;
   /** Renders a small circular status dot beside the label. */
@@ -28,17 +30,48 @@ export interface StatusBadgeProps {
   className?: string;
 }
 
+const UPPERCASE_STATUS_TOKENS = new Set(["IP", "MFA", "OTP", "ID", "API", "PDF", "CSV", "HTML", "SMS"]);
+
+/** Converts raw machine tokens (`COMPLETED`, `PENDING_REVIEW`, `investigating`) into clean Title Case. */
+function formatStatusBadgeLabel(rawStatus: string): string {
+  const trimmed = rawStatus.trim();
+  if (!trimmed) return "";
+
+  const isMachineToken =
+    trimmed.includes("_") ||
+    trimmed.includes(":") ||
+    trimmed === trimmed.toLowerCase() ||
+    trimmed === trimmed.toUpperCase();
+
+  if (!isMachineToken) {
+    return trimmed;
+  }
+
+  return trimmed
+    .replace(/[:._]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .map((word) => {
+      const upper = word.toUpperCase();
+      if (UPPERCASE_STATUS_TOKENS.has(upper)) return upper;
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    })
+    .join(" ");
+}
+
 /**
  * Semantic token-driven status indicator badge built cleanly over `Badge`.
  */
 export function StatusBadge({
   status,
+  label,
   tone,
   showDot = true,
   className,
 }: StatusBadgeProps) {
   const resolvedTone = tone ?? resolveStatusTone(status);
   const { dot } = semanticStatusClasses[resolvedTone];
+  const displayLabel = label ?? formatStatusBadgeLabel(String(status));
 
   return (
     <Badge
@@ -53,7 +86,7 @@ export function StatusBadge({
           aria-hidden="true"
         />
       )}
-      {status}
+      {displayLabel}
     </Badge>
   );
 }

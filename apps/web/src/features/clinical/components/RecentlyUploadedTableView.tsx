@@ -23,6 +23,10 @@ import {
   TableHeader,
   TableRow,
 } from "@elovira/ui";
+import {
+  formatCategoryLabel,
+  formatStatusText,
+} from "@/lib/display-labels";
 import { Eye, FileText, Image as ImageIcon } from "lucide-react";
 import type { UploadedReport } from "../types/clinical";
 
@@ -81,7 +85,7 @@ export const RecentlyUploadedTableView: React.FC<RecentlyUploadedTableViewProps>
                   {report.patient.name}
                 </TableCell>
                 <TableCell className="py-3 px-4 whitespace-nowrap text-xs text-slate-600 dark:text-slate-400">
-                  {report.category}
+                  {formatCategoryLabel(report.category)}
                 </TableCell>
                 <TableCell className="py-3 px-4 whitespace-nowrap text-xs text-slate-500">
                   {report.uploadedTime}
@@ -95,7 +99,7 @@ export const RecentlyUploadedTableView: React.FC<RecentlyUploadedTableViewProps>
                         : "border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40"
                     }`}
                   >
-                    {report.status}
+                    {formatStatusText(report.status)}
                   </Badge>
                 </TableCell>
                 <TableCell className="py-3 px-4 whitespace-nowrap text-right">

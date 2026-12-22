@@ -9,6 +9,7 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PoolClient } from 'pg';
 import { v4 as uuidv4 } from 'uuid';
+import { RoleSummaryDto } from '@elovira/contracts';
 import { DatabaseService } from '../../../infrastructure/database/database.service';
 import { sanitizeSelfProfileMetadata } from '../services/iam-security.helpers';
 
@@ -16,6 +17,7 @@ export interface TenantMembershipSummary {
   tenantId: string;
   tenantName: string;
   roles: string[];
+  roleDetails?: RoleSummaryDto[];
   isDefault: boolean;
 }
 
@@ -28,6 +30,7 @@ export interface PersistedUserRecord {
   fullName: string;
   tenantId: string;
   roles: string[];
+  roleDetails?: RoleSummaryDto[];
   permissions: string[];
   isSuperAdmin: boolean;
   isActive: boolean;
@@ -45,6 +48,7 @@ export interface PersistedUserRecord {
 
 export interface PersistedRoleRecord {
   id: string;
+  code?: string;
   name: string;
   description?: string;
   isSystem?: boolean;
@@ -201,23 +205,39 @@ export class IamRepository {
     const meta = (row.metadata as Record<string, unknown>) || {};
 
     const membershipsRes = await client.query<Record<string, unknown>>(
-      `SELECT m.tenant_id, COALESCE(t.name, m.tenant_id) AS tenant_name, m.role_id, m.is_default
+      `SELECT m.tenant_id, COALESCE(t.name, m.tenant_id) AS tenant_name, m.role_id, m.is_default,
+              COALESCE(r.code, r.id) AS role_code, r.name AS role_name, COALESCE(r.is_system, false) AS role_is_system
        FROM user_tenant_memberships m
        LEFT JOIN tenants t ON t.id = m.tenant_id
-       WHERE m.user_id = $1 AND m.is_active = true`,
+       LEFT JOIN roles r ON r.id = m.role_id AND r.deleted_at IS NULL
+       WHERE m.user_id = $1 AND m.is_active = true
+       ORDER BY m.is_default DESC, COALESCE(r.priority, 100) ASC, r.name ASC`,
       [userId],
     );
 
     const membershipsMap = new Map<string, TenantMembershipSummary>();
     for (const m of membershipsRes.rows) {
       const tid = String(m.tenant_id);
+      const roleId = String(m.role_id);
       const existing = membershipsMap.get(tid) || {
         tenantId: tid,
         tenantName: String(m.tenant_name),
         roles: [],
+        roleDetails: [],
         isDefault: Boolean(m.is_default),
       };
-      existing.roles.push(String(m.role_id));
+      if (!existing.roles.includes(roleId)) {
+        existing.roles.push(roleId);
+      }
+      if (m.role_name && !existing.roleDetails?.some((rd) => rd.id === roleId)) {
+        existing.roleDetails = existing.roleDetails || [];
+        existing.roleDetails.push({
+          id: roleId,
+          code: String(m.role_code || roleId),
+          name: String(m.role_name),
+          isSystem: Boolean(m.role_is_system),
+        });
+      }
       membershipsMap.set(tid, existing);
     }
 
@@ -229,16 +249,29 @@ export class IamRepository {
         [userId],
       );
       if (Number(totalMemRes.rows[0]?.total || 0) === 0) {
-        const roleRes = await client.query<{ role_id: string; tenant_id: string }>(
-          `SELECT role_id, tenant_id FROM user_roles WHERE user_id = $1`,
+        const roleRes = await client.query<Record<string, unknown>>(
+          `SELECT ur.role_id, ur.tenant_id, COALESCE(r.code, r.id) AS role_code, r.name AS role_name, COALESCE(r.is_system, false) AS role_is_system
+           FROM user_roles ur
+           LEFT JOIN roles r ON r.id = ur.role_id AND r.deleted_at IS NULL
+           WHERE ur.user_id = $1
+           ORDER BY COALESCE(r.priority, 100) ASC, r.name ASC`,
           [userId],
         );
-        const legacyRoles = roleRes.rows.map((r) => r.role_id);
+        const legacyRoles = roleRes.rows.map((r) => String(r.role_id));
+        const legacyRoleDetails: RoleSummaryDto[] = roleRes.rows
+          .filter((r) => Boolean(r.role_name))
+          .map((r) => ({
+            id: String(r.role_id),
+            code: String(r.role_code || r.role_id),
+            name: String(r.role_name),
+            isSystem: Boolean(r.role_is_system),
+          }));
         const fallbackTid = String(row.tenant_id);
         membershipsMap.set(fallbackTid, {
           tenantId: fallbackTid,
           tenantName: fallbackTid,
           roles: legacyRoles,
+          roleDetails: legacyRoleDetails,
           isDefault: true,
         });
       }
@@ -246,6 +279,7 @@ export class IamRepository {
 
     const activeMembership = membershipsMap.get(activeTenantId);
     const roles = activeMembership?.roles || [];
+    const roleDetails = activeMembership?.roleDetails || [];
     // Derive SuperAdmin strictly from authoritative role assignments — never untrusted JSONB flags.
     const isSuperAdmin = roles.includes('role_superadmin');
 
@@ -275,6 +309,7 @@ export class IamRepository {
       fullName: `${row.first_name || ''} ${row.last_name || ''}`.trim() || String(row.email),
       tenantId: activeTenantId,
       roles,
+      roleDetails,
       permissions,
       isSuperAdmin,
       isActive: row.status === 'active',
@@ -308,13 +343,19 @@ export class IamRepository {
 
   /** Persists a new tenant-scoped role and its permission grants. */
   async createRole(role: PersistedRoleRecord): Promise<void> {
+    const derivedSlug = role.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    const roleCode = role.code || (derivedSlug ? `role_${derivedSlug}` : role.id);
     await this.dbService!.transaction(async (client) => {
       await client.query(`SELECT set_config('app.current_tenant_id', $1, true)`, [role.tenantId]);
       await client.query(
-        `INSERT INTO roles (id, name, description, is_system, tenant_id, created_at, updated_at)
-         VALUES ($1, $2, $3, false, $4, $5, $6)
-         ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, updated_at = EXCLUDED.updated_at`,
-        [role.id, role.name, role.description || '', role.tenantId, role.createdAt, role.updatedAt],
+        `INSERT INTO roles (id, code, name, description, is_system, tenant_id, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, false, $5, $6, $7)
+         ON CONFLICT (id) DO UPDATE SET
+           code = COALESCE(roles.code, EXCLUDED.code),
+           name = EXCLUDED.name,
+           description = EXCLUDED.description,
+           updated_at = EXCLUDED.updated_at`,
+        [role.id, roleCode, role.name, role.description || '', role.tenantId, role.createdAt, role.updatedAt],
       );
       for (const perm of role.permissions) {
         await client.query(
@@ -331,17 +372,18 @@ export class IamRepository {
   async listRoles(tenantId: string): Promise<PersistedRoleRecord[]> {
     return this.withIamBypass(async (client) => {
       const res = await client.query<Record<string, unknown>>(
-        `SELECT r.id, r.name, r.description, r.is_system, r.tenant_id, r.created_at, r.updated_at,
+        `SELECT r.id, COALESCE(r.code, r.id) AS code, r.name, r.description, r.is_system, r.tenant_id, r.created_at, r.updated_at,
                 COALESCE(array_agg(rp.permission) FILTER (WHERE rp.permission IS NOT NULL), '{}') AS permissions
          FROM roles r
          LEFT JOIN role_permissions rp ON r.id = rp.role_id
-         WHERE r.tenant_id = $1 OR r.tenant_id = 'system'
+         WHERE (r.tenant_id = $1 OR r.tenant_id = 'system') AND r.deleted_at IS NULL
          GROUP BY r.id`,
         [tenantId],
       );
 
       return res.rows.map((row) => ({
         id: String(row.id),
+        code: String(row.code || row.id),
         name: String(row.name),
         description: row.description ? String(row.description) : undefined,
         isSystem: Boolean(row.is_system),

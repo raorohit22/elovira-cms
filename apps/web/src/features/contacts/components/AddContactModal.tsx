@@ -38,7 +38,18 @@ export interface AddContactModalProps {
   setContactPhone: (val: string) => void;
   role: string;
   setRole: (val: string) => void;
+  roleOptions?: string[];
 }
+
+const DEFAULT_CONTACT_TYPES = [
+  "Doctor",
+  "Nurse",
+  "Receptionist",
+  "Pharmacist",
+  "Lab Technician",
+  "Admin",
+  "External Contact",
+];
 
 /**
  * AddContactModal Component
@@ -59,7 +70,9 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
   setContactPhone,
   role,
   setRole,
+  roleOptions,
 }) => {
+  const effectiveRoleOptions = roleOptions && roleOptions.length > 0 ? roleOptions : DEFAULT_CONTACT_TYPES;
   return (
     <Modal
       isOpen={isOpen}
@@ -156,8 +169,9 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
                 <SelectValue placeholder="Select type" />
               </SelectTrigger>
               <SelectContent className="z-[1100]">
-                <SelectItem value="Admin">Admin</SelectItem>
-                <SelectItem value="Salesman">Salesman</SelectItem>
+                {effectiveRoleOptions.map((opt) => (
+                  <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

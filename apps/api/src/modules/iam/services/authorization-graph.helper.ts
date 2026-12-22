@@ -21,6 +21,7 @@ export interface ExpandedInheritanceResult {
   inheritanceSources: Record<string, string[]>;
   matchedRoles: string[];
   inheritanceChain: string[];
+  inheritanceChainNames: string[];
 }
 
 export interface DagExpansionInput {
@@ -88,6 +89,7 @@ export function expandRoleInheritanceDag(input: DagExpansionInput): ExpandedInhe
   const sources: Record<string, string[]> = {};
   const matchedRoles = [...input.directRoleIds];
   const chain: string[] = [];
+  const chainNames: string[] = [];
 
   const edgesByChild = new Map<string, RoleInheritanceSpec[]>();
   for (const edge of input.inheritanceEdges) {
@@ -110,11 +112,13 @@ export function expandRoleInheritanceDag(input: DagExpansionInput): ExpandedInhe
 
   while (queue.length > 0) {
     const edge = queue.shift()!;
+    const childLabel = input.roleNames.get(edge.roleId) || edge.roleId;
     const parentLabel = input.roleNames.get(edge.parentRoleId) || edge.parentRoleId;
     const rawParentPerms = input.directPermsByRole.get(edge.parentRoleId) || [];
     const inheritedPerms = collectInheritedForEdge(rawParentPerms, edge);
 
     chain.push(`${edge.roleId}->${edge.parentRoleId}`);
+    chainNames.push(`${childLabel} -> ${parentLabel}`);
     for (const perm of inheritedPerms) {
       grantedSet.add(perm);
       const tag = `Inherited: ${parentLabel}`;
@@ -135,6 +139,7 @@ export function expandRoleInheritanceDag(input: DagExpansionInput): ExpandedInhe
     inheritanceSources: sources,
     matchedRoles,
     inheritanceChain: chain,
+    inheritanceChainNames: chainNames,
   };
 }
 

@@ -21,6 +21,7 @@ import {
 import type { Invoice } from "@/lib/hooks/use-billing";
 import logo from "@/assets/img/logo.svg";
 import logoWhite from "@/assets/img/logo-white.svg";
+import { formatStatusText } from "@/lib/display-labels";
 
 export interface InvoiceDetailCardProps {
   invoice?: Invoice | null;
@@ -73,7 +74,7 @@ export const InvoiceDetailCard: React.FC<InvoiceDetailCardProps> = ({
             <img src={logoWhite} className="hidden dark:block h-8" alt="Elovira" />
           </div>
           <Badge className={`${badgeClass} border-0 py-1 px-2.5 rounded-sm text-xs font-medium shadow-none`}>
-            {statusUpper.replace(/_/g, " ")}
+            {formatStatusText(invoice.status || "Issued")}
           </Badge>
         </div>
 

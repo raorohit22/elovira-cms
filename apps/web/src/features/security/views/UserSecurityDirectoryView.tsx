@@ -28,6 +28,7 @@ import {
   type SortingState,
 } from '@elovira/ui';
 import { usePermissions } from '@/hooks/use-permissions';
+import { resolveRoleTokensToNames } from '@/lib/role-display';
 import { useSecurityUsersQuery } from '../hooks/useSecurityCenter';
 import { IpBlockModal } from '../components/IpBlockModal';
 import { SecurityLayoutShell } from '../components/SecurityLayoutShell';
@@ -93,7 +94,7 @@ export const UserSecurityDirectoryView: React.FC = () => {
             return (
               <div className="space-y-0.5 text-[11px]">
                 <div className="flex flex-wrap gap-1">
-                  {u.roles.slice(0, 2).map((r) => (
+                  {resolveRoleTokensToNames(u.roles).slice(0, 2).map((r) => (
                     <Badge key={r} variant="secondary" className="text-[10px] rounded-xs">{r}</Badge>
                   ))}
                 </div>

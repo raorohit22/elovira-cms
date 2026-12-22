@@ -28,6 +28,8 @@ export interface AuditLogEntry {
   id: string;
   tenantId: string;
   actorId: string;
+  actorName?: string;
+  actorEmail?: string;
   action: string;
   resource: string;
   resourceId?: string;
@@ -209,20 +211,26 @@ export class AuditService {
     if (this.dbService?.getPool?.()) {
       try {
         const res = await this.dbService.query<Record<string, unknown>>(
-          `SELECT id, tenant_id, actor_id, action, resource_type, resource_id, ip_address, user_agent, changes, created_at
-           FROM audit_logs
-           WHERE ($2::boolean OR tenant_id = $1)
-           ORDER BY created_at DESC
+          `SELECT a.id, a.tenant_id, a.actor_id, a.action, a.resource_type, a.resource_id, a.ip_address, a.user_agent, a.changes, a.created_at,
+                  TRIM(u.first_name || ' ' || u.last_name) AS actor_name, u.email AS actor_email
+           FROM audit_logs a
+           LEFT JOIN users u ON u.id = a.actor_id
+           WHERE ($2::boolean OR a.tenant_id = $1)
+           ORDER BY a.created_at DESC
            LIMIT 250`,
           [tenantId, isSuperAdmin],
           tenantId,
         );
         return res.rows.map((r) => {
           const changes = (r.changes as Record<string, unknown>) || {};
+          const actorNameRaw = r.actor_name ? String(r.actor_name).trim() : '';
+          const actorEmail = r.actor_email ? String(r.actor_email).trim() : undefined;
           return {
             id: String(r.id),
             tenantId: String(r.tenant_id),
             actorId: String(r.actor_id),
+            actorName: actorNameRaw || actorEmail,
+            actorEmail,
             action: String(r.action),
             resource: String(r.resource_type),
             resourceId: r.resource_id ? String(r.resource_id) : undefined,

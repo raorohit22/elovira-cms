@@ -10,6 +10,18 @@
 
 import type { TenantId } from '@elovira/shared-types';
 
+/** Authoritative role presentation metadata sourced from the `roles` table. */
+export interface RoleSummaryDto {
+  /** Internal role primary identifier (`roles.id`). */
+  id: string;
+  /** Internal technical role code (`roles.code`). */
+  code: string;
+  /** Dynamic database display name (`roles.name`). */
+  name: string;
+  /** Whether the role is a built-in system role (`roles.is_system`). */
+  isSystem?: boolean;
+}
+
 /** Claims carried in a signed Elovira access token (JWT). */
 export interface AccessTokenClaims {
   /** Subject claim — unique user identifier. */

@@ -79,7 +79,30 @@ export class SecurityDirectoryRepository {
          COALESCE(he.employee_number, '') AS employee_number,
          COALESCE(hd.department_name, '') AS department_name,
          COALESCE(cb.name, '') AS branch_name,
-         COALESCE(ARRAY(SELECT DISTINCT r.name FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id), '{}') AS role_names,
+         COALESCE(
+           NULLIF(ARRAY(
+             SELECT DISTINCT r.name
+             FROM iam_user_role_assignments a
+             JOIN roles r ON r.id = a.role_id
+             WHERE a.user_id = u.id AND a.tenant_id = $1
+               AND a.is_active = true AND r.is_active = true AND r.deleted_at IS NULL
+               AND a.valid_from <= NOW() AND (a.valid_until IS NULL OR a.valid_until > NOW())
+           ), '{}'),
+           NULLIF(ARRAY(
+             SELECT DISTINCT r.name
+             FROM user_tenant_memberships m
+             JOIN roles r ON r.id = m.role_id
+             WHERE m.user_id = u.id AND m.tenant_id = $1 AND m.is_active = true
+               AND r.is_active = true AND r.deleted_at IS NULL
+           ), '{}'),
+           ARRAY(
+             SELECT DISTINCT r.name
+             FROM user_roles ur
+             JOIN roles r ON r.id = ur.role_id
+             WHERE ur.user_id = u.id AND r.deleted_at IS NULL
+           ),
+           '{}'
+         ) AS role_names,
          (SELECT s.ip_address FROM sessions s WHERE s.user_id = u.id AND s.is_revoked = false AND s.expires_at > NOW() ORDER BY s.last_activity_at DESC LIMIT 1) AS current_ip,
          (SELECT MAX(s.last_activity_at) FROM sessions s WHERE s.user_id = u.id AND s.is_revoked = false AND s.expires_at > NOW()) AS last_active_at,
          (SELECT COUNT(*)::int FROM sessions s WHERE s.user_id = u.id AND s.is_revoked = false AND s.expires_at > NOW()) AS active_session_count,

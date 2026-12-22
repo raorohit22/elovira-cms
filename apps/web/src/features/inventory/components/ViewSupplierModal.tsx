@@ -20,6 +20,7 @@ import {
   FileText,
 } from "lucide-react";
 import type { Supplier } from "../types/inventory";
+import { formatCategoryLabel, formatStatusText } from "@/lib/display-labels";
 
 export interface ViewSupplierModalProps {
   isOpen: boolean;
@@ -51,7 +52,7 @@ export const ViewSupplierModal: React.FC<ViewSupplierModalProps> = ({
                 : "border-slate-300 text-slate-500"
             }
           >
-            {supplier.status}
+            {formatStatusText(supplier.status)}
           </Badge>
         </div>
       }
@@ -68,7 +69,7 @@ export const ViewSupplierModal: React.FC<ViewSupplierModalProps> = ({
             <h3 className="font-semibold text-slate-900 dark:text-slate-100 text-base">
               {supplier.name}
             </h3>
-            <p className="text-xs text-slate-500">{supplier.category}</p>
+            <p className="text-xs text-slate-500">{formatCategoryLabel(supplier.category)}</p>
           </div>
         </div>
 

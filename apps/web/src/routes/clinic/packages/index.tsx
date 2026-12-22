@@ -28,6 +28,7 @@ import { CreatePackageModal } from "@/features/packages/CreatePackageModal";
 import { apiClient } from "@/lib/api-client";
 import { useServicePackages } from "@/lib/hooks/use-billing";
 import { usePatients } from "@/lib/hooks/use-patients";
+import { formatStatusText } from "@/lib/display-labels";
 
 interface PackageEnrollmentRow {
   id: string;
@@ -121,7 +122,7 @@ function ServicePackagesPage() {
                   <span className="text-[11px] font-mono text-slate-400">{pkg.code} &bull; {pkg.validityDays}d</span>
                 </div>
               </div>
-              <Badge variant="outline" className="text-[11px]">{pkg.status}</Badge>
+              <Badge variant="outline" className="text-[11px]">{formatStatusText(pkg.status)}</Badge>
             </div>
             <div className="text-xs text-slate-600 dark:text-slate-300">
               <p className="font-bold text-base text-slate-900 dark:text-white">${Number(pkg.finalPrice).toFixed(2)}</p>
@@ -181,7 +182,7 @@ function ServicePackagesPage() {
                       onClick={() => firstItem && redeemUnit.mutate({ enrollmentId: enr.id, itemCode: firstItem.itemCode })}
                       className="h-7 text-[11px] gap-1"
                     >
-                      <CheckCircle2 className="w-3 h-3" /> {canRedeem ? "Redeem 1 Session" : enr.status}
+                      <CheckCircle2 className="w-3 h-3" /> {canRedeem ? "Redeem 1 Session" : formatStatusText(enr.status)}
                     </Button>
                   </TableCell>
                 </TableRow>

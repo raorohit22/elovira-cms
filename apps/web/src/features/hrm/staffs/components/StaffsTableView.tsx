@@ -31,7 +31,9 @@ import {
 } from "@elovira/ui";
 import { Eye, Edit, Trash2, User, MoreVertical } from "lucide-react";
 import { PermissionGate } from "@/components/auth/PermissionGate";
+import { resolveRoleTokensToNames } from "@/lib/role-display";
 import type { Staff } from "../types/staff";
+import { formatStatusText } from "@/lib/display-labels";
 
 export interface StaffsTableViewProps {
   staffs: Staff[];
@@ -144,7 +146,7 @@ export const StaffsTableView: React.FC<StaffsTableViewProps> = ({
         ),
         cell: ({ row }) => (
           <span className="text-xs text-slate-600 dark:text-slate-400">
-            {row.original.role}
+            {resolveRoleTokensToNames([row.original.role])[0] || "Staff"}
           </span>
         ),
         meta: {
@@ -188,7 +190,7 @@ export const StaffsTableView: React.FC<StaffsTableViewProps> = ({
           <DataTableColumnHeader column={column} title="Status" />
         ),
         cell: ({ row }) => {
-          const isAvailable = row.original.status === "Available";
+          const isAvailable = String(row.original.status || "").toLowerCase() === "available";
           return (
             <Badge
               variant="outline"
@@ -198,7 +200,7 @@ export const StaffsTableView: React.FC<StaffsTableViewProps> = ({
                   : "border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 text-xs font-medium px-2 py-0.5 rounded-sm whitespace-nowrap"
               }
             >
-              {row.original.status}
+              {formatStatusText(row.original.status)}
             </Badge>
           );
         },

@@ -28,6 +28,7 @@ import {
   DropdownMenuTrigger,
 } from "@elovira/ui";
 import { MoreVertical, Edit, Trash2 } from "lucide-react";
+import { resolveRoleTokensToNames } from "@/lib/role-display";
 import type { Contact } from "../types/contact";
 
 export interface ContactTableViewProps {
@@ -151,7 +152,7 @@ export const ContactTableView: React.FC<ContactTableViewProps> = ({
         ),
         cell: (info) => (
           <span className="text-slate-600 dark:text-slate-400 text-sm">
-            {info.getValue()}
+            {resolveRoleTokensToNames([info.getValue()])[0] || "Staff"}
           </span>
         ),
         meta: {

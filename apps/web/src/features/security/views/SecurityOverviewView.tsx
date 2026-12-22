@@ -17,6 +17,7 @@ import {
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, LoadingState, StatusBadge } from '@elovira/ui';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useSecurityDashboardQuery } from '../hooks/useSecurityCenter';
+import { formatSecurityClassificationLabel, formatSecurityScopeLabel } from '@/lib/display-labels';
 import { IpBlockModal } from '../components/IpBlockModal';
 import { SecurityLayoutShell } from '../components/SecurityLayoutShell';
 import { formatSecurityTimestamp } from '../utils/ip-validation';
@@ -124,7 +125,7 @@ export const SecurityOverviewView: React.FC = () => {
                       <div className="space-y-0.5">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <StatusBadge status={evt.severity} />
-                          <span className="font-mono font-semibold text-foreground">{evt.classification}</span>
+                          <span className="font-semibold text-foreground">{formatSecurityClassificationLabel(evt.classification)}</span>
                           <StatusBadge status={evt.investigationStatus} />
                         </div>
                         <p className="text-[11px] text-muted-foreground">{evt.reason}</p>
@@ -153,7 +154,7 @@ export const SecurityOverviewView: React.FC = () => {
                         <div className="flex items-center gap-2">
                           <span className="font-mono font-semibold">{rule.cidr}</span>
                           <StatusBadge status={rule.action === 'block' ? 'Blocked' : 'Allowed'} />
-                          <Badge variant="outline" className="text-[10px]">{rule.scope}</Badge>
+                          <Badge variant="outline" className="text-[10px]">{formatSecurityScopeLabel(rule.scope)}</Badge>
                         </div>
                         <p className="text-[11px] text-muted-foreground mt-0.5">{rule.reason}</p>
                       </div>

@@ -22,6 +22,7 @@ import {
   TableRow,
 } from "@elovira/ui";
 import { usePharmacistTelemetry } from "@/lib/hooks/use-dashboard-stats";
+import { formatStatusText } from "@/lib/display-labels";
 
 export const RecentPrescriptionsTable: React.FC = () => {
   const { data: telemetry, isLoading } = usePharmacistTelemetry();
@@ -61,7 +62,7 @@ export const RecentPrescriptionsTable: React.FC = () => {
                   <TableCell className="px-4 py-3 max-w-[220px] truncate">{rx.medicationSummary}</TableCell>
                   <TableCell className="px-4 py-3 text-muted-foreground">{rx.prescribedBy}</TableCell>
                   <TableCell className="px-4 py-3 text-right">
-                    <Badge variant="outline" className="text-[10px]">{rx.status}</Badge>
+                    <Badge variant="outline" className="text-[10px]">{formatStatusText(rx.status)}</Badge>
                   </TableCell>
                 </TableRow>
               ))}

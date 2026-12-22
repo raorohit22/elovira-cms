@@ -100,6 +100,7 @@ export interface SecurityAccessPolicy {
   priority: number;
   isEnabled: boolean;
   roles: string[];
+  roleNames?: string[];
   departmentIds: string[];
   branchIds: string[];
   userIds: string[];
@@ -326,6 +327,8 @@ export interface SecurityAuditLogItem {
   id: string;
   tenantId: string;
   actorId: string;
+  actorName?: string;
+  actorEmail?: string;
   action: string;
   resource: string;
   resourceId?: string;

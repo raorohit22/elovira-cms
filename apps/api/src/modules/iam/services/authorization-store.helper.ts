@@ -16,7 +16,9 @@ import {
 
 export interface ActiveScopedRoleRow {
   id: string;
+  code: string;
   name: string;
+  isSystem: boolean;
   landingRoute: string;
   priority: number;
   branchId: string | null;
@@ -32,7 +34,8 @@ export async function loadActiveScopedRoles(
   branchId?: string,
 ): Promise<ActiveScopedRoleRow[]> {
   const res = await client.query<Record<string, unknown>>(
-    `SELECT r.id, r.name, COALESCE(r.landing_route, '/') AS landing_route,
+    `SELECT r.id, COALESCE(r.code, r.id) AS code, r.name, COALESCE(r.is_system, false) AS is_system,
+            COALESCE(r.landing_route, '/') AS landing_route,
             COALESCE(r.priority, 100) AS priority,
             a.branch_id, a.department_id, a.valid_until
      FROM iam_user_role_assignments a
@@ -44,14 +47,16 @@ export async function loadActiveScopedRoles(
        AND a.valid_from <= NOW()
        AND (a.valid_until IS NULL OR a.valid_until > NOW())
        AND ($3::text IS NULL OR a.branch_id IS NULL OR a.branch_id = $3)
-     ORDER BY COALESCE(r.priority, 100) ASC`,
+     ORDER BY COALESCE(r.priority, 100) ASC, r.name ASC`,
     [tenantId, userId, branchId ?? null],
   );
 
   if (res.rows.length > 0) {
     return res.rows.map((row) => ({
       id: String(row.id),
+      code: String(row.code || row.id),
       name: String(row.name),
+      isSystem: Boolean(row.is_system),
       landingRoute: String(row.landing_route || '/'),
       priority: Number(row.priority ?? 100),
       branchId: row.branch_id ? String(row.branch_id) : null,
@@ -69,17 +74,21 @@ export async function loadActiveScopedRoles(
   }
 
   const memRes = await client.query<Record<string, unknown>>(
-    `SELECT r.id, r.name, COALESCE(r.landing_route, '/') AS landing_route,
+    `SELECT r.id, COALESCE(r.code, r.id) AS code, r.name, COALESCE(r.is_system, false) AS is_system,
+            COALESCE(r.landing_route, '/') AS landing_route,
             COALESCE(r.priority, 100) AS priority
      FROM user_tenant_memberships m
      JOIN roles r ON r.id = m.role_id
      WHERE m.tenant_id = $1 AND m.user_id = $2 AND m.is_active = true
-       AND r.is_active = true AND r.deleted_at IS NULL`,
+       AND r.is_active = true AND r.deleted_at IS NULL
+     ORDER BY m.is_default DESC, COALESCE(r.priority, 100) ASC, r.name ASC`,
     [tenantId, userId],
   );
   return memRes.rows.map((row) => ({
     id: String(row.id),
+    code: String(row.code || row.id),
     name: String(row.name),
+    isSystem: Boolean(row.is_system),
     landingRoute: String(row.landing_route || '/'),
     priority: Number(row.priority ?? 100),
     branchId: null,

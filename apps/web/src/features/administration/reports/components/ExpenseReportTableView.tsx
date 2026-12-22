@@ -24,6 +24,10 @@ import type {
   ExpenseReportItem,
   ExpenseReportStatus,
 } from "../types/expense-report";
+import {
+  formatCategoryLabel,
+  formatPaymentMethodLabel,
+} from "../../../../lib/display-labels";
 
 export interface ExpenseReportTableViewProps {
   data: ExpenseReportItem[];
@@ -63,7 +67,7 @@ export const ExpenseReportTableView: React.FC<ExpenseReportTableViewProps> = ({
         ),
         cell: ({ row }) => (
           <span className="text-xs text-slate-600 dark:text-slate-400">
-            {row.original.category}
+            {formatCategoryLabel(row.original.category)}
           </span>
         ),
         meta: {
@@ -165,7 +169,7 @@ export const ExpenseReportTableView: React.FC<ExpenseReportTableViewProps> = ({
         ),
         cell: ({ row }) => (
           <span className="text-xs text-slate-600 dark:text-slate-400">
-            {row.original.paymentMethod}
+            {formatPaymentMethodLabel(row.original.paymentMethod)}
           </span>
         ),
         meta: {

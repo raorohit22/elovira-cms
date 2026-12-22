@@ -28,6 +28,10 @@ import {
 } from "@elovira/ui";
 import { Eye, Edit, Trash2, Truck } from "lucide-react";
 import type { Supplier } from "../types/inventory";
+import {
+  formatCategoryLabel,
+  formatStatusText,
+} from "@/lib/display-labels";
 
 export interface SuppliersTableViewProps {
   suppliers: Supplier[];
@@ -100,7 +104,7 @@ export const SuppliersTableView: React.FC<SuppliersTableViewProps> = ({
                 {row.original.name}
               </Button>
               <span className="text-[11px] text-slate-500 block leading-tight">
-                {row.original.category}
+                {formatCategoryLabel(row.original.category)}
               </span>
             </div>
           </div>
@@ -202,7 +206,7 @@ export const SuppliersTableView: React.FC<SuppliersTableViewProps> = ({
                   : "border-slate-300 dark:border-slate-700 text-slate-500 bg-slate-50 dark:bg-slate-800 text-xs font-medium px-2 py-0.5 rounded-sm whitespace-nowrap"
               }
             >
-              {status}
+              {formatStatusText(status)}
             </Badge>
           );
         },

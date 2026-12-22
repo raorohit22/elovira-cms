@@ -15,6 +15,10 @@ import React from "react";
 import { Badge, Button } from "@elovira/ui";
 import { User, Calendar, Eye } from "lucide-react";
 import type { ImagingStudy } from "../types/clinical";
+import {
+  formatMachineLabel,
+  formatStatusText,
+} from "@/lib/display-labels";
 
 export interface ImagingGridProps {
   studies: ImagingStudy[];
@@ -58,7 +62,7 @@ export const ImagingGrid: React.FC<ImagingGridProps> = ({
                     : "bg-slate-600 text-white border-transparent"
                 }`}
               >
-                {study.status}
+                {formatStatusText(study.status)}
               </Badge>
             </div>
           </div>
@@ -71,7 +75,7 @@ export const ImagingGrid: React.FC<ImagingGridProps> = ({
                 variant="outline"
                 className="mb-2 text-[11px] font-medium border-primary/40 text-primary bg-primary/5 rounded-sm"
               >
-                {study.modality}
+                {formatMachineLabel(study.modality)}
               </Badge>
 
               <h4 className="font-semibold text-sm text-slate-900 dark:text-slate-100 mb-2 truncate" title={study.studyName}>

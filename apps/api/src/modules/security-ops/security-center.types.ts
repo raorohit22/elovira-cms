@@ -83,6 +83,7 @@ export interface SecurityAccessPolicyRecord {
   priority: number;
   isEnabled: boolean;
   roles: string[];
+  roleNames?: string[];
   departmentIds: string[];
   branchIds: string[];
   userIds: string[];

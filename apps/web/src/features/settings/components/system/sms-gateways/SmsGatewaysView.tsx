@@ -7,6 +7,7 @@
 import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageSquare, Send, Settings } from "lucide-react";
+import { formatStatusText } from "@/lib/display-labels";
 import {
   Badge,
   Button,
@@ -154,7 +155,7 @@ export const SmsGatewaysView: React.FC = () => {
                 <TableCell className="px-4 py-2">{l.provider}</TableCell>
                 <TableCell className="px-4 py-2 font-mono">{l.recipient}</TableCell>
                 <TableCell className="px-4 py-2">
-                  <Badge variant="outline" className={l.status === "DELIVERED" ? "text-emerald-600" : "text-rose-600"}>{l.status}</Badge>
+                  <Badge variant="outline" className={l.status === "DELIVERED" ? "text-emerald-600" : "text-rose-600"}>{formatStatusText(l.status)}</Badge>
                 </TableCell>
                 <TableCell className="px-4 py-2 text-slate-500">{l.errorMessage || "Sent"}</TableCell>
               </TableRow>

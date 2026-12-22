@@ -189,7 +189,7 @@ export class FastLockService {
         id: user.id,
         fullName: summary?.fullName || user.email,
         email: summary?.email || user.email,
-        roleLabel: summary?.roleLabel || user.roles?.[0] || 'Staff',
+        roleLabel: summary?.roleLabel || user.roleDetails?.map((r) => r.name).join(', ') || 'Staff',
         tenantId: user.tenantId,
         tenantName: summary?.tenantName || user.tenantId,
         avatarUrl: summary?.avatarUrl || '',

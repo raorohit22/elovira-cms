@@ -19,11 +19,18 @@ import {
   TableRow,
   toast,
 } from '@elovira/ui';
-import { useExportHistory } from '../hooks/use-documents';
+import { useExportHistory, useDocumentTypes } from '../hooks/use-documents';
 import { documentsApi } from '../services/documents-api';
+import {
+  formatDocumentActionLabel,
+  formatDocumentFormatLabel,
+  formatDocumentTypeLabel,
+  formatStatusText,
+} from '@/lib/display-labels';
 
 export const ExportHistoryView: React.FC = () => {
   const { data: logs = [], isLoading, refetch } = useExportHistory(100);
+  const { data: documentTypes = [] } = useDocumentTypes();
 
   const handleCleanup = async () => {
     try {
@@ -84,14 +91,17 @@ export const ExportHistoryView: React.FC = () => {
                 logs.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell className="text-xs">{new Date(item.createdAt).toLocaleString()}</TableCell>
-                    <TableCell className="text-xs font-medium">{item.documentType}</TableCell>
-                    <TableCell className="text-xs uppercase">{item.action}</TableCell>
-                    <TableCell><Badge variant="outline" className="text-[10px] uppercase">{item.format}</Badge></TableCell>
+                    <TableCell className="text-xs font-medium">
+                      {formatDocumentTypeLabel(item.documentType, documentTypes, item.documentTypeName)}
+                    </TableCell>
+                    <TableCell className="text-xs">{formatDocumentActionLabel(item.action)}</TableCell>
+                    <TableCell><Badge variant="outline" className="text-[10px]">{formatDocumentFormatLabel(item.format)}</Badge></TableCell>
                     <TableCell className="text-xs font-mono">{item.rowCount}</TableCell>
                     <TableCell className="text-xs font-mono">{item.sizeBytes ? `${(item.sizeBytes / 1024).toFixed(1)} KB` : '-'}</TableCell>
                     <TableCell>
                       <StatusBadge
-                        status={item.status.toUpperCase()}
+                        status={item.status}
+                        label={formatStatusText(item.status)}
                         tone={item.status === 'completed' ? 'success' : item.status === 'failed' ? 'danger' : item.status === 'expired' ? 'neutral' : 'warning'}
                       />
                     </TableCell>
@@ -106,7 +116,9 @@ export const ExportHistoryView: React.FC = () => {
                           <Download className="w-3.5 h-3.5 mr-1" /> Download
                         </Button>
                       ) : (
-                        <span className="text-[11px] text-slate-400">{item.fileName || '-'}</span>
+                        <span className="text-[11px] text-slate-400">
+                          {item.fileName || (item.action === 'preview' ? 'Inline Preview' : '-')}
+                        </span>
                       )}
                     </TableCell>
                   </TableRow>

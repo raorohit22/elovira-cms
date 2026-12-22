@@ -28,6 +28,7 @@ import {
   toast,
 } from '@elovira/ui';
 import { usePermissions } from '@/hooks/use-permissions';
+import { formatSecurityClassificationLabel } from '@/lib/display-labels';
 import { SecurityLayoutShell } from '../components/SecurityLayoutShell';
 import {
   useDetectionRulesQuery,
@@ -117,7 +118,7 @@ export const SuspiciousActivityView: React.FC = () => {
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <StatusBadge status={evt.severity} />
-                      <span className="font-mono font-semibold text-foreground">{evt.classification}</span>
+                      <span className="font-semibold text-foreground">{formatSecurityClassificationLabel(evt.classification)}</span>
                       <StatusBadge status={evt.investigationStatus} />
                       {evt.sourceIp ? <Badge variant="outline" className="font-mono text-[10px]">{evt.sourceIp}</Badge> : null}
                     </div>

@@ -23,6 +23,7 @@ import {
   type SortingState,
 } from "@elovira/ui";
 import { Edit, MoreVertical, ShieldCheck, SlidersHorizontal, Trash2 } from "lucide-react";
+import { getDisplayRoleNames } from "@/lib/role-display";
 import type { User } from "@/lib/hooks/use-users";
 import { PermissionGate } from "@/components/auth/PermissionGate";
 
@@ -78,7 +79,7 @@ export const UsersTableView: React.FC<UsersTableViewProps> = ({
           id: "roles",
           header: () => <span className="text-xs font-medium">Assigned Roles</span>,
           cell: ({ row }) => {
-            const roleList = row.original.roles || [];
+            const roleList = getDisplayRoleNames(row.original);
             if (roleList.length === 0) {
               return (
                 <span className="text-xs text-slate-400 italic">No roles assigned</span>

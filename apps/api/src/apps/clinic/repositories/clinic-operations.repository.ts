@@ -259,12 +259,46 @@ export class ClinicOperationsRepository {
   async listEmployees(tenantId: string): Promise<EmployeeRow[]> {
     const res = await this.dbService.query<EmployeeRow>(
       `SELECT e.id, e.tenant_id, e.employee_number, e.first_name, e.last_name, e.email, e.phone,
-              e.department_id, e.designation, e.role_name, e.staff_type, e.gender, e.dob, e.blood_group,
+              e.department_id, e.designation,
+              COALESCE(
+                NULLIF((
+                  SELECT string_agg(sub.name, ', ' ORDER BY sub.priority ASC, sub.name ASC)
+                  FROM (
+                    SELECT DISTINCT r.name, COALESCE(r.priority, 100) AS priority
+                    FROM iam_user_role_assignments a
+                    JOIN roles r ON r.id = a.role_id
+                    WHERE a.user_id = u.id AND a.tenant_id = $1 AND a.is_active = true
+                      AND r.is_active = true AND r.deleted_at IS NULL
+                      AND a.valid_from <= NOW() AND (a.valid_until IS NULL OR a.valid_until > NOW())
+                  ) sub
+                ), ''),
+                NULLIF((
+                  SELECT string_agg(sub2.name, ', ' ORDER BY sub2.is_default DESC, sub2.priority ASC, sub2.name ASC)
+                  FROM (
+                    SELECT DISTINCT r.name, m.is_default, COALESCE(r.priority, 100) AS priority
+                    FROM user_tenant_memberships m
+                    JOIN roles r ON r.id = m.role_id
+                    WHERE m.user_id = u.id AND m.tenant_id = $1 AND m.is_active = true
+                      AND r.is_active = true AND r.deleted_at IS NULL
+                  ) sub2
+                ), ''),
+                NULLIF((
+                  SELECT string_agg(DISTINCT r.name, ', ')
+                  FROM user_roles ur
+                  JOIN roles r ON r.id = ur.role_id
+                  WHERE ur.user_id = u.id AND r.deleted_at IS NULL
+                ), ''),
+                NULLIF(rl.name, ''),
+                e.role_name
+              ) AS role_name,
+              e.staff_type, e.gender, e.dob, e.blood_group,
               e.status, e.employment_type, e.joining_date, e.base_salary, e.currency,
               e.address1, e.address2, e.country, e.state, e.city, e.pincode, e.avatar_url,
               d.department_name
        FROM hr_employees e
        LEFT JOIN hr_departments d ON e.department_id = d.id
+       LEFT JOIN users u ON LOWER(u.email) = LOWER(e.email) AND u.tenant_id = e.tenant_id
+       LEFT JOIN roles rl ON (rl.id = e.role_name OR rl.code = e.role_name) AND rl.deleted_at IS NULL
        WHERE e.tenant_id = $1
        ORDER BY e.joining_date ASC`,
       [tenantId],

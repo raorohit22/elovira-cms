@@ -28,6 +28,7 @@ import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { apiClient } from "@/lib/api-client";
 import type { CurrencyItem } from "../../../types/settings";
 import { CurrencyModal } from "./CurrencyModal";
+import { formatStatusText } from "@/lib/display-labels";
 
 interface ApiCurrencyRecord {
   code: string;
@@ -140,7 +141,7 @@ export const CurrenciesTableView: React.FC = () => {
         columnHelper.accessor("status", {
           header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
           cell: ({ row }) => {
-            const isActive = row.original.status === "Active";
+            const isActive = String(row.original.status || "").toLowerCase() === "active";
             return (
               <Badge
                 variant="outline"
@@ -150,7 +151,7 @@ export const CurrenciesTableView: React.FC = () => {
                     : "border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 text-xs px-2 py-0.5 rounded-xs"
                 }
               >
-                {row.original.status}
+                {formatStatusText(row.original.status)}
               </Badge>
             );
           },

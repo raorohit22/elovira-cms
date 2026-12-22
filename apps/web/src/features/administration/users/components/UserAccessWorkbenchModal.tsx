@@ -19,6 +19,7 @@ import {
   TabsTrigger,
 } from "@elovira/ui";
 import type { User } from "@/lib/hooks/use-users";
+import { getDisplayRoleNames } from "@/lib/role-display";
 import { UserAssignmentsTab } from "./UserAssignmentsTab";
 import { UserOverridesTab } from "./UserOverridesTab";
 import { UserDelegationsTab } from "./UserDelegationsTab";
@@ -41,11 +42,13 @@ export const UserAccessWorkbenchModal: React.FC<UserAccessWorkbenchModalProps> =
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
         <SheetHeader className="pb-4 border-b border-slate-200 dark:border-slate-800">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <SheetTitle className="text-base font-bold">{user.fullName}</SheetTitle>
-            {user.isSuperAdmin && (
-              <Badge variant="outline" className="text-[10px] border-primary/40 text-primary">Root SuperAdmin</Badge>
-            )}
+            {getDisplayRoleNames(user).map((roleName) => (
+              <Badge key={roleName} variant="outline" className="text-[10px] border-primary/40 text-primary">
+                {roleName}
+              </Badge>
+            ))}
           </div>
           <SheetDescription className="text-xs font-mono">
             {user.email} - Access Governance & Exception Workbench

@@ -26,6 +26,7 @@ import {
 } from "@elovira/ui";
 import { MoreVertical, Pencil, Trash2 } from "lucide-react";
 import type { AnnouncementItem } from "../types/announcement";
+import { formatMachineLabel, formatStatusText } from "@/lib/display-labels";
 
 export interface AnnouncementsTableViewProps {
   data: AnnouncementItem[];
@@ -92,7 +93,7 @@ export const AnnouncementsTableView: React.FC<AnnouncementsTableViewProps> = ({
         ),
         cell: ({ row }) => (
           <span className="inline-flex items-center px-2 py-0.5 rounded-xs text-2xs font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-            {row.original.type}
+            {formatMachineLabel(row.original.type)}
           </span>
         ),
         meta: {
@@ -106,7 +107,7 @@ export const AnnouncementsTableView: React.FC<AnnouncementsTableViewProps> = ({
           <DataTableColumnHeader column={column} title="Status" />
         ),
         cell: ({ row }) => {
-          const isActive = row.original.status === "Active";
+          const isActive = String(row.original.status || "").toLowerCase() === "active";
           return (
             <span
               className={`inline-flex items-center px-2 py-0.5 rounded-xs text-2xs font-medium border ${
@@ -115,7 +116,7 @@ export const AnnouncementsTableView: React.FC<AnnouncementsTableViewProps> = ({
                   : "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800"
               }`}
             >
-              {row.original.status}
+              {formatStatusText(row.original.status)}
             </span>
           );
         },

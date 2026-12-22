@@ -388,8 +388,14 @@ export class DocumentExportJobsService implements OnModuleInit {
       try {
         const res = await this.dbService.query<Record<string, unknown>>(
           canViewAll
-            ? `SELECT * FROM document_activity_logs WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT $2`
-            : `SELECT * FROM document_activity_logs WHERE tenant_id = $1 AND actor_id = $2 ORDER BY created_at DESC LIMIT $3`,
+            ? `SELECT dal.*, TRIM(u.first_name || ' ' || u.last_name) AS actor_name, u.email AS actor_email
+               FROM document_activity_logs dal
+               LEFT JOIN users u ON u.id = dal.actor_id
+               WHERE dal.tenant_id = $1 ORDER BY dal.created_at DESC LIMIT $2`
+            : `SELECT dal.*, TRIM(u.first_name || ' ' || u.last_name) AS actor_name, u.email AS actor_email
+               FROM document_activity_logs dal
+               LEFT JOIN users u ON u.id = dal.actor_id
+               WHERE dal.tenant_id = $1 AND dal.actor_id = $2 ORDER BY dal.created_at DESC LIMIT $3`,
           canViewAll ? [tenantId, limit] : [tenantId, actor.id, limit],
           tenantId,
         );
@@ -402,14 +408,21 @@ export class DocumentExportJobsService implements OnModuleInit {
     return Array.from(this.activityMemory.values())
       .filter((a) => a.tenantId === tenantId && (canViewAll || a.actorId === actor.id))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .slice(0, limit);
+      .slice(0, limit)
+      .map((item) => ({
+        ...item,
+        documentTypeName: item.documentTypeName || this.resolveDocumentTypeName(item.documentType),
+      }));
   }
 
   async getActivityLog(tenantId: string, id: string): Promise<DocumentActivityLogDto> {
     if (this.dbService?.getPool?.()) {
       try {
         const res = await this.dbService.query<Record<string, unknown>>(
-          `SELECT * FROM document_activity_logs WHERE id = $1 AND tenant_id = $2 LIMIT 1`,
+          `SELECT dal.*, TRIM(u.first_name || ' ' || u.last_name) AS actor_name, u.email AS actor_email
+           FROM document_activity_logs dal
+           LEFT JOIN users u ON u.id = dal.actor_id
+           WHERE dal.id = $1 AND dal.tenant_id = $2 LIMIT 1`,
           [id, tenantId],
           tenantId,
         );
@@ -420,7 +433,10 @@ export class DocumentExportJobsService implements OnModuleInit {
     }
     const mem = this.activityMemory.get(`${tenantId}:${id}`);
     if (!mem) throw new NotFoundException(`Export activity '${id}' not found`);
-    return mem;
+    return {
+      ...mem,
+      documentTypeName: mem.documentTypeName || this.resolveDocumentTypeName(mem.documentType),
+    };
   }
 
   async downloadJobArtifact(
@@ -633,13 +649,26 @@ export class DocumentExportJobsService implements OnModuleInit {
     }
   }
 
+  private resolveDocumentTypeName(type: string): string | undefined {
+    try {
+      return this.registry.getType(type).displayName;
+    } catch {
+      return undefined;
+    }
+  }
+
   private mapActivityRow(r: Record<string, unknown>): DocumentActivityLogDto {
+    const documentType = String(r.document_type);
+    const actorNameRaw = r.actor_name ? String(r.actor_name).trim() : '';
+    const actorEmailRaw = r.actor_email ? String(r.actor_email).trim() : '';
     return {
       id: String(r.id),
       tenantId: String(r.tenant_id),
       actorId: String(r.actor_id),
+      actorName: actorNameRaw || actorEmailRaw || undefined,
       branchId: r.branch_id ? String(r.branch_id) : undefined,
-      documentType: String(r.document_type),
+      documentType,
+      documentTypeName: this.resolveDocumentTypeName(documentType),
       templateCode: r.template_code ? String(r.template_code) : undefined,
       templateVersion: r.template_version ? Number(r.template_version) : undefined,
       action: (String(r.action) as DocumentActivityLogDto['action']),

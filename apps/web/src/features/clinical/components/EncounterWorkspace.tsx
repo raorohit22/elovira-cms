@@ -24,6 +24,7 @@ import {
   Label,
 } from "@elovira/ui";
 import { useDoctors } from "@/lib/hooks/use-doctors";
+import { formatStatusText } from "@/lib/display-labels";
 import {
   useCreateEncounter,
   useFinalizeEncounter,
@@ -148,7 +149,7 @@ const EncounterWorkspaceBody: React.FC<Omit<EncounterWorkspaceProps, "open">> = 
             </span>
             {activeEncounter && (
               <Badge variant="outline" className="text-[11px] rounded-sm">
-                {activeEncounter.encounterNumber} ({activeEncounter.status})
+                {activeEncounter.encounterNumber} ({formatStatusText(activeEncounter.status)})
               </Badge>
             )}
           </DialogTitle>

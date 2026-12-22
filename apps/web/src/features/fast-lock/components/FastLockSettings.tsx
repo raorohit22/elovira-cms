@@ -36,6 +36,7 @@ import {
 import { OrgFastLockPolicyCard } from './OrgFastLockPolicyCard';
 import { PinChangeDialog } from './PinChangeDialog';
 import { PinSetupDialog } from './PinSetupDialog';
+import { formatSecurityActionLabel } from '@/lib/display-labels';
 
 const INACTIVITY_OPTIONS = [
   { value: 1, label: '1 Minute' },
@@ -227,7 +228,7 @@ export const FastLockSettings: React.FC = () => {
             <div className="max-h-36 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 text-xs">
               {auditEvents.slice(0, 6).map((evt) => (
                 <div key={evt.id} className="py-1.5 flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] text-foreground">{evt.action}</span>
+                  <span className="text-xs font-medium text-foreground">{formatSecurityActionLabel(evt.action)}</span>
                   <span className="text-[11px] text-muted-foreground">
                     {new Date(evt.createdAt).toLocaleString()}
                   </span>

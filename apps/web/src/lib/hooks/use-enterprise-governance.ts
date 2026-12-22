@@ -11,9 +11,11 @@ export interface ResourceRelationship {
   id: string;
   subjectType: 'USER' | 'PRACTITIONER' | 'DEPARTMENT';
   subjectId: string;
+  subjectName?: string;
   relation: string;
   resourceType: string;
   resourceId: string;
+  resourceName?: string;
   validUntil?: string | null;
   isActive: boolean;
 }
@@ -32,7 +34,9 @@ export interface AbacPolicy {
 export interface BreakGlassSession {
   id: string;
   userId: string;
+  userName?: string;
   patientId: string;
+  patientName?: string;
   branchId?: string | null;
   emergencyCategory: string;
   reason: string;
@@ -49,7 +53,9 @@ export interface AccessSimulationResult {
   decisionCode: string;
   reason: string;
   matchedRoles: string[];
+  matchedRoleNames?: string[];
   inheritanceChain: string[];
+  inheritanceChainNames?: string[];
   dataScopeApplied: DataScope;
   matchedOverrideId?: string;
   matchedDelegationId?: string;

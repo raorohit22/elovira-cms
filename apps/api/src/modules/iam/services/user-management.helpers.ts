@@ -9,6 +9,7 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PoolClient } from 'pg';
+import type { RoleSummaryDto } from '@elovira/contracts';
 import { DatabaseService } from '../../../infrastructure/database/database.service';
 import { AuthenticatedUser } from '../../../common/types/auth.types';
 import { assertCallerCanAssignPermissions } from './iam-security.helpers';
@@ -19,6 +20,7 @@ export interface UserSummary {
   fullName: string;
   roles: string[];
   roleIds: string[];
+  roleDetails?: RoleSummaryDto[];
   permissions: string[];
   isActive: boolean;
   isSuperAdmin: boolean;
@@ -38,6 +40,7 @@ export interface RawUserSummaryRow {
   updated_at: string;
   roles: string[] | null;
   role_ids: string[] | null;
+  role_details?: RoleSummaryDto[] | null;
   permissions: string[] | null;
 }
 
@@ -55,17 +58,19 @@ export function splitFullName(fullName: string): { firstName: string; lastName: 
 
 /** Maps an aggregated database user row into the public API `UserSummary` contract. */
 export function mapUserSummaryRow(row: RawUserSummaryRow): UserSummary {
-  const roles = row.roles || [];
-  const roleIds = row.role_ids || [];
+  const roleDetails = Array.isArray(row.role_details) ? row.role_details : [];
+  const roles = row.roles || roleDetails.map((d) => d.name).filter(Boolean);
+  const roleIds = row.role_ids || roleDetails.map((d) => d.id).filter(Boolean);
   return {
     id: row.id,
     email: row.email,
     fullName: `${row.first_name || ''} ${row.last_name || ''}`.trim() || row.email,
     roles,
     roleIds,
+    roleDetails,
     permissions: row.permissions || [],
     isActive: row.status === 'active',
-    isSuperAdmin: roles.includes('SuperAdmin') || roleIds.includes('role_superadmin'),
+    isSuperAdmin: roleIds.includes('role_superadmin') || roles.includes('SuperAdmin'),
     tenantId: row.tenant_id,
     createdAt: row.created_at,
     updatedAt: row.updated_at,

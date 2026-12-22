@@ -30,6 +30,7 @@ import {
 import { Eye, Upload } from "lucide-react";
 import { PermissionGate } from "@/components/auth/PermissionGate";
 import type { LabTest } from "../types/clinical";
+import { formatStatusText } from "@/lib/display-labels";
 
 export interface LabTestTableViewProps {
   labTests: LabTest[];
@@ -175,7 +176,7 @@ export const LabTestTableView: React.FC<LabTestTableViewProps> = ({
           <DataTableColumnHeader column={column} title="Priority" />
         ),
         cell: ({ row }) => {
-          const isUrgent = row.original.priority === "Urgent";
+          const isUrgent = String(row.original.priority || "").toLowerCase() === "urgent";
           return (
             <Badge
               variant="outline"
@@ -185,7 +186,7 @@ export const LabTestTableView: React.FC<LabTestTableViewProps> = ({
                   : "border-sky-300 dark:border-sky-800 text-sky-700 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/40 text-xs font-medium px-2 py-0.5 rounded-sm"
               }
             >
-              {row.original.priority}
+              {formatStatusText(row.original.priority)}
             </Badge>
           );
         },
@@ -219,7 +220,7 @@ export const LabTestTableView: React.FC<LabTestTableViewProps> = ({
               variant="outline"
               className={`${badgeClass} text-xs font-medium px-2 py-0.5 rounded-sm whitespace-nowrap`}
             >
-              {status}
+              {formatStatusText(status)}
             </Badge>
           );
         },

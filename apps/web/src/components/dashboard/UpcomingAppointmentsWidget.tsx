@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@elovira/ui";
 import { useAppointments } from "@/lib/hooks/use-appointments";
+import { formatMachineLabel } from "@/lib/display-labels";
 
 import avatar26 from "@/assets/img/profiles/avatar-26.jpg";
 import doctor05 from "@/assets/img/doctors/doctor-05.jpg";
@@ -57,7 +58,7 @@ export const UpcomingAppointmentsWidget: React.FC = () => {
 
     return {
       id: app.id,
-      type: app.type ? app.type.replace(/_/g, " ") : "General Visit",
+      type: formatMachineLabel(app.type, "General Visit"),
       dateTime: dateDisplay,
       patientName: app.patientName || "Patient",
       doctorName: app.doctorName || "Doctor",
@@ -123,7 +124,7 @@ export const UpcomingAppointmentsWidget: React.FC = () => {
               className={`p-3 rounded-xs border flex items-center justify-between gap-3 ${app.bgClass}`}
             >
               <div>
-                <h6 className="text-xs font-bold text-slate-900 dark:text-slate-100 mb-0.5 capitalize">
+                <h6 className="text-xs font-bold text-slate-900 dark:text-slate-100 mb-0.5">
                   {app.type}
                 </h6>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">

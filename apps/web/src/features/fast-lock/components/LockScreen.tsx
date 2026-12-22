@@ -28,6 +28,7 @@ import {
   toast,
 } from '@elovira/ui';
 import { useAuthStore } from '@/store/auth';
+import { formatUserRolesLabel } from '@/lib/role-display';
 import { useEnterpriseContext } from '@/store/enterprise-context';
 import { useFastLockStore } from '@/store/fast-lock';
 import type { ApiError } from '@/lib/api-client';
@@ -109,7 +110,9 @@ export const LockScreen: React.FC = () => {
   }, [retryAfterSeconds, setRetryCountdown]);
 
   const displayName = status?.displayUser.fullName || authUser?.fullName || authUser?.email || 'Clinic User';
-  const roleLabel = status?.displayUser.roleLabel || authUser?.roles?.[0] || 'Authorized Staff';
+  const roleLabel =
+    (status?.displayUser.roleLabel && formatUserRolesLabel({ roles: [status.displayUser.roleLabel] }, '')) ||
+    formatUserRolesLabel(authUser, 'Authorized Staff');
   const orgName = status?.displayUser.tenantName || authUser?.tenantId || branding.appTitle;
   const avatarUrl = status?.displayUser.avatarUrl || '';
 

@@ -139,7 +139,8 @@ export class DynamicRoleService {
 
     assertCallerCanAssignPermissions(actor, source.permissions);
     const newId = `role_${uuidv4().replace(/-/g, '').slice(0, 16)}`;
-    const code = payload.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    const codeSlug = payload.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    const code = codeSlug ? (codeSlug.startsWith('role_') ? codeSlug : `role_${codeSlug}`) : newId;
 
     await this.dbService.transaction(async (client) => {
       await client.query(

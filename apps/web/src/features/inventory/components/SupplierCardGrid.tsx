@@ -16,6 +16,7 @@ import React from "react";
 import { Phone, Mail, MapPin, Truck, Eye, Trash2, Edit } from "lucide-react";
 import { Button, Badge } from "@elovira/ui";
 import type { Supplier } from "../types/inventory";
+import { formatCategoryLabel, formatStatusText } from "@/lib/display-labels";
 
 export interface SupplierCardGridProps {
   suppliers: Supplier[];
@@ -48,7 +49,7 @@ export const SupplierCardGrid: React.FC<SupplierCardGridProps> = ({
                   <h3 className="font-semibold text-slate-900 dark:text-slate-100 text-sm leading-tight">
                     {supplier.name}
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">{supplier.category}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">{formatCategoryLabel(supplier.category)}</p>
                 </div>
               </div>
 
@@ -60,7 +61,7 @@ export const SupplierCardGrid: React.FC<SupplierCardGridProps> = ({
                     : "border-slate-300 dark:border-slate-700 text-slate-500 bg-slate-50 dark:bg-slate-800 text-[11px] font-medium"
                 }
               >
-                {supplier.status}
+                {formatStatusText(supplier.status)}
               </Badge>
             </div>
 

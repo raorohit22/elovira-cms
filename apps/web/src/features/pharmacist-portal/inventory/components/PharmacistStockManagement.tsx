@@ -9,6 +9,7 @@ import React, { useState } from "react";
 import { Package, Barcode, AlertTriangle, XCircle, SlidersHorizontal, Search } from "lucide-react";
 import { Button, Input, Label, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, toast } from "@elovira/ui";
 import { useAdjustPharmacyStock, usePharmacyInventory, type PharmacyItem } from "@/lib/hooks/use-pharmacy";
+import { formatCategoryLabel } from "@/lib/display-labels";
 
 export const PharmacistStockManagement: React.FC = () => {
   const { data: items = [], isLoading } = usePharmacyInventory();
@@ -92,7 +93,7 @@ export const PharmacistStockManagement: React.FC = () => {
                 <TableRow key={item.id}>
                   <TableCell className="px-4 py-3 font-mono text-slate-500">{item.sku || item.id}</TableCell>
                   <TableCell className="px-4 py-3 font-semibold">{item.name}</TableCell>
-                  <TableCell className="px-4 py-3">{item.category}</TableCell>
+                  <TableCell className="px-4 py-3">{formatCategoryLabel(item.category)}</TableCell>
                   <TableCell className="px-4 py-3 font-semibold">{item.stock}</TableCell>
                   <TableCell className="px-4 py-3">{item.reorderLevel}</TableCell>
                   <TableCell className="px-4 py-3 text-right">

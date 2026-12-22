@@ -70,9 +70,14 @@ export class AccessGovernanceService {
 
   async listAuditLogs(tenantId: string, limit = 100) {
     const res = await this.dbService.query<Record<string, unknown>>(
-      `SELECT l.*, u.email AS actor_email
+      `SELECT l.*, TRIM(au.first_name || ' ' || au.last_name) AS actor_name, au.email AS actor_email,
+              tr.name AS target_role_name,
+              TRIM(tu.first_name || ' ' || tu.last_name) AS target_user_name,
+              tu.email AS target_user_email
        FROM iam_authorization_audit_logs l
-       LEFT JOIN users u ON u.id = l.actor_user_id
+       LEFT JOIN users au ON au.id = l.actor_user_id
+       LEFT JOIN roles tr ON l.target_type = 'ROLE' AND tr.id = l.target_id AND tr.deleted_at IS NULL
+       LEFT JOIN users tu ON l.target_type = 'USER' AND tu.id = l.target_id
        WHERE l.tenant_id = $1
        ORDER BY l.created_at DESC
        LIMIT $2`,
@@ -87,7 +92,7 @@ export class AccessGovernanceService {
     const res = await this.dbService.query<Record<string, unknown>>(
       `SELECT a.*, r.name AS role_name, b.name AS branch_name, d.department_name
        FROM iam_user_role_assignments a
-       JOIN roles r ON r.id = a.role_id
+       JOIN roles r ON r.id = a.role_id AND r.deleted_at IS NULL
        LEFT JOIN cln_branches b ON b.id = a.branch_id
        LEFT JOIN hr_departments d ON d.id = a.department_id
        WHERE a.tenant_id = $1 AND a.user_id = $2
@@ -355,12 +360,23 @@ export class AccessGovernanceService {
   }
 
   async listRelationships(tenantId: string) {
-    const res = await this.dbService.query(
-      `SELECT * FROM iam_resource_relationships WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 200`,
+    const res = await this.dbService.query<Record<string, unknown>>(
+      `SELECT rel.*,
+              NULLIF(TRIM(su.first_name || ' ' || su.last_name), '') AS subject_name,
+              su.email AS subject_email,
+              NULLIF(TRIM(pat.first_name || ' ' || pat.last_name), '') AS resource_name
+       FROM iam_resource_relationships rel
+       LEFT JOIN users su ON su.id = rel.subject_id
+       LEFT JOIN cln_patients pat ON pat.id = rel.resource_id AND rel.resource_type = 'PATIENT'
+       WHERE rel.tenant_id = $1 ORDER BY rel.created_at DESC LIMIT 200`,
       [tenantId],
       tenantId,
     );
-    return res.rows;
+    return res.rows.map((r) => ({
+      ...r,
+      subjectName: r.subject_name ? String(r.subject_name) : (r.subject_email ? String(r.subject_email) : undefined),
+      resourceName: r.resource_name ? String(r.resource_name) : undefined,
+    }));
   }
 
   async upsertRelationship(

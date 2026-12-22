@@ -14,6 +14,7 @@ import {
   Badge,
 } from "@elovira/ui";
 import { useNurseTelemetry } from "@/lib/hooks/use-dashboard-stats";
+import { formatStatusText } from "@/lib/display-labels";
 
 export const NurseMedicationScheduleWidget: React.FC = () => {
   const { data: telemetry, isLoading } = useNurseTelemetry();
@@ -41,7 +42,7 @@ export const NurseMedicationScheduleWidget: React.FC = () => {
                   <p className="text-[11px] text-muted-foreground truncate">{item.medicationSummary}</p>
                 </div>
               </div>
-              <Badge variant="outline" className="text-[10px] shrink-0">{item.status}</Badge>
+              <Badge variant="outline" className="text-[10px] shrink-0">{formatStatusText(item.status)}</Badge>
             </div>
           ))
         )}

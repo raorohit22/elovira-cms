@@ -25,6 +25,7 @@ import { useInboxNotifications } from "@/lib/hooks/use-notifications-live";
 import { apiClient } from "@/lib/api-client";
 import { usePermissions } from "@/hooks/use-permissions";
 import { hasPermission } from "@/lib/permissions";
+import { getDisplayRoleNames } from "@/lib/role-display";
 import { NAVIGATION_REGISTRY, flattenNavigationItems } from "@/config/navigation";
 import { filterNavigationSections } from "@/lib/navigation-filter";
 
@@ -74,6 +75,7 @@ export function MemberDashboardView() {
   });
 
   const displayName = profile?.fullName || user?.fullName || user?.email || "Member";
+  const displayRoles = getDisplayRoleNames(profile ?? user);
   const unreadCount = inbox.filter((n) => !n.isRead).length;
   const authorizedModules = flattenNavigationItems(
     filterNavigationSections(NAVIGATION_REGISTRY, {
@@ -110,11 +112,17 @@ export function MemberDashboardView() {
             <p className="text-base font-semibold text-slate-900 dark:text-white truncate">{displayName}</p>
             <p className="text-xs text-slate-500 truncate">{profile?.email || user?.email}</p>
             <div className="flex flex-wrap gap-1.5 pt-1">
-              {roles.map((role) => (
-                <Badge key={role} variant="secondary" className="text-[11px] rounded-xs">
-                  {role}
+              {displayRoles.length > 0 ? (
+                displayRoles.map((roleName) => (
+                  <Badge key={roleName} variant="secondary" className="text-[11px] rounded-xs">
+                    {roleName}
+                  </Badge>
+                ))
+              ) : (
+                <Badge variant="secondary" className="text-[11px] rounded-xs">
+                  Authenticated User
                 </Badge>
-              ))}
+              )}
             </div>
           </CardContent>
         </Card>

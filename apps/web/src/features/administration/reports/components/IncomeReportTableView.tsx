@@ -24,6 +24,7 @@ import type {
   IncomeReportItem,
   IncomeReportStatus,
 } from "../types/income-report";
+import { formatPaymentMethodLabel } from "../../../../lib/display-labels";
 
 export interface IncomeReportTableViewProps {
   data: IncomeReportItem[];
@@ -108,7 +109,7 @@ export const IncomeReportTableView: React.FC<IncomeReportTableViewProps> = ({
         ),
         cell: ({ row }) => (
           <span className="text-xs text-slate-600 dark:text-slate-400">
-            {row.original.paymentMethod}
+            {formatPaymentMethodLabel(row.original.paymentMethod)}
           </span>
         ),
         meta: {

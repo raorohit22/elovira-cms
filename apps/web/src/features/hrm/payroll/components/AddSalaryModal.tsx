@@ -25,6 +25,7 @@ import {
   Label,
 } from "@elovira/ui";
 import { useClinicStaffList } from "@/lib/hooks/use-hrm";
+import { resolveRoleTokensToNames } from "@/lib/role-display";
 import type { PayrollFormData } from "../types/payroll";
 
 export interface AddSalaryModalProps {
@@ -44,7 +45,7 @@ export const AddSalaryModal: React.FC<AddSalaryModalProps> = ({
       staffRows.map((s) => ({
         id: s.id,
         name: `${s.first_name} ${s.last_name}`.trim() || s.employee_number,
-        role: s.designation || s.role_name || "Staff",
+        role: resolveRoleTokensToNames([s.role_name || s.designation])[0] || s.designation || "Staff",
       })),
     [staffRows],
   );

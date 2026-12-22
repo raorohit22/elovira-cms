@@ -20,6 +20,7 @@ import {
 import { UserCircle, Settings, Palette, ArrowRightLeft, LogOut } from "lucide-react";
 import { PermissionGate } from "@/components/auth/PermissionGate";
 import { useMyProfile } from "@/lib/hooks/use-iam-profile";
+import { formatUserRolesLabel } from "@/lib/role-display";
 import { useAuthStore } from "@/store/auth";
 
 function getInitials(name: string): string {
@@ -39,7 +40,8 @@ export function ProfileDropdown() {
 
   const user = me || authUser;
   const displayName = user?.fullName || user?.email || "Clinic User";
-  const displayRole = (me?.profile?.specialty as string) || user?.roles?.[0] || "Staff";
+  const resolvedRoleLabel = formatUserRolesLabel(me, "") || formatUserRolesLabel(authUser, "");
+  const displayRole = resolvedRoleLabel || (typeof me?.profile?.specialty === "string" ? me.profile.specialty : "") || "Staff";
   const avatarUrl = (me?.profile?.avatar as string) || "";
   const initials = getInitials(displayName);
 

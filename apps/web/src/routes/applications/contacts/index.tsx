@@ -3,28 +3,52 @@
  * @module routes/applications/contacts/index
  */
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button, toast } from "@elovira/ui";
 import { ContactTableView } from "@/features/contacts/components/ContactTableView";
 import { AddContactModal } from "@/features/contacts/components/AddContactModal";
 import type { Contact } from "@/features/contacts/types/contact";
+import { usePermissions } from "@/hooks/use-permissions";
+import { useRoles } from "@/lib/hooks/use-users";
+import { resolveRoleTokensToNames } from "@/lib/role-display";
 import {
   useDirectoryContactMutations,
   useDirectoryContacts,
 } from "@/lib/hooks/use-workspace";
 
 function ContactsPage() {
-  const { data: contacts = [] } = useDirectoryContacts();
+  const { hasPermission } = usePermissions();
+  const { data: rbacRoles = [] } = useRoles(hasPermission("iam:roles:read"));
+  const { data: rawContacts = [] } = useDirectoryContacts();
   const { createContact, updateContact, deleteContact } = useDirectoryContactMutations();
+
+  const roleOptions = useMemo(() => {
+    const names = rbacRoles
+      .filter((r) => r.id !== "role_superadmin" && r.id !== "role_patient")
+      .map((r) => r.name)
+      .filter(Boolean);
+    return Array.from(new Set([...names, "External Contact"]));
+  }, [rbacRoles]);
+
+  const contacts = useMemo(
+    () =>
+      rawContacts.map((c) => ({
+        ...c,
+        role: resolveRoleTokensToNames([c.role], undefined, rbacRoles)[0] || "Staff",
+      })),
+    [rawContacts, rbacRoles],
+  );
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [contactPhone, setContactPhone] = useState("");
-  const [role, setRole] = useState("Admin");
+  const [role, setRole] = useState("");
+
+  const activeRole = role && roleOptions.includes(role) ? role : (roleOptions[0] || "External Contact");
 
   const handleAddContact = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,7 +57,7 @@ function ContactsPage() {
         name: `${firstName.trim()} ${lastName.trim()}`.trim(),
         email: contactEmail.trim(),
         phone: contactPhone.trim(),
-        role,
+        role: activeRole,
         avatar: "",
         status: "Active",
       });
@@ -43,7 +67,7 @@ function ContactsPage() {
       setLastName("");
       setContactEmail("");
       setContactPhone("");
-      setRole("Admin");
+      setRole("");
     } catch {
       toast.error("Failed to create contact");
     }
@@ -106,8 +130,9 @@ function ContactsPage() {
         setContactEmail={setContactEmail}
         contactPhone={contactPhone}
         setContactPhone={setContactPhone}
-        role={role}
+        role={activeRole}
         setRole={setRole}
+        roleOptions={roleOptions}
       />
     </div>
   );

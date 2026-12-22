@@ -32,6 +32,7 @@ import {
 } from "@elovira/ui";
 import { MoreVertical, Edit, Trash2 } from "lucide-react";
 import type { Service } from "../types/service";
+import { formatStatusText } from "@/lib/display-labels";
 
 export interface ServiceTableViewProps {
   services: Service[];
@@ -137,7 +138,7 @@ export const ServiceTableView: React.FC<ServiceTableViewProps> = ({
           <DataTableColumnHeader column={column} title="Status" />
         ),
         cell: ({ row }) => {
-          const isAct = row.original.status === "Active";
+          const isAct = String(row.original.status || "").toLowerCase() === "active";
           return (
             <Badge
               variant="outline"
@@ -147,7 +148,7 @@ export const ServiceTableView: React.FC<ServiceTableViewProps> = ({
                   : "border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 text-xs font-medium px-2.5 py-0.5 rounded-sm"
               }
             >
-              {row.original.status}
+              {formatStatusText(row.original.status)}
             </Badge>
           );
         },

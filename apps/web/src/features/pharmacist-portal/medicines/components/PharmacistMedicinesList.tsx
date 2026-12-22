@@ -29,6 +29,7 @@ import {
   TableRow,
   toast,
 } from "@elovira/ui";
+import { formatCategoryLabel } from "@/lib/display-labels";
 import {
   MEDICINE_CATEGORIES,
   useCreateMedicine,
@@ -202,7 +203,7 @@ export const PharmacistMedicinesList: React.FC = () => {
                     <div className="font-semibold text-foreground">{m.name}</div>
                     {m.genericName && <div className="text-[11px] text-slate-400">{m.genericName}</div>}
                   </TableCell>
-                  <TableCell className="px-4 py-3">{m.category}</TableCell>
+                  <TableCell className="px-4 py-3">{formatCategoryLabel(m.category)}</TableCell>
                   <TableCell className="px-4 py-3 font-semibold">{m.stock}</TableCell>
                   <TableCell className="px-4 py-3">${Number(m.unitPrice || 0).toFixed(2)}</TableCell>
                   <TableCell className="px-4 py-3">

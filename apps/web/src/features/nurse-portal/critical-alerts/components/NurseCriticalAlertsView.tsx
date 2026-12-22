@@ -12,6 +12,7 @@ import { Card, CardHeader, CardTitle, CardContent, Button, toast } from "@elovir
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth";
 import { useAcknowledgeCriticalAlert, useCriticalAlerts } from "@/lib/hooks/use-workspace";
+import { formatCategoryLabel, formatStatusText } from "@/lib/display-labels";
 
 export const NurseCriticalAlertsView: React.FC = () => {
   const user = useAuthStore((s) => s.user);
@@ -124,7 +125,7 @@ export const NurseCriticalAlertsView: React.FC = () => {
                     {alert.patientName} {alert.mrn ? `(${alert.mrn})` : ""}
                   </CardTitle>
                   <span className="text-[11px] text-muted-foreground">
-                    {alert.category} &middot; {alert.bed}
+                    {formatCategoryLabel(alert.category)} &middot; {alert.bed}
                   </span>
                 </div>
                 <span
@@ -135,7 +136,7 @@ export const NurseCriticalAlertsView: React.FC = () => {
                       : "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20",
                   )}
                 >
-                  {alert.isAcknowledged ? "Acknowledged" : alert.severity}
+                  {alert.isAcknowledged ? "Acknowledged" : formatStatusText(alert.severity)}
                 </span>
               </CardHeader>
               <CardContent className="pt-3 space-y-3">

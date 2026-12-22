@@ -10,6 +10,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { useSecurityMutations } from '../hooks/useSecurityCenter';
 import type { UserSecurityProfile } from '../types/security';
 import { formatSecurityTimestamp } from '../utils/ip-validation';
+import { formatSecurityActionLabel } from '@/lib/display-labels';
 
 export const UserAccountControlsTab: React.FC<{
   profile: UserSecurityProfile;
@@ -219,7 +220,7 @@ export const UserAccountControlsTab: React.FC<{
             {profile.restrictions.map((item) => (
               <div key={item.id} className="p-2.5 text-xs flex items-start justify-between gap-2">
                 <div>
-                  <span className="font-mono font-semibold uppercase text-[11px]">{item.action}</span>
+                  <span className="font-semibold text-xs text-foreground">{formatSecurityActionLabel(item.action)}</span>
                   <p className="text-muted-foreground mt-0.5">{item.reason}</p>
                 </div>
                 <span className="text-[11px] text-muted-foreground whitespace-nowrap">

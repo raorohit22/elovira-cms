@@ -143,13 +143,17 @@ export class AuthorizationEngineService {
         decisionCode: 'DENIED_UNAUTHENTICATED',
         reason: 'Caller identity is unauthenticated',
         matchedRoles: [],
+        matchedRoleNames: [],
         inheritanceChain: [],
+        inheritanceChainNames: [],
         dataScopeApplied: 'OWN_RECORD',
       };
     }
 
     const profile = await this.resolveEffectiveProfile(req.userId, tenantId, req.branchId);
     const roleIds = profile.roles.map((r) => r.id);
+    const matchedRoleNames = profile.roles.map((r) => r.name).filter(Boolean);
+    const chainNames = profile.inheritanceSources[req.permission] || [];
 
     if (isExplicitlyDenied(profile.deniedPermissions, req.permission)) {
       return {
@@ -157,7 +161,9 @@ export class AuthorizationEngineService {
         decisionCode: 'DENIED_EXPLICIT_USER_OVERRIDE',
         reason: `Explicit DENY override blocks '${req.permission}'`,
         matchedRoles: roleIds,
+        matchedRoleNames,
         inheritanceChain: [],
+        inheritanceChainNames: [],
         dataScopeApplied: 'TENANT',
       };
     }
@@ -168,7 +174,9 @@ export class AuthorizationEngineService {
         decisionCode: 'ALLOWED_SUPERADMIN',
         reason: 'Platform SuperAdmin wildcard privilege',
         matchedRoles: roleIds,
+        matchedRoleNames,
         inheritanceChain: [],
+        inheritanceChainNames: [],
         dataScopeApplied: 'PLATFORM',
       };
     }
@@ -179,7 +187,9 @@ export class AuthorizationEngineService {
         decisionCode: 'DENIED_MISSING_PERMISSION',
         reason: `Missing effective grant for '${req.permission}'`,
         matchedRoles: roleIds,
+        matchedRoleNames,
         inheritanceChain: [],
+        inheritanceChainNames: [],
         dataScopeApplied: 'TENANT',
       };
     }
@@ -201,7 +211,9 @@ export class AuthorizationEngineService {
         decisionCode: 'DENIED_ABAC_POLICY',
         reason: `Blocked by ABAC policy '${blockingPolicy.name}'`,
         matchedRoles: roleIds,
-        inheritanceChain: profile.inheritanceSources[req.permission] || [],
+        matchedRoleNames,
+        inheritanceChain: chainNames,
+        inheritanceChainNames: chainNames,
         dataScopeApplied: profile.permissionScopes[req.permission] || 'TENANT',
         matchedAbacPolicy: blockingPolicy.name,
       };
@@ -222,7 +234,9 @@ export class AuthorizationEngineService {
         decisionCode: 'DENIED_SCOPE_OR_RELATIONSHIP',
         reason: scopeResult.reason,
         matchedRoles: roleIds,
-        inheritanceChain: profile.inheritanceSources[req.permission] || [],
+        matchedRoleNames,
+        inheritanceChain: chainNames,
+        inheritanceChainNames: chainNames,
         dataScopeApplied: dataScope,
       };
     }
@@ -241,7 +255,9 @@ export class AuthorizationEngineService {
       decisionCode,
       reason: scopeResult.reason,
       matchedRoles: roleIds,
-      inheritanceChain: profile.inheritanceSources[req.permission] || [],
+      matchedRoleNames,
+      inheritanceChain: chainNames,
+      inheritanceChainNames: chainNames,
       dataScopeApplied: dataScope,
       matchedDelegationId: matchedDel?.id,
       breakGlassSessionId: scopeResult.breakGlassSessionId,

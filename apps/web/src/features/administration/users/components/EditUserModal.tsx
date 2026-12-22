@@ -30,6 +30,9 @@ function resolveInitialRoleIds(user: User, rolesList: Role[]): string[] {
   if (user.roleIds && user.roleIds.length > 0) {
     return user.roleIds;
   }
+  if (user.roleDetails && user.roleDetails.length > 0) {
+    return user.roleDetails.map((r) => r.id);
+  }
   const byLowerName = new Map(rolesList.map((r) => [r.name.toLowerCase(), r.id]));
   return (user.roles || [])
     .map((name) => byLowerName.get(name.toLowerCase()) || name)

@@ -4,6 +4,8 @@
  */
 
 import React, { useState } from 'react';
+import { resolveRoleTokensToNames } from '@/lib/role-display';
+import { formatSecurityEventTypeLabel } from '@/lib/display-labels';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -120,7 +122,7 @@ export const UserSecurityDrawer: React.FC<{
                       {profile.user.branchName ? <span>• {profile.user.branchName}</span> : null}
                     </div>
                     <div className="flex flex-wrap gap-1 pt-0.5">
-                      {profile.user.roles.map((r) => (
+                      {resolveRoleTokensToNames(profile.user.roles).map((r) => (
                         <Badge key={r} variant="secondary" className="text-[10px] rounded-xs">
                           {r}
                         </Badge>
@@ -240,7 +242,7 @@ export const UserSecurityDrawer: React.FC<{
                         <div key={evt.id} className="p-2.5 text-xs flex flex-wrap items-start justify-between gap-2">
                           <div className="space-y-0.5">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono font-semibold text-foreground">{evt.eventType}</span>
+                              <span className="font-semibold text-foreground">{formatSecurityEventTypeLabel(evt.eventType)}</span>
                               <StatusBadge status={evt.status} />
                               {evt.isSuspicious ? <Badge variant="warning" className="text-[10px]">Risk {evt.riskScore}</Badge> : null}
                             </div>

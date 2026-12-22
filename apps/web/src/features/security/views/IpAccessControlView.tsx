@@ -32,6 +32,7 @@ import { UserSecurityDrawer } from '../components/UserSecurityDrawer';
 import { useIpRulesQuery, useSecurityMutations } from '../hooks/useSecurityCenter';
 import type { IpRuleItem } from '../types/security';
 import { formatSecurityTimestamp, getIpRuleUsersSearchText } from '../utils/ip-validation';
+import { formatSecurityScopeLabel } from '@/lib/display-labels';
 
 const columnHelper = createColumnHelper<typeof stockFeatures, IpRuleItem>();
 
@@ -75,7 +76,7 @@ export const IpAccessControlView: React.FC = () => {
                 <div className="flex items-center gap-1.5">
                   <span className="font-mono text-xs font-semibold text-foreground">{r.cidr}</span>
                   <Badge variant="outline" className="text-[10px]">IPv{r.ipVersion}</Badge>
-                  <Badge variant="secondary" className="text-[10px]">{r.scope}</Badge>
+                  <Badge variant="secondary" className="text-[10px]">{formatSecurityScopeLabel(r.scope)}</Badge>
                 </div>
                 {r.networkName ? <p className="text-[11px] text-primary font-medium">{r.networkName}</p> : null}
               </div>

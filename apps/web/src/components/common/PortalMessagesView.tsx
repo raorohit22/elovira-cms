@@ -9,6 +9,8 @@ import React, { useMemo, useState } from "react";
 import { Paperclip, Search, Send } from "lucide-react";
 import { Button, Card, Input, toast } from "@elovira/ui";
 import { cn } from "@/lib/utils";
+import { formatUserRolesLabel, resolveRoleTokensToNames } from "@/lib/role-display";
+import { formatStatusText } from "@/lib/display-labels";
 import { useAuthStore } from "@/store/auth";
 import {
   useChatContacts,
@@ -34,11 +36,16 @@ export const PortalMessagesView: React.FC<PortalMessagesViewProps> = ({
 
   const visibleContacts = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return contacts.filter(
-      (c) =>
-        c.id !== user?.id &&
-        (!q || c.name.toLowerCase().includes(q) || c.role.toLowerCase().includes(q)),
-    );
+    return contacts
+      .map((c) => ({
+        ...c,
+        role: resolveRoleTokensToNames([c.role])[0] || "Staff",
+      }))
+      .filter(
+        (c) =>
+          c.id !== user?.id &&
+          (!q || c.name.toLowerCase().includes(q) || c.role.toLowerCase().includes(q)),
+      );
   }, [contacts, search, user?.id]);
 
   const selectedContact: WorkspaceContactUser | undefined =
@@ -57,7 +64,7 @@ export const PortalMessagesView: React.FC<PortalMessagesViewProps> = ({
         threadId: selectedContact.id,
         senderId: user?.id || "usr_staff",
         senderName: user?.fullName || "Clinic Staff",
-        senderRole: user?.roles?.[0] || "Staff",
+        senderRole: formatUserRolesLabel(user, "Staff"),
         recipientId: selectedContact.id,
         recipientName: selectedContact.name,
         recipientRole: selectedContact.role,
@@ -149,7 +156,7 @@ export const PortalMessagesView: React.FC<PortalMessagesViewProps> = ({
                   <h3 className="text-xs font-bold text-foreground">{selectedContact.name}</h3>
                   <p className="text-[11px] text-muted-foreground">
                     {selectedContact.role} &middot;{" "}
-                    <span className="text-emerald-600 font-medium capitalize">{selectedContact.status}</span>
+                    <span className="text-emerald-600 font-medium">{formatStatusText(selectedContact.status)}</span>
                   </p>
                 </div>
               </div>

@@ -7,6 +7,7 @@
 
 import React, { useState } from "react";
 import { Badge, Button, Input } from "@elovira/ui";
+import { formatMachineLabel, formatStatusText } from "@/lib/display-labels";
 import {
   useBreakGlassSessions,
   useReviewBreakGlass,
@@ -38,13 +39,15 @@ export const BreakGlassReviewPanel: React.FC = () => {
               <div className="space-y-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline" className={s.status === "ACTIVE" ? "border-amber-300 bg-amber-50 text-amber-800 text-[10px]" : "text-[10px]"}>
-                    {s.status}
+                    {formatStatusText(s.status)}
                   </Badge>
-                  <Badge variant="outline" className="text-[10px] font-mono">{s.emergencyCategory}</Badge>
+                  <Badge variant="outline" className="text-[10px]">{formatMachineLabel(s.emergencyCategory)}</Badge>
                   <Badge variant="outline" className={s.reviewStatus === "FLAGGED" ? "border-rose-300 text-rose-700 text-[10px]" : s.reviewStatus === "APPROVED" ? "border-emerald-300 text-emerald-700 text-[10px]" : "text-[10px]"}>
-                    Review: {s.reviewStatus}
+                    Review: {formatStatusText(s.reviewStatus)}
                   </Badge>
-                  <span className="font-mono text-slate-600">Patient: {s.patientId} | Staff: {s.userId}</span>
+                  <span className="text-slate-600">
+                    Patient: {s.patientName || s.patientId} | Staff: {s.userName || s.userId}
+                  </span>
                 </div>
                 <p className="text-slate-700 dark:text-slate-300">{s.reason}</p>
                 <p className="text-[11px] text-slate-500">

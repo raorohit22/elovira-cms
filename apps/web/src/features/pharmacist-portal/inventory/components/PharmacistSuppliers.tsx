@@ -9,6 +9,7 @@ import React, { useState } from "react";
 import { Building2, Mail, Phone, Plus, Search, Trash2 } from "lucide-react";
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Input, Label, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, toast } from "@elovira/ui";
 import { usePharmacySuppliers, useSupplierMutations } from "@/lib/hooks/use-pharmacy";
+import { formatCategoryLabel, formatStatusText } from "@/lib/display-labels";
 
 export const PharmacistSuppliers: React.FC = () => {
   const { data: suppliers = [], isLoading } = usePharmacySuppliers();
@@ -74,12 +75,12 @@ export const PharmacistSuppliers: React.FC = () => {
               filtered.map((s) => (
                 <TableRow key={s.id}>
                   <TableCell className="px-4 py-3 font-semibold flex items-center gap-2"><Building2 className="w-4 h-4 text-primary" /> {s.name}</TableCell>
-                  <TableCell className="px-4 py-3">{s.category}</TableCell>
+                  <TableCell className="px-4 py-3">{formatCategoryLabel(s.category)}</TableCell>
                   <TableCell className="px-4 py-3 text-slate-500">
                     <div className="flex items-center gap-1"><Mail className="w-3 h-3" /> {s.email}</div>
                     <div className="flex items-center gap-1"><Phone className="w-3 h-3" /> {s.phone}</div>
                   </TableCell>
-                  <TableCell className="px-4 py-3"><span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-emerald-500/10 text-emerald-600">{s.status}</span></TableCell>
+                  <TableCell className="px-4 py-3"><span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-emerald-500/10 text-emerald-600">{formatStatusText(s.status)}</span></TableCell>
                   <TableCell className="px-4 py-3 text-right">
                     <Button variant="ghost" size="icon-xs" className="text-rose-500" onClick={() => deleteSupplier.mutate(s.id)}><Trash2 className="w-3.5 h-3.5" /></Button>
                   </TableCell>

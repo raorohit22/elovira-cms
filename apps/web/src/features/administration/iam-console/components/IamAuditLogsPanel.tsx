@@ -8,6 +8,7 @@
 import React from "react";
 import { Badge } from "@elovira/ui";
 import { useIamAuditLogs } from "@/lib/hooks/use-enterprise-governance";
+import { formatMachineLabel, formatStatusText } from "@/lib/display-labels";
 
 export const IamAuditLogsPanel: React.FC = () => {
   const { data: logs = [], isLoading } = useIamAuditLogs(100);
@@ -27,12 +28,23 @@ export const IamAuditLogsPanel: React.FC = () => {
             <div key={String(row.id || idx)} className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
               <div className="space-y-0.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <Badge variant="outline" className="text-[10px] font-mono">{String(row.event_type || "EVENT")}</Badge>
+                  <Badge variant="outline" className="text-[10px]">
+                    {formatMachineLabel(String(row.event_type || "EVENT"), "Event")}
+                  </Badge>
                   {row.permission ? <span className="font-mono font-semibold">{String(row.permission)}</span> : null}
-                  {row.decision ? <Badge variant="outline" className="text-[10px]">{String(row.decision)}</Badge> : null}
+                  {row.target_role_name ? <Badge variant="secondary" className="text-[10px]">{String(row.target_role_name)}</Badge> : null}
+                  {row.target_user_name || row.target_user_email ? (
+                    <Badge variant="secondary" className="text-[10px]">
+                      {String(row.target_user_name || row.target_user_email)}
+                    </Badge>
+                  ) : null}
+                  {row.decision ? (
+                    <Badge variant="outline" className="text-[10px]">{formatStatusText(String(row.decision))}</Badge>
+                  ) : null}
                 </div>
                 <p className="text-[11px] text-slate-500 truncate">
-                  Actor: {String(row.actor_email || row.actor_user_id || "system")} - {String(row.reason || "")}
+                  Actor: {String(row.actor_name || row.actor_email || row.actor_user_id || "System")}
+                  {row.reason ? ` — ${String(row.reason)}` : ""}
                 </p>
               </div>
               <span className="text-[11px] text-slate-400 shrink-0">

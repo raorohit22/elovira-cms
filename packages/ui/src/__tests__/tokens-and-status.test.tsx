@@ -58,6 +58,12 @@ describe("@elovira/design-tokens & @elovira/ui helpers", () => {
     );
     expect(dotlessHtml).toContain('data-tone="danger"');
     expect(dotlessHtml).not.toContain("aria-hidden=\"true\"");
+
+    const machineHtml = renderToStaticMarkup(
+      <StatusBadge status="PENDING_REVIEW" tone="warning" />
+    );
+    expect(machineHtml).toContain("Pending Review");
+    expect(machineHtml).not.toContain("PENDING_REVIEW");
   });
 
   it("exports centralized light, dark, and semantic subtle CSS variables", () => {

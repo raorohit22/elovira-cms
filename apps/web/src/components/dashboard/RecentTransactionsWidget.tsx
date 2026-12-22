@@ -8,6 +8,7 @@ import React from "react";
 import { Loader2, CreditCard } from "lucide-react";
 import { Link } from "react-router";
 import { useAdminDashboardTelemetry } from "@/lib/hooks/use-dashboard-stats";
+import { formatPaymentMethodLabel } from "@/lib/display-labels";
 
 export const RecentTransactionsWidget: React.FC = () => {
   const { data: telemetry, isLoading } = useAdminDashboardTelemetry();
@@ -39,7 +40,7 @@ export const RecentTransactionsWidget: React.FC = () => {
                 <div className="min-w-0">
                   <p className="text-xs font-semibold truncate">{tx.title}</p>
                   <p className="text-[11px] text-muted-foreground">
-                    #{tx.reference} · {tx.method}
+                    #{tx.reference} · {formatPaymentMethodLabel(tx.method)}
                   </p>
                 </div>
               </div>

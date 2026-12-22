@@ -31,6 +31,9 @@ import {
   toast,
 } from '@elovira/ui';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useRoles } from '@/lib/hooks/use-users';
+import { resolveRoleTokensToNames } from '@/lib/role-display';
+import { formatPolicyEffectLabel } from '@/lib/display-labels';
 import { SecurityLayoutShell } from '../components/SecurityLayoutShell';
 import {
   useSecurityMutations,
@@ -41,15 +44,17 @@ import type { SecurityAccessPolicy } from '../types/security';
 
 export const AccessPoliciesView: React.FC = () => {
   const { hasAnyPermission } = usePermissions();
+  const canReadRoles = hasAnyPermission(['iam:roles:read', 'iam.role.read', 'users:read']);
   const { data, isLoading } = useSecurityPoliciesQuery();
   const { data: trustedNetworks = [] } = useTrustedNetworksQuery();
+  const { data: rbacRoles = [] } = useRoles(canReadRoles);
   const { updateGlobalSettings, createPolicy, updatePolicy, deletePolicy } = useSecurityMutations();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [effect, setEffect] = useState<SecurityAccessPolicy['effect']>('allow');
-  const [rolesInput, setRolesInput] = useState('');
+  const [selectedRoleIds, setSelectedRoleIds] = useState<string[]>([]);
   const [cidrsInput, setCidrsInput] = useState('');
   const [selectedNetIds, setSelectedNetIds] = useState<string[]>([]);
   const [requireTrustedDevice, setRequireTrustedDevice] = useState(false);
@@ -78,7 +83,7 @@ export const AccessPoliciesView: React.FC = () => {
         name: name.trim(),
         description: description.trim() || undefined,
         effect,
-        roles: rolesInput.split(',').map((s) => s.trim()).filter(Boolean),
+        roles: selectedRoleIds,
         ipCidrs: cidrsInput.split(',').map((s) => s.trim()).filter(Boolean),
         trustedNetworkIds: selectedNetIds,
         requireTrustedDevice,
@@ -89,7 +94,7 @@ export const AccessPoliciesView: React.FC = () => {
       setModalOpen(false);
       setName('');
       setDescription('');
-      setRolesInput('');
+      setSelectedRoleIds([]);
       setCidrsInput('');
       setSelectedNetIds([]);
       setRequireTrustedDevice(false);
@@ -182,12 +187,18 @@ export const AccessPoliciesView: React.FC = () => {
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold text-foreground">{pol.name}</span>
                         <Badge variant={pol.effect === 'deny' ? 'destructive' : 'secondary'} className="text-[10px]">
-                          {pol.effect}
+                          {formatPolicyEffectLabel(pol.effect)}
                         </Badge>
                         {pol.requireTrustedDevice ? <Badge variant="outline" className="text-[10px]">Trusted Device</Badge> : null}
                       </div>
                       <p className="text-[11px] text-muted-foreground">
-                        Roles: {pol.roles.length ? pol.roles.join(', ') : 'All'} •{' '}
+                        Roles:{' '}
+                        {(() => {
+                          const displayRoles = resolveRoleTokensToNames(pol.roles, pol.roleNames, rbacRoles);
+                          if (displayRoles.length > 0) return displayRoles.join(', ');
+                          return pol.roles.length > 0 ? `${pol.roles.length} restricted roles` : 'All';
+                        })()}{' '}
+                        •{' '}
                         CIDRs: {pol.ipCidrs.length ? pol.ipCidrs.join(', ') : `${pol.trustedNetworkIds.length} trusted networks`}
                         {pol.allowedStartTime && pol.allowedEndTime ? ` • Hours: ${pol.allowedStartTime}-${pol.allowedEndTime} (${pol.timezone})` : ''}
                       </p>
@@ -239,9 +250,35 @@ export const AccessPoliciesView: React.FC = () => {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="pol-roles" className="text-xs font-semibold">Role IDs (comma separated)</Label>
-              <Input id="pol-roles" value={rolesInput} onChange={(e) => setRolesInput(e.target.value)} placeholder="role_org_admin, role_doctor" className="h-9 text-xs rounded-xs" />
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label className="text-xs font-semibold">Applies to Roles (leave empty for all roles)</Label>
+              {rbacRoles.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {rbacRoles.map((role) => {
+                    const checked = selectedRoleIds.includes(role.id);
+                    return (
+                      <label
+                        key={role.id}
+                        className="inline-flex items-center gap-1.5 text-xs border border-border rounded-xs px-2.5 py-1 cursor-pointer"
+                      >
+                        <Checkbox
+                          checked={checked}
+                          onCheckedChange={(c) =>
+                            setSelectedRoleIds((prev) =>
+                              c ? [...prev, role.id] : prev.filter((id) => id !== role.id),
+                            )
+                          }
+                        />
+                        <span>{role.name}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-[11px] text-muted-foreground">
+                  No role catalog available in current permission scope; policy will apply across all roles.
+                </p>
+              )}
             </div>
           </div>
 

@@ -268,8 +268,10 @@ export interface DocumentActivityLogDto {
   id: string;
   tenantId: string;
   actorId: string;
+  actorName?: string;
   branchId?: string;
   documentType: string;
+  documentTypeName?: string;
   templateCode?: string;
   templateVersion?: number;
   action: 'render' | 'preview' | 'print' | 'pdf' | 'export_xlsx' | 'export_csv' | 'template_change' | 'settings_change';

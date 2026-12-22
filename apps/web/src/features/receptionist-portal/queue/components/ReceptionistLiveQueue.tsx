@@ -42,6 +42,7 @@ import {
   useSkipToken,
   type QueueToken,
 } from "@/lib/hooks/use-queue";
+import { formatStatusText } from "@/lib/display-labels";
 
 const STATUS_BADGE: Record<QueueToken["status"], string> = {
   waiting: "bg-amber-500/10 text-amber-600 border border-amber-500/20",
@@ -228,10 +229,10 @@ export const ReceptionistLiveQueue: React.FC = () => {
                       <div className="font-medium">{item.doctorName || "Assigned Practitioner"}</div>
                       <div className="text-[11px] text-muted-foreground">{item.doctorSpecialty || item.roomNumber || "Outpatient"}</div>
                     </TableCell>
-                    <TableCell className="px-4 py-3 capitalize">{item.priority}</TableCell>
+                    <TableCell className="px-4 py-3">{formatStatusText(item.priority)}</TableCell>
                     <TableCell className="px-4 py-3">
-                      <span className={cn("px-2 py-0.5 rounded-xs text-[10px] font-semibold uppercase", STATUS_BADGE[item.status])}>
-                        {item.rawStatus.replace(/_/g, " ")}
+                      <span className={cn("px-2 py-0.5 rounded-xs text-[10px] font-semibold", STATUS_BADGE[item.status])}>
+                        {formatStatusText(item.rawStatus)}
                       </span>
                     </TableCell>
                     <TableCell className="px-4 py-3 text-right space-x-1">

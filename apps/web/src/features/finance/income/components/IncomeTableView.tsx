@@ -31,6 +31,7 @@ import {
 } from "@elovira/ui";
 import { Edit, Trash2, MoreVertical } from "lucide-react";
 import type { IncomeItem, IncomeStatus } from "../types/income";
+import { formatPaymentMethodLabel } from "../../../../lib/display-labels";
 
 export interface IncomeTableViewProps {
   incomeRecords: IncomeItem[];
@@ -164,7 +165,7 @@ export const IncomeTableView: React.FC<IncomeTableViewProps> = ({
         ),
         cell: ({ row }) => (
           <span className="text-xs text-slate-700 dark:text-slate-300 font-medium">
-            {row.original.paymentMethod}
+            {formatPaymentMethodLabel(row.original.paymentMethod)}
           </span>
         ),
         meta: {

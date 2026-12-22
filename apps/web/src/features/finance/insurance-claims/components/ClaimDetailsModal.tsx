@@ -30,6 +30,7 @@ import {
   Button,
 } from "@elovira/ui";
 import type { InsuranceClaim, ClaimStatus } from "../types/claim";
+import { formatStatusText } from "@/lib/display-labels";
 
 export interface ClaimDetailsModalProps {
   claim: InsuranceClaim | null;
@@ -104,7 +105,7 @@ export const ClaimDetailsModal: React.FC<ClaimDetailsModalProps> = ({
                 <Badge
                   className={`${getStatusBadge(claim.status)} text-[11px] font-medium px-2 py-0.5 border-0 rounded-xs`}
                 >
-                  {claim.status}
+                  {formatStatusText(claim.status)}
                 </Badge>
                 {claim.patient.email && (
                   <span className="text-xs text-slate-500">{claim.patient.email}</span>

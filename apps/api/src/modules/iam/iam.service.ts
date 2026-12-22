@@ -81,7 +81,9 @@ export class IamService {
   private seedDefaultRoles(): void {
     this.rolesCache.set('role_superadmin', {
       id: 'role_superadmin',
-      name: 'Super Administrator',
+      code: 'role_superadmin',
+      name: 'SuperAdmin',
+      isSystem: true,
       tenantId: 'system',
       permissions: ['*'],
       createdAt: new Date(),
@@ -140,21 +142,40 @@ export class IamService {
     }
 
     const now = new Date();
+    const assignedRoleId = isFirstUser ? 'role_superadmin' : 'role_member';
+    const cachedRole = this.rolesCache.get(assignedRoleId);
+    const initialRoleDetails = cachedRole
+      ? [
+          {
+            id: cachedRole.id,
+            code: cachedRole.code || cachedRole.id,
+            name: cachedRole.name,
+            isSystem: Boolean(cachedRole.isSystem),
+          },
+        ]
+      : [];
 
-    const user: UserEntity = {
+    let user: UserEntity = {
       id: `usr_${uuidv4().replace(/-/g, '').slice(0, 16)}`,
       email,
       passwordHash,
       fullName: dto.fullName,
       tenantId: normalizedTenantId,
-      roles: isFirstUser ? ['role_superadmin'] : ['role_member'],
+      roles: [assignedRoleId],
+      roleDetails: initialRoleDetails,
       permissions: isFirstUser
         ? ['*']
         : ['users:read', 'tenancy:read', 'iam:me:read', 'iam:self:read', 'iam:self:write'],
       isSuperAdmin: isFirstUser,
       isActive: true,
       availableTenants: [
-        { tenantId: normalizedTenantId, tenantName: normalizedTenantId, roles: isFirstUser ? ['role_superadmin'] : ['role_member'], isDefault: true },
+        {
+          tenantId: normalizedTenantId,
+          tenantName: normalizedTenantId,
+          roles: [assignedRoleId],
+          roleDetails: initialRoleDetails,
+          isDefault: true,
+        },
       ],
       createdAt: now,
       updatedAt: now,
@@ -162,6 +183,10 @@ export class IamService {
 
     if (dbActive) {
       await this.repo.createUserWithMembership(user, isFirstUser);
+      const hydrated = await this.repo.loadUserByLookup({ userId: user.id }, normalizedTenantId);
+      if (hydrated) {
+        user = await this.enrichUserWithAuthzEngine(hydrated);
+      }
     }
     await this.cacheUser(user);
 
@@ -369,10 +394,19 @@ export class IamService {
     assertCallerCanAssignPermissions(actor, dto.permissions);
 
     const now = new Date();
+    const roleId = `role_${uuidv4().replace(/-/g, '').slice(0, 16)}`;
+    const codeSlug = dto.name
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_|_$/g, '');
+    const roleCode = codeSlug ? (codeSlug.startsWith('role_') ? codeSlug : `role_${codeSlug}`) : roleId;
     const role: RoleEntity = {
-      id: `role_${uuidv4().replace(/-/g, '').slice(0, 16)}`,
-      name: dto.name,
+      id: roleId,
+      code: roleCode,
+      name: dto.name.trim(),
       description: dto.description,
+      isSystem: false,
       tenantId,
       permissions: dto.permissions,
       createdAt: now,
@@ -439,14 +473,24 @@ export class IamService {
       await this.invalidateTenantPermissions(targetTenant, userId);
       const refreshed = await this.repo.loadUserByLookup({ userId }, targetTenant);
       if (refreshed) {
-        await this.cacheUser(refreshed);
-        const { passwordHash: _, ...sanitized } = refreshed;
+        const enriched = await this.enrichUserWithAuthzEngine(refreshed);
+        await this.cacheUser(enriched);
+        const { passwordHash: _, ...sanitized } = enriched;
         return sanitized;
       }
     }
 
     if (!user.roles.includes(roleId)) {
       user.roles.push(roleId);
+      user.roleDetails = user.roleDetails || [];
+      if (!user.roleDetails.some((r) => r.id === role.id)) {
+        user.roleDetails.push({
+          id: role.id,
+          code: role.code || role.id,
+          name: role.name,
+          isSystem: Boolean(role.isSystem),
+        });
+      }
       user.permissions = Array.from(new Set([...user.permissions, ...role.permissions]));
       user.updatedAt = new Date();
       await this.invalidateTenantPermissions(user.tenantId, userId);
@@ -594,6 +638,7 @@ export class IamService {
         email: liveUser.email,
         tenantId: liveUser.tenantId,
         roles: liveUser.roles,
+        roleDetails: liveUser.roleDetails,
         permissions: liveUser.permissions,
         isSuperAdmin: liveUser.isSuperAdmin,
         patientId: liveUser.patientId,
@@ -606,11 +651,17 @@ export class IamService {
       };
     }
 
+    const offlineRoleDetails = payload.roles
+      .map((rid) => this.rolesCache.get(rid))
+      .filter((r): r is RoleEntity => Boolean(r))
+      .map((r) => ({ id: r.id, code: r.code || r.id, name: r.name, isSystem: Boolean(r.isSystem) }));
+
     return {
       id: payload.sub,
       email: payload.email,
       tenantId: payload.tenantId,
       roles: payload.roles,
+      roleDetails: offlineRoleDetails.length > 0 ? offlineRoleDetails : undefined,
       permissions: payload.permissions,
       isSuperAdmin: payload.isSuperAdmin,
       patientId: payload.patientId,
@@ -625,17 +676,41 @@ export class IamService {
     if (!this.authzEngine || !this.repo.isAvailable()) return user;
     try {
       const profile = await this.authzEngine.resolveEffectiveProfile(user.id, user.tenantId, branchId);
+      const profileRoleDetails = profile.roles.map((r) => ({
+        id: r.id,
+        code: r.code || r.id,
+        name: r.name,
+        isSystem: Boolean(r.isSystem),
+      }));
+      const roleDetails = profileRoleDetails.length > 0 ? profileRoleDetails : user.roleDetails;
       const isSuper = user.isSuperAdmin || user.roles.includes('role_superadmin') || profile.roles.some((r) => r.id === 'role_superadmin');
       if (isSuper) {
-        return { ...user, isSuperAdmin: true, permissions: ['*'], deniedPermissions: [], allowedBranches: ['*'], allowedDepartments: ['*'], landingRoute: '/' };
+        return {
+          ...user,
+          roleDetails,
+          isSuperAdmin: true,
+          permissions: ['*'],
+          deniedPermissions: [],
+          allowedBranches: ['*'],
+          allowedDepartments: ['*'],
+          landingRoute: '/',
+        };
       }
       if (!profile.hasExplicitAssignments && profile.roles.length === 0) {
-        return { ...user, deniedPermissions: [], allowedBranches: ['*'], allowedDepartments: ['*'], landingRoute: '/' };
+        return {
+          ...user,
+          roleDetails,
+          deniedPermissions: [],
+          allowedBranches: ['*'],
+          allowedDepartments: ['*'],
+          landingRoute: '/',
+        };
       }
       const roles = profile.roles.length > 0 ? profile.roles.map((r) => r.id) : [];
       return {
         ...user,
         roles,
+        roleDetails: profileRoleDetails,
         permissions: profile.effectivePermissions,
         deniedPermissions: profile.deniedPermissions,
         allowedBranches: profile.allowedBranches,

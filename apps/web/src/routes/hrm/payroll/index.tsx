@@ -22,6 +22,7 @@ import {
   type ApiPayrollRow,
   type ApiStaffRow,
 } from "@/lib/hooks/use-hrm";
+import { resolveRoleTokensToNames } from "@/lib/role-display";
 
 function adaptApiPayroll(p: ApiPayrollRow, staffMap: Map<string, ApiStaffRow>): PayrollRecord {
   const emp = staffMap.get(p.employee_id);
@@ -29,6 +30,8 @@ function adaptApiPayroll(p: ApiPayrollRow, staffMap: Map<string, ApiStaffRow>): 
   const gross = Number(p.gross_pay || base);
   const totalDed = Number(p.total_deductions || 0);
   const net = Number(p.net_pay || Math.max(0, gross - totalDed));
+  const resolvedRole =
+    resolveRoleTokensToNames([emp?.role_name || p.designation])[0] || p.designation || "Staff";
 
   return {
     id: p.id,
@@ -37,7 +40,7 @@ function adaptApiPayroll(p: ApiPayrollRow, staffMap: Map<string, ApiStaffRow>): 
     employeeAvatar: emp?.avatar_url || "",
     email: emp?.email || "—",
     joiningDate: emp?.joining_date ? format(new Date(emp.joining_date), "dd MMM yyyy") : "—",
-    role: p.designation || emp?.designation || "Staff",
+    role: resolvedRole,
     salary: net,
     earnings: {
       basicSalary: base,

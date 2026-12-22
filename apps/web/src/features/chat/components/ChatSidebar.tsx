@@ -15,6 +15,7 @@ import React from "react";
 import { Search, Plus, Check, CheckCheck } from "lucide-react";
 import { Button, Input } from "@elovira/ui";
 import { useAuthStore } from "@/store/auth";
+import { formatUserRolesLabel } from "@/lib/role-display";
 import type { ChatUser } from "../types/chat";
 
 export interface ChatSidebarProps {
@@ -36,7 +37,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
 }) => {
   const currentUser = useAuthStore((s) => s.user);
   const displayName = currentUser?.fullName || "Clinic Staff";
-  const displayRole = currentUser?.roles?.[0] || "Staff";
+  const displayRole = formatUserRolesLabel(currentUser, "Staff");
   const initials = displayName.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase() || "").join("") || "CS";
 
   return (

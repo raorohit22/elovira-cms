@@ -28,6 +28,7 @@ import {
   DropdownMenuTrigger,
 } from "@elovira/ui";
 import { MoreVertical, Edit, Trash2, Shield, Copy, GitFork } from "lucide-react";
+import { resolveRoleTokensToNames } from "@/lib/role-display";
 import type { RoleItem, RoleStatus } from "../types/role";
 import { PermissionGate } from "@/components/auth/PermissionGate";
 
@@ -40,18 +41,6 @@ export interface RolesTableViewProps {
   onConfigureInheritance?: (role: RoleItem) => void;
   onToggleStatus?: (role: RoleItem) => void;
 }
-
-const BUILTIN_ROLE_IDS = new Set([
-  "role_superadmin",
-  "role_org_admin",
-  "role_doctor",
-  "role_nurse",
-  "role_receptionist",
-  "role_pharmacist",
-  "role_lab_tech",
-  "role_patient",
-  "role_member",
-]);
 
 export const RolesTableView: React.FC<RolesTableViewProps> = ({
   roles,
@@ -76,7 +65,7 @@ export const RolesTableView: React.FC<RolesTableViewProps> = ({
           <DataTableColumnHeader column={column} title="Role" />
         ),
         cell: ({ row }) => {
-          const isBuiltIn = Boolean(row.original.isSystem ?? BUILTIN_ROLE_IDS.has(row.original.id));
+          const isBuiltIn = Boolean(row.original.isSystem);
           const parents = row.original.inheritedParents || [];
           return (
             <div className="space-y-1 py-0.5">
@@ -100,7 +89,7 @@ export const RolesTableView: React.FC<RolesTableViewProps> = ({
                 <div className="flex flex-wrap gap-1">
                   {parents.map((p) => (
                     <Badge key={p.parentRoleId} variant="outline" className="text-[10px] px-1.5 py-0 border-sky-200 bg-sky-50 text-sky-700 rounded-xs">
-                      Inherits: {p.parentRoleName || p.parentRoleId}
+                      Inherits: {resolveRoleTokensToNames([p.parentRoleId], p.parentRoleName ? [p.parentRoleName] : undefined)[0] || "Parent Role"}
                     </Badge>
                   ))}
                 </div>
@@ -219,7 +208,7 @@ export const RolesTableView: React.FC<RolesTableViewProps> = ({
                       Duplicate / Clone
                     </DropdownMenuItem>
                   )}
-                  {onToggleStatus && !(row.original.isSystem ?? BUILTIN_ROLE_IDS.has(row.original.id)) && (
+                  {onToggleStatus && !row.original.isSystem && (
                     <DropdownMenuItem
                       onClick={() => onToggleStatus(row.original)}
                       className="gap-2 cursor-pointer"
@@ -228,7 +217,7 @@ export const RolesTableView: React.FC<RolesTableViewProps> = ({
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuItem
-                    disabled={Boolean(row.original.isSystem ?? BUILTIN_ROLE_IDS.has(row.original.id))}
+                    disabled={Boolean(row.original.isSystem)}
                     onClick={() => onDelete(row.original)}
                     className="gap-2 cursor-pointer text-rose-600 dark:text-rose-400 focus:text-rose-600"
                   >

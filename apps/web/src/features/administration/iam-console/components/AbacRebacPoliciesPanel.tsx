@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@elovira/ui";
 import { Trash2 } from "lucide-react";
+import { formatPolicyEffectLabel, formatRebacRelationLabel } from "@/lib/display-labels";
 import {
   useAbacPolicies,
   useDeleteAbacPolicy,
@@ -97,7 +98,9 @@ export const AbacRebacPoliciesPanel: React.FC = () => {
             <div key={pol.id} className="py-2 flex items-center justify-between text-xs">
               <div>
                 <div className="flex items-center gap-1.5">
-                  <Badge variant="outline" className="text-[10px] border-rose-200 text-rose-700">{pol.effect}</Badge>
+                  <Badge variant="outline" className="text-[10px] border-rose-200 text-rose-700">
+                    {formatPolicyEffectLabel(pol.effect)}
+                  </Badge>
                   <span className="font-semibold">{pol.name}</span>
                 </div>
                 <span className="font-mono text-[11px] text-slate-500">{pol.permissions.join(", ")}</span>
@@ -123,9 +126,9 @@ export const AbacRebacPoliciesPanel: React.FC = () => {
               <Select value={relation} onValueChange={setRelation}>
                 <SelectTrigger className="h-8 text-xs rounded-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="PRIMARY_DOCTOR" className="text-xs">PRIMARY_DOCTOR</SelectItem>
-                  <SelectItem value="CARE_TEAM_NURSE" className="text-xs">CARE_TEAM_NURSE</SelectItem>
-                  <SelectItem value="ASSIGNED_BRANCH_MGR" className="text-xs">ASSIGNED_BRANCH_MGR</SelectItem>
+                  <SelectItem value="PRIMARY_DOCTOR" className="text-xs">Primary Doctor</SelectItem>
+                  <SelectItem value="CARE_TEAM_NURSE" className="text-xs">Care Team Nurse</SelectItem>
+                  <SelectItem value="ASSIGNED_BRANCH_MGR" className="text-xs">Assigned Branch Manager</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -139,8 +142,10 @@ export const AbacRebacPoliciesPanel: React.FC = () => {
 
         <div className="divide-y divide-slate-100 dark:divide-slate-800">
           {relationships.map((rel) => (
-            <div key={rel.id} className="py-2 flex items-center justify-between text-xs font-mono">
-              <span className="truncate">{rel.subjectId} -[{rel.relation}]-&gt; {rel.resourceId}</span>
+            <div key={rel.id} className="py-2 flex items-center justify-between text-xs">
+              <span className="truncate">
+                {rel.subjectName || rel.subjectId} — <strong>{formatRebacRelationLabel(rel.relation)}</strong> → {rel.resourceName || rel.resourceId}
+              </span>
               <Button type="button" variant="ghost" size="icon" onClick={() => deleteRel.mutate(rel.id)} className="h-7 w-7 text-rose-600 shrink-0">
                 <Trash2 className="w-3.5 h-3.5" />
               </Button>

@@ -8,6 +8,11 @@ import { Badge, Card, CardContent, CardHeader, CardTitle } from '@elovira/ui';
 import { Bell, Building2, Database, FileBarChart, Shield, Users } from 'lucide-react';
 import { Link } from 'react-router';
 import { PermissionGate } from '@/components/auth/PermissionGate';
+import {
+  formatCategoryLabel,
+  formatMachineLabel,
+  formatSecurityActionLabel,
+} from '@/lib/display-labels';
 
 export function AdministrationOverviewWidget({
   data,
@@ -104,8 +109,8 @@ export function AdministrationOverviewWidget({
                   className="flex items-center justify-between rounded-xs border border-slate-200 px-3 py-2 text-xs dark:border-slate-800"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-semibold">{evt.action}</p>
-                    <p className="truncate text-[11px] text-muted-foreground">{evt.resourceType}</p>
+                    <p className="truncate font-semibold">{formatSecurityActionLabel(evt.action)}</p>
+                    <p className="truncate text-[11px] text-muted-foreground">{formatMachineLabel(evt.resourceType)}</p>
                   </div>
                   <span className="shrink-0 text-[10px] text-muted-foreground">
                     {new Date(evt.createdAt).toLocaleDateString()}
@@ -180,7 +185,7 @@ export function ReportsOverviewWidget({ data }: { data?: UnifiedReportsSection }
           ) : (
             data?.revenueByCategory.map((c) => (
               <div key={c.category} className="flex items-center justify-between gap-2">
-                <span className="truncate">{c.category}</span>
+                <span className="truncate">{formatCategoryLabel(c.category)}</span>
                 <span className="font-mono font-semibold">${c.revenue.toLocaleString()}</span>
               </div>
             ))

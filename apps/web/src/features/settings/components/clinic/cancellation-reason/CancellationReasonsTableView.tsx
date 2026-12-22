@@ -27,6 +27,7 @@ import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { useTenantSetting } from "@/lib/hooks/use-settings";
 import type { CancellationReasonItem } from "../../../types/settings";
 import { CancellationReasonModal } from "./CancellationReasonModal";
+import { formatStatusText } from "@/lib/display-labels";
 
 const columnHelper = createColumnHelper<typeof stockFeatures, CancellationReasonItem>();
 
@@ -93,7 +94,7 @@ export const CancellationReasonsTableView: React.FC = () => {
         columnHelper.accessor("status", {
           header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
           cell: ({ row }) => {
-            const isActive = row.original.status === "Active";
+            const isActive = String(row.original.status || "").toLowerCase() === "active";
             return (
               <Badge
                 variant="outline"
@@ -103,7 +104,7 @@ export const CancellationReasonsTableView: React.FC = () => {
                     : "border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 text-xs px-2 py-0.5 rounded-xs"
                 }
               >
-                {row.original.status}
+                {formatStatusText(row.original.status)}
               </Badge>
             );
           },

@@ -210,7 +210,7 @@ export const TemplateEditorModal: React.FC<TemplateEditorModalProps> = ({
                   <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {paperPresets.map((p) => (
-                      <SelectItem key={p.code} value={p.code}>{p.code} ({p.widthMm}×{p.heightMm}mm)</SelectItem>
+                      <SelectItem key={p.code} value={p.code}>{p.name} ({p.widthMm}×{p.heightMm}mm)</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>

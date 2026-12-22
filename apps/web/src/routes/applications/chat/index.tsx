@@ -15,6 +15,7 @@ import {
   useWorkspaceMessages,
 } from "@/lib/hooks/use-workspace";
 import { useAuthStore } from "@/store/auth";
+import { formatUserRolesLabel, resolveRoleTokensToNames } from "@/lib/role-display";
 
 function getInitials(name: string): string {
   return (
@@ -48,13 +49,14 @@ function ChatApplication() {
       const unreadCount = threadMsgs.filter(
         (m) => !m.isRead && m.senderId === c.id,
       ).length;
+      const displayContactRole = resolveRoleTokensToNames([c.role])[0] || "Staff";
       return {
         id: c.id,
         name: c.name,
-        role: c.role,
+        role: displayContactRole,
         avatar: c.avatar || undefined,
         initials: getInitials(c.name),
-        lastMessage: last?.content || c.role,
+        lastMessage: last?.content || displayContactRole,
         time: last?.time || "",
         unread: unreadCount,
         read: unreadCount === 0,
@@ -100,7 +102,7 @@ function ChatApplication() {
         portalScope: "workspace-chat",
         senderId: currentUser?.id,
         senderName: currentUser?.fullName || "Clinic Staff",
-        senderRole: currentUser?.roles?.[0] || "Staff",
+        senderRole: formatUserRolesLabel(currentUser, "Staff"),
         recipientId: activeChat.id,
         recipientName: activeChat.name,
         recipientRole: activeChat.role || "Staff",

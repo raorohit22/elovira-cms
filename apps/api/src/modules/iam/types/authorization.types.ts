@@ -165,7 +165,9 @@ export interface EffectiveAccessProfile {
   tenantId: string;
   roles: Array<{
     id: string;
+    code?: string;
     name: string;
+    isSystem?: boolean;
     landingRoute: string;
     priority: number;
     branchId?: string | null;
@@ -212,7 +214,9 @@ export interface AccessDecisionResult {
     | 'DENIED_MISSING_PERMISSION';
   reason: string;
   matchedRoles: string[];
+  matchedRoleNames?: string[];
   inheritanceChain: string[];
+  inheritanceChainNames?: string[];
   dataScopeApplied: DataScope;
   matchedOverrideId?: string;
   matchedDelegationId?: string;

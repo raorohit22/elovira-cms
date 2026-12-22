@@ -25,6 +25,7 @@ import {
   TableRow,
   toast,
 } from "@elovira/ui";
+import { formatMachineLabel, formatStatusText } from "@/lib/display-labels";
 import {
   useAppointments,
   useCancelAppointment,
@@ -134,8 +135,8 @@ export const ReceptionistAppointmentsList: React.FC = () => {
                       <span className="block font-medium">{a.doctorName || a.practitionerId}</span>
                       <span className="text-[11px] text-muted-foreground">{a.doctorSpecialty || "Clinic"}</span>
                     </TableCell>
-                    <TableCell className="px-4 py-3">{a.appointmentType}</TableCell>
-                    <TableCell className="px-4 py-3"><span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-primary/10 text-primary">{a.status}</span></TableCell>
+                    <TableCell className="px-4 py-3">{formatMachineLabel(a.appointmentType)}</TableCell>
+                    <TableCell className="px-4 py-3"><span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-primary/10 text-primary">{formatStatusText(a.status)}</span></TableCell>
                     <TableCell className="px-4 py-3 text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-xs"><MoreVertical className="h-3.5 w-3.5" /></Button></DropdownMenuTrigger>

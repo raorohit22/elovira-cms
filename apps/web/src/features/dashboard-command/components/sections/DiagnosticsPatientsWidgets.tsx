@@ -18,6 +18,7 @@ import {
   TableRow,
 } from '@elovira/ui';
 import { AlertCircle, FlaskConical, ScanLine, ShieldAlert, UserPlus, Users } from 'lucide-react';
+import { formatStatusText } from '@/lib/display-labels';
 import { Link } from 'react-router';
 
 export function DiagnosticsOverviewWidget({ data }: { data?: UnifiedDiagnosticsSection }) {
@@ -95,7 +96,7 @@ export function DiagnosticsOverviewWidget({ data }: { data?: UnifiedDiagnosticsS
                       <TableCell className="px-3 py-2">{ord.testName}</TableCell>
                       <TableCell className="px-3 py-2 text-right">
                         <Badge variant="outline" className="rounded-xs text-[10px]">
-                          {ord.status.replace(/_/g, ' ')}
+                          {formatStatusText(ord.status)}
                         </Badge>
                       </TableCell>
                     </TableRow>

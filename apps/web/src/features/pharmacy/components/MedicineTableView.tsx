@@ -42,6 +42,7 @@ import {
 } from "lucide-react";
 import { PermissionGate } from "@/components/auth/PermissionGate";
 import type { Medicine, MedicineCategory } from "../types/medicine";
+import { formatCategoryLabel, formatStatusText } from "@/lib/display-labels";
 
 export interface MedicineTableViewProps {
   medicines: Medicine[];
@@ -171,7 +172,7 @@ export const MedicineTableView: React.FC<MedicineTableViewProps> = ({
         ),
         cell: ({ row }) => (
           <span className="text-sm text-slate-700 dark:text-slate-300 font-medium">
-            {row.original.category}
+            {formatCategoryLabel(row.original.category)}
           </span>
         ),
         meta: {
@@ -231,12 +232,13 @@ export const MedicineTableView: React.FC<MedicineTableViewProps> = ({
         ),
         cell: ({ row }) => {
           const status = row.original.status;
+          const lower = String(status || "").toLowerCase();
           let badgeClass =
             "border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40";
-          if (status === "Low Stock") {
+          if (lower === "low stock" || lower === "low_stock") {
             badgeClass =
               "border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40";
-          } else if (status === "Out of Stock") {
+          } else if (lower === "out of stock" || lower === "out_of_stock") {
             badgeClass =
               "border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40";
           }
@@ -246,7 +248,7 @@ export const MedicineTableView: React.FC<MedicineTableViewProps> = ({
               variant="outline"
               className={`${badgeClass} text-xs font-medium px-2 py-0.5 rounded-sm whitespace-nowrap`}
             >
-              {status}
+              {formatStatusText(status)}
             </Badge>
           );
         },

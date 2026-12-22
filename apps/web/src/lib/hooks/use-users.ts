@@ -5,6 +5,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import type { RoleSummaryDto } from '@elovira/contracts';
 import { apiClient } from '@/lib/api-client';
 
 /** User account entity */
@@ -14,6 +15,7 @@ export interface User {
   fullName: string;
   roles: string[];
   roleIds?: string[];
+  roleDetails?: RoleSummaryDto[];
   permissions: string[];
   isActive: boolean;
   isSuperAdmin: boolean;
@@ -26,6 +28,7 @@ export interface User {
 /** Role entity */
 export interface Role {
   id: string;
+  code?: string;
   name: string;
   description?: string;
   permissions: string[];
@@ -110,6 +113,9 @@ export function useUpdateUser(id: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: USERS_KEY });
       qc.invalidateQueries({ queryKey: [...USERS_KEY, id] });
+      qc.invalidateQueries({ queryKey: ['iam', 'me'] });
+      qc.invalidateQueries({ queryKey: ['iam', 'fast-lock'] });
+      qc.invalidateQueries({ queryKey: ['security'] });
     },
   });
 }
@@ -123,6 +129,9 @@ export function usePatchUser() {
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: USERS_KEY });
       qc.invalidateQueries({ queryKey: [...USERS_KEY, variables.id] });
+      qc.invalidateQueries({ queryKey: ['iam', 'me'] });
+      qc.invalidateQueries({ queryKey: ['iam', 'fast-lock'] });
+      qc.invalidateQueries({ queryKey: ['security'] });
     },
   });
 }
@@ -132,7 +141,10 @@ export function useDeleteUser() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => apiClient.delete<void>(`/iam/users/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: USERS_KEY }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: USERS_KEY });
+      qc.invalidateQueries({ queryKey: ['security'] });
+    },
   });
 }
 
@@ -160,7 +172,11 @@ export function useCreateRole() {
   return useMutation({
     mutationFn: (payload: CreateRolePayload) =>
       apiClient.post<Role>('/iam/roles', payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ROLES_KEY }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ROLES_KEY });
+      qc.invalidateQueries({ queryKey: ['iam-extended-roles'] });
+      qc.invalidateQueries({ queryKey: ['security'] });
+    },
   });
 }
 
@@ -174,6 +190,10 @@ export function useUpdateRole(id: string) {
       qc.invalidateQueries({ queryKey: ROLES_KEY });
       qc.invalidateQueries({ queryKey: ['iam-extended-roles'] });
       qc.invalidateQueries({ queryKey: [...ROLES_KEY, id] });
+      qc.invalidateQueries({ queryKey: USERS_KEY });
+      qc.invalidateQueries({ queryKey: ['iam', 'me'] });
+      qc.invalidateQueries({ queryKey: ['iam', 'fast-lock'] });
+      qc.invalidateQueries({ queryKey: ['security'] });
     },
   });
 }
@@ -188,6 +208,10 @@ export function usePatchRole() {
       qc.invalidateQueries({ queryKey: ROLES_KEY });
       qc.invalidateQueries({ queryKey: ['iam-extended-roles'] });
       qc.invalidateQueries({ queryKey: [...ROLES_KEY, vars.id] });
+      qc.invalidateQueries({ queryKey: USERS_KEY });
+      qc.invalidateQueries({ queryKey: ['iam', 'me'] });
+      qc.invalidateQueries({ queryKey: ['iam', 'fast-lock'] });
+      qc.invalidateQueries({ queryKey: ['security'] });
     },
   });
 }
@@ -197,7 +221,12 @@ export function useDeleteRole() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => apiClient.delete<void>(`/iam/roles/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ROLES_KEY }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ROLES_KEY });
+      qc.invalidateQueries({ queryKey: ['iam-extended-roles'] });
+      qc.invalidateQueries({ queryKey: USERS_KEY });
+      qc.invalidateQueries({ queryKey: ['security'] });
+    },
   });
 }
 

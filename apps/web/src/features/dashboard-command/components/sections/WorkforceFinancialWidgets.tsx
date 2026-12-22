@@ -7,6 +7,7 @@ import type { UnifiedFinancialSection, UnifiedWorkforceSection } from '@elovira/
 import { Badge, Card, CardContent, CardHeader, CardTitle } from '@elovira/ui';
 import { Briefcase, CreditCard, DollarSign, TrendingDown, UserCheck, Users } from 'lucide-react';
 import { Link } from 'react-router';
+import { formatPaymentMethodLabel } from '@/lib/display-labels';
 
 export function WorkforceOverviewWidget({ data }: { data?: UnifiedWorkforceSection }) {
   const stats = [
@@ -126,7 +127,7 @@ export function FinancialOverviewWidget({ data }: { data?: UnifiedFinancialSecti
             <span className="text-xs font-medium text-muted-foreground">Collection Channels:</span>
             {data?.paymentMethods.map((m) => (
               <Badge key={m.method} variant="outline" className="rounded-xs text-xs font-mono">
-                {m.method}: {money(m.amount)} ({m.count})
+                {formatPaymentMethodLabel(m.method)}: {money(m.amount)} ({m.count})
               </Badge>
             ))}
           </div>

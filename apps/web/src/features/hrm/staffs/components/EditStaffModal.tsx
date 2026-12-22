@@ -27,6 +27,8 @@ import {
 } from "@elovira/ui";
 import { useClinicDesignations } from "@/lib/hooks/use-hrm";
 import { useGeographicCountries } from "@/lib/hooks/use-geographic";
+import { useRoles } from "@/lib/hooks/use-users";
+import { usePermissions } from "@/hooks/use-permissions";
 import type {
   Staff,
   StaffStatus,
@@ -123,6 +125,17 @@ const EditStaffForm: React.FC<EditStaffFormProps> = ({
 }) => {
   const { data: designationRows = [] } = useClinicDesignations();
   const { data: countryRows = [] } = useGeographicCountries();
+  const { hasPermission } = usePermissions();
+  const { data: rbacRoles = [] } = useRoles(hasPermission("iam:roles:read"));
+
+  const availableRoles = useMemo(() => {
+    const names = rbacRoles
+      .filter((r) => r.id !== "role_superadmin" && r.id !== "role_patient")
+      .map((r) => r.name)
+      .filter(Boolean);
+    const base = names.length > 0 ? names : STAFF_ROLES;
+    return staff.role && !base.includes(staff.role) ? [staff.role, ...base] : base;
+  }, [rbacRoles, staff.role]);
 
   const designationOptions = useMemo(() => {
     const names = designationRows.map((d) => d.name).filter(Boolean);
@@ -247,7 +260,7 @@ const EditStaffForm: React.FC<EditStaffFormProps> = ({
                   <SelectValue placeholder="Select Role" />
                 </SelectTrigger>
                 <SelectContent className="z-[1100]">
-                  {STAFF_ROLES.map((r) => (
+                  {availableRoles.map((r) => (
                     <SelectItem key={r} value={r} className="text-xs">
                       {r}
                     </SelectItem>

@@ -31,6 +31,10 @@ import {
 } from "@elovira/ui";
 import { Edit, Trash2, MoreVertical } from "lucide-react";
 import type { ExpenseItem, ExpenseStatus } from "../types/expense";
+import {
+  formatCategoryLabel,
+  formatPaymentMethodLabel,
+} from "../../../../lib/display-labels";
 
 export interface ExpensesTableViewProps {
   expenses: ExpenseItem[];
@@ -108,7 +112,7 @@ export const ExpensesTableView: React.FC<ExpensesTableViewProps> = ({
         ),
         cell: ({ row }) => (
           <span className="text-xs text-slate-700 dark:text-slate-300">
-            {row.original.category}
+            {formatCategoryLabel(row.original.category)}
           </span>
         ),
         meta: {
@@ -179,7 +183,7 @@ export const ExpensesTableView: React.FC<ExpensesTableViewProps> = ({
         ),
         cell: ({ row }) => (
           <span className="text-xs text-slate-700 dark:text-slate-300 font-medium">
-            {row.original.paymentMethod}
+            {formatPaymentMethodLabel(row.original.paymentMethod)}
           </span>
         ),
         meta: {

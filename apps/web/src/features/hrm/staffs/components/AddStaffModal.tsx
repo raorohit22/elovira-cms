@@ -101,7 +101,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
   );
 
   const [name, setName] = useState("");
-  const [role, setRole] = useState<string>(STAFF_ROLES[0]);
+  const [role, setRole] = useState<string>("");
   const [designation, setDesignation] = useState<string>(STAFF_DESIGNATION_DEFAULTS[0]);
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -121,11 +121,15 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
   const [loginPassword, setLoginPassword] = useState("");
   const [assignedRoleIds, setAssignedRoleIds] = useState<string[]>([]);
 
+  const activeRole = useMemo(
+    () => (role && availableRoles.includes(role) ? role : (availableRoles[0] || role || STAFF_ROLES[0])),
+    [availableRoles, role],
+  );
   const selectedCountry = country || countryOptions[0] || "";
 
   const resetForm = () => {
     setName("");
-    setRole(availableRoles[0] || STAFF_ROLES[0]);
+    setRole("");
     setDesignation(designationOptions[0] || STAFF_DESIGNATION_DEFAULTS[0]);
     setPhone("");
     setEmail("");
@@ -152,18 +156,18 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
     if (createLogin && loginPassword.length < 8) return;
 
     const matchedPrimaryRole = staffRbacRoles.find(
-      (r) => r.name.toLowerCase() === role.toLowerCase(),
+      (r) => r.name.toLowerCase() === activeRole.toLowerCase(),
     );
     const effectiveRoleIds =
       assignedRoleIds.length > 0
         ? assignedRoleIds
         : matchedPrimaryRole
           ? [matchedPrimaryRole.id]
-          : [role];
+          : [activeRole];
 
     onAdd({
       name: name.trim(),
-      role,
+      role: activeRole,
       designation,
       phone: phone.trim(),
       email: email.trim(),
@@ -244,7 +248,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
               <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Role <span className="text-rose-500">*</span>
               </Label>
-              <Select value={role} onValueChange={(val) => setRole(val)}>
+              <Select value={activeRole} onValueChange={(val) => setRole(val)}>
                 <SelectTrigger className="h-9 text-xs">
                   <SelectValue placeholder="Select Role" />
                 </SelectTrigger>

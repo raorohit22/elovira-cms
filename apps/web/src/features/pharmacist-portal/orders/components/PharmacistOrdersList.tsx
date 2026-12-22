@@ -13,6 +13,7 @@ import {
   usePharmacyPrescriptions,
   type Prescription,
 } from "@/lib/hooks/use-pharmacy";
+import { formatStatusText } from "@/lib/display-labels";
 
 export const PharmacistOrdersList: React.FC = () => {
   const { data: prescriptions = [], isLoading } = usePharmacyPrescriptions();
@@ -117,7 +118,7 @@ export const PharmacistOrdersList: React.FC = () => {
                   </TableCell>
                   <TableCell className="px-4 py-3">
                     <span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-primary/10 text-primary">
-                      {rx.status}
+                      {formatStatusText(rx.status)}
                     </span>
                   </TableCell>
                   <TableCell className="px-4 py-3 text-right space-x-1">
@@ -142,7 +143,7 @@ export const PharmacistOrdersList: React.FC = () => {
             <div className="space-y-3 text-xs">
               <p><strong>Patient:</strong> {selected.patient_name}</p>
               <p><strong>Prescriber:</strong> {selected.doctor_name}</p>
-              <p><strong>Status:</strong> {selected.status}</p>
+              <p><strong>Status:</strong> {formatStatusText(selected.status)}</p>
               <div className="border-t pt-2 space-y-1">
                 {(selected.items ?? []).map((it) => (
                   <div key={it.id} className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">

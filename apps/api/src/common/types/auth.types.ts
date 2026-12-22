@@ -5,6 +5,8 @@
  * Shared type definitions for authenticated user identity, tenant boundaries, and permissions.
  */
 
+import type { RoleSummaryDto } from '@elovira/contracts';
+
 /**
  * Standard contract representing an authenticated user session.
  */
@@ -28,6 +30,11 @@ export interface AuthenticatedUser {
    * Array of assigned role identifiers (e.g., ['role_admin', 'role_manager']).
    */
   roles: string[];
+
+  /**
+   * Authoritative role presentation metadata (`name`, `code`, `isSystem`) from the `roles` table.
+   */
+  roleDetails?: RoleSummaryDto[];
 
   /**
    * Array of granted granular permissions (e.g., ['users:read', 'orders:*']).

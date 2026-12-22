@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "@elovira/ui";
 import { apiClient } from "@/lib/api-client";
+import { formatStatusText } from "@/lib/display-labels";
 
 interface InsightRow {
   id: string;
@@ -99,14 +100,14 @@ export const ClinicalInsightsView: React.FC = () => {
                   <AlertTriangle className={`h-4 w-4 ${ins.severity === "CRITICAL" ? "text-rose-600" : "text-amber-500"}`} />
                   <span className="text-sm font-semibold">{ins.title}</span>
                   <Badge variant={ins.severity === "CRITICAL" ? "destructive" : "secondary"} className="text-[10px]">
-                    {ins.severity}
+                    {formatStatusText(ins.severity)}
                   </Badge>
                   <Badge variant="outline" className="text-[10px]">
                     {ins.patient_name} ({ins.patient_mrn})
                   </Badge>
                 </div>
                 <Badge variant={ins.status === "ACTIVE" ? "default" : "secondary"} className="text-[10px]">
-                  {ins.status}
+                  {formatStatusText(ins.status)}
                 </Badge>
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-300">{ins.description}</p>

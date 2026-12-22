@@ -582,12 +582,15 @@ export class SecurityIpPolicyRepository {
     if (!this.isAvailable()) {
       return Array.from(this.policiesMem.get(tenantId)?.values() || []).sort((a, b) => a.priority - b.priority);
     }
-    const res = await this.dbService!.query<Record<string, unknown>>(
-      `SELECT * FROM security_access_policies WHERE tenant_id = $1 ORDER BY priority ASC, created_at DESC`,
-      [tenantId],
-      tenantId,
-    );
-    return res.rows.map((r) => this.mapPolicyRow(r));
+    const [res, roleLookup] = await Promise.all([
+      this.dbService!.query<Record<string, unknown>>(
+        `SELECT * FROM security_access_policies WHERE tenant_id = $1 ORDER BY priority ASC, created_at DESC`,
+        [tenantId],
+        tenantId,
+      ),
+      this.loadRoleNameLookup(tenantId),
+    ]);
+    return res.rows.map((r) => this.attachRoleNames(this.mapPolicyRow(r), roleLookup));
   }
 
   async createPolicy(tenantId: string, actorId: string, input: Omit<SecurityAccessPolicyRecord, 'id' | 'tenantId' | 'createdAt' | 'updatedAt' | 'createdBy'>): Promise<SecurityAccessPolicyRecord> {
@@ -616,7 +619,8 @@ export class SecurityIpPolicyRepository {
       ],
       tenantId,
     );
-    return rec;
+    const roleLookup = await this.loadRoleNameLookup(tenantId);
+    return this.attachRoleNames(rec, roleLookup);
   }
 
   async updatePolicy(tenantId: string, id: string, patch: Partial<SecurityAccessPolicyRecord>): Promise<SecurityAccessPolicyRecord> {
@@ -649,7 +653,40 @@ export class SecurityIpPolicyRepository {
       ],
       tenantId,
     );
-    return next;
+    const roleLookup = await this.loadRoleNameLookup(tenantId);
+    return this.attachRoleNames(next, roleLookup);
+  }
+
+  private async loadRoleNameLookup(tenantId: string): Promise<Map<string, string>> {
+    const map = new Map<string, string>();
+    if (!this.isAvailable()) return map;
+    const res = await this.dbService!
+      .query<{ id: string; code: string | null; name: string }>(
+        `SELECT id, code, name FROM roles WHERE (tenant_id = $1 OR tenant_id = 'system') AND deleted_at IS NULL`,
+        [tenantId],
+        tenantId,
+      )
+      .catch(() => ({ rows: [] as Array<{ id: string; code: string | null; name: string }> }));
+    for (const r of res.rows) {
+      map.set(r.id, r.name);
+      if (r.code) map.set(r.code, r.name);
+      map.set(r.name.toLowerCase(), r.name);
+    }
+    return map;
+  }
+
+  private attachRoleNames(
+    policy: SecurityAccessPolicyRecord,
+    lookup: Map<string, string>,
+  ): SecurityAccessPolicyRecord {
+    const roleNames = Array.from(
+      new Set(
+        (policy.roles || [])
+          .map((token) => lookup.get(token) || lookup.get(token.toLowerCase()) || (!token.startsWith('role_') ? token : ''))
+          .filter(Boolean),
+      ),
+    );
+    return { ...policy, roleNames };
   }
 
   async deletePolicy(tenantId: string, id: string): Promise<void> {

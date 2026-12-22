@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@elovira/ui";
 import { apiClient } from "@/lib/api-client";
+import { formatStatusText } from "@/lib/display-labels";
 
 interface PractitionerLite {
   id: string;
@@ -176,7 +177,7 @@ export const MedicalCampsView: React.FC = () => {
                     <code className="text-xs text-primary font-semibold">{c.camp_code}</code>
                     <span className="text-sm font-semibold">{c.name}</span>
                   </div>
-                  <Badge variant="secondary" className="text-[10px]">{c.status}</Badge>
+                  <Badge variant="secondary" className="text-[10px]">{formatStatusText(c.status)}</Badge>
                 </div>
                 <div className="text-xs text-muted-foreground flex items-center gap-1">
                   <MapPin className="h-3 w-3" /> {c.venue_address} ({c.target_village_or_ward})

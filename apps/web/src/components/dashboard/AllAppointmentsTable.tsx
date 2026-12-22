@@ -19,6 +19,7 @@ import {
 import { useAdminDashboardTelemetry } from "@/lib/hooks/use-dashboard-stats";
 import defaultDocAvatar from "@/assets/img/doctors/doctor-06.jpg";
 import defaultPatAvatar from "@/assets/img/profiles/avatar-02.jpg";
+import { formatStatusText } from "@/lib/display-labels";
 
 function badgeClassForStatus(status: string): string {
   const s = status.toUpperCase();
@@ -93,7 +94,7 @@ export const AllAppointmentsTable: React.FC = () => {
                 </TableCell>
                 <TableCell className="py-3 px-4 text-right">
                   <Badge variant="outline" className={`rounded-xs text-[11px] px-2 py-0.5 ${badgeClassForStatus(app.status)}`}>
-                    {app.status.replace(/_/g, " ")}
+                    {formatStatusText(app.status)}
                   </Badge>
                 </TableCell>
               </TableRow>

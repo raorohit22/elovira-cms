@@ -6,6 +6,7 @@
 import React, { useState } from 'react';
 import { Plus, Ruler, Trash2 } from 'lucide-react';
 import type { PaperOrientation, PaperPresetCategory } from '@elovira/contracts';
+import { formatPaperCategoryLabel, formatPaperOrientationLabel } from '@/lib/display-labels';
 import {
   Badge,
   Button,
@@ -112,8 +113,8 @@ export const PaperSizesView: React.FC = () => {
                   <TableRow key={p.id}>
                     <TableCell className="font-mono text-xs font-semibold">{p.code}</TableCell>
                     <TableCell className="text-xs">{p.name}</TableCell>
-                    <TableCell><Badge variant="outline" className="text-[10px] uppercase">{p.category}</Badge></TableCell>
-                    <TableCell className="text-xs font-mono">{p.widthMm} × {p.heightMm} ({p.orientation})</TableCell>
+                    <TableCell><Badge variant="outline" className="text-[10px]">{formatPaperCategoryLabel(p.category)}</Badge></TableCell>
+                    <TableCell className="text-xs font-mono">{p.widthMm} × {p.heightMm} ({formatPaperOrientationLabel(p.orientation)})</TableCell>
                     <TableCell className="text-xs font-mono">{p.marginsMm.top}/{p.marginsMm.right}/{p.marginsMm.bottom}/{p.marginsMm.left} mm</TableCell>
                     <TableCell>
                       {p.isThermal ? <Badge variant="secondary">Thermal</Badge> : <Badge variant="outline">Sheet</Badge>}

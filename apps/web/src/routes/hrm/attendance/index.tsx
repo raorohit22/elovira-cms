@@ -17,6 +17,7 @@ import {
   useClinicHolidays,
   useClinicStaffList,
 } from "@/lib/hooks/use-hrm";
+import { resolveRoleTokensToNames } from "@/lib/role-display";
 
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
@@ -82,7 +83,7 @@ function AttendancePage() {
       return {
         id: emp.id,
         name: `${emp.first_name} ${emp.last_name}`.trim(),
-        role: emp.designation || "Staff",
+        role: resolveRoleTokensToNames([emp.role_name || emp.designation])[0] || emp.designation || "Staff",
         avatar: emp.avatar_url || "",
         department: emp.department_name || emp.role_name || "Clinical Operations",
         percentage: workdays > 0 ? Math.round((presentDays / workdays) * 100) : 100,

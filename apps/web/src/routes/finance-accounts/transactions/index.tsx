@@ -23,6 +23,7 @@ import { TransactionsTableView } from "@/features/finance/transactions/component
 import type { TransactionItem } from "@/features/finance/transactions/types/transaction";
 import { apiClient, downloadProtectedFile } from "@/lib/api-client";
 import { useAccountingTrialBalance, useJournalEntries } from "@/lib/hooks/use-billing";
+import { formatStatusText } from "@/lib/display-labels";
 
 function TransactionsPage() {
   const [activeTab, setActiveTab] = useState<"transactions" | "ledger">("transactions");
@@ -171,7 +172,7 @@ function TransactionsPage() {
                     <TableCell className="py-2 px-3">{new Date(je.postingDate).toLocaleDateString()}</TableCell>
                     <TableCell className="py-2 px-3">{je.userRemark || "-"}</TableCell>
                     <TableCell className="py-2 px-3 text-right font-mono">${je.totalDebit.toFixed(2)}</TableCell>
-                    <TableCell className="py-2 px-3"><Badge variant="outline" className="text-[11px]">{je.status}</Badge></TableCell>
+                    <TableCell className="py-2 px-3"><Badge variant="outline" className="text-[11px]">{formatStatusText(je.status)}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

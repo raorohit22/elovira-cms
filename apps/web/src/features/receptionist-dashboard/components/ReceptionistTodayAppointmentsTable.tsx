@@ -27,17 +27,19 @@ import { cn } from "@/lib/utils";
 import { apiClient } from "@/lib/api-client";
 import { useAppointments } from "@/lib/hooks/use-appointments";
 import { useGenerateToken } from "@/lib/hooks/use-queue";
+import { formatStatusText } from "@/lib/display-labels";
 import avatar06 from "@/assets/img/profiles/avatar-06.jpg";
 
 function getStatusBadge(status: string) {
   const s = (status || "").toUpperCase();
+  const label = formatStatusText(status, "Scheduled");
   if (s === "CHECKED_IN" || s === "COMPLETED") {
-    return { label: s.replace(/_/g, " "), badgeClass: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" };
+    return { label, badgeClass: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" };
   }
   if (s === "IN_CONSULTATION") {
-    return { label: "In Consultation", badgeClass: "bg-amber-500/10 text-amber-600 border-amber-500/20" };
+    return { label, badgeClass: "bg-amber-500/10 text-amber-600 border-amber-500/20" };
   }
-  return { label: s.replace(/_/g, " ") || "Scheduled", badgeClass: "bg-blue-500/10 text-blue-600 border-blue-500/20" };
+  return { label, badgeClass: "bg-blue-500/10 text-blue-600 border-blue-500/20" };
 }
 
 export const ReceptionistTodayAppointmentsTable: React.FC = () => {

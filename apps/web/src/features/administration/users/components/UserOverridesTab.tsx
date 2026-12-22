@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@elovira/ui";
 import { Trash2 } from "lucide-react";
+import { formatDataScopeLabel, formatPolicyEffectLabel } from "@/lib/display-labels";
 import {
   type DataScope,
   useCreateOverride,
@@ -139,10 +140,10 @@ export const UserOverridesTab: React.FC<{ userId: string }> = ({ userId }) => {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <Badge variant="outline" className={`text-[10px] ${ov.effect === "DENY" ? "border-rose-200 bg-rose-50 text-rose-700" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}>
-                      {ov.effect}
+                      {formatPolicyEffectLabel(ov.effect)}
                     </Badge>
                     <span className="font-mono font-semibold truncate">{ov.permission}</span>
-                    <Badge variant="outline" className="text-[10px]">{ov.dataScope}</Badge>
+                    <Badge variant="outline" className="text-[10px]">{formatDataScopeLabel(ov.dataScope)}</Badge>
                   </div>
                   <p className="text-[11px] text-slate-500 truncate mt-0.5">{ov.reason}</p>
                 </div>

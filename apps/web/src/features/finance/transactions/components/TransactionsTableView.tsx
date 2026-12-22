@@ -23,6 +23,10 @@ import {
   Badge,
 } from "@elovira/ui";
 import type { TransactionItem, TransactionStatus } from "../types/transaction";
+import {
+  formatPaymentMethodLabel,
+  formatStatusText,
+} from "@/lib/display-labels";
 
 export interface TransactionsTableViewProps {
   transactions: TransactionItem[];
@@ -118,7 +122,7 @@ export const TransactionsTableView: React.FC<TransactionsTableViewProps> = ({
         ),
         cell: ({ row }) => (
           <span className="text-xs text-slate-700 dark:text-slate-300 font-medium">
-            {row.original.paymentMethod}
+            {formatPaymentMethodLabel(row.original.paymentMethod)}
           </span>
         ),
         meta: {
@@ -148,12 +152,13 @@ export const TransactionsTableView: React.FC<TransactionsTableViewProps> = ({
         ),
         cell: ({ row }) => {
           const status: TransactionStatus = row.original.status;
+          const lower = String(status || "").toLowerCase();
           let badgeStyle =
             "border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40";
-          if (status === "Completed") {
+          if (lower === "completed" || lower === "paid" || lower === "settled") {
             badgeStyle =
               "border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40";
-          } else if (status === "Cancelled" || status === "Failed") {
+          } else if (lower === "cancelled" || lower === "failed") {
             badgeStyle =
               "border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40";
           }
@@ -163,7 +168,7 @@ export const TransactionsTableView: React.FC<TransactionsTableViewProps> = ({
               variant="outline"
               className={`${badgeStyle} text-xs font-medium px-2 py-0.5 rounded-sm whitespace-nowrap`}
             >
-              {status}
+              {formatStatusText(status)}
             </Badge>
           );
         },

@@ -66,6 +66,7 @@ export class HrmAssetsRepository {
     const empNo = `EMP-${Date.now().toString().slice(-6)}`;
     const { firstName, lastName } = splitName(dto.name);
     const depId = await this.resolveDepartmentId(tenantId, dto.departmentId);
+    const resolvedRole = await this.resolveRoleDisplayName(tenantId, dto.role || 'Staff');
 
     const res = await this.dbService.query<Record<string, unknown>>(
       `INSERT INTO hr_employees (
@@ -76,7 +77,7 @@ export class HrmAssetsRepository {
        RETURNING *`,
       [
         id, tenantId, empNo, firstName, lastName, dto.email.trim(), dto.phone || null,
-        depId, dto.designation || 'Staff Nurse', dto.role || 'Staff', dto.staffType || 'Permanent',
+        depId, dto.designation || 'Staff Nurse', resolvedRole, dto.staffType || 'Permanent',
         dto.gender || null, dto.dob || null, dto.bloodGroup || null,
         dto.dateOfJoining || new Date().toISOString().slice(0, 10), Number(dto.salary || 0),
         (dto.status || 'ACTIVE').toUpperCase(), dto.address1 || null, dto.address2 || null,
@@ -89,6 +90,7 @@ export class HrmAssetsRepository {
 
   async updateStaff(tenantId: string, id: string, dto: Partial<StaffDto>) {
     const names = dto.name ? splitName(dto.name) : null;
+    const resolvedRole = dto.role ? await this.resolveRoleDisplayName(tenantId, dto.role) : null;
     const res = await this.dbService.query<Record<string, unknown>>(
       `UPDATE hr_employees
        SET first_name = COALESCE($1, first_name), last_name = COALESCE($2, last_name),
@@ -101,7 +103,7 @@ export class HrmAssetsRepository {
        WHERE tenant_id = $14 AND id = $15 RETURNING *`,
       [
         names?.firstName ?? null, names?.lastName ?? null, dto.email ?? null, dto.phone ?? null,
-        dto.designation ?? null, dto.role ?? null, dto.staffType ?? null, dto.salary ?? null,
+        dto.designation ?? null, resolvedRole, dto.staffType ?? null, dto.salary ?? null,
         dto.status?.toUpperCase() ?? null, dto.bloodGroup ?? null, dto.country ?? null,
         dto.city ?? null, dto.address1 ?? null, tenantId, id,
       ],
@@ -372,5 +374,21 @@ export class HrmAssetsRepository {
     if (departmentId) return departmentId;
     const res = await this.dbService.query<{ id: string }>(`SELECT id FROM hr_departments WHERE tenant_id = $1 LIMIT 1`, [tenantId], tenantId);
     return res.rows[0]?.id || 'dep_administration';
+  }
+
+  private async resolveRoleDisplayName(tenantId: string, rawRole: string): Promise<string> {
+    const trimmed = rawRole.trim();
+    if (!trimmed) return 'Staff';
+    try {
+      const res = await this.dbService.query<{ name: string }>(
+        `SELECT name FROM roles WHERE (id = $1 OR code = $1 OR LOWER(name) = LOWER($1)) AND (tenant_id = $2 OR tenant_id = 'system') AND deleted_at IS NULL LIMIT 1`,
+        [trimmed, tenantId],
+        tenantId,
+      );
+      if (res.rows[0]?.name) return res.rows[0].name;
+    } catch {
+      // Preserve explicit label when lookup unavailable
+    }
+    return /^role_[a-z0-9_]+$/i.test(trimmed) ? 'Staff' : trimmed;
   }
 }

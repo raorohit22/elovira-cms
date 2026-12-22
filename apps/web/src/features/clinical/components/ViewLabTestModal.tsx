@@ -24,6 +24,7 @@ import {
 } from "@elovira/ui";
 import { Upload } from "lucide-react";
 import type { LabTest, LabTestStatus } from "../types/clinical";
+import { formatStatusText } from "@/lib/display-labels";
 
 export interface ViewLabTestModalProps {
   isOpen: boolean;
@@ -85,7 +86,7 @@ export const ViewLabTestModal: React.FC<ViewLabTestModalProps> = ({
                   : "border-sky-300 dark:border-sky-800 text-sky-700 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/40 text-xs font-medium rounded-sm"
               }
             >
-              {labTest.priority}
+              {formatStatusText(labTest.priority)}
             </Badge>
           </div>
 

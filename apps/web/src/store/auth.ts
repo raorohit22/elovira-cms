@@ -18,12 +18,14 @@ import {
 import { queryClient } from '@/lib/query-client';
 import { useFastLockStore } from '@/store/fast-lock';
 import { broadcastFastLockEvent } from '@/features/fast-lock/utils/fast-lock-sync';
+import type { RoleSummaryDto } from '@elovira/contracts';
 import type { FastLockPublicStatus } from '@/features/fast-lock/types/fast-lock';
 
 export interface TenantMembershipSummary {
   tenantId: string;
   tenantName: string;
   roles: string[];
+  roleDetails?: RoleSummaryDto[];
   isDefault: boolean;
 }
 
@@ -33,6 +35,7 @@ export interface AuthUser {
   fullName: string;
   tenantId: string;
   roles: string[];
+  roleDetails?: RoleSummaryDto[];
   permissions: string[];
   isSuperAdmin: boolean;
   isActive: boolean;

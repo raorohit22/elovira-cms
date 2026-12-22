@@ -18,11 +18,40 @@ export class WorkspaceRepository {
     const res = await this.dbService.query<Record<string, unknown>>(
       `SELECT u.id, TRIM(u.first_name || ' ' || u.last_name) AS name, u.email,
               COALESCE(u.metadata->>'avatar', '') AS avatar,
-              COALESCE(u.metadata->>'specialty', u.metadata->>'department', r.name, 'Staff') AS role,
+              COALESCE(
+                NULLIF(u.metadata->>'specialty', ''),
+                NULLIF(u.metadata->>'department', ''),
+                NULLIF((
+                  SELECT string_agg(sub.name, ', ' ORDER BY sub.priority ASC, sub.name ASC)
+                  FROM (
+                    SELECT DISTINCT r.name, COALESCE(r.priority, 100) AS priority
+                    FROM iam_user_role_assignments a
+                    JOIN roles r ON r.id = a.role_id
+                    WHERE a.user_id = u.id AND a.tenant_id = $1 AND a.is_active = true
+                      AND r.is_active = true AND r.deleted_at IS NULL
+                      AND a.valid_from <= NOW() AND (a.valid_until IS NULL OR a.valid_until > NOW())
+                  ) sub
+                ), ''),
+                NULLIF((
+                  SELECT string_agg(sub2.name, ', ' ORDER BY sub2.is_default DESC, sub2.priority ASC, sub2.name ASC)
+                  FROM (
+                    SELECT DISTINCT r.name, m.is_default, COALESCE(r.priority, 100) AS priority
+                    FROM user_tenant_memberships m
+                    JOIN roles r ON r.id = m.role_id
+                    WHERE m.user_id = u.id AND m.tenant_id = $1 AND m.is_active = true
+                      AND r.is_active = true AND r.deleted_at IS NULL
+                  ) sub2
+                ), ''),
+                NULLIF((
+                  SELECT string_agg(DISTINCT r.name, ', ')
+                  FROM user_roles ur
+                  JOIN roles r ON r.id = ur.role_id
+                  WHERE ur.user_id = u.id AND r.deleted_at IS NULL
+                ), ''),
+                'Staff'
+              ) AS role,
               u.status
        FROM users u
-       LEFT JOIN user_roles ur ON ur.user_id = u.id
-       LEFT JOIN roles r ON r.id = ur.role_id
        WHERE u.tenant_id = $1${superAdminGuard}
        ORDER BY u.first_name ASC`,
       [tenantId],
@@ -40,7 +69,7 @@ export class WorkspaceRepository {
 
   async listMessages(tenantId: string, portalScope?: string, peerId?: string, callerUserId?: string) {
     const params: unknown[] = [tenantId];
-    let where = `tenant_id = $1`;
+    let where = `cln_messages.tenant_id = $1`;
     if (portalScope) {
       params.push(portalScope);
       where += ` AND portal_scope = $${params.length}`;
@@ -56,12 +85,17 @@ export class WorkspaceRepository {
       where += ` AND (sender_id = $${params.length} OR recipient_id = $${params.length} OR thread_id = $${params.length})`;
     }
     const res = await this.dbService.query<Record<string, unknown>>(
-      `SELECT id, thread_id AS "threadId", portal_scope AS "portalScope",
-              sender_id AS "senderId", sender_name AS "senderName", sender_role AS "senderRole",
+      `SELECT cln_messages.id, thread_id AS "threadId", portal_scope AS "portalScope",
+              sender_id AS "senderId", sender_name AS "senderName",
+              COALESCE(sr.name, NULLIF(sender_role, ''), 'Staff') AS "senderRole",
               sender_avatar AS "senderAvatar", recipient_id AS "recipientId", recipient_name AS "recipientName",
-              recipient_role AS "recipientRole", body AS content, is_read AS "isRead",
-              TO_CHAR(created_at, 'HH12:MI AM') AS time, created_at AS "createdAt"
-       FROM cln_messages WHERE ${where} ORDER BY created_at ASC`,
+              COALESCE(rr.name, NULLIF(recipient_role, ''), 'Staff') AS "recipientRole",
+              body AS content, is_read AS "isRead",
+              TO_CHAR(cln_messages.created_at, 'HH12:MI AM') AS time, cln_messages.created_at AS "createdAt"
+       FROM cln_messages
+       LEFT JOIN roles sr ON (sr.id = sender_role OR sr.code = sender_role) AND sr.deleted_at IS NULL
+       LEFT JOIN roles rr ON (rr.id = recipient_role OR rr.code = recipient_role) AND rr.deleted_at IS NULL
+       WHERE ${where} ORDER BY cln_messages.created_at ASC`,
       params,
       tenantId,
     );
@@ -70,6 +104,10 @@ export class WorkspaceRepository {
 
   async sendMessage(tenantId: string, dto: Record<string, unknown>) {
     const id = `msg_${crypto.randomBytes(6).toString('hex')}`;
+    const [senderRole, recipientRole] = await Promise.all([
+      this.resolveRoleLabel(tenantId, dto.senderRole ? String(dto.senderRole) : 'Staff'),
+      this.resolveRoleLabel(tenantId, dto.recipientRole ? String(dto.recipientRole) : 'Staff'),
+    ]);
     const res = await this.dbService.query<Record<string, unknown>>(
       `INSERT INTO cln_messages (
          id, tenant_id, thread_id, portal_scope, sender_id, sender_name, sender_role,
@@ -82,9 +120,9 @@ export class WorkspaceRepository {
                  TO_CHAR(created_at, 'HH12:MI AM') AS time, created_at AS "createdAt"`,
       [
         id, tenantId, String(dto.threadId || dto.recipientId || 'general'), String(dto.portalScope || 'general'),
-        String(dto.senderId || 'usr_superadmin_system'), String(dto.senderName || 'Clinic Staff'), String(dto.senderRole || 'Staff'),
+        String(dto.senderId || 'usr_superadmin_system'), String(dto.senderName || 'Clinic Staff'), senderRole,
         String(dto.senderAvatar || ''), String(dto.recipientId || 'usr_doctor_smith'),
-        String(dto.recipientName || 'Recipient'), String(dto.recipientRole || 'Staff'), String(dto.content || dto.body || '').trim(),
+        String(dto.recipientName || 'Recipient'), recipientRole, String(dto.content || dto.body || '').trim(),
       ],
       tenantId,
     );
@@ -300,10 +338,12 @@ export class WorkspaceRepository {
 
   async listContacts(tenantId: string) {
     const res = await this.dbService.query<Record<string, unknown>>(
-      `SELECT id, TRIM(first_name || ' ' || last_name) AS name, COALESCE(avatar_url, '') AS avatar,
-              email, COALESCE(phone, '') AS phone, COALESCE(role_name, designation, 'Staff') AS role,
-              COALESCE(status, 'Active') AS status
-       FROM contacts WHERE tenant_id = $1 ORDER BY created_at DESC`,
+      `SELECT c.id, TRIM(c.first_name || ' ' || c.last_name) AS name, COALESCE(c.avatar_url, '') AS avatar,
+              c.email, COALESCE(c.phone, '') AS phone, COALESCE(rl.name, NULLIF(c.role_name, ''), c.designation, 'Staff') AS role,
+              COALESCE(c.status, 'Active') AS status
+       FROM contacts c
+       LEFT JOIN roles rl ON (rl.id = c.role_name OR rl.code = c.role_name) AND rl.deleted_at IS NULL
+       WHERE c.tenant_id = $1 ORDER BY c.created_at DESC`,
       [tenantId],
       tenantId,
     );
@@ -315,12 +355,13 @@ export class WorkspaceRepository {
     const parts = (dto.name || 'Contact').trim().split(/\s+/);
     const first = parts[0] || 'Contact';
     const last = parts.slice(1).join(' ') || 'Directory';
+    const resolvedRole = await this.resolveRoleLabel(tenantId, dto.role || 'Staff');
     const res = await this.dbService.query<Record<string, unknown>>(
       `INSERT INTO contacts (id, tenant_id, first_name, last_name, email, phone, designation, role_name, avatar_url, status)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$7,$8,$9)
        RETURNING id, TRIM(first_name || ' ' || last_name) AS name, COALESCE(avatar_url, '') AS avatar,
                  email, COALESCE(phone, '') AS phone, role_name AS role, status`,
-      [id, tenantId, first, last, dto.email.trim(), dto.phone || '', dto.role || 'Staff', dto.avatar || '', dto.status || 'Active'],
+      [id, tenantId, first, last, dto.email.trim(), dto.phone || '', resolvedRole, dto.avatar || '', dto.status || 'Active'],
       tenantId,
     );
     return res.rows[0];
@@ -328,13 +369,14 @@ export class WorkspaceRepository {
 
   async updateContact(tenantId: string, id: string, dto: { name?: string; email?: string; phone?: string; role?: string; status?: string }) {
     const parts = dto.name ? dto.name.trim().split(/\s+/) : null;
+    const resolvedRole = dto.role ? await this.resolveRoleLabel(tenantId, dto.role) : null;
     const res = await this.dbService.query<Record<string, unknown>>(
       `UPDATE contacts SET first_name = COALESCE($1, first_name), last_name = COALESCE($2, last_name),
        email = COALESCE($3, email), phone = COALESCE($4, phone), role_name = COALESCE($5, role_name),
        status = COALESCE($6, status), updated_at = NOW() WHERE tenant_id = $7 AND id = $8
        RETURNING id, TRIM(first_name || ' ' || last_name) AS name, COALESCE(avatar_url, '') AS avatar,
                  email, COALESCE(phone, '') AS phone, role_name AS role, status`,
-      [parts?.[0] ?? null, parts ? parts.slice(1).join(' ') : null, dto.email ?? null, dto.phone ?? null, dto.role ?? null, dto.status ?? null, tenantId, id],
+      [parts?.[0] ?? null, parts ? parts.slice(1).join(' ') : null, dto.email ?? null, dto.phone ?? null, resolvedRole, dto.status ?? null, tenantId, id],
       tenantId,
     );
     if (!res.rows[0]) throw new NotFoundException(`Contact '${id}' not found`);
@@ -344,5 +386,21 @@ export class WorkspaceRepository {
   async deleteContact(tenantId: string, id: string) {
     await this.dbService.query(`DELETE FROM contacts WHERE tenant_id = $1 AND id = $2`, [tenantId, id], tenantId);
     return { deleted: true, id };
+  }
+
+  private async resolveRoleLabel(tenantId: string, rawRole: string): Promise<string> {
+    const trimmed = rawRole.trim();
+    if (!trimmed) return 'Staff';
+    try {
+      const res = await this.dbService.query<{ name: string }>(
+        `SELECT name FROM roles WHERE (id = $1 OR code = $1 OR LOWER(name) = LOWER($1)) AND (tenant_id = $2 OR tenant_id = 'system') AND deleted_at IS NULL LIMIT 1`,
+        [trimmed, tenantId],
+        tenantId,
+      );
+      if (res.rows[0]?.name) return res.rows[0].name;
+    } catch {
+      // Fallback to raw non-technical input if lookup unavailable
+    }
+    return /^role_[a-z0-9_]+$/i.test(trimmed) ? 'Staff' : trimmed;
   }
 }

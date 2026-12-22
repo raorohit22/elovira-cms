@@ -15,6 +15,10 @@ import {
   CardContent,
 } from "@elovira/ui";
 import { usePharmacistTelemetry } from "@/lib/hooks/use-dashboard-stats";
+import {
+  formatCategoryLabel,
+  formatMachineLabel,
+} from "@/lib/display-labels";
 
 export const SuppliersOverviewWidget: React.FC = () => {
   const { data: telemetry, isLoading } = usePharmacistTelemetry();
@@ -40,7 +44,7 @@ export const SuppliersOverviewWidget: React.FC = () => {
                 <Building2 className="w-4 h-4 text-primary shrink-0" />
                 <div className="min-w-0">
                   <p className="font-semibold truncate">{sup.companyName}</p>
-                  <p className="text-[11px] text-muted-foreground">{sup.category.replace(/_/g, " ")} · {sup.tier}</p>
+                  <p className="text-[11px] text-muted-foreground">{formatCategoryLabel(sup.category)} · {formatMachineLabel(sup.tier)}</p>
                 </div>
               </div>
               <Badge variant="outline" className="text-[10px] shrink-0">{sup.orderCount} POs</Badge>

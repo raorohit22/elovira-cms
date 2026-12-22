@@ -379,13 +379,37 @@ export class FastLockRepository {
       const res = await client.query<Record<string, unknown>>(
         `SELECT u.id, u.email, u.password_hash, u.first_name, u.last_name, u.status, u.metadata,
                 COALESCE(t.name, $2) AS tenant_name,
-                (
-                  SELECT r.name
-                  FROM user_tenant_memberships m
-                  JOIN roles r ON r.id = m.role_id
-                  WHERE m.user_id = u.id AND m.tenant_id = $2 AND m.is_active = true
-                  ORDER BY m.is_default DESC
-                  LIMIT 1
+                COALESCE(
+                  NULLIF(
+                    (
+                      SELECT string_agg(sub.name, ', ' ORDER BY sub.priority ASC, sub.name ASC)
+                      FROM (
+                        SELECT DISTINCT r.name, COALESCE(r.priority, 100) AS priority
+                        FROM iam_user_role_assignments a
+                        JOIN roles r ON r.id = a.role_id
+                        WHERE a.user_id = u.id AND a.tenant_id = $2
+                          AND a.is_active = true AND r.is_active = true AND r.deleted_at IS NULL
+                          AND a.valid_from <= NOW() AND (a.valid_until IS NULL OR a.valid_until > NOW())
+                      ) sub
+                    ),
+                    ''
+                  ),
+                  (
+                    SELECT string_agg(sub2.name, ', ' ORDER BY sub2.is_default DESC, sub2.priority ASC, sub2.name ASC)
+                    FROM (
+                      SELECT DISTINCT r.name, m.is_default, COALESCE(r.priority, 100) AS priority
+                      FROM user_tenant_memberships m
+                      JOIN roles r ON r.id = m.role_id
+                      WHERE m.user_id = u.id AND m.tenant_id = $2 AND m.is_active = true
+                        AND r.is_active = true AND r.deleted_at IS NULL
+                    ) sub2
+                  ),
+                  (
+                    SELECT string_agg(DISTINCT r.name, ', ')
+                    FROM user_roles ur
+                    JOIN roles r ON r.id = ur.role_id
+                    WHERE ur.user_id = u.id AND r.deleted_at IS NULL
+                  )
                 ) AS role_name
          FROM users u
          LEFT JOIN tenants t ON t.id = $2

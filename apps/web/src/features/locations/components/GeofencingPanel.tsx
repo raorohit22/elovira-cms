@@ -20,6 +20,7 @@ import {
   Label,
 } from "@elovira/ui";
 import { apiClient } from "@/lib/api-client";
+import { formatMachineLabel } from "@/lib/display-labels";
 
 interface GeoZoneRecord {
   id: string;
@@ -233,7 +234,7 @@ export const GeofencingPanel: React.FC<{ branches: Array<{ id: string; name: str
               {events.slice(0, 4).map((ev) => (
                 <div key={ev.id} className="flex items-center justify-between">
                   <span className="flex items-center gap-1">
-                    <ShieldAlert className="h-3 w-3" /> {ev.geofence_name}: {ev.event_type}
+                    <ShieldAlert className="h-3 w-3" /> {ev.geofence_name}: {formatMachineLabel(ev.event_type)}
                   </span>
                   <span>{ev.metadata?.distanceMeters ?? 0}m</span>
                 </div>

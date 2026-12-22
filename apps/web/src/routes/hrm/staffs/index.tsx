@@ -22,9 +22,11 @@ import {
   useStaffMutations,
   type ApiStaffRow,
 } from "@/lib/hooks/use-hrm";
-import { useCreateUser } from "@/lib/hooks/use-users";
+import { useCreateUser, useRoles, type Role } from "@/lib/hooks/use-users";
+import { usePermissions } from "@/hooks/use-permissions";
+import { resolveRoleTokensToNames } from "@/lib/role-display";
 
-function adaptApiStaff(e: ApiStaffRow): Staff {
+function adaptApiStaff(e: ApiStaffRow, rbacRoles: readonly Role[]): Staff {
   const joining = e.joining_date ? new Date(e.joining_date) : new Date();
   const gender: StaffGender = e.gender === "Female" || e.gender === "Other" ? e.gender : "Male";
   const staffType: StaffType =
@@ -33,13 +35,17 @@ function adaptApiStaff(e: ApiStaffRow): Staff {
       : e.employment_type === "CONTRACT"
         ? "Contract"
         : "Permanent";
+  const resolvedRole =
+    resolveRoleTokensToNames([e.role_name], undefined, rbacRoles)[0] ||
+    e.department_name ||
+    "Clinical";
 
   return {
     id: e.id,
     staffId: e.employee_number || `#STF${e.id.slice(0, 4)}`,
     name: `${e.first_name} ${e.last_name}`.trim(),
     avatar: e.avatar_url || undefined,
-    role: e.role_name || e.department_name || "Clinical",
+    role: resolvedRole,
     designation: e.designation || "Staff",
     phone: e.phone || "—",
     email: e.email,
@@ -60,11 +66,13 @@ function adaptApiStaff(e: ApiStaffRow): Staff {
 }
 
 function StaffsPage() {
+  const { hasPermission } = usePermissions();
+  const { data: rbacRoles = [] } = useRoles(hasPermission("iam:roles:read"));
   const { data: apiStaffs = [] } = useClinicStaffList();
   const { data: deptRows = [] } = useClinicDepartmentsList();
   const { create, update, remove } = useStaffMutations();
   const createUser = useCreateUser();
-  const staffs = useMemo(() => apiStaffs.map(adaptApiStaff), [apiStaffs]);
+  const staffs = useMemo(() => apiStaffs.map((row) => adaptApiStaff(row, rbacRoles)), [apiStaffs, rbacRoles]);
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);

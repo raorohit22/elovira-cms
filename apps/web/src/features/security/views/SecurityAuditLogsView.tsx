@@ -23,6 +23,7 @@ import { useSecurityAuditQuery } from '../hooks/useSecurityCenter';
 import { securityApi } from '../services/security-api';
 import type { SecurityAuditLogItem } from '../types/security';
 import { formatSecurityTimestamp } from '../utils/ip-validation';
+import { formatMachineLabel, formatSecurityActionLabel } from '@/lib/display-labels';
 
 const columnHelper = createColumnHelper<typeof stockFeatures, SecurityAuditLogItem>();
 
@@ -50,21 +51,26 @@ export const SecurityAuditLogsView: React.FC = () => {
         columnHelper.accessor('action', {
           header: ({ column }) => <DataTableColumnHeader column={column} title="Security Action" />,
           cell: ({ row }) => (
-            <span className="font-mono text-xs font-semibold text-foreground">{row.original.action}</span>
+            <span className="text-xs font-semibold text-foreground">
+              {formatSecurityActionLabel(row.original.action)}
+            </span>
           ),
           meta: { className: 'min-w-[200px]' },
         }),
         columnHelper.accessor('actorId', {
           header: ({ column }) => <DataTableColumnHeader column={column} title="Actor" />,
-          cell: ({ row }) => <span className="font-mono text-xs">{row.original.actorId}</span>,
-          meta: { className: 'w-[150px]' },
+          cell: ({ row }) => (
+            <span className="text-xs font-medium text-foreground">
+              {row.original.actorName || row.original.actorEmail || row.original.actorId}
+            </span>
+          ),
+          meta: { className: 'w-[170px]' },
         }),
         columnHelper.accessor('resource', {
           header: ({ column }) => <DataTableColumnHeader column={column} title="Target Resource" />,
           cell: ({ row }) => (
             <span className="text-xs text-muted-foreground">
-              {row.original.resource}
-              {row.original.resourceId ? `:${row.original.resourceId}` : ''}
+              {formatMachineLabel(row.original.resource)}
             </span>
           ),
           meta: { className: 'min-w-[180px]' },

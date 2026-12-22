@@ -33,6 +33,7 @@ import {
   usePatients,
 } from "@/lib/hooks/use-patients";
 import { useMedicalHistory, usePatientEncounters, type Encounter } from "@/lib/hooks/use-ehr";
+import { formatMachineLabel, formatStatusText } from "@/lib/display-labels";
 import { EncounterWorkspace } from "@/features/clinical/components/EncounterWorkspace";
 import { BreakGlassModal } from "@/features/clinic/patients/components/BreakGlassModal";
 import { PermissionGate } from "@/components/auth/PermissionGate";
@@ -198,7 +199,7 @@ export default function PatientDetailsPage() {
                 date: enc.startTime ? new Date(enc.startTime).toISOString().slice(0, 10) : "-",
                 summary: enc.chiefComplaint || enc.encounterNumber || "Consultation",
                 clinician: enc.practitionerId || "Clinician",
-                status: enc.status,
+                status: formatStatusText(enc.status),
               })),
             },
           }}
@@ -211,7 +212,7 @@ export default function PatientDetailsPage() {
           <span className="font-semibold text-rose-700 dark:text-rose-400">Active Allergy Alerts:</span>
           {allergies.map((al) => (
             <Badge key={al.id} variant="outline" className="border-rose-300 text-rose-700 bg-white dark:bg-slate-900">
-              {al.allergen} ({al.severity}) — {al.reaction}
+              {al.allergen} ({formatStatusText(al.severity)}) — {al.reaction}
             </Badge>
           ))}
         </div>
@@ -223,7 +224,7 @@ export default function PatientDetailsPage() {
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
             <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-sm">
               <span className="block text-[11px] text-muted-foreground">Age & Gender</span>
-              <span className="font-semibold">{age} Yrs, {patient.gender}</span>
+              <span className="font-semibold">{age} Yrs, {formatMachineLabel(patient.gender)}</span>
             </div>
             <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-sm">
               <span className="block text-[11px] text-muted-foreground">Blood Group</span>
@@ -261,7 +262,7 @@ export default function PatientDetailsPage() {
                 <div key={enc.id} className="p-2.5 border rounded-sm flex items-center justify-between gap-2 text-xs">
                   <div className="min-w-0">
                     <div className="font-semibold truncate">{enc.encounterNumber} — {enc.chiefComplaint}</div>
-                    <div className="text-[11px] text-muted-foreground">{new Date(enc.startTime).toLocaleDateString()} · {enc.status}</div>
+                    <div className="text-[11px] text-muted-foreground">{new Date(enc.startTime).toLocaleDateString()} · {formatStatusText(enc.status)}</div>
                   </div>
                   <Button
                     size="sm"

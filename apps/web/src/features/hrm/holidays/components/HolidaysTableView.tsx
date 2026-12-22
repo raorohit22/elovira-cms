@@ -30,6 +30,7 @@ import {
 } from "@elovira/ui";
 import { Edit, Trash2, MoreVertical } from "lucide-react";
 import type { Holiday } from "../types/holiday";
+import { formatStatusText } from "@/lib/display-labels";
 
 export interface HolidaysTableViewProps {
   holidays: Holiday[];
@@ -143,7 +144,7 @@ export const HolidaysTableView: React.FC<HolidaysTableViewProps> = ({
           <DataTableColumnHeader column={column} title="Status" />
         ),
         cell: ({ row }) => {
-          const isActive = row.original.status === "Active";
+          const isActive = String(row.original.status || "").toLowerCase() === "active";
           return (
             <Badge
               variant="outline"
@@ -153,7 +154,7 @@ export const HolidaysTableView: React.FC<HolidaysTableViewProps> = ({
                   : "border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 text-xs font-medium px-2 py-0.5 rounded-sm whitespace-nowrap"
               }
             >
-              {row.original.status}
+              {formatStatusText(row.original.status)}
             </Badge>
           );
         },

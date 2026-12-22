@@ -68,10 +68,21 @@ const USER_SUMMARY_SELECT = `
     u.id, u.email, u.first_name, u.last_name, u.status, u.tenant_id, u.created_at, u.updated_at,
     COALESCE(array_agg(DISTINCT r.name) FILTER (WHERE r.name IS NOT NULL), '{}') as roles,
     COALESCE(array_agg(DISTINCT r.id) FILTER (WHERE r.id IS NOT NULL), '{}') as role_ids,
+    COALESCE(
+      json_agg(
+        DISTINCT jsonb_build_object(
+          'id', r.id,
+          'code', COALESCE(r.code, r.id),
+          'name', r.name,
+          'isSystem', COALESCE(r.is_system, false)
+        )
+      ) FILTER (WHERE r.id IS NOT NULL AND r.name IS NOT NULL),
+      '[]'::json
+    ) as role_details,
     COALESCE(array_agg(DISTINCT rp.permission) FILTER (WHERE rp.permission IS NOT NULL), '{}') as permissions
   FROM users u
   LEFT JOIN user_roles ur ON ur.user_id = u.id
-  LEFT JOIN roles r ON r.id = ur.role_id
+  LEFT JOIN roles r ON r.id = ur.role_id AND r.deleted_at IS NULL
   LEFT JOIN role_permissions rp ON rp.role_id = r.id`;
 
 @Injectable()
@@ -300,8 +311,15 @@ export class UserManagementService {
     callerIsSuperAdmin = false,
     actor?: AuthenticatedUser,
   ) {
-    const roleRes = await this.dbService.query<{ id: string; is_system: boolean; tenant_id: string }>(
-      `SELECT id, is_system, tenant_id FROM roles WHERE id = $1 LIMIT 1`,
+    const roleRes = await this.dbService.query<{
+      id: string;
+      code: string | null;
+      name: string;
+      description: string | null;
+      is_system: boolean;
+      tenant_id: string;
+    }>(
+      `SELECT id, COALESCE(code, id) AS code, name, description, is_system, tenant_id FROM roles WHERE id = $1 LIMIT 1`,
       [roleId],
       tenantId,
     );
@@ -316,10 +334,12 @@ export class UserManagementService {
       }
       assertCallerCanAssignPermissions(actor, permissions);
     }
-    if (name) {
+    const nextName = name?.trim() || existing.name;
+    const nextDescription = description !== undefined ? description : existing.description || undefined;
+    if (name?.trim() || description !== undefined) {
       await this.dbService.query(
-        `UPDATE roles SET name = $1, description = COALESCE($2, description), updated_at = NOW() WHERE id = $3`,
-        [name, description || null, roleId],
+        `UPDATE roles SET name = COALESCE($1, name), description = COALESCE($2, description), updated_at = NOW() WHERE id = $3`,
+        [name?.trim() || null, description !== undefined ? description : null, roleId],
         tenantId,
       );
     }
@@ -334,7 +354,14 @@ export class UserManagementService {
       }
     }
     await this.iamService?.invalidateTenantPermissions(tenantId);
-    return { id: roleId, name, description, permissions };
+    return {
+      id: roleId,
+      code: existing.code || roleId,
+      name: nextName,
+      description: nextDescription,
+      isSystem: Boolean(existing.is_system),
+      permissions,
+    };
   }
 
   /** Deletes a custom non-system role within caller tenant scope. */

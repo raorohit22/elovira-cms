@@ -31,6 +31,11 @@ import {
 } from '../hooks/use-documents';
 import { PrintPreviewDialog } from './PrintPreviewDialog';
 import { TemplateEditorModal } from './TemplateEditorModal';
+import {
+  formatDocumentTypeLabel,
+  formatPaperOrientationLabel,
+  formatStatusText,
+} from '@/lib/display-labels';
 
 export const DocumentTemplatesView: React.FC = () => {
   const [typeFilter, setTypeFilter] = useState<string>('all');
@@ -120,27 +125,33 @@ export const DocumentTemplatesView: React.FC = () => {
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {templates.map((tpl) => (
-            <Card key={tpl.id} className="rounded-xs border border-slate-200 dark:border-slate-800 shadow-none">
-              <CardHeader className="pb-2 flex flex-row items-start justify-between space-y-0">
-                <div className="min-w-0 pr-2">
-                  <CardTitle className="text-sm font-semibold flex items-center gap-2 truncate">
-                    {tpl.name}
-                    {tpl.isDefault && <Badge variant="default" className="text-[10px]">Default</Badge>}
-                  </CardTitle>
-                  <div className="text-[11px] font-mono text-slate-500 mt-0.5">
-                    {tpl.code} · v{tpl.version} · {tpl.paperConfig.presetCode} ({tpl.paperConfig.orientation})
+          {templates.map((tpl) => {
+            const docTypeLabel = formatDocumentTypeLabel(tpl.documentType, documentTypes);
+            const paperPreset = paperPresets.find((p) => p.code === tpl.paperConfig.presetCode);
+            const paperLabel = paperPreset?.name || tpl.paperConfig.presetCode;
+            return (
+              <Card key={tpl.id} className="rounded-xs border border-slate-200 dark:border-slate-800 shadow-none">
+                <CardHeader className="pb-2 flex flex-row items-start justify-between space-y-0">
+                  <div className="min-w-0 pr-2">
+                    <CardTitle className="text-sm font-semibold flex items-center gap-2 truncate">
+                      {tpl.name}
+                      {tpl.isDefault && <Badge variant="default" className="text-[10px]">Default</Badge>}
+                    </CardTitle>
+                    <div className="text-[11px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-1.5">
+                      <Badge variant="outline" className="text-[10px] font-normal px-1.5 py-0">{docTypeLabel}</Badge>
+                      <span>v{tpl.version} · {paperLabel} ({formatPaperOrientationLabel(tpl.paperConfig.orientation)})</span>
+                    </div>
                   </div>
-                </div>
-                <StatusBadge
-                  status={tpl.status.toUpperCase()}
-                  tone={tpl.status === 'active' ? 'success' : tpl.status === 'draft' ? 'warning' : 'neutral'}
-                />
-              </CardHeader>
-              <CardContent className="space-y-3 text-xs">
-                <p className="text-slate-600 dark:text-slate-400 line-clamp-2 min-h-[32px]">
-                  {tpl.description || `Template for ${tpl.documentType}`}
-                </p>
+                  <StatusBadge
+                    status={tpl.status}
+                    label={formatStatusText(tpl.status)}
+                    tone={tpl.status === 'active' ? 'success' : tpl.status === 'draft' ? 'warning' : 'neutral'}
+                  />
+                </CardHeader>
+                <CardContent className="space-y-3 text-xs">
+                  <p className="text-slate-600 dark:text-slate-400 line-clamp-2 min-h-[32px]">
+                    {tpl.description || `Template for ${docTypeLabel}`}
+                  </p>
 
                 <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
                   <Button type="button" variant="outline" size="xs" onClick={() => setPreviewTemplate(tpl)}>
@@ -204,7 +215,8 @@ export const DocumentTemplatesView: React.FC = () => {
                 </div>
               </CardContent>
             </Card>
-          ))}
+            );
+          })}
         </div>
       )}
 

@@ -24,6 +24,7 @@ import {
   usePharmacyInventory,
   type PharmacyExpiryAlertRecord,
 } from "@/lib/hooks/use-pharmacy";
+import { formatStatusText } from "@/lib/display-labels";
 
 export const PharmacistExpiryAlerts: React.FC = () => {
   const { data: alerts = [], isLoading } = usePharmacyExpiryAlerts();
@@ -107,7 +108,7 @@ export const PharmacistExpiryAlerts: React.FC = () => {
                   <TableCell className="px-4 py-3 font-mono">{item.batchNumber}</TableCell>
                   <TableCell className="px-4 py-3">{item.expiryDate}</TableCell>
                   <TableCell className="px-4 py-3">{item.quantity}</TableCell>
-                  <TableCell className="px-4 py-3"><span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-amber-500/10 text-amber-600">{item.status}</span></TableCell>
+                  <TableCell className="px-4 py-3"><span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-amber-500/10 text-amber-600">{formatStatusText(item.status)}</span></TableCell>
                   <TableCell className="px-4 py-3 text-right">
                     <Button size="sm" variant="outline" onClick={() => handleWriteOff(item)} className="h-7 text-xs text-rose-600">Dispose</Button>
                   </TableCell>

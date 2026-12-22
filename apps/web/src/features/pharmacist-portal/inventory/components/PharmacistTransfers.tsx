@@ -14,6 +14,7 @@ import {
   usePharmacyInventory,
   usePharmacyTransfers,
 } from "@/lib/hooks/use-pharmacy";
+import { formatStatusText } from "@/lib/display-labels";
 
 export const PharmacistTransfers: React.FC = () => {
   const { data: transfers = [], isLoading } = usePharmacyTransfers();
@@ -90,7 +91,7 @@ export const PharmacistTransfers: React.FC = () => {
                   <TableCell className="px-4 py-3 flex items-center gap-1.5">{t.fromLocation} <ArrowRightLeft className="w-3 h-3 text-slate-400" /> {t.toLocation}</TableCell>
                   <TableCell className="px-4 py-3">{t.quantity}</TableCell>
                   <TableCell className="px-4 py-3 text-slate-500">{t.date}</TableCell>
-                  <TableCell className="px-4 py-3"><span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-primary/10 text-primary">{t.status}</span></TableCell>
+                  <TableCell className="px-4 py-3"><span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-primary/10 text-primary">{formatStatusText(t.status)}</span></TableCell>
                 </TableRow>
               ))
             )}

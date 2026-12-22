@@ -14,6 +14,7 @@ import {
   usePharmacySuppliers,
   usePurchaseOrderMutations,
 } from "@/lib/hooks/use-pharmacy";
+import { formatStatusText } from "@/lib/display-labels";
 
 export const PharmacistPurchaseOrders: React.FC = () => {
   const { data: orders = [], isLoading } = usePharmacyPurchaseOrders();
@@ -107,7 +108,7 @@ export const PharmacistPurchaseOrders: React.FC = () => {
                   <TableCell className="px-4 py-3">{o.supplier}</TableCell>
                   <TableCell className="px-4 py-3">{o.items}</TableCell>
                   <TableCell className="px-4 py-3 font-semibold">${Number(o.amount || 0).toFixed(2)}</TableCell>
-                  <TableCell className="px-4 py-3"><span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-primary/10 text-primary">{o.status}</span></TableCell>
+                  <TableCell className="px-4 py-3"><span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-primary/10 text-primary">{formatStatusText(o.status)}</span></TableCell>
                   <TableCell className="px-4 py-3 text-right">
                     {o.status !== "Delivered" && (
                       <Button size="sm" variant="outline" onClick={() => updatePurchaseOrderStatus.mutate({ id: o.id, status: "DELIVERED" })} className="h-7 text-xs">

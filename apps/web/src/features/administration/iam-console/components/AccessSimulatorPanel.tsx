@@ -18,7 +18,8 @@ import {
   SelectValue,
 } from "@elovira/ui";
 import { ShieldAlert, ShieldCheck } from "lucide-react";
-import { useUsers } from "@/lib/hooks/use-users";
+import { useRoles, useUsers } from "@/lib/hooks/use-users";
+import { resolveRoleTokensToNames } from "@/lib/role-display";
 import { usePermissionCatalog } from "@/lib/hooks/use-enterprise-iam";
 import { useSimulateAccess } from "@/lib/hooks/use-enterprise-governance";
 import { useClinicBranches } from "@/lib/hooks/use-geographic";
@@ -26,6 +27,7 @@ import { useDepartments } from "@/lib/hooks/use-departments";
 
 export const AccessSimulatorPanel: React.FC = () => {
   const { data: usersRes } = useUsers(1, 50);
+  const { data: rbacRoles = [] } = useRoles();
   const { data: catalog = [] } = usePermissionCatalog();
   const { data: branches = [] } = useClinicBranches();
   const { data: departments = [] } = useDepartments();
@@ -172,14 +174,25 @@ export const AccessSimulatorPanel: React.FC = () => {
               </div>
               <div className="p-3 border border-slate-200 dark:border-slate-800 rounded-xs">
                 <span className="text-slate-500 block text-[11px]">Matched Roles</span>
-                <span className="font-mono font-semibold">{simulate.data.matchedRoles.join(", ") || "None"}</span>
+                <span className="font-semibold">
+                  {resolveRoleTokensToNames(
+                    simulate.data.matchedRoles,
+                    simulate.data.matchedRoleNames,
+                    rbacRoles,
+                  ).join(", ") || "None"}
+                </span>
               </div>
             </div>
 
-            {simulate.data.inheritanceChain.length > 0 && (
+            {(simulate.data.inheritanceChainNames?.length || simulate.data.inheritanceChain.length) > 0 && (
               <div className="p-3 border border-slate-200 dark:border-slate-800 rounded-xs text-xs space-y-1">
                 <span className="text-slate-500 block text-[11px]">Role Inheritance Chain</span>
-                <div className="font-mono text-sky-700">{simulate.data.inheritanceChain.join(" -> ")}</div>
+                <div className="font-medium text-sky-700">
+                  {(simulate.data.inheritanceChainNames?.length
+                    ? simulate.data.inheritanceChainNames
+                    : simulate.data.inheritanceChain
+                  ).join(" -> ")}
+                </div>
               </div>
             )}
           </div>

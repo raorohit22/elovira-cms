@@ -33,6 +33,10 @@ import {
 } from "@elovira/ui";
 import { useFinanceTransactions } from "@/lib/hooks/use-finance";
 import { useInvoices, useRecordPayment, type RecordPaymentPayload } from "@/lib/hooks/use-billing";
+import {
+  formatPaymentMethodLabel,
+  formatStatusText,
+} from "@/lib/display-labels";
 
 export const ReceptionistPaymentsList: React.FC = () => {
   const { data: transactions = [], isLoading } = useFinanceTransactions();
@@ -143,9 +147,9 @@ export const ReceptionistPaymentsList: React.FC = () => {
                     <TableCell className="px-4 py-3 font-semibold">{item.patient.name}</TableCell>
                     <TableCell className="px-4 py-3 text-muted-foreground">{item.description}</TableCell>
                     <TableCell className="px-4 py-3">{item.paidDate}</TableCell>
-                    <TableCell className="px-4 py-3">{item.paymentMethod}</TableCell>
+                    <TableCell className="px-4 py-3">{formatPaymentMethodLabel(item.paymentMethod)}</TableCell>
                     <TableCell className="px-4 py-3 font-semibold">${Number(item.amount || 0).toFixed(2)}</TableCell>
-                    <TableCell className="px-4 py-3"><span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-emerald-500/10 text-emerald-600">{item.status}</span></TableCell>
+                    <TableCell className="px-4 py-3"><span className="px-2 py-0.5 rounded-xs text-[10px] font-semibold bg-emerald-500/10 text-emerald-600">{formatStatusText(item.status)}</span></TableCell>
                   </TableRow>
                 ))
               )}

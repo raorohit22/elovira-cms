@@ -21,6 +21,7 @@ import {
   TableRow,
 } from "@elovira/ui";
 import { usePharmacistTelemetry } from "@/lib/hooks/use-dashboard-stats";
+import { formatCategoryLabel } from "@/lib/display-labels";
 
 export const LowStockMedicinesTable: React.FC = () => {
   const { data: telemetry, isLoading } = usePharmacistTelemetry();
@@ -58,7 +59,7 @@ export const LowStockMedicinesTable: React.FC = () => {
                 <TableRow key={item.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50">
                   <TableCell className="px-4 py-3 font-mono text-[11px]">{item.itemCode}</TableCell>
                   <TableCell className="px-4 py-3 font-semibold">{item.name}</TableCell>
-                  <TableCell className="px-4 py-3 text-muted-foreground">{item.category}</TableCell>
+                  <TableCell className="px-4 py-3 text-muted-foreground">{formatCategoryLabel(item.category)}</TableCell>
                   <TableCell className="px-4 py-3 font-semibold">{item.currentStock}</TableCell>
                   <TableCell className="px-4 py-3">{item.reorderLevel}</TableCell>
                   <TableCell className="px-4 py-3 text-right font-mono">${item.unitPrice.toFixed(2)}</TableCell>

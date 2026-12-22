@@ -31,6 +31,7 @@ import {
 } from "@elovira/ui";
 import { Edit, Trash2, MoreVertical } from "lucide-react";
 import type { Department } from "../types/department";
+import { formatStatusText } from "@/lib/display-labels";
 
 export interface DepartmentsTableViewProps {
   departments: Department[];
@@ -144,7 +145,7 @@ export const DepartmentsTableView: React.FC<DepartmentsTableViewProps> = ({
           <DataTableColumnHeader column={column} title="Status" />
         ),
         cell: ({ row }) => {
-          const isActive = row.original.status === "Active";
+          const isActive = String(row.original.status || "").toLowerCase() === "active";
           return (
             <Badge
               variant="outline"
@@ -154,7 +155,7 @@ export const DepartmentsTableView: React.FC<DepartmentsTableViewProps> = ({
                   : "border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 text-xs font-medium px-2 py-0.5 rounded-sm whitespace-nowrap"
               }
             >
-              {row.original.status}
+              {formatStatusText(row.original.status)}
             </Badge>
           );
         },
