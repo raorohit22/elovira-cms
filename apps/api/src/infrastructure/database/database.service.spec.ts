@@ -32,7 +32,7 @@ describe('DatabaseService (Read Replicas, Connection Pooling & RLS Safety)', () 
         {
           provide: MigrationRunnerService,
           useValue: {
-            runMigrations: jest.fn().mockResolvedValue(['001_initial.sql']),
+            runMigrations: jest.fn().mockResolvedValue(['initial_core_schema.sql']),
           },
         },
         {

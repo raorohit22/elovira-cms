@@ -3,10 +3,10 @@
  * @module infrastructure/database/migration-runner.service
  * @description
  * High-reliability database migration engine:
- * - Scans and orders SQL migration scripts alphabetically
+ * - Orders SQL migration scripts via explicit execution manifest (`migration-order.ts`)
  * - Maintains an immutable audit table `__schema_migrations` with execution timestamps and SHA-256 checksums
- * - Executes each migration within an atomic transaction boundary
- * - Supports dry-run and status inspection
+ * - Seamlessly maps legacy numbered tracking entries (`001_foo.sql`) to unnumbered names (`foo.sql`)
+ * - Executes each pending migration within an atomic transaction boundary
  *
  * @enterprise-standard MNC Enterprise Database Schema Versioning Standard
  */
@@ -16,6 +16,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
 import { Pool, PoolClient } from 'pg';
+import { normalizeMigrationKey, sortMigrationFiles } from './migration-order';
 
 export interface MigrationStatus {
   file: string;
@@ -24,13 +25,17 @@ export interface MigrationStatus {
   checksum?: string;
 }
 
+interface AppliedMigrationRow {
+  version: string;
+  executed_at?: Date;
+  checksum: string;
+}
+
 @Injectable()
 export class MigrationRunnerService {
   private readonly logger = new Logger(MigrationRunnerService.name);
 
-  /**
-   * Initializes the migrations tracking table if not present.
-   */
+  /** Initializes the migrations tracking table if not present. */
   async ensureMigrationTable(client: PoolClient): Promise<void> {
     await client.query(`
       CREATE TABLE IF NOT EXISTS __schema_migrations (
@@ -42,16 +47,12 @@ export class MigrationRunnerService {
     `);
   }
 
-  /**
-   * Computes SHA-256 checksum of SQL content.
-   */
+  /** Computes SHA-256 checksum of SQL content. */
   private computeChecksum(content: string): string {
     return crypto.createHash('sha256').update(content.trim()).digest('hex');
   }
 
-  /**
-   * Resolves the migration directory across monorepo dev, standalone build, and container environments.
-   */
+  /** Resolves the migration directory across monorepo dev, standalone build, and container environments. */
   public resolveMigrationsDir(migrationsDir?: string): string {
     const candidates = [
       migrationsDir,
@@ -69,12 +70,22 @@ export class MigrationRunnerService {
     return found || path.join(__dirname, 'migrations');
   }
 
+  private buildAppliedLookup(rows: readonly AppliedMigrationRow[]) {
+    const exactMap = new Map<string, AppliedMigrationRow>();
+    const normalizedMap = new Map<string, AppliedMigrationRow>();
+
+    for (const row of rows) {
+      exactMap.set(row.version, row);
+      const normalized = normalizeMigrationKey(row.version);
+      if (!normalizedMap.has(normalized) || row.version === normalized) {
+        normalizedMap.set(normalized, row);
+      }
+    }
+    return { exactMap, normalizedMap };
+  }
+
   /**
    * Runs all pending migration scripts against a PostgreSQL pool.
-   *
-   * @param pool - Initialized pg.Pool connection.
-   * @param migrationsDir - Path to directory containing .sql migration files.
-   * @returns Array of applied migration filenames.
    */
   async runMigrations(pool: Pool, migrationsDir?: string): Promise<string[]> {
     const dir = this.resolveMigrationsDir(migrationsDir);
@@ -83,41 +94,47 @@ export class MigrationRunnerService {
       return [];
     }
 
-    const files = fs
-      .readdirSync(dir)
-      .filter((f) => f.endsWith('.sql'))
-      .sort((a, b) => a.localeCompare(b));
+    const files = sortMigrationFiles(
+      fs.readdirSync(dir).filter((f) => f.endsWith('.sql')),
+    );
 
     const client = await pool.connect();
     const appliedFiles: string[] = [];
 
     try {
-      // Acquire a cluster-wide transaction-independent advisory lock so parallel
-      // pods or test workers never race DDL migrations against the same schema.
       await client.query('SELECT pg_advisory_lock(84291042)');
       await this.ensureMigrationTable(client);
 
-      const { rows: appliedRows } = await client.query<{ version: string; checksum: string }>(
+      const { rows: appliedRows } = await client.query<AppliedMigrationRow>(
         'SELECT version, checksum FROM __schema_migrations',
       );
-      const appliedMap = new Map<string, string>(appliedRows.map((r) => [r.version, r.checksum]));
+      const { exactMap, normalizedMap } = this.buildAppliedLookup(appliedRows);
 
       for (const file of files) {
+        const normalizedFile = normalizeMigrationKey(file);
+        const existing = exactMap.get(file) || normalizedMap.get(normalizedFile);
+
+        if (existing) {
+          if (existing.version !== file && !exactMap.has(file)) {
+            await client.query(
+              'UPDATE __schema_migrations SET version = $1, name = $1 WHERE version = $2',
+              [file, existing.version],
+            );
+            exactMap.set(file, { ...existing, version: file });
+          }
+          this.logger.debug(`[MigrationRunner] Migration '${file}' already applied. Skipping.`);
+          continue;
+        }
+
         const filePath = path.join(dir, file);
         const rawSql = fs.readFileSync(filePath, 'utf8');
         const sqlContent = rawSql.replace(/^\uFEFF/, '');
         const checksum = this.computeChecksum(sqlContent);
 
-        if (appliedMap.has(file)) {
-          this.logger.debug(`[MigrationRunner] Migration '${file}' already applied. Skipping.`);
-          continue;
-        }
-
         this.logger.log(`[MigrationRunner] Applying migration '${file}'...`);
 
         await client.query('BEGIN');
         try {
-          // Temporarily bypass RLS during DDL execution
           await client.query("SET LOCAL app.bypass_rls = 'on';");
           await client.query(sqlContent);
 
@@ -144,28 +161,25 @@ export class MigrationRunnerService {
     }
   }
 
-  /**
-   * Returns status of all migration files.
-   */
+  /** Returns status of all migration files. */
   async getStatus(pool: Pool, migrationsDir?: string): Promise<MigrationStatus[]> {
     const dir = this.resolveMigrationsDir(migrationsDir);
     if (!fs.existsSync(dir)) return [];
 
-    const files = fs
-      .readdirSync(dir)
-      .filter((f) => f.endsWith('.sql'))
-      .sort((a, b) => a.localeCompare(b));
+    const files = sortMigrationFiles(
+      fs.readdirSync(dir).filter((f) => f.endsWith('.sql')),
+    );
 
     const client = await pool.connect();
     try {
       await this.ensureMigrationTable(client);
-      const { rows: appliedRows } = await client.query<{ version: string; executed_at: Date; checksum: string }>(
+      const { rows: appliedRows } = await client.query<AppliedMigrationRow>(
         'SELECT version, executed_at, checksum FROM __schema_migrations',
       );
-      const appliedMap = new Map(appliedRows.map((r) => [r.version, r]));
+      const { exactMap, normalizedMap } = this.buildAppliedLookup(appliedRows);
 
       return files.map((file) => {
-        const existing = appliedMap.get(file);
+        const existing = exactMap.get(file) || normalizedMap.get(normalizeMigrationKey(file));
         return {
           file,
           applied: !!existing,
