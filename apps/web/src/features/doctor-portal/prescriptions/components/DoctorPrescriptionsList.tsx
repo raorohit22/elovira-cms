@@ -23,6 +23,7 @@ import {
   TableRow,
 } from "@elovira/ui";
 import { PrintPreviewDialog } from "@/features/documents/components/PrintPreviewDialog";
+import { useUrlSearchFilter } from "@/hooks/useUrlSearchFilter";
 import {
   useDoctorPrescriptions,
   type DoctorPrescriptionRecord,
@@ -32,7 +33,7 @@ import { buildDoctorPrescriptionRenderRequest } from "../utils/prescription-rend
 import user01 from "@/assets/img/users/user-01.jpg";
 
 export const DoctorPrescriptionsList: React.FC = () => {
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useUrlSearchFilter("q");
   const [viewItem, setViewItem] = useState<DoctorPrescriptionRecord | null>(null);
   const [printItem, setPrintItem] = useState<DoctorPrescriptionRecord | null>(null);
 

@@ -29,6 +29,7 @@ import {
 } from "@elovira/ui";
 import { MoreVertical, Edit, Trash2, Shield, Copy, GitFork } from "lucide-react";
 import { resolveRoleTokensToNames } from "@/lib/role-display";
+import { useUrlSearchFilter } from "@/hooks/useUrlSearchFilter";
 import type { RoleItem, RoleStatus } from "../types/role";
 import { PermissionGate } from "@/components/auth/PermissionGate";
 
@@ -53,7 +54,7 @@ export const RolesTableView: React.FC<RolesTableViewProps> = ({
 }) => {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-  const [globalFilter, setGlobalFilter] = useState("");
+  const [globalFilter, setGlobalFilter] = useUrlSearchFilter("q");
 
   const columnHelper = createColumnHelper<typeof stockFeatures, RoleItem>();
 

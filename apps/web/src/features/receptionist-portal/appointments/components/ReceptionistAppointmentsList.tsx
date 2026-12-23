@@ -26,6 +26,7 @@ import {
   toast,
 } from "@elovira/ui";
 import { formatMachineLabel, formatStatusText } from "@/lib/display-labels";
+import { useUrlSearchFilter } from "@/hooks/useUrlSearchFilter";
 import {
   useAppointments,
   useCancelAppointment,
@@ -37,7 +38,7 @@ export const ReceptionistAppointmentsList: React.FC = () => {
   const updateAppt = useUpdateAppointmentById();
   const cancelAppt = useCancelAppointment();
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useUrlSearchFilter("q");
   const [statusFilter, setStatusFilter] = useState("All");
 
   const filtered = useMemo(

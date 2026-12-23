@@ -4,13 +4,14 @@
  * @module routes/invoices/invoice-details
  */
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ChevronLeft } from "lucide-react";
 import { toast } from "@elovira/ui";
 import { PageHeader } from "@/components/common/PageHeader";
 import { InvoiceDetailCard } from "@/features/invoices/components/InvoiceDetailCard";
 import { PrintPreviewDialog } from "@/features/documents/components/PrintPreviewDialog";
+import { useRecordVisitTracker } from "@/features/global-search/hooks/useRecordVisitTracker";
 import { downloadProtectedFile } from "@/lib/api-client";
 import { useInvoice, useInvoices, type Invoice } from "@/lib/hooks/use-billing";
 
@@ -25,6 +26,25 @@ export default function InvoiceDetailsPage() {
     ? listData
     : (listData as { data?: Invoice[] } | undefined)?.data || [];
   const invoice = selectedInvoice || (!id ? fallbackList[0] : undefined);
+
+  const visitPayload = useMemo(
+    () =>
+      invoice
+        ? {
+            entityType: "invoice" as const,
+            entityId: invoice.id,
+            category: "finance" as const,
+            title: `${invoice.patientName || "Patient"} — ${invoice.invoiceNumber}`,
+            subtitle: `Total: $${Number(invoice.totalAmount ?? 0).toFixed(2)}`,
+            code: invoice.invoiceNumber,
+            status: invoice.status,
+            href: `/invoices/invoice-details?id=${encodeURIComponent(invoice.id)}`,
+            requiredPermissions: ["clinic:invoices:read"],
+          }
+        : null,
+    [invoice],
+  );
+  useRecordVisitTracker(visitPayload, Boolean(invoice));
 
   const handlePrint = () => {
     setIsPrintOpen(true);

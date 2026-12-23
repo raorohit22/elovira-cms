@@ -10,14 +10,16 @@
 
 import {
   Calendar,
-  Command,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  Search,
 } from 'lucide-react';
 import { Link } from 'react-router';
-import { Button, Input } from '@elovira/ui';
+import { Button } from '@elovira/ui';
+import {
+  HeaderSearchTrigger,
+  MobileHeaderSearchButton,
+} from '@/features/global-search/components/HeaderSearchTrigger';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { NotificationDropdown } from '@/components/common/NotificationDropdown';
 import { ProfileDropdown } from '@/components/common/ProfileDropdown';
@@ -127,29 +129,11 @@ export function Header() {
           </Button>
         )}
 
-        <div className="hidden lg:flex relative items-center">
-          <Search className="absolute left-2.5 h-4 w-4 text-[var(--topbar-muted)]" />
-          <Input
-            type="text"
-            placeholder="Search"
-            className="h-8 w-53! bg-[var(--topbar-control-bg)] pl-8 pr-8 text-xs text-[var(--topbar-fg)] placeholder:text-[var(--topbar-muted)] shadow-xs border-[var(--topbar-control-border)] focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary transition-colors"
-          />
-          <div className="absolute right-1.5 flex h-[22px] w-[22px] items-center justify-center rounded border border-[var(--topbar-control-border)] bg-[var(--topbar-bg)] shadow-2xs">
-            <Command className="h-3.5 w-3.5 text-[var(--topbar-fg)]" />
-          </div>
-        </div>
+        <HeaderSearchTrigger />
       </div>
 
       <div className="flex items-center gap-2">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className={cn('lg:hidden', actionBtnClass)}
-          data-title="Search"
-          aria-label="Search"
-        >
-          <Search className="h-4 w-4" />
-        </Button>
+        <MobileHeaderSearchButton className={actionBtnClass} />
 
         <HeaderScopeSelectors />
 

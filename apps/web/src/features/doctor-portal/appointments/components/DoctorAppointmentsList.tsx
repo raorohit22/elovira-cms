@@ -39,11 +39,12 @@ import {
   useUpdateDoctorAppointmentStatus,
   type DoctorAppointmentRecord,
 } from "@/lib/hooks/use-doctor-portal";
+import { useUrlSearchFilter } from "@/hooks/useUrlSearchFilter";
 import { DoctorAppointmentsFilterPopover } from "./DoctorAppointmentsFilterPopover";
 import user01 from "@/assets/img/users/user-01.jpg";
 
 export const DoctorAppointmentsList: React.FC = () => {
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useUrlSearchFilter("q");
   const [modeFilter, setModeFilter] = useState<string>("All");
   const [statusFilter, setStatusFilter] = useState<string>("All");
   const [filterOpen, setFilterOpen] = useState(false);

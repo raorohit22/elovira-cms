@@ -5,7 +5,7 @@
  */
 
 import React, { useEffect } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -44,6 +44,8 @@ type BookingFormValues = z.infer<typeof bookingSchema>;
 
 export const ReceptionistNewAppointmentForm: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedPatientId = searchParams.get("patientId") || "";
   const { data: patients = [], isLoading: loadingPatients } = usePatients(1, 100);
   const { data: doctors = [], isLoading: loadingDoctors } = useDoctors(1, 100);
   const createAppointment = useCreateAppointment();
@@ -72,10 +74,16 @@ export const ReceptionistNewAppointmentForm: React.FC = () => {
   const appointmentType = useWatch({ control, name: "appointmentType" });
 
   useEffect(() => {
+    if (requestedPatientId && patients.some((p) => p.id === requestedPatientId)) {
+      if (patientIdVal !== requestedPatientId) {
+        setValue("patientId", requestedPatientId);
+      }
+      return;
+    }
     if (!patientIdVal && patients.length > 0) {
       setValue("patientId", patients[0].id);
     }
-  }, [patients, patientIdVal, setValue]);
+  }, [patients, patientIdVal, requestedPatientId, setValue]);
 
   useEffect(() => {
     if (!practitionerIdVal && doctors.length > 0) {

@@ -3,9 +3,11 @@
  * @module routes/clinic/doctors/doctor-details
  */
 
+import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import { AlertCircle, ChevronLeft, Loader2 } from "lucide-react";
 import { Button } from "@elovira/ui";
+import { useRecordVisitTracker } from "@/features/global-search/hooks/useRecordVisitTracker";
 
 import { DoctorDetailHeader } from "@/features/doctors/components/DoctorDetailHeader";
 import { DoctorAvailability } from "@/features/doctors/components/DoctorAvailability";
@@ -21,6 +23,25 @@ export default function DoctorDetailsPage() {
   const { data: fallbackDocs = [] } = useDoctors(1, 1);
   const resolvedId = id || fallbackDocs[0]?.id || "";
   const { data: apiDoc, isLoading, isError, refetch } = useDoctor(resolvedId);
+
+  const visitPayload = useMemo(
+    () =>
+      apiDoc
+        ? {
+            entityType: "practitioner" as const,
+            entityId: apiDoc.id,
+            category: "staff" as const,
+            title: `Dr. ${apiDoc.firstName} ${apiDoc.lastName}`.trim(),
+            subtitle: apiDoc.specialty,
+            code: apiDoc.licenseNumber,
+            status: apiDoc.isActive ? "Active" : "Inactive",
+            href: `/clinic/doctors/doctor-details?id=${encodeURIComponent(apiDoc.id)}`,
+            requiredPermissions: ["clinic:practitioners:read"],
+          }
+        : null,
+    [apiDoc],
+  );
+  useRecordVisitTracker(visitPayload, Boolean(apiDoc));
 
   if (isLoading || (!id && !fallbackDocs.length)) {
     return (

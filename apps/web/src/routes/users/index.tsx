@@ -18,6 +18,7 @@ import {
   useUsers,
 } from "@/lib/hooks/use-users";
 import { usePermissions } from "@/hooks/use-permissions";
+import { useUrlSearchFilter } from "@/hooks/useUrlSearchFilter";
 import { PermissionGate } from "@/components/auth/PermissionGate";
 import { UsersTableView } from "@/features/administration/users/components/UsersTableView";
 import { AddUserModal } from "@/features/administration/users/components/AddUserModal";
@@ -26,7 +27,7 @@ import { UserAccessWorkbenchModal } from "@/features/administration/users/compon
 
 export default function UsersPage() {
   const { user: currentUser } = usePermissions();
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useUrlSearchFilter("q");
   const [page, setPage] = useState(1);
   const { data: usersRes, isLoading } = useUsers(page, 20, search.trim() || undefined);
   const { data: rolesList = [] } = useRoles();

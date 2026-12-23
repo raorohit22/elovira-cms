@@ -20,6 +20,8 @@ import { resolveShellGeometry } from '@/features/layout-engine/layout-config';
 import { LockScreen } from '@/features/fast-lock/components/LockScreen';
 import { PinSetupDialog } from '@/features/fast-lock/components/PinSetupDialog';
 import { useFastLockRuntime } from '@/features/fast-lock/hooks/useFastLockRuntime';
+import { GlobalSearchCommandDialog } from '@/features/global-search/components/GlobalSearchCommandDialog';
+import { useGlobalSearchShortcut } from '@/features/global-search/hooks/useGlobalSearchShortcut';
 import { useAppearanceRuntime } from '@/hooks/useAppearanceRuntime';
 import { useCurrentUser } from '@/hooks/use-permissions';
 import { cn } from '@/lib/utils';
@@ -98,6 +100,7 @@ export function AppLayout() {
 
   const showFastLockOverlay = Boolean(!isAuthRoute && isAuthenticated && isLocked);
   useFastLockRuntime(!isAuthRoute);
+  useGlobalSearchShortcut(!isAuthRoute && isAuthenticated && !showFastLockOverlay);
 
   useEffect(() => {
     document.body.dataset.fastLocked = showFastLockOverlay ? 'true' : 'false';
@@ -184,6 +187,10 @@ export function AppLayout() {
         onOpenChange={(open) => (open ? openSetupDialog(false) : closeSetupDialog())}
         lockAfterSetup={lockAfterSetup}
       />
+
+      {!isAuthRoute && isAuthenticated && !showFastLockOverlay ? (
+        <GlobalSearchCommandDialog />
+      ) : null}
 
       {showFastLockOverlay && typeof document !== 'undefined'
         ? createPortal(

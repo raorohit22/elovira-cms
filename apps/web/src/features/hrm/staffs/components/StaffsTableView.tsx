@@ -31,6 +31,7 @@ import {
 } from "@elovira/ui";
 import { Eye, Edit, Trash2, User, MoreVertical } from "lucide-react";
 import { PermissionGate } from "@/components/auth/PermissionGate";
+import { useUrlSearchFilter } from "@/hooks/useUrlSearchFilter";
 import { resolveRoleTokensToNames } from "@/lib/role-display";
 import type { Staff } from "../types/staff";
 import { formatStatusText } from "@/lib/display-labels";
@@ -50,7 +51,7 @@ export const StaffsTableView: React.FC<StaffsTableViewProps> = ({
 }) => {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-  const [globalFilter, setGlobalFilter] = useState("");
+  const [globalFilter, setGlobalFilter] = useUrlSearchFilter("q");
 
   const columnHelper = createColumnHelper<typeof stockFeatures, Staff>();
 

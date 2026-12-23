@@ -28,6 +28,7 @@ import {
   DropdownMenuTrigger,
 } from "@elovira/ui";
 import { MoreVertical, Edit, Trash2, Eye, Download } from "lucide-react";
+import { useUrlSearchFilter } from "@/hooks/useUrlSearchFilter";
 import type { Payment } from "../types/payment";
 
 export interface PaymentTableViewProps {
@@ -54,7 +55,7 @@ export const PaymentTableView: React.FC<PaymentTableViewProps> = ({
 }) => {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-  const [globalFilter, setGlobalFilter] = useState("");
+  const [globalFilter, setGlobalFilter] = useUrlSearchFilter("q");
 
   const columnHelper = createColumnHelper<typeof stockFeatures, Payment>();
 

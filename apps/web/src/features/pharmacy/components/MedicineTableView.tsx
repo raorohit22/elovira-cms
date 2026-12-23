@@ -42,6 +42,7 @@ import {
 } from "lucide-react";
 import { PermissionGate } from "@/components/auth/PermissionGate";
 import type { Medicine, MedicineCategory } from "../types/medicine";
+import { useUrlSearchFilter } from "@/hooks/useUrlSearchFilter";
 import { formatCategoryLabel, formatStatusText } from "@/lib/display-labels";
 
 export interface MedicineTableViewProps {
@@ -97,7 +98,7 @@ export const MedicineTableView: React.FC<MedicineTableViewProps> = ({
 }) => {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-  const [globalFilter, setGlobalFilter] = useState("");
+  const [globalFilter, setGlobalFilter] = useUrlSearchFilter("q");
 
   const columnHelper = createColumnHelper<typeof stockFeatures, Medicine>();
 

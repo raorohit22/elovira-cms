@@ -30,6 +30,7 @@ import {
 import { Eye, Download } from "lucide-react";
 import type { LabReport } from "../types/clinical";
 import { useModuleTableView } from "@/hooks/useModuleTableView";
+import { useUrlSearchFilter } from "@/hooks/useUrlSearchFilter";
 import type { DataTableSavedViewItem } from "@elovira/ui/data-table";
 
 const LAB_REPORT_PRESETS: DataTableSavedViewItem[] = [
@@ -60,7 +61,7 @@ export const LabReportTableView: React.FC<LabReportTableViewProps> = ({
 }) => {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-  const [globalFilter, setGlobalFilter] = useState("");
+  const [globalFilter, setGlobalFilter] = useUrlSearchFilter("q");
   const tableViewProps = useModuleTableView({
     moduleKey: "clinic.lab-reports",
     presetViews: LAB_REPORT_PRESETS,

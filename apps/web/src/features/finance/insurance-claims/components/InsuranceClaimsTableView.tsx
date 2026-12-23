@@ -24,6 +24,7 @@ import {
   Button,
 } from "@elovira/ui";
 import { Eye } from "lucide-react";
+import { useUrlSearchFilter } from "@/hooks/useUrlSearchFilter";
 import type { InsuranceClaim, ClaimStatus } from "../types/claim";
 
 export interface InsuranceClaimsTableViewProps {
@@ -37,7 +38,7 @@ export const InsuranceClaimsTableView: React.FC<InsuranceClaimsTableViewProps> =
 }) => {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-  const [globalFilter, setGlobalFilter] = useState("");
+  const [globalFilter, setGlobalFilter] = useUrlSearchFilter("q");
 
   const columnHelper =
     createColumnHelper<typeof stockFeatures, InsuranceClaim>();

@@ -20,6 +20,7 @@ import {
   toast,
 } from "@elovira/ui";
 import { ImagingGrid } from "@/features/clinical/components/ImagingGrid";
+import { useUrlSearchFilter } from "@/hooks/useUrlSearchFilter";
 import { RequestImagingModal, type CreateRadiologyOrderInput } from "@/features/clinical/components/RequestImagingModal";
 import { ViewImagingModal, type ExtendedImagingStudy } from "@/features/clinical/components/ViewImagingModal";
 import type { ImagingModality, ImagingStatus } from "@/features/clinical/types/clinical";
@@ -75,7 +76,7 @@ function ImagingRadiologyPage() {
     [apiData],
   );
 
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useUrlSearchFilter("q");
   const [modalityFilter, setModalityFilter] = useState("all");
   const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
   const [selectedStudyId, setSelectedStudyId] = useState<string | null>(null);

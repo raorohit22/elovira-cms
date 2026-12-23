@@ -33,6 +33,7 @@ import {
   toast,
 } from "@elovira/ui";
 import { cn } from "@/lib/utils";
+import { useUrlSearchFilter } from "@/hooks/useUrlSearchFilter";
 import {
   useCallNextPatient,
   useCancelToken,
@@ -60,7 +61,7 @@ export const ReceptionistLiveQueue: React.FC = () => {
   const skipMutation = useSkipToken();
   const cancelMutation = useCancelToken();
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useUrlSearchFilter("q");
   const [statusFilter, setStatusFilter] = useState<"all" | "waiting" | "serving">("all");
 
   const filtered = useMemo(

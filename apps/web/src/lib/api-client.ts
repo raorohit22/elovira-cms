@@ -242,13 +242,18 @@ async function request<T>(
   return json as T;
 }
 
-export const apiClient = {
-  get: <T>(endpoint: string) =>
-    request<T>(endpoint, { method: 'GET' }),
+export interface ApiRequestOptions {
+  signal?: AbortSignal;
+}
 
-  post: <T>(endpoint: string, body?: unknown) =>
+export const apiClient = {
+  get: <T>(endpoint: string, options?: ApiRequestOptions) =>
+    request<T>(endpoint, { method: 'GET', signal: options?.signal }),
+
+  post: <T>(endpoint: string, body?: unknown, options?: ApiRequestOptions) =>
     request<T>(endpoint, {
       method: 'POST',
+      signal: options?.signal,
       body: body instanceof FormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
     }),
 

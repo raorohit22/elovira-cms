@@ -4,7 +4,7 @@
  */
 
 import { Link, useSearchParams } from "react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -37,6 +37,7 @@ import { formatMachineLabel, formatStatusText } from "@/lib/display-labels";
 import { EncounterWorkspace } from "@/features/clinical/components/EncounterWorkspace";
 import { BreakGlassModal } from "@/features/clinic/patients/components/BreakGlassModal";
 import { PermissionGate } from "@/components/auth/PermissionGate";
+import { useRecordVisitTracker } from "@/features/global-search/hooks/useRecordVisitTracker";
 import defaultAvatar from "@/assets/img/users/user-08.jpg";
 
 interface EhrSummaryView {
@@ -71,6 +72,25 @@ export default function PatientDetailsPage() {
   const [nowMs] = useState(() => Date.now());
 
   const ehr = ehrRaw as EhrSummaryView | undefined;
+
+  const visitPayload = useMemo(
+    () =>
+      patient
+        ? {
+            entityType: "patient" as const,
+            entityId: patient.id,
+            category: "patients" as const,
+            title: `${patient.firstName} ${patient.lastName}`.trim(),
+            subtitle: `MRN: ${patient.mrn}`,
+            code: patient.mrn,
+            status: patient.isActive ? "Active" : "Inactive",
+            href: `/clinic/patients/patient-details?id=${encodeURIComponent(patient.id)}`,
+            requiredPermissions: ["clinic:patients:read"],
+          }
+        : null,
+    [patient],
+  );
+  useRecordVisitTracker(visitPayload, Boolean(patient));
 
   if (isLoading || (!id && !fallbackList.length)) {
     return (
