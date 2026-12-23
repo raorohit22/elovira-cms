@@ -10,6 +10,7 @@ import { ClinicRepository } from '../../repositories/clinic.repository';
 import { AppointmentRecord } from '../../clinic.types';
 import { NumberingService } from '../../../../modules/numbering/numbering.service';
 import { JobQueueService } from '../../../../modules/jobs/job-queue.service';
+import { EventBusService } from '../../../../modules/events/event-bus.service';
 import {
   CreateAppointmentDto,
   UpdateAppointmentDto,
@@ -25,6 +26,7 @@ export class AppointmentsService {
     @Optional() private readonly memory?: ClinicMemoryStore,
     @Optional() private readonly numberingService?: NumberingService,
     @Optional() private readonly jobQueue?: JobQueueService,
+    @Optional() private readonly eventBus?: EventBusService,
   ) {}
 
   async createAppointment(tenantId: string, dto: CreateAppointmentDto): Promise<AppointmentRecord> {
@@ -98,12 +100,26 @@ export class AppointmentsService {
           appointmentId: record.id,
           appointmentNumber: record.appointmentNumber,
           patientId: record.patientId,
+          practitionerId: record.practitionerId,
           startTime: record.startTime,
         },
         { priority: 1, attempts: 3 },
         'notifications',
       ).catch((err) => this.logger.warn(`[AppointmentsService] Failed to enqueue reminder: ${err.message}`));
     }
+    this.eventBus?.publish(
+      'clinic.appointment.created',
+      {
+        appointmentId: record.id,
+        appointmentNumber: record.appointmentNumber,
+        patientId: record.patientId,
+        practitionerId: record.practitionerId,
+        branchId: record.branchId,
+        startTime: record.startTime.toISOString(),
+        status: record.status,
+      },
+      tenantId,
+    ).catch((err) => this.logger.warn(`[AppointmentsService] EventBus publish failed: ${err.message}`));
     this.logger.log(`[AppointmentsService] Created appointment ${record.appointmentNumber} for patient ${record.patientId}`);
     return record;
   }
@@ -163,25 +179,61 @@ export class AppointmentsService {
       updatedAt: new Date(),
     };
 
-    if (this.repository) {
-      return this.repository.updateAppointment(tenantId, id, updated);
-    }
-    (this.memory ? this.memory.appointments : this.memoryAppointments).set(id, updated);
-    return updated;
+    const saved = this.repository
+      ? await this.repository.updateAppointment(tenantId, id, updated)
+      : (() => {
+          (this.memory ? this.memory.appointments : this.memoryAppointments).set(id, updated);
+          return updated;
+        })();
+
+    this.eventBus?.publish(
+      'clinic.appointment.rescheduled',
+      {
+        appointmentId: saved.id,
+        appointmentNumber: saved.appointmentNumber,
+        patientId: saved.patientId,
+        practitionerId: saved.practitionerId,
+        branchId: saved.branchId,
+        startTime: saved.startTime instanceof Date ? saved.startTime.toISOString() : String(saved.startTime),
+        status: saved.status,
+      },
+      tenantId,
+    ).catch((err) => this.logger.warn(`[AppointmentsService] Update event error: ${err.message}`));
+
+    return saved;
   }
 
   async cancelAppointment(tenantId: string, id: string, reason: string): Promise<boolean> {
+    const existing = await this.getAppointment(tenantId, id).catch(() => null);
+    let ok = false;
     if (this.repository) {
-      return this.repository.updateAppointmentStatus(tenantId, id, 'CANCELLED', reason);
+      ok = await this.repository.updateAppointmentStatus(tenantId, id, 'CANCELLED', reason);
+    } else {
+      const appt = (this.memory ? this.memory.appointments : this.memoryAppointments).get(id);
+      if (!appt || appt.tenantId !== tenantId) {
+        throw new NotFoundException(`Appointment '${id}' not found`);
+      }
+      appt.status = 'CANCELLED';
+      appt.cancellationReason = reason;
+      appt.updatedAt = new Date();
+      ok = true;
     }
-    const appt = (this.memory ? this.memory.appointments : this.memoryAppointments).get(id);
-    if (!appt || appt.tenantId !== tenantId) {
-      throw new NotFoundException(`Appointment '${id}' not found`);
+
+    if (ok) {
+      this.eventBus?.publish(
+        'clinic.appointment.cancelled',
+        {
+          appointmentId: id,
+          appointmentNumber: existing?.appointmentNumber,
+          patientId: existing?.patientId,
+          practitionerId: existing?.practitionerId,
+          branchId: existing?.branchId,
+          status: 'CANCELLED',
+        },
+        tenantId,
+      ).catch((err) => this.logger.warn(`[AppointmentsService] Cancel event error: ${err.message}`));
     }
-    appt.status = 'CANCELLED';
-    appt.cancellationReason = reason;
-    appt.updatedAt = new Date();
-    return true;
+    return ok;
   }
 
   async listAppointments(

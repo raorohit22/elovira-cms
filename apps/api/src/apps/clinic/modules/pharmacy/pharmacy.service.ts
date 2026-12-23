@@ -10,6 +10,7 @@ import { InventoryService } from '../../../../modules/inventory/inventory.servic
 import { StockBalanceRecord, StockLedgerEntryRecord } from '../../../../modules/inventory/inventory.types';
 import { ClinicRepository } from '../../repositories/clinic.repository';
 import { DiagnosticsPharmacyRepository } from '../../repositories/diagnostics-pharmacy.repository';
+import { EventBusService } from '../../../../modules/events/event-bus.service';
 import { forwardDicomToOrthanc, parseDicomPart10Metadata } from './dicom-parser.helper';
 import { PharmacyOpsRepository } from './pharmacy-ops.repository';
 import { RadiologyPacsRepository } from './radiology-pacs.repository';
@@ -25,6 +26,7 @@ export class PharmacyService {
     @Optional() private readonly opsRepo?: PharmacyOpsRepository,
     @Optional() private readonly radRepo?: RadiologyPacsRepository,
     @Optional() private readonly fileStorage?: FileStorageService,
+    @Optional() private readonly eventBus?: EventBusService,
   ) {}
 
   async receiveMedicationStock(
@@ -178,7 +180,18 @@ export class PharmacyService {
 
   async submitRadiologyReport(tenantId: string, orderId: string, report: { findings: string; impression: string; reportedBy?: string }) {
     if (!this.radRepo) throw new NotFoundException('Radiology repository unavailable');
-    return this.radRepo.submitReport(tenantId, orderId, report);
+    const updated = await this.radRepo.submitReport(tenantId, orderId, report);
+    this.eventBus?.publish(
+      'clinic.radiology_report.ready',
+      {
+        orderId,
+        orderNumber: updated?.orderNumber || updated?.order_number || orderId,
+        patientId: updated?.patientId || updated?.patient_id,
+        practitionerId: updated?.orderingPhysicianId || updated?.ordering_physician_id,
+      },
+      tenantId,
+    ).catch((err) => this.logger.warn(`[PharmacyService] Radiology event error: ${err.message}`));
+    return updated;
   }
 
   async uploadRadiologyStudy(tenantId: string, orderId: string, file: { originalname: string; mimetype: string; buffer: Buffer }) {

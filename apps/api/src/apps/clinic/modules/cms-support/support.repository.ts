@@ -3,13 +3,17 @@
  * @module apps/clinic/modules/cms-support/support.repository
  */
 
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { DatabaseService } from '../../../../infrastructure/database/database.service';
+import { EventBusService } from '../../../../modules/events/event-bus.service';
 
 @Injectable()
 export class SupportRepository {
-  constructor(private readonly dbService: DatabaseService) {}
+  constructor(
+    private readonly dbService: DatabaseService,
+    @Optional() private readonly eventBus?: EventBusService,
+  ) {}
 
   async listAnnouncements(tenantId: string) {
     const res = await this.dbService.query<Record<string, unknown>>(
@@ -30,7 +34,19 @@ export class SupportRepository {
       [id, tenantId, dto.title.trim(), dto.content.trim(), dto.type || 'System Update', dto.status || 'Active'],
       tenantId,
     );
-    return res.rows[0];
+    const created = res.rows[0];
+    if (created && String(created.status || 'Active').toLowerCase() === 'active') {
+      this.eventBus?.publish(
+        'workspace.announcement.published',
+        {
+          announcementId: created.id,
+          title: created.title,
+          summary: String(created.content || created.title || '').slice(0, 160),
+        },
+        tenantId,
+      ).catch(() => undefined);
+    }
+    return created;
   }
 
   async updateAnnouncement(tenantId: string, id: string, dto: { title?: string; content?: string; type?: string; status?: string }) {

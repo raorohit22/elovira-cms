@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { SettingsService } from '../../../../modules/settings/settings.service';
+import { EventBusService } from '../../../../modules/events/event-bus.service';
 import { ClinicOperationsRepository } from '../../repositories/clinic-operations.repository';
 import { ClinicRepository } from '../../repositories/clinic.repository';
 import { AssetDto, HrmAssetsRepository, StaffDto } from '../../repositories/hrm-assets.repository';
@@ -20,6 +21,7 @@ export class StaffService {
     @Optional() private readonly operationsRepository?: ClinicOperationsRepository,
     @Optional() private readonly settingsService?: SettingsService,
     @Optional() private readonly hrmAssetsRepo?: HrmAssetsRepository,
+    @Optional() private readonly eventBus?: EventBusService,
   ) {}
 
   async listStaff(tenantId: string) {
@@ -95,12 +97,24 @@ export class StaffService {
 
   async createLeave(tenantId: string, dto: { employeeId: string; leaveTypeId: string; fromDate: string; toDate: string; totalDays: number; durationType?: string; reason?: string }) {
     if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
-    return this.hrmAssetsRepo.createLeave(tenantId, dto);
+    const created = await this.hrmAssetsRepo.createLeave(tenantId, dto);
+    this.eventBus?.publish(
+      'clinic.leave.status_changed',
+      { leaveId: String(created?.id || ''), employeeId: dto.employeeId, status: 'Pending' },
+      tenantId,
+    ).catch(() => undefined);
+    return created;
   }
 
   async updateLeaveStatus(tenantId: string, id: string, status: string, approvedBy?: string) {
     if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
-    return this.hrmAssetsRepo.updateLeaveStatus(tenantId, id, status, approvedBy);
+    const updated = await this.hrmAssetsRepo.updateLeaveStatus(tenantId, id, status, approvedBy);
+    this.eventBus?.publish(
+      'clinic.leave.status_changed',
+      { leaveId: id, employeeUserId: updated?.employeeId ? String(updated.employeeId) : undefined, status },
+      tenantId,
+    ).catch(() => undefined);
+    return updated;
   }
 
   async deleteLeave(tenantId: string, id: string) {
