@@ -41,6 +41,7 @@ export const ROUTE_POLICY_RULES: readonly RoutePolicyRule[] = [
   { pattern: '/profile-settings', match: 'exact', access: 'authenticated' },
   { pattern: '/appearance-settings', match: 'exact', access: 'authenticated' },
   { pattern: '/security-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/notifications', match: 'exact', access: 'authenticated' },
   { pattern: '/notifications-settings', match: 'exact', access: 'authenticated' },
   { pattern: '/privacy-policy', match: 'exact', access: 'authenticated' },
   { pattern: '/terms-and-conditions', match: 'exact', access: 'authenticated' },
