@@ -1,0 +1,35 @@
+#!/usr/bin/env sh
+# Enterprise Git commit-msg hook: auto-injects Jira issue key from branch name
+# (<type>/<KEY>-<slug>) if omitted, and warns when committing without a Jira key.
+
+MSG_FILE="$1"
+[ -f "$MSG_FILE" ] || exit 0
+
+FIRST_LINE=$(head -n 1 "$MSG_FILE")
+# Skip merge/revert commits automatically
+case "$FIRST_LINE" in
+  Merge*|Revert*) exit 0 ;;
+esac
+
+JIRA_REGEX='[A-Z][A-Z0-9]{1,9}-[0-9]+'
+if printf '%s' "$FIRST_LINE" | grep -Eq "$JIRA_REGEX"; then
+  exit 0
+fi
+
+BRANCH_NAME=$(git symbolic-ref --short HEAD 2>/dev/null || true)
+BRANCH_KEY=$(printf '%s' "$BRANCH_NAME" | grep -Eo "$JIRA_REGEX" | head -n 1 || true)
+
+if [ -n "$BRANCH_KEY" ]; then
+  BODY=$(cat "$MSG_FILE")
+  REST=$(printf '%s\n' "$BODY" | tail -n +2)
+  if [ -n "$REST" ]; then
+    printf '%s [%s]\n%s\n' "$FIRST_LINE" "$BRANCH_KEY" "$REST" > "$MSG_FILE"
+  else
+    printf '%s [%s]\n' "$FIRST_LINE" "$BRANCH_KEY" > "$MSG_FILE"
+  fi
+  echo "[elovira-sdlc] Auto-tagged commit message with Jira key [$BRANCH_KEY]."
+  exit 0
+fi
+
+echo "[elovira-sdlc] Warning: No Jira issue key (e.g. [ELV-101]) found in commit or branch '$BRANCH_NAME'."
+exit 0

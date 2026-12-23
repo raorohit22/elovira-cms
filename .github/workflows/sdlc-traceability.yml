@@ -1,0 +1,46 @@
+name: SDLC Jira & Git Traceability Check
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  jira-traceability:
+    name: Verify Jira Key & Branch Convention
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect PR Title, Branch & Body for Jira Key
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          HEAD_REF: ${{ github.head_ref }}
+          ENFORCE_STRICT: ${{ vars.ENFORCE_JIRA_TRACEABILITY }}
+        run: |
+          JIRA_REGEX='[A-Z][A-Z0-9]{1,9}-[0-9]+'
+          BRANCH_REGEX='^(feature|bugfix|refactor|hotfix)/[A-Z][A-Z0-9]{1,9}-[0-9]+-[a-z0-9-]+$'
+
+          HAS_TITLE_KEY=false
+          HAS_BRANCH_KEY=false
+
+          if echo "$PR_TITLE" | grep -Eq "$JIRA_REGEX"; then
+            HAS_TITLE_KEY=true
+          fi
+
+          if echo "$HEAD_REF" | grep -Eq "$BRANCH_REGEX"; then
+            HAS_BRANCH_KEY=true
+          fi
+
+          echo "### Elovira SDLC Traceability Report" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **PR Title:** \`$PR_TITLE\` (Jira Key Present: \`$HAS_TITLE_KEY\`)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Source Branch:** \`$HEAD_REF\` (Enterprise Pattern Match: \`$HAS_BRANCH_KEY\`)" >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$HAS_TITLE_KEY" = "false" ] || [ "$HAS_BRANCH_KEY" = "false" ]; then
+            echo "::warning::Enterprise SDLC expects branch '<type>/<KEY>-<slug>' and PR title containing '[<KEY>]' (e.g. '[ELV-101] Implement feature')."
+            if [ "$ENFORCE_STRICT" = "true" ]; then
+              echo "::error::ENFORCE_JIRA_TRACEABILITY is enabled and PR/branch lacks a valid Jira issue key."
+              exit 1
+            fi
+          fi
