@@ -22,6 +22,7 @@ import { PinSetupDialog } from '@/features/fast-lock/components/PinSetupDialog';
 import { useFastLockRuntime } from '@/features/fast-lock/hooks/useFastLockRuntime';
 import { GlobalSearchCommandDialog } from '@/features/global-search/components/GlobalSearchCommandDialog';
 import { useGlobalSearchShortcut } from '@/features/global-search/hooks/useGlobalSearchShortcut';
+import { NotificationRealtimeProvider } from '@/features/notifications/components/NotificationRealtimeProvider';
 import { useAppearanceRuntime } from '@/hooks/useAppearanceRuntime';
 import { useCurrentUser } from '@/hooks/use-permissions';
 import { cn } from '@/lib/utils';
@@ -189,7 +190,10 @@ export function AppLayout() {
       />
 
       {!isAuthRoute && isAuthenticated && !showFastLockOverlay ? (
-        <GlobalSearchCommandDialog />
+        <>
+          <GlobalSearchCommandDialog />
+          <NotificationRealtimeProvider />
+        </>
       ) : null}
 
       {showFastLockOverlay && typeof document !== 'undefined'

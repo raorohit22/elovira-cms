@@ -9,6 +9,7 @@ import { NotificationsController } from './notifications.controller';
 import { NotificationsService } from './notifications.service';
 import { NotificationGovernanceRepository } from './repositories/notification-governance.repository';
 import { NotificationsInboxRepository } from './repositories/notifications-inbox.repository';
+import { NotificationRealtimeGateway } from './gateways/notification-realtime.gateway';
 import { NotificationEventSubscriberService } from './services/notification-event-subscriber.service';
 import { NotificationPreferencesService } from './services/notification-preferences.service';
 import { NotificationRecipientResolverService } from './services/notification-recipient-resolver.service';
@@ -26,6 +27,7 @@ import { OmnichannelDispatcherService } from './services/omnichannel-dispatcher.
     NotificationRulesService,
     NotificationsService,
     NotificationEventSubscriberService,
+    NotificationRealtimeGateway,
   ],
   exports: [
     NotificationsInboxRepository,
@@ -36,6 +38,7 @@ import { OmnichannelDispatcherService } from './services/omnichannel-dispatcher.
     NotificationRulesService,
     NotificationsService,
     NotificationEventSubscriberService,
+    NotificationRealtimeGateway,
   ],
 })
 export class NotificationsModule {}

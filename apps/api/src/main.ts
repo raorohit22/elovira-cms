@@ -25,6 +25,7 @@ import { AppModule } from './app.module';
 import { createValidationPipe } from './common/pipes/validation.pipe';
 import { toExpressTrustProxySetting } from './common/utils/trusted-proxy-ip.helper';
 import { TeleconsultationSignalingGateway } from './apps/clinic/modules/teleconsultation/teleconsultation-signaling.gateway';
+import { NotificationRealtimeGateway } from './modules/notifications/gateways/notification-realtime.gateway';
 
 /**
  * Bootstraps the NestJS application instance, binds global middleware,
@@ -98,8 +99,9 @@ async function bootstrap(): Promise<void> {
   const document = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup('api/docs', app, document);
 
-  // 6. Network Listener & WebRTC WebSocket Signaling Initialization
+  // 6. Network Listener & Real-Time WebSocket Gateways Initialization
   app.get(TeleconsultationSignalingGateway).attachToHttpServer(app.getHttpServer());
+  app.get(NotificationRealtimeGateway).attachToHttpServer(app.getHttpServer());
   const port = configService.get<number>('app.port', 3000);
   await app.listen(port);
 

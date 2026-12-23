@@ -24,6 +24,7 @@ import {
   UpdateRetentionPolicyDto,
 } from './dtos/inbox-query.dto';
 import { NotificationsService } from './notifications.service';
+import { NotificationRealtimeGateway } from './gateways/notification-realtime.gateway';
 import { NotificationPreferencesService } from './services/notification-preferences.service';
 import { NotificationRulesService } from './services/notification-rules.service';
 import { OmnichannelDispatcherService } from './services/omnichannel-dispatcher.service';
@@ -37,6 +38,7 @@ export class NotificationsController {
     private readonly preferencesService: NotificationPreferencesService,
     private readonly rulesService: NotificationRulesService,
     private readonly omnichannelService: OmnichannelDispatcherService,
+    private readonly realtimeGateway: NotificationRealtimeGateway,
   ) {}
 
   // ==========================================
@@ -127,6 +129,13 @@ export class NotificationsController {
   @ApiOperation({ summary: 'Mark all notifications as read in current user inbox' })
   async markAllAsRead(@CurrentUser() user: AuthenticatedUser, @CurrentTenant() tenantId: string) {
     return this.notificationsService.markAllAsRead(user.id, tenantId || 'system');
+  }
+
+  @Post('realtime-ticket')
+  @SelfService()
+  @ApiOperation({ summary: 'Issue a short-lived single-use WebSocket ticket for /ws/notifications' })
+  async issueRealtimeTicket(@CurrentUser() user: AuthenticatedUser, @CurrentTenant() tenantId: string) {
+    return this.realtimeGateway.issueConnectionTicket(user, tenantId || user.tenantId || 'system', user.branchId);
   }
 
   // ==========================================
