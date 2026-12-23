@@ -38,8 +38,8 @@ describe('MigrationRunnerService (Unnumbered Manifest & Legacy Upgrade Safety)',
     expect(applied[1]).toBe('hierarchy_and_metadata.sql');
     expect(applied[2]).toBe('shared_services.sql');
     expect(applied[8]).toBe('row_level_security.sql');
-    expect(applied[totalFiles - 2]).toBe('enterprise_global_search.sql');
-    expect(applied[totalFiles - 1]).toBe('command_center_upgrade.sql');
+    expect(applied[totalFiles - 2]).toBe('command_center_upgrade.sql');
+    expect(applied[totalFiles - 1]).toBe('enterprise_notification_center.sql');
     expect(mockClient.release).toHaveBeenCalled();
   });
 

@@ -195,6 +195,13 @@ export const CANONICAL_PERMISSION_CATALOG: readonly CanonicalPermissionSpec[] = 
   p('notifications.template.read', 'Notifications', 'View notification templates and delivery logs', { legacyKey: 'notifications:read' }),
   p('notifications.template.manage', 'Notifications', 'Create and edit SMS/WhatsApp/Email templates', { legacyKey: 'notifications:manage' }),
   p('notifications.dispatch.send', 'Notifications', 'Dispatch manual notifications or test SMS/Email', { legacyKey: 'notifications:write' }),
+  p('clinic.notifications.write', 'Notifications', 'Send clinic appointment reminders and patient outreach alerts', { legacyKey: 'clinic:notifications:write' }),
+  p('notifications.inbox.read', 'Notifications', 'View personal notification inbox and unread counts', { legacyKey: 'notifications:inbox:read', supportsScope: false }),
+  p('notifications.inbox.manage', 'Notifications', 'Mark personal notifications read, unread, archived, or dismissed', { legacyKey: 'notifications:inbox:manage', supportsScope: false }),
+  p('notifications.preferences.manage', 'Notifications', 'Configure personal notification categories, channels, and Quiet Hours', { legacyKey: 'notifications:preferences:write', supportsScope: false }),
+  p('notifications.rules.read', 'Notifications', 'Inspect tenant notification event rules and delivery monitoring logs', { legacyKey: 'notifications:rules:read' }),
+  p('notifications.rules.manage', 'Notifications', 'Configure tenant notification rules, cooldowns, and retention policies', { legacyKey: 'notifications:rules:manage', sensitivity: 'RESTRICTED_IAM' }),
+  p('notifications.delivery.retry', 'Notifications', 'Retry failed outbound email/SMS/WhatsApp notification deliveries', { legacyKey: 'notifications:delivery:retry', sensitivity: 'RESTRICTED_IAM' }),
   p('workspace.productivity.write', 'Workspace & Support', 'Create emails, notes, kanban tasks, and announcements', { legacyKey: 'clinic:workspace:write' }),
 
   // IAM, Governance, Simulator & Platform

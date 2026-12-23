@@ -227,9 +227,9 @@ export class CollaborationService {
     if (this.dbService?.getPool?.()) {
       try {
         await this.dbService.query(
-          `INSERT INTO activity_feed_items (id, event_type, entity_type, entity_id, actor_id, summary, metadata, tenant_id, created_at)
+          `INSERT INTO activity_feed_items (id, actor_id, verb, target_type, target_id, summary, payload, tenant_id, created_at)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-          [feedEvent.id, feedEvent.eventType, feedEvent.recordType, feedEvent.recordId, feedEvent.actorId, feedEvent.summary, JSON.stringify(feedEvent.metadata || {}), feedEvent.tenantId, feedEvent.timestamp],
+          [feedEvent.id, feedEvent.actorId, feedEvent.eventType, feedEvent.recordType, feedEvent.recordId, feedEvent.summary, JSON.stringify(feedEvent.metadata || {}), feedEvent.tenantId, feedEvent.timestamp],
           feedEvent.tenantId
         );
       } catch (err) {
