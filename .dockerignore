@@ -1,62 +1,75 @@
 # =============================================================================
-# Elovira — Docker Build Ignore
+# Elovira — Root Fallback Docker Build Ignore
 # =============================================================================
-# Excludes files unnecessary for Docker image builds to keep context small.
+# Service-specific *.Dockerfile.dockerignore files override this under BuildKit.
+# Keeping root .dockerignore tight protects fallback/manual `docker build` calls.
+# =============================================================================
 
-# Dependencies — installed inside the container
+# Dependencies — installed inside container via locked workspace install
 node_modules
 **/node_modules
 
-# Build outputs
+# Local build & compiler outputs
 **/dist
 **/build
 **/.next
+**/.vite
+**/.turbo
 **/*.tsbuildinfo
+**/coverage
 
-# Version control
+# Version control & automation metadata
 .git
 .gitignore
+.github
+.agents
+.planning
+scratch
+docs
+docker
+infrastructure
+.gitleaks*
 
-# Docker files (avoid recursive inclusion)
+# Docker files (prevent recursive invalidation)
 **/Dockerfile
+**/Dockerfile.*
 **/docker-compose*.yml
 
-# IDE & editor settings
+# IDE & OS clutter
 .vscode
 .idea
 *.swp
 *.swo
 *~
+.DS_Store
+Thumbs.db
+desktop.ini
 
-# Environment files with secrets
+# Secrets & environment files
 **/.env
-**/.env.local
-**/.env.*.local
+**/.env.*
+!**/.env.example
 
-# Documentation & planning (not needed in images)
-docs
-.planning
-*.md
-!README.md
+# Operator storage, uploads, backups & logs (mounted via volumes at runtime)
+apps/api/storage
+apps/api/uploads
+apps/api/backups
+storage
+uploads
+backups
+*.log
+npm-debug.log*
+pnpm-debug.log*
 
-# Tests
+# Tests & verification/operator scripts not needed in runtime images
 **/test
 **/tests
 **/__tests__
 **/*.spec.ts
+**/*.spec.tsx
 **/*.test.ts
-**/coverage
-
-# Infrastructure scripts (only docker-compose references these)
-infrastructure/postgres
-infrastructure/redis
-infrastructure/scripts
-
-# OS files
-.DS_Store
-Thumbs.db
-
-# Logs
-*.log
-npm-debug.log*
-pnpm-debug.log*
+**/*.test.tsx
+apps/api/scripts/verification
+**/*.ps1
+*.md
+!README.md

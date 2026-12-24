@@ -1,0 +1,273 @@
+# =============================================================================
+# Elovira — Base Docker Compose Architecture (Shared Service Definitions)
+# =============================================================================
+# Anchors, persistent volumes, internal network tiers, digest-pinned images,
+# PostgreSQL WAL/autovacuum tuning, Redis noeviction/AOF protection, resource
+# limits, json-file log rotation, and Linux kernel hardening defaults.
+# =============================================================================
+
+name: elovira
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+    compress: "true"
+
+x-security-baseline: &security-baseline
+  security_opt:
+    - no-new-privileges:true
+  logging: *default-logging
+
+services:
+  # ---------------------------------------------------------------------------
+  # PostgreSQL 17 — Primary Relational Store (Internal Data Tier Only)
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    container_name: elovira-postgres
+    restart: unless-stopped
+    <<: *security-baseline
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    shm_size: 256m
+    mem_limit: 1024m
+    mem_reservation: 256m
+    cpus: "1.50"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-elovira_dev}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=512MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - min_wal_size=80MB
+      - -c
+      - max_wal_size=512MB
+      - -c
+      - wal_compression=zstd
+      - -c
+      - checkpoint_completion_target=0.9
+      - -c
+      - autovacuum=on
+      - -c
+      - autovacuum_vacuum_scale_factor=0.1
+      - -c
+      - autovacuum_analyze_scale_factor=0.05
+      - -c
+      - logging_collector=off
+      - -c
+      - log_min_duration_statement=1000
+      - -c
+      - log_checkpoints=off
+    volumes:
+      - elovira_pgdata:/var/lib/postgresql/data
+      - ../../infrastructure/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    tmpfs:
+      - /var/run/postgresql:rw,noexec,nosuid,nodev,uid=70,gid=70,size=16m
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    networks:
+      - data_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-elovira_dev}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  # ---------------------------------------------------------------------------
+  # Redis 7 — Sessions, Token Blacklist & Pub/Sub (noeviction + Bounded AOF)
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    container_name: elovira-redis
+    restart: unless-stopped
+    <<: *security-baseline
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    mem_limit: 256m
+    mem_reservation: 64m
+    cpus: "0.50"
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+      - --auto-aof-rewrite-percentage
+      - "100"
+      - --auto-aof-rewrite-min-size
+      - 32mb
+      - --save
+      - 900 1
+      - --save
+      - 300 10
+      - --maxmemory
+      - 192mb
+      - --maxmemory-policy
+      - noeviction
+      - --tcp-keepalive
+      - "60"
+    volumes:
+      - elovira_redisdata:/data
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    networks:
+      - data_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ---------------------------------------------------------------------------
+  # Elovira API — Hardened Non-Root NestJS Backend
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+      target: runner
+    image: elovira-api:latest
+    container_name: elovira-api
+    restart: unless-stopped
+    <<: *security-baseline
+    read_only: true
+    cap_drop:
+      - ALL
+    mem_limit: 1024m
+    mem_reservation: 256m
+    cpus: "1.50"
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 3000
+      NODE_OPTIONS: ${API_NODE_OPTIONS:---max-old-space-size=768}
+      HTTP_BODY_LIMIT: ${HTTP_BODY_LIMIT:-15mb}
+      TRUST_PROXY: ${TRUST_PROXY:-loopback,uniquelocal}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080,http://localhost:5173,http://localhost:80}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be configured in root .env before starting API}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
+      MASTER_KEY_HEX: ${MASTER_KEY_HEX:-}
+      AWS_KMS_KEY_ID: ${AWS_KMS_KEY_ID:-}
+      BACKUP_ENCRYPTION_KEY: ${BACKUP_ENCRYPTION_KEY:-}
+      ALLOW_DEMO_SEED: ${ALLOW_DEMO_SEED:-false}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      ORGANIZATION_NAME: ${ORGANIZATION_NAME:-Elovira Clinic Network}
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-admin@elovira.dev}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-elovira_dev}
+      MIGRATION_DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-elovira_dev}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      RATE_LIMIT_TTL: 60
+      RATE_LIMIT_MAX: 100
+      STORAGE_PROVIDER: local
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SENDGRID_API_KEY: ${SENDGRID_API_KEY:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
+      ORTHANC_URL: ${ORTHANC_URL:-}
+    volumes:
+      - elovira_storage:/usr/src/app/storage
+      - elovira_uploads:/usr/src/app/uploads
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    networks:
+      - edge_net
+      - data_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/health/liveness').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ---------------------------------------------------------------------------
+  # Elovira Web — Hardened Non-Root Read-Only Nginx SPA Server
+  # ---------------------------------------------------------------------------
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+      target: runner
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/api}
+    image: elovira-web:latest
+    container_name: elovira-web
+    restart: unless-stopped
+    <<: *security-baseline
+    read_only: true
+    cap_drop:
+      - ALL
+    mem_limit: 128m
+    mem_reservation: 32m
+    cpus: "0.50"
+    tmpfs:
+      - /var/cache/nginx:rw,noexec,nosuid,nodev,uid=101,gid=101,size=32m
+      - /var/run:rw,noexec,nosuid,nodev,uid=101,gid=101,size=8m
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    networks:
+      - edge_net
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1/health"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+# =============================================================================
+# Network & Persistent Storage Topology
+# =============================================================================
+networks:
+  edge_net:
+    driver: bridge
+  data_net:
+    driver: bridge
+    internal: true
+
+volumes:
+  elovira_pgdata:
+    driver: local
+  elovira_redisdata:
+    driver: local
+  elovira_storage:
+    driver: local
+  elovira_uploads:
+    driver: local

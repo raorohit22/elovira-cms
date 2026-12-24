@@ -1,0 +1,80 @@
+# =============================================================================
+# Elovira — Development Compose Overlay
+# =============================================================================
+# Adds local Mailpit SMTP sink and loopback-bound dev ports for Postgres,
+# Redis, API, and Web without weakening base log rotation or hardening rules.
+# Usage:
+#   docker compose up -d --build
+# =============================================================================
+
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:5433:5432"
+    networks:
+      - data_net
+      - edge_net
+
+  redis:
+    ports:
+      - "127.0.0.1:6379:6379"
+    networks:
+      - data_net
+      - edge_net
+
+  mailpit:
+    image: axllent/mailpit@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    container_name: elovira-mailpit
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 128m
+    mem_reservation: 32m
+    cpus: "0.25"
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    networks:
+      - data_net
+      - edge_net
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+        compress: "true"
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8025/api/v1/info"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  api:
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: rebuild
+          path: ../../apps/api/src
+        - action: rebuild
+          path: ../../packages/contracts/src
+
+  web:
+    ports:
+      - "8080:80"
+    develop:
+      watch:
+        - action: rebuild
+          path: ../../apps/web/src
+        - action: rebuild
+          path: ../../packages/ui/src

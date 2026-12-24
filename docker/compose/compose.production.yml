@@ -1,0 +1,29 @@
+# =============================================================================
+# Elovira — Production Compose Overlay
+# =============================================================================
+# Exposes only the Nginx SPA/API ingress (no host-exposed Postgres or Redis
+# ports), sets strict production flags, and relies on external/configured SMTP.
+# Usage:
+#   docker compose -f docker/compose/compose.base.yml -f docker/compose/compose.production.yml up -d
+# =============================================================================
+
+services:
+  postgres:
+    restart: always
+
+  redis:
+    restart: always
+
+  api:
+    restart: always
+    environment:
+      NODE_ENV: production
+      ALLOW_DEMO_SEED: "false"
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      SMTP_HOST: ${SMTP_HOST:?SMTP_HOST must be configured in production environment}
+      SMTP_PORT: ${SMTP_PORT:-587}
+
+  web:
+    restart: always
+    ports:
+      - "${WEB_HTTP_PORT:-8080}:80"

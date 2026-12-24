@@ -20,6 +20,12 @@
     "db:migrate": "pnpm --filter @elovira/api db:migrate",
     "db:seed": "pnpm --filter @elovira/api db:seed",
     "db:backup": "pnpm --filter @elovira/api db:backup",
+    "docker:inspect": "powershell -ExecutionPolicy Bypass -File scripts/docker/docker-inspect.ps1",
+    "docker:report": "powershell -ExecutionPolicy Bypass -File scripts/docker/docker-report.ps1",
+    "docker:cleanup:safe": "powershell -ExecutionPolicy Bypass -File scripts/docker/docker-cleanup-safe.ps1",
+    "docker:build:optimized": "powershell -ExecutionPolicy Bypass -File scripts/docker/docker-build-optimized.ps1",
+    "docker:health": "powershell -ExecutionPolicy Bypass -File scripts/docker/docker-health.ps1",
+    "docker:db:backup": "powershell -ExecutionPolicy Bypass -File scripts/docker/db-backup-docker.ps1",
     "format": "prettier --write \"apps/**/*.ts\" \"packages/**/*.ts\" \"scripts/**/*.ts\"",
     "secret:scan": "gitleaks detect --config .gitleaks.toml .",
     "clean": "pnpm -r exec rm -rf dist coverage"
