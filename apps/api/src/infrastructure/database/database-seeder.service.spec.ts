@@ -33,6 +33,7 @@ describe('DatabaseSeederService (Phase 6 Database Seeding)', () => {
     expect(executedQueries.some((q) => q.includes('role_superadmin'))).toBe(true);
     expect(executedQueries.some((q) => q.includes('USD'))).toBe(true);
     expect(executedQueries.some((q) => q.includes('COMMIT'))).toBe(true);
+    expect(executedQueries.some((q) => q.includes('cln_appointments') && q.includes("'PENDING'"))).toBe(false);
     expect(mockClient.release).toHaveBeenCalled();
   });
 });

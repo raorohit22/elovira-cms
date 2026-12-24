@@ -203,6 +203,9 @@ async function request<T>(
 
   if (response.status === 401) {
     const parsed401 = await parseErrorResponse(response);
+    if (endpoint.startsWith('/iam/login') || endpoint.startsWith('/iam/register')) {
+      throw parsed401;
+    }
     const isInvalidCredentialCheck =
       isFastLockCredentialEndpoint &&
       (parsed401.code === 'INVALID_PIN' ||
@@ -221,7 +224,11 @@ async function request<T>(
     }
 
     authHandlers.onSessionExpired();
-    if (!isAuthEndpoint && !window.location.pathname.includes('/login')) {
+    if (
+      !isAuthEndpoint &&
+      typeof window !== 'undefined' &&
+      !window.location.pathname.includes('/login')
+    ) {
       window.location.href = '/login';
     }
     throw { statusCode: 401, message: 'Unauthorized — session expired' } satisfies ApiError;

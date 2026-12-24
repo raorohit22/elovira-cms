@@ -225,7 +225,7 @@ services:
       dockerfile: apps/web/Dockerfile
       target: runner
       args:
-        VITE_API_URL: ${VITE_API_URL:-/api}
+        VITE_API_URL: ${DOCKER_VITE_API_URL:-/api}
     image: elovira-web:latest
     container_name: elovira-web
     restart: unless-stopped
