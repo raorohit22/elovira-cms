@@ -7,14 +7,14 @@
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { DoctorSettingsLayout } from "@/features/doctor-portal/settings/components/DoctorSettingsLayout";
-import { DoctorNotificationSettingsForm } from "@/features/doctor-portal/settings/components/DoctorNotificationSettingsForm";
+import { AccountNotificationsView } from "@/features/settings/components/account/notifications/AccountNotificationsView";
 
 export default function DoctorNotificationSettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Doctor Settings" />
       <DoctorSettingsLayout>
-        <DoctorNotificationSettingsForm />
+        <AccountNotificationsView />
       </DoctorSettingsLayout>
     </div>
   );

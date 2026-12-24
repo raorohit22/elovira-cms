@@ -43,6 +43,7 @@ export const ROUTE_POLICY_RULES: readonly RoutePolicyRule[] = [
   { pattern: '/security-settings', match: 'exact', access: 'authenticated' },
   { pattern: '/notifications', match: 'exact', access: 'authenticated' },
   { pattern: '/notifications-settings', match: 'exact', access: 'authenticated' },
+  { pattern: '/settings/notifications', match: 'exact', access: 'authenticated' },
   { pattern: '/privacy-policy', match: 'exact', access: 'authenticated' },
   { pattern: '/terms-and-conditions', match: 'exact', access: 'authenticated' },
 
@@ -169,6 +170,7 @@ export const ROUTE_POLICY_RULES: readonly RoutePolicyRule[] = [
   { pattern: '/currencies-settings', match: 'exact', access: 'permissions', requiredPermissions: ['localization:read'] },
   { pattern: '/email-templates-settings', match: 'exact', access: 'permissions', requiredPermissions: ['notifications:read'] },
   { pattern: '/sms-templates-settings', match: 'exact', access: 'permissions', requiredPermissions: ['notifications:read'] },
+  { pattern: '/notification-governance-settings', match: 'exact', access: 'permissions', requiredPermissions: ['notifications:rules:read', 'notifications:read'], permissionMode: 'any' },
   { pattern: '/custom-fields-settings', match: 'exact', access: 'permissions', requiredPermissions: ['metadata:read'] },
   { pattern: '/tax-rates-settings', match: 'exact', access: 'permissions', requiredPermissions: ['regional:tax:read'] },
   { pattern: '/system-backup-settings', match: 'exact', access: 'permissions', requiredPermissions: ['backup:read'] },

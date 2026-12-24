@@ -6,12 +6,12 @@
  */
 
 import { NurseSettingsLayout } from "@/features/nurse-portal/settings/components/NurseSettingsLayout";
-import { NurseNotificationSettingsForm } from "@/features/nurse-portal/settings/components/NurseNotificationSettingsForm";
+import { AccountNotificationsView } from "@/features/settings/components/account/notifications/AccountNotificationsView";
 
 export default function NurseNotificationSettingsPage() {
   return (
     <NurseSettingsLayout>
-      <NurseNotificationSettingsForm />
+      <AccountNotificationsView />
     </NurseSettingsLayout>
   );
 }

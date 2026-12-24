@@ -6,12 +6,12 @@
  */
 
 import { ReceptionistSettingsLayout } from "@/features/receptionist-portal/settings/components/ReceptionistSettingsLayout";
-import { ReceptionistNotificationSettingsForm } from "@/features/receptionist-portal/settings/components/ReceptionistNotificationSettingsForm";
+import { AccountNotificationsView } from "@/features/settings/components/account/notifications/AccountNotificationsView";
 
 export default function ReceptionistNotificationSettingsPage() {
   return (
     <ReceptionistSettingsLayout>
-      <ReceptionistNotificationSettingsForm />
+      <AccountNotificationsView />
     </ReceptionistSettingsLayout>
   );
 }

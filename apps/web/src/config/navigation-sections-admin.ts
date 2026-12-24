@@ -210,6 +210,7 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly NavSection[] = [
           { id: 'sset_etpl', title: 'Email Templates', path: '/email-templates-settings', requiredPermissions: ['notifications:read'] },
           { id: 'sset_sms', title: 'SMS Gateways', path: '/sms-gateways-settings', requiredPermissions: ['settings:read'] },
           { id: 'sset_stpl', title: 'SMS Templates', path: '/sms-templates-settings', requiredPermissions: ['notifications:read'] },
+          { id: 'sset_notif_gov', title: 'Notification Governance', path: '/notification-governance-settings', requiredPermissions: ['notifications:rules:read', 'notifications:read'], permissionMode: 'any' },
           { id: 'sset_gdpr', title: 'GDPR Cookies', path: '/gdpr-cookies-settings', requiredPermissions: ['settings:read'] },
           { id: 'fset_tax', title: 'Tax Rates (GST)', path: '/tax-rates-settings', icon: DollarSign, requiredPermissions: ['regional:tax:read'] },
           { id: 'fset_pay', title: 'Payment Methods', path: '/payment-methods-settings', requiredPermissions: ['settings:read'] },
