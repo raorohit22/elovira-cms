@@ -24,28 +24,58 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   private readonly memoryStore = new Map<string, { value: string; expiresAt?: number }>();
   private readonly pubSubHandlers = new Map<string, Set<(channel: string, message: string) => void>>();
   private useMemoryFallback = false;
+  private hasConnectedOnce = false;
+  private isShuttingDown = false;
 
   constructor(private readonly configService: ConfigService) {}
 
   /**
-   * Initializes Redis connection with graceful fallback on module initialization.
+   * Initializes Redis connection with graceful fallback and post-connect auto-reconnect.
    */
   onModuleInit(): void {
     const host = this.configService.get<string>('app.redis.host', 'localhost');
     const port = this.configService.get<number>('app.redis.port', 6379);
+    const password = this.configService.get<string>('app.redis.password') || undefined;
 
     try {
       this.client = new Redis({
         host,
         port,
-        maxRetriesPerRequest: 1,
-        retryStrategy: () => null, // Do not spam retries if redis is not running
+        password,
+        maxRetriesPerRequest: 2,
+        // Reconnect cleanly with bounded backoff once an active Redis host is reachable;
+        // fail fast on cold init when Redis is absent (e.g., isolated unit tests).
+        retryStrategy: (times: number) =>
+          this.hasConnectedOnce && !this.isShuttingDown ? Math.min(times * 500, 10_000) : null,
         lazyConnect: true,
+      });
+
+      this.client.on('ready', () => {
+        const reconnected = this.hasConnectedOnce && this.useMemoryFallback;
+        this.hasConnectedOnce = true;
+        this.useMemoryFallback = false;
+        if (reconnected) {
+          this.logger.log(`Reconnected to Redis at ${host}:${port}`);
+        }
+      });
+
+      this.client.on('close', () => {
+        if (this.hasConnectedOnce && !this.isShuttingDown) {
+          this.useMemoryFallback = true;
+        }
+      });
+
+      this.client.on('error', (err: Error) => {
+        if (this.hasConnectedOnce && !this.isShuttingDown) {
+          this.logger.warn(`Redis connection interrupted (${err.message}); falling back until reconnect.`);
+        }
       });
 
       this.client
         .connect()
         .then(() => {
+          this.hasConnectedOnce = true;
+          this.useMemoryFallback = false;
           this.logger.log(`Connected to Redis at ${host}:${port}`);
         })
         .catch(() => {
@@ -63,6 +93,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
    * Closes active socket connections on module shutdown.
    */
   onModuleDestroy(): void {
+    this.isShuttingDown = true;
     if (this.subscriberClient) {
       this.subscriberClient.disconnect();
       this.subscriberClient = null;
