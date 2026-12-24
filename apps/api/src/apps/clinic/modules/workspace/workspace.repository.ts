@@ -3,13 +3,17 @@
  * @module apps/clinic/modules/workspace/workspace.repository
  */
 
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { DatabaseService } from '../../../../infrastructure/database/database.service';
+import { EventBusService } from '../../../../modules/events/event-bus.service';
 
 @Injectable()
 export class WorkspaceRepository {
-  constructor(private readonly dbService: DatabaseService) {}
+  constructor(
+    private readonly dbService: DatabaseService,
+    @Optional() private readonly eventBus?: EventBusService,
+  ) {}
 
   async listChatContacts(tenantId: string, includeSuperAdmin = false, includeEmail = false) {
     const superAdminGuard = includeSuperAdmin
@@ -126,7 +130,22 @@ export class WorkspaceRepository {
       ],
       tenantId,
     );
-    return res.rows[0];
+    const created = res.rows[0];
+    if (created && String(created.recipientId || '') !== String(created.senderId || '')) {
+      this.eventBus?.publish(
+        'workspace.message.received',
+        {
+          messageId: created.id,
+          threadId: created.threadId,
+          senderId: created.senderId,
+          senderName: created.senderName,
+          recipientId: created.recipientId,
+          preview: String(created.content || '').slice(0, 140),
+        },
+        tenantId,
+      ).catch(() => undefined);
+    }
+    return created;
   }
 
   async listEmails(tenantId: string) {

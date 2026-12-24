@@ -9,6 +9,7 @@ import { ipMatchesCidr, normalizeIp, parseIpOrCidr } from '../../../common/utils
 import { DatabaseService } from '../../../infrastructure/database/database.service';
 import { RedisService } from '../../../infrastructure/redis/redis.service';
 import { AuditService } from '../../audit/audit.service';
+import { EventBusService } from '../../events/event-bus.service';
 import {
   CreateAccessPolicyDto,
   CreateEnterpriseIpRuleDto,
@@ -58,6 +59,7 @@ export class SecurityCenterService {
     @Optional() private readonly redisService?: RedisService,
     @Optional() private readonly dbService?: DatabaseService,
     @Optional() private readonly auditService?: AuditService,
+    @Optional() private readonly eventBus?: EventBusService,
   ) {}
 
   async getDashboard(tenantId: string): Promise<SecurityDashboardSummary> {
@@ -212,6 +214,20 @@ export class SecurityCenterService {
       resourceId: created.id,
       afterState: { cidr: created.cidr, action: created.action, scope: created.scope, reason: created.reason, expiresAt: created.expiresAt },
     });
+    if (dto.action === 'block') {
+      this.eventBus?.publish(
+        'security.alert.triggered',
+        {
+          eventType: 'IP Blocked',
+          ruleId: created.id,
+          ipAddress: created.cidr,
+          branchId: created.targetBranchId || undefined,
+          notifyUserId: created.targetUserId || undefined,
+          summary: `IP rule blocked ${created.cidr} (${created.scope}): ${created.reason}`,
+        },
+        tenantId,
+      ).catch(() => undefined);
+    }
     return created;
   }
 
@@ -476,6 +492,16 @@ export class SecurityCenterService {
       resourceId: targetUserId,
       details: { reason: dto.reason.trim(), revokedSessions: revokedSessionIds.length, expiresAt },
     });
+    this.eventBus?.publish(
+      'security.alert.triggered',
+      {
+        eventType: action === 'deactivate' ? 'Account Deactivated' : 'Account Suspended',
+        entityId: targetUserId,
+        targetUserId,
+        summary: `Account restriction (${action}) applied to user ${targetUserId}.`,
+      },
+      tenantId,
+    ).catch(() => undefined);
     return { success: true, action, revokedSessionCount: revokedSessionIds.length };
   }
 

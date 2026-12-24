@@ -113,6 +113,7 @@ export const ORDERED_MIGRATION_FILES: readonly string[] = [
   'enterprise_table_views_preferences.sql',
   'enterprise_global_search.sql',
   'command_center_upgrade.sql',
+  'enterprise_notification_center.sql',
 ];
 
 const ORDER_INDEX_MAP = new Map<string, number>(

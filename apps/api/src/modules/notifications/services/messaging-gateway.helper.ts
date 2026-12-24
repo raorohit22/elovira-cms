@@ -38,8 +38,9 @@ export async function sendEmailViaGateway(
   cfg: SmtpGatewayConfig,
   params: { to: string; subject: string; text: string; html?: string },
 ): Promise<GatewaySendResult> {
-  if (cfg.provider === 'send-grid' && cfg.sendgridApiKey) {
-    return sendViaSendGrid(cfg, params);
+  const sendgridKey = cfg.sendgridApiKey || process.env.SENDGRID_API_KEY;
+  if ((cfg.provider === 'send-grid' || (!cfg.host && !process.env.SMTP_HOST && sendgridKey)) && sendgridKey) {
+    return sendViaSendGrid({ ...cfg, sendgridApiKey: sendgridKey }, params);
   }
   const host = cfg.host || process.env.SMTP_HOST;
   const port = Number(cfg.port || process.env.SMTP_PORT || 587);
@@ -48,16 +49,18 @@ export async function sendEmailViaGateway(
   }
 
   try {
-    const hasAuth = Boolean(cfg.user && cfg.password);
+    const smtpUser = cfg.user || process.env.SMTP_USER;
+    const smtpPass = cfg.password || process.env.SMTP_PASS;
+    const hasAuth = Boolean(smtpUser && smtpPass);
     const transport = nodemailer.createTransport({
       host,
       port,
       secure: Boolean(cfg.secure || port === 465),
-      auth: hasAuth ? { user: cfg.user, pass: cfg.password } : undefined,
+      auth: hasAuth ? { user: smtpUser, pass: smtpPass } : undefined,
       tls: host === 'localhost' || host === 'mailpit' ? { rejectUnauthorized: false } : undefined,
     });
 
-    const fromAddr = cfg.fromEmail || process.env.SMTP_FROM || 'no-reply@elovira.dev';
+    const fromAddr = cfg.fromEmail || process.env.SMTP_FROM || process.env.MAIL_FROM || 'no-reply@elovira.dev';
     const info = await transport.sendMail({
       from: cfg.fromName ? `"${cfg.fromName}" <${fromAddr}>` : fromAddr,
       to: params.to,
@@ -163,7 +166,14 @@ export async function lookupRecipientContact(
     const res = await dbService.query<{ email: string | null; phone: string | null }>(
       `SELECT email, phone FROM cln_patients WHERE tenant_id = $1 AND id = $2
        UNION ALL
-       SELECT email, NULL AS phone FROM users WHERE tenant_id = $1 AND id = $2
+       SELECT email,
+              COALESCE(
+                NULLIF(metadata->>'phone', ''),
+                NULLIF(metadata->>'phoneNumber', ''),
+                NULLIF(metadata->>'mobile', '')
+              ) AS phone
+       FROM users
+       WHERE tenant_id = $1 AND id = $2 AND status = 'active'
        LIMIT 1`,
       [tenantId, userOrPatientId],
       tenantId,
@@ -179,12 +189,16 @@ export async function insertDeliveryLog(
   tenantId: string,
   entry: {
     dispatchId: string;
+    notificationId?: string;
+    recipientUserId?: string;
+    branchId?: string;
     channel: string;
     provider: string;
     recipient: string;
     subject?: string;
     body?: string;
     status: string;
+    attempts?: number;
     providerMessageId?: string;
     errorMessage?: string;
     metadata?: Record<string, unknown>;
@@ -194,18 +208,22 @@ export async function insertDeliveryLog(
   try {
     await dbService.query(
       `INSERT INTO notification_delivery_logs
-        (id, tenant_id, dispatch_id, channel, provider, recipient, subject, body, status, provider_message_id, error_message, metadata_json)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+        (id, tenant_id, dispatch_id, notification_id, recipient_user_id, branch_id, channel, provider, recipient, subject, body, status, attempts, provider_message_id, error_message, failed_at, metadata_json)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, CASE WHEN $12 = 'FAILED' THEN NOW() ELSE NULL END, $16)`,
       [
         `dlog_${crypto.randomBytes(8).toString('hex')}`,
         tenantId,
         entry.dispatchId,
+        entry.notificationId || null,
+        entry.recipientUserId || null,
+        entry.branchId || null,
         entry.channel,
         entry.provider,
         entry.recipient,
         entry.subject || null,
         entry.body || null,
         entry.status,
+        entry.attempts || 1,
         entry.providerMessageId || null,
         entry.errorMessage || null,
         JSON.stringify(entry.metadata || {}),

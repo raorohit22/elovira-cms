@@ -29,15 +29,6 @@ export interface ActivityEntry {
   details?: Record<string, unknown>;
 }
 
-/** Notification from the user inbox */
-export interface Notification {
-  id: string;
-  title: string;
-  body: string;
-  isRead: boolean;
-  createdAt: string;
-}
-
 /** Fetch the authenticated user's profile */
 export function useCurrentUser() {
   return useQuery<AuthUser>({
@@ -51,14 +42,6 @@ export function useRecentActivity(limit = 10) {
   return useQuery<ActivityEntry[]>({
     queryKey: ['collaboration', 'activity', limit],
     queryFn: () => apiClient.get<ActivityEntry[]>(`/collaboration/activity?limit=${limit}`),
-  });
-}
-
-/** Fetch the current user's notification inbox */
-export function useNotifications() {
-  return useQuery<Notification[]>({
-    queryKey: ['notifications', 'inbox'],
-    queryFn: () => apiClient.get<Notification[]>('/notifications/inbox'),
   });
 }
 

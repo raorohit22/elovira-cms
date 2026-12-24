@@ -5,6 +5,7 @@ import { ClinicRepository } from '../../repositories/clinic.repository';
 import { QueueEntryRecord } from '../../clinic.types';
 import { CheckInQueueDto } from '../../dtos/clinic.dtos';
 import { JobQueueService } from '../../../../modules/jobs/job-queue.service';
+import { EventBusService } from '../../../../modules/events/event-bus.service';
 
 @Injectable()
 export class QueueService {
@@ -15,6 +16,7 @@ export class QueueService {
     @Optional() private readonly repository?: ClinicRepository,
     @Optional() private readonly memory?: ClinicMemoryStore,
     @Optional() private readonly jobQueue?: JobQueueService,
+    @Optional() private readonly eventBus?: EventBusService,
   ) {}
 
   async checkInToQueue(tenantId: string, dto: CheckInQueueDto): Promise<QueueEntryRecord> {
@@ -50,6 +52,19 @@ export class QueueService {
     } else {
       (this.memory ? this.memory.queue : this.memoryQueue).set(id, record);
     }
+
+    this.eventBus?.publish(
+      'clinic.queue.checked_in',
+      {
+        queueId: record.id,
+        tokenNumber: record.tokenNumber,
+        patientId: record.patientId,
+        practitionerId: record.practitionerId,
+        branchId: record.branchId,
+        priority: record.priority,
+      },
+      tenantId,
+    ).catch((err) => this.logger.warn(`[QueueService] EventBus publish failed: ${err.message}`));
 
     this.logger.log(`[QueueService] Checked in patient ${record.patientId} with token ${record.tokenNumber}`);
     return record;

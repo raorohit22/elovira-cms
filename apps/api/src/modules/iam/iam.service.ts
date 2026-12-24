@@ -38,6 +38,7 @@ import {
   assertCallerCanAssignPermissions,
   sanitizeSelfProfileMetadata,
 } from './services/iam-security.helpers';
+import { EventBusService } from '../events/event-bus.service';
 
 export type UserEntity = PersistedUserRecord;
 export type RoleEntity = PersistedRoleRecord;
@@ -71,6 +72,7 @@ export class IamService {
     @Optional() private readonly authzEngine?: AuthorizationEngineService,
     @Optional() private readonly fastLockRepo?: FastLockRepository,
     @Optional() private readonly networkAccess?: NetworkAccessService,
+    @Optional() private readonly eventBus?: EventBusService,
   ) {
     this.repo = iamRepository || new IamRepository(dbService);
     this.sessionService = iamSessionService || new IamSessionService(redisService, tokenService);
@@ -475,6 +477,11 @@ export class IamService {
       if (refreshed) {
         const enriched = await this.enrichUserWithAuthzEngine(refreshed);
         await this.cacheUser(enriched);
+        this.eventBus?.publish(
+          'iam.role.assigned',
+          { targetUserId: userId, roleId, roleName: role.name },
+          targetTenant,
+        ).catch(() => undefined);
         const { passwordHash: _, ...sanitized } = enriched;
         return sanitized;
       }
@@ -494,6 +501,11 @@ export class IamService {
       user.permissions = Array.from(new Set([...user.permissions, ...role.permissions]));
       user.updatedAt = new Date();
       await this.invalidateTenantPermissions(user.tenantId, userId);
+      this.eventBus?.publish(
+        'iam.role.assigned',
+        { targetUserId: userId, roleId, roleName: role.name },
+        actor ? actor.tenantId : user.tenantId,
+      ).catch(() => undefined);
     }
     const { passwordHash: _, ...sanitized } = user;
     return sanitized;

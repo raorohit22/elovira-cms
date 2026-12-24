@@ -20,7 +20,9 @@ import Redis from 'ioredis';
 export class RedisService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(RedisService.name);
   private client: Redis | null = null;
+  private subscriberClient: Redis | null = null;
   private readonly memoryStore = new Map<string, { value: string; expiresAt?: number }>();
+  private readonly pubSubHandlers = new Map<string, Set<(channel: string, message: string) => void>>();
   private useMemoryFallback = false;
 
   constructor(private readonly configService: ConfigService) {}
@@ -61,9 +63,78 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
    * Closes active socket connections on module shutdown.
    */
   onModuleDestroy(): void {
+    if (this.subscriberClient) {
+      this.subscriberClient.disconnect();
+      this.subscriberClient = null;
+    }
     if (this.client) {
       this.client.disconnect();
+      this.client = null;
     }
+  }
+
+  /** Publishes a real-time message to a Redis channel or in-memory subscribers when disconnected. */
+  async publish(channel: string, message: string): Promise<void> {
+    if (this.useMemoryFallback || !this.client) {
+      const local = this.pubSubHandlers.get(channel);
+      if (local) {
+        for (const handler of local) handler(channel, message);
+      }
+      return;
+    }
+    try {
+      await this.client.publish(channel, message);
+    } catch (err: any) {
+      this.logger.warn(`Redis publish warning for ${channel}: ${err.message}`);
+      const local = this.pubSubHandlers.get(channel);
+      if (local) {
+        for (const handler of local) handler(channel, message);
+      }
+    }
+  }
+
+  /** Subscribes to a Redis Pub/Sub channel (with in-memory fallback) and returns an unsubscribe handle. */
+  async subscribe(
+    channel: string,
+    handler: (channel: string, message: string) => void,
+  ): Promise<() => Promise<void>> {
+    if (!this.pubSubHandlers.has(channel)) {
+      this.pubSubHandlers.set(channel, new Set());
+    }
+    const set = this.pubSubHandlers.get(channel)!;
+    const isFirst = set.size === 0;
+    set.add(handler);
+
+    if (!this.useMemoryFallback && this.client) {
+      try {
+        if (!this.subscriberClient) {
+          this.subscriberClient = this.client.duplicate();
+          await this.subscriberClient.connect().catch(() => undefined);
+          this.subscriberClient.on('message', (ch: string, msg: string) => {
+            const listeners = this.pubSubHandlers.get(ch);
+            if (!listeners) return;
+            for (const fn of listeners) fn(ch, msg);
+          });
+        }
+        if (isFirst) {
+          await this.subscriberClient.subscribe(channel);
+        }
+      } catch (err: any) {
+        this.logger.warn(`Redis subscribe warning for ${channel}: ${err.message}`);
+      }
+    }
+
+    return async () => {
+      const current = this.pubSubHandlers.get(channel);
+      if (!current) return;
+      current.delete(handler);
+      if (current.size === 0) {
+        this.pubSubHandlers.delete(channel);
+        if (this.subscriberClient && !this.useMemoryFallback) {
+          await this.subscriberClient.unsubscribe(channel).catch(() => undefined);
+        }
+      }
+    };
   }
 
   /**

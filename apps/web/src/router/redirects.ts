@@ -29,6 +29,7 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   { from: "/payroll", to: "/hrm/payroll" },
   { from: "/register", to: "/register-cover" },
   { from: "/reset-password", to: "/reset-password-cover" },
+  { from: "/settings/notifications", to: "/notifications-settings" },
   { from: "/transactions", to: "/finance-accounts/transactions" },
   { from: "/two-step-verification", to: "/two-step-verification-cover" },
 ];

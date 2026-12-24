@@ -15,6 +15,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { DatabaseService } from '../../infrastructure/database/database.service';
+import { EventBusService } from '../events/event-bus.service';
 import * as crypto from 'crypto';
 import {
   CommentRecord,
@@ -27,7 +28,10 @@ import { AddCommentDto } from './dtos/add-comment.dto';
 export class CollaborationService {
   private readonly logger = new Logger(CollaborationService.name);
 
-  constructor(@Optional() private readonly dbService?: DatabaseService) {}
+  constructor(
+    @Optional() private readonly dbService?: DatabaseService,
+    @Optional() private readonly eventBus?: EventBusService,
+  ) {}
 
   // In-memory data stores scoped by tenant
   private readonly commentsStore = new Map<string, CommentRecord>();
@@ -105,6 +109,20 @@ export class CollaborationService {
       metadata: { commentId, mentionsCount: mentions.length },
       tenantId,
     });
+
+    if (mentions.length > 0) {
+      this.eventBus?.publish(
+        'collaboration.mention.created',
+        {
+          commentId,
+          recordType: dto.recordType,
+          recordId: dto.recordId,
+          mentions,
+          preview: comment.content.slice(0, 140),
+        },
+        tenantId,
+      ).catch((err) => this.logger.warn(`[CollaborationService] Mention event error: ${err.message}`));
+    }
 
     this.logger.log(
       `[Collaboration] Comment '${commentId}' added to ${dto.recordType}:${dto.recordId} by '${authorId}' (Mentions: [${mentions.join(', ')}])`,
@@ -227,9 +245,9 @@ export class CollaborationService {
     if (this.dbService?.getPool?.()) {
       try {
         await this.dbService.query(
-          `INSERT INTO activity_feed_items (id, event_type, entity_type, entity_id, actor_id, summary, metadata, tenant_id, created_at)
+          `INSERT INTO activity_feed_items (id, actor_id, verb, target_type, target_id, summary, payload, tenant_id, created_at)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-          [feedEvent.id, feedEvent.eventType, feedEvent.recordType, feedEvent.recordId, feedEvent.actorId, feedEvent.summary, JSON.stringify(feedEvent.metadata || {}), feedEvent.tenantId, feedEvent.timestamp],
+          [feedEvent.id, feedEvent.actorId, feedEvent.eventType, feedEvent.recordType, feedEvent.recordId, feedEvent.summary, JSON.stringify(feedEvent.metadata || {}), feedEvent.tenantId, feedEvent.timestamp],
           feedEvent.tenantId
         );
       } catch (err) {

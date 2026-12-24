@@ -16,3 +16,4 @@ export * from './unified-dashboard';
 export * from './documents';
 export * from './preferences';
 export * from './search';
+export * from './notifications';

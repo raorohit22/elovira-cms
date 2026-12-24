@@ -1,19 +1,59 @@
 ﻿/**
  * @fileoverview Notification & Communication Infrastructure Types (Module 12)
  * @module modules/notifications/notifications.types
- * @description
- * Defines data structures and contracts for multi-channel notification dispatch,
- * parameterized templates, delivery tracking, and user inbox management.
- *
- * @enterprise-standard MNC Multi-Channel Communications & In-App Notification Standard
  */
 
-export type NotificationChannel = 'in_app' | 'email' | 'sms' | 'push' | 'webhook';
+import type {
+  NotificationActionMetadata,
+  NotificationActorSummary,
+  NotificationBulkAction,
+  NotificationCategory,
+  NotificationCenterItem,
+  NotificationDateRangePreset,
+  NotificationDeliveryChannel,
+  NotificationDeliveryLogRecord,
+  NotificationDeliveryStatus,
+  NotificationDigestFrequency,
+  NotificationEventRuleRecord,
+  NotificationFeedTab,
+  NotificationInboxQuery,
+  NotificationInboxResponse,
+  NotificationInboxSummary,
+  NotificationLifecycleStatus,
+  NotificationPreferencesPayload,
+  NotificationPriority,
+  NotificationRetentionPolicy,
+  NotificationSortBy,
+  NotificationTargetStrategy,
+} from '@elovira/contracts';
+
+export type {
+  NotificationActionMetadata,
+  NotificationActorSummary,
+  NotificationBulkAction,
+  NotificationCategory,
+  NotificationCenterItem,
+  NotificationDateRangePreset,
+  NotificationDeliveryChannel,
+  NotificationDeliveryLogRecord,
+  NotificationDeliveryStatus,
+  NotificationDigestFrequency,
+  NotificationEventRuleRecord,
+  NotificationFeedTab,
+  NotificationInboxQuery,
+  NotificationInboxResponse,
+  NotificationInboxSummary,
+  NotificationLifecycleStatus,
+  NotificationPreferencesPayload,
+  NotificationPriority,
+  NotificationRetentionPolicy,
+  NotificationSortBy,
+  NotificationTargetStrategy,
+};
+
+export type NotificationChannel = 'in_app' | 'email' | 'sms' | 'whatsapp' | 'push' | 'webhook';
 export type NotificationStatus = 'pending' | 'sent' | 'delivered' | 'failed';
 
-/**
- * Reusable notification template with parameterized placeholders (e.g. {{userName}}).
- */
 export interface NotificationTemplateRecord {
   id: string;
   name: string;
@@ -27,19 +67,55 @@ export interface NotificationTemplateRecord {
   updatedAt: Date;
 }
 
-/**
- * Dispatched notification instance in a user's inbox or communication history.
- */
 export interface NotificationRecord {
   id: string;
   recipientId: string;
+  actorId?: string;
+  actor?: NotificationActorSummary;
   channel: NotificationChannel;
+  category?: NotificationCategory;
+  type?: string;
   title: string;
   body: string;
+  priority?: NotificationPriority;
+  lifecycleStatus?: NotificationLifecycleStatus;
   isRead: boolean;
   readAt?: Date;
+  archivedAt?: Date;
+  dismissedAt?: Date;
+  expiresAt?: Date;
   status: NotificationStatus;
+  sourceModule?: string;
+  branchId?: string;
+  departmentId?: string;
+  entityType?: string;
+  entityId?: string;
+  entityReference?: string;
+  actionMetadata?: NotificationActionMetadata;
   metadata?: Record<string, unknown>;
+  idempotencyKey?: string;
   tenantId: string;
   createdAt: Date;
+}
+
+export interface CreateStructuredNotificationInput {
+  tenantId: string;
+  recipientId: string;
+  actorId?: string;
+  channel?: NotificationChannel;
+  category?: NotificationCategory;
+  type?: string;
+  title: string;
+  body: string;
+  priority?: NotificationPriority;
+  sourceModule?: string;
+  branchId?: string;
+  departmentId?: string;
+  entityType?: string;
+  entityId?: string;
+  entityReference?: string;
+  actionMetadata?: NotificationActionMetadata;
+  metadata?: Record<string, unknown>;
+  idempotencyKey?: string;
+  expiresAt?: Date;
 }

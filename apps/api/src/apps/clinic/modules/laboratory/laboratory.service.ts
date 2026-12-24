@@ -6,6 +6,7 @@ import { LabOrderRecord } from '../../clinic.types';
 import { NumberingService } from '../../../../modules/numbering/numbering.service';
 import { AuditService } from '../../../../modules/audit/audit.service';
 import { DocumentsService as CoreDocumentsService } from '../../../../modules/documents/documents.service';
+import { EventBusService } from '../../../../modules/events/event-bus.service';
 import { CreateLabOrderDto, EnterLabResultDto } from '../../dtos/clinic.dtos';
 
 @Injectable()
@@ -19,6 +20,7 @@ export class LaboratoryService {
     @Optional() private readonly numberingService?: NumberingService,
     @Optional() private readonly auditService?: AuditService,
     @Optional() private readonly coreDocuments?: CoreDocumentsService,
+    @Optional() private readonly eventBus?: EventBusService,
   ) {}
 
   async createLabOrder(tenantId: string, encounterId: string, dto: CreateLabOrderDto): Promise<LabOrderRecord> {
@@ -69,11 +71,25 @@ export class LaboratoryService {
       (this.memory ? this.memory.labOrders : this.memoryLabOrders).set(id, record);
     }
 
+    this.eventBus?.publish(
+      'clinic.lab_order.created',
+      {
+        orderId: record.id,
+        orderNumber: record.orderNumber,
+        patientId: record.patientId,
+        practitionerId: record.practitionerId,
+      },
+      tenantId,
+    ).catch((err) => this.logger.warn(`[LaboratoryService] EventBus publish failed: ${err.message}`));
+
     this.logger.log(`[LaboratoryService] Created lab order ${record.orderNumber}`);
     return record;
   }
 
   async enterLabResult(tenantId: string, id: string, dto: EnterLabResultDto): Promise<boolean> {
+    const isCritical = ['CRITICAL', 'PANIC', 'CRITICAL_HIGH', 'CRITICAL_LOW'].includes(
+      String(dto.resultInterpretation || '').toUpperCase(),
+    );
     if (this.repository) {
       const res = await this.repository.enterLabResult(tenantId, id, dto.resultValue, dto.resultNumeric, dto.resultInterpretation, dto.resultNotes);
       if (this.auditService) {
@@ -85,6 +101,20 @@ export class LaboratoryService {
           explicitTenantId: tenantId,
           details: { resultValue: dto.resultValue, resultNumeric: dto.resultNumeric, interpretation: dto.resultInterpretation },
         });
+      }
+      if (res && isCritical) {
+        const order = await this.resolveLabOrder(tenantId, id);
+        this.eventBus?.publish(
+          'clinic.lab_result.available',
+          {
+            orderId: id,
+            orderNumber: order?.orderNumber,
+            patientId: order?.patientId,
+            practitionerId: order?.practitionerId,
+            isCritical: true,
+          },
+          tenantId,
+        ).catch(() => undefined);
       }
       return res;
     }
@@ -106,6 +136,19 @@ export class LaboratoryService {
       order.resultInterpretation = dto.resultInterpretation;
       order.resultNotes = dto.resultNotes;
       order.updatedAt = new Date();
+      if (isCritical) {
+        this.eventBus?.publish(
+          'clinic.lab_result.available',
+          {
+            orderId: id,
+            orderNumber: order.orderNumber,
+            patientId: order.patientId,
+            practitionerId: order.practitionerId,
+            isCritical: true,
+          },
+          tenantId,
+        ).catch(() => undefined);
+      }
       return true;
     }
     return false;
@@ -124,6 +167,24 @@ export class LaboratoryService {
           beforeState: { status: 'RESULT_ENTERED' },
           afterState: { status: 'VERIFIED', verifiedBy: reviewer },
         });
+      }
+      if (res) {
+        const order = await this.resolveLabOrder(tenantId, id);
+        const isCritical = ['CRITICAL', 'PANIC', 'CRITICAL_HIGH', 'CRITICAL_LOW'].includes(
+          String(order?.resultInterpretation || '').toUpperCase(),
+        );
+        this.eventBus?.publish(
+          'clinic.lab_result.available',
+          {
+            orderId: id,
+            orderNumber: order?.orderNumber,
+            patientId: order?.patientId,
+            practitionerId: order?.practitionerId,
+            isCritical,
+            verified: true,
+          },
+          tenantId,
+        ).catch(() => undefined);
       }
       return res;
     }
@@ -144,6 +205,21 @@ export class LaboratoryService {
       order.verifiedBy = reviewer;
       order.verifiedAt = new Date();
       order.updatedAt = new Date();
+      const isCritical = ['CRITICAL', 'PANIC', 'CRITICAL_HIGH', 'CRITICAL_LOW'].includes(
+        String(order.resultInterpretation || '').toUpperCase(),
+      );
+      this.eventBus?.publish(
+        'clinic.lab_result.available',
+        {
+          orderId: id,
+          orderNumber: order.orderNumber,
+          patientId: order.patientId,
+          practitionerId: order.practitionerId,
+          isCritical,
+          verified: true,
+        },
+        tenantId,
+      ).catch(() => undefined);
       return true;
     }
     return false;

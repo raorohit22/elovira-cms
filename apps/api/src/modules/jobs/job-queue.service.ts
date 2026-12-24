@@ -176,7 +176,7 @@ export class JobQueueService implements OnModuleInit, OnModuleDestroy {
 
     const worker = this.workers.get(claimedJob.name);
     if (!worker) {
-      await this.dbService!.query(
+      await this.runSystemDbQuery(
         `UPDATE queued_jobs SET status = 'pending', locked_at = NULL, locked_by = NULL WHERE id = $1`,
         [claimedJob.id],
       );
@@ -185,7 +185,7 @@ export class JobQueueService implements OnModuleInit, OnModuleDestroy {
 
     await this.executeJobWithContext(claimedJob, worker, async (success, error) => {
       if (success) {
-        await this.dbService!.query(
+        await this.runSystemDbQuery(
           `UPDATE queued_jobs SET status = 'completed', processed_at = CURRENT_TIMESTAMP, locked_at = NULL, locked_by = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = $1`,
           [claimedJob.id],
         );
@@ -195,12 +195,23 @@ export class JobQueueService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
+  /** Executes system-level queued_jobs operations safely under strict PostgreSQL RLS. */
+  private async runSystemDbQuery<R extends import('pg').QueryResultRow = Record<string, any>>(
+    sql: string,
+    params: unknown[] = [],
+  ) {
+    return this.dbService!.transaction<import('pg').QueryResult<R>>(async (client) => {
+      await client.query("SELECT set_config('app.bypass_rls', 'on', true);");
+      return client.query<R>(sql, params);
+    });
+  }
+
   /**
    * Atomically claims a pending job from PostgreSQL using FOR UPDATE SKIP LOCKED.
    */
   private async claimNextDbJob(): Promise<QueuedJob | null> {
     try {
-      const res = await this.dbService!.query(
+      const res = await this.runSystemDbQuery(
         `UPDATE queued_jobs
          SET status = 'processing',
              attempts_made = attempts_made + 1,
@@ -309,7 +320,7 @@ export class JobQueueService implements OnModuleInit, OnModuleDestroy {
       const backoffMs = job.options.backoff.delay * multiplier;
       const nextRunAt = new Date(Date.now() + backoffMs);
 
-      await this.dbService!.query(
+      await this.runSystemDbQuery(
         `UPDATE queued_jobs
          SET status = 'pending',
              run_at = $2,
@@ -321,7 +332,7 @@ export class JobQueueService implements OnModuleInit, OnModuleDestroy {
         [job.id, nextRunAt, error.message],
       );
     } else {
-      await this.dbService!.query(
+      await this.runSystemDbQuery(
         `UPDATE queued_jobs
          SET status = 'failed',
              failed_reason = $2,
@@ -340,7 +351,7 @@ export class JobQueueService implements OnModuleInit, OnModuleDestroy {
    */
   async getJob(jobId: string): Promise<QueuedJob | null> {
     if (this.dbService?.getPool?.()) {
-      const res = await this.dbService.query(`SELECT * FROM queued_jobs WHERE id = $1`, [jobId]);
+      const res = await this.runSystemDbQuery(`SELECT * FROM queued_jobs WHERE id = $1`, [jobId]);
       if (res.rows.length > 0) return this.mapRowToJob(res.rows[0]);
     }
     return this.jobs.get(jobId) || null;
@@ -352,11 +363,11 @@ export class JobQueueService implements OnModuleInit, OnModuleDestroy {
   async getDeadLetterJobs(queueName?: string, page = 1, limit = 20): Promise<{ items: QueuedJob[]; total: number }> {
     if (this.dbService?.getPool?.()) {
       const offset = (page - 1) * limit;
-      const countRes = await this.dbService.query(
+      const countRes = await this.runSystemDbQuery(
         `SELECT COUNT(*)::int as total FROM queued_jobs WHERE status = 'failed' AND ($1::varchar IS NULL OR queue_name = $1)`,
         [queueName || null],
       );
-      const itemsRes = await this.dbService.query(
+      const itemsRes = await this.runSystemDbQuery(
         `SELECT * FROM queued_jobs WHERE status = 'failed' AND ($1::varchar IS NULL OR queue_name = $1) ORDER BY updated_at DESC LIMIT $2 OFFSET $3`,
         [queueName || null, limit, offset],
       );
@@ -380,7 +391,7 @@ export class JobQueueService implements OnModuleInit, OnModuleDestroy {
    */
   async retryDeadLetterJob(jobId: string): Promise<QueuedJob> {
     if (this.dbService?.getPool?.()) {
-      const res = await this.dbService.query(
+      const res = await this.runSystemDbQuery(
         `UPDATE queued_jobs
          SET status = 'pending',
              attempts_made = 0,
@@ -415,7 +426,7 @@ export class JobQueueService implements OnModuleInit, OnModuleDestroy {
    */
   async purgeDeadLetterJobs(queueName?: string): Promise<{ purgedCount: number }> {
     if (this.dbService?.getPool?.()) {
-      const res = await this.dbService.query(
+      const res = await this.runSystemDbQuery(
         `DELETE FROM queued_jobs WHERE status = 'failed' AND ($1::varchar IS NULL OR queue_name = $1) RETURNING id`,
         [queueName || null],
       );
@@ -446,7 +457,7 @@ export class JobQueueService implements OnModuleInit, OnModuleDestroy {
     };
 
     if (this.dbService?.getPool?.()) {
-      const res = await this.dbService.query(
+      const res = await this.runSystemDbQuery(
         `SELECT queue_name, status, COUNT(*)::int as count FROM queued_jobs GROUP BY queue_name, status`,
       );
       for (const row of res.rows) {

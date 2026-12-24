@@ -1,47 +1,80 @@
 ﻿/**
- * @fileoverview Notification & Communication Infrastructure Service (Module 12)
+ * @fileoverview Centralized Notification & Inbox Lifecycle Service (Module 12)
  * @module modules/notifications/notifications.service
- * @description
- * High-performance enterprise service orchestrating multi-channel notification dispatch,
- * dynamic template interpolation, delivery status lifecycle, and user inboxes.
- *
- * @enterprise-standard MNC Multi-Channel Communications & In-App Notification Standard
  */
 
 import {
+  BadRequestException,
   Injectable,
   Logger,
   NotFoundException,
-  BadRequestException,
   Optional,
 } from '@nestjs/common';
-import { DatabaseService } from '../../infrastructure/database/database.service';
 import * as crypto from 'crypto';
-import {
-  NotificationRecord,
-  NotificationTemplateRecord,
-  NotificationChannel,
-} from './notifications.types';
+import type {
+  NotificationBulkActionResponse,
+  NotificationCenterItem,
+  NotificationInboxQuery,
+  NotificationInboxResponse,
+  NotificationInboxSummary,
+  NotificationRealtimeEvent,
+} from '@elovira/contracts';
+import { DatabaseService } from '../../infrastructure/database/database.service';
 import { CreateNotificationTemplateDto } from './dtos/create-template.dto';
 import { SendNotificationDto } from './dtos/send-notification.dto';
+import { BulkNotificationActionDto } from './dtos/inbox-query.dto';
+import {
+  CreateStructuredNotificationInput,
+  NotificationChannel,
+  NotificationRecord,
+  NotificationTemplateRecord,
+} from './notifications.types';
+import { NotificationsInboxRepository } from './repositories/notifications-inbox.repository';
+import { OmnichannelDispatcherService } from './services/omnichannel-dispatcher.service';
+
+export type NotificationRealtimeListener = (event: NotificationRealtimeEvent) => Promise<void> | void;
 
 @Injectable()
 export class NotificationsService {
   private readonly logger = new Logger(NotificationsService.name);
-
-  constructor(@Optional() private readonly dbService?: DatabaseService) {}
-
-  // In-memory tenant-isolated stores
   private readonly templatesStore = new Map<string, NotificationTemplateRecord>();
-  private readonly notificationsStore = new Map<string, NotificationRecord>();
+  private readonly fallbackInboxRepo: NotificationsInboxRepository;
+  private readonly realtimeListeners = new Set<NotificationRealtimeListener>();
+
+  constructor(
+    @Optional() private readonly dbService?: DatabaseService,
+    @Optional() private readonly injectedInboxRepo?: NotificationsInboxRepository,
+    @Optional() private readonly omnichannel?: OmnichannelDispatcherService,
+  ) {
+    this.fallbackInboxRepo = new NotificationsInboxRepository(this.dbService);
+  }
+
+  private get inboxRepo(): NotificationsInboxRepository {
+    return this.injectedInboxRepo || this.fallbackInboxRepo;
+  }
+
+  /** Registers an internal real-time fanout subscriber (e.g. NotificationRealtimeGateway). */
+  registerRealtimeListener(listener: NotificationRealtimeListener): () => void {
+    this.realtimeListeners.add(listener);
+    return () => {
+      this.realtimeListeners.delete(listener);
+    };
+  }
+
+  private async emitRealtime(event: NotificationRealtimeEvent): Promise<void> {
+    for (const listener of this.realtimeListeners) {
+      try {
+        await listener(event);
+      } catch (err) {
+        this.logger.warn(`[Notifications] Realtime listener error: ${(err as Error).message}`);
+      }
+    }
+  }
 
   // ==========================================
   // 1. TEMPLATE MANAGEMENT
   // ==========================================
 
-  /**
-   * Registers a reusable notification template.
-   */
   async createTemplate(
     dto: CreateNotificationTemplateDto,
     tenantId: string,
@@ -79,13 +112,9 @@ export class NotificationsService {
         this.logger.warn(`[NotificationsService] DB template write error: ${(err as Error).message}`);
       }
     }
-    this.logger.log(`[Notifications] Registered template '${template.name}' for channel '${template.channel}'`);
     return template;
   }
 
-  /**
-   * Retrieves a template by name within the tenant.
-   */
   async getTemplate(name: string, tenantId: string): Promise<NotificationTemplateRecord> {
     if (this.dbService?.getPool?.()) {
       const res = await this.dbService.query<Record<string, unknown>>(
@@ -95,15 +124,13 @@ export class NotificationsService {
       );
       if (res.rows[0]) return this.mapTemplateRow(res.rows[0]);
     }
-    const templateKey = `${tenantId}:${name.toLowerCase()}`;
-    const template = this.templatesStore.get(templateKey);
+    const template = this.templatesStore.get(`${tenantId}:${name.toLowerCase()}`);
     if (!template) {
       throw new NotFoundException(`Notification template '${name}' not found in tenant '${tenantId}'`);
     }
     return template;
   }
 
-  /** Lists all notification templates for a tenant, optionally filtered by channel. */
   async listTemplates(tenantId: string, channel?: NotificationChannel): Promise<NotificationTemplateRecord[]> {
     if (this.dbService?.getPool?.()) {
       const params: unknown[] = [tenantId];
@@ -121,7 +148,6 @@ export class NotificationsService {
     );
   }
 
-  /** Updates a notification template by id. */
   async updateTemplate(
     id: string,
     patch: Partial<{ name: string; subjectTemplate: string; bodyTemplate: string; variables: string[]; isActive: boolean }>,
@@ -162,7 +188,6 @@ export class NotificationsService {
     throw new NotFoundException(`Template '${id}' not found in tenant '${tenantId}'`);
   }
 
-  /** Deletes a notification template by id. */
   async deleteTemplate(id: string, tenantId: string): Promise<{ deleted: boolean }> {
     if (this.dbService?.getPool?.()) {
       await this.dbService.query(
@@ -176,6 +201,250 @@ export class NotificationsService {
       if (val.id === id && val.tenantId === tenantId) this.templatesStore.delete(key);
     }
     return { deleted: true };
+  }
+
+  // ==========================================
+  // 2. NOTIFICATION CREATION & DISPATCH
+  // ==========================================
+
+  /** Creates a structured notification idempotently and pushes real-time update to connected sessions. */
+  async createStructuredNotification(
+    input: CreateStructuredNotificationInput,
+  ): Promise<NotificationCenterItem | null> {
+    const created = await this.inboxRepo.insertNotification(input);
+    if (!created) return null;
+
+    const summary = await this.inboxRepo.getInboxSummary(input.tenantId, input.recipientId);
+    await this.emitRealtime({
+      type: 'notification.created',
+      tenantId: input.tenantId,
+      userId: input.recipientId,
+      notification: created,
+      summary,
+      timestamp: new Date().toISOString(),
+    });
+    return created;
+  }
+
+  /** Legacy + direct send endpoint supporting template interpolation and external channel routing. */
+  async sendNotification(
+    dto: SendNotificationDto,
+    tenantId: string,
+  ): Promise<NotificationRecord> {
+    let title = dto.title || 'Notification';
+    let body = dto.body || '';
+    const channel: NotificationChannel = dto.channel || 'in_app';
+
+    if (dto.templateName) {
+      const template = await this.getTemplate(dto.templateName, tenantId);
+      title = template.subjectTemplate || title;
+      body = template.bodyTemplate;
+
+      if (dto.variables) {
+        for (const [key, val] of Object.entries(dto.variables)) {
+          const placeholder = new RegExp(`{{\\s*${key}\\s*}}`, 'g');
+          title = title.replace(placeholder, val);
+          body = body.replace(placeholder, val);
+        }
+      }
+    } else if (!dto.body) {
+      throw new BadRequestException('Either templateName or body must be supplied to send notification');
+    }
+
+    const created = await this.createStructuredNotification({
+      tenantId,
+      recipientId: dto.recipientId,
+      channel,
+      category: 'system',
+      type: dto.templateName ? `template.${dto.templateName}` : 'system.manual',
+      title,
+      body,
+      priority: 'normal',
+      sourceModule: 'notifications',
+      metadata: dto.variables || {},
+    });
+
+    if (this.omnichannel && (channel === 'email' || channel === 'sms' || channel === 'whatsapp')) {
+      await this.omnichannel.dispatch(tenantId, {
+        recipientUserId: dto.recipientId,
+        category: 'system',
+        title,
+        message: body,
+        channelPriority: [channel.toUpperCase() as 'EMAIL' | 'SMS' | 'WHATSAPP'],
+        notificationId: created?.id,
+        metadata: dto.variables || {},
+      });
+    }
+
+    if (!created) {
+      throw new NotFoundException(`Active recipient '${dto.recipientId}' not found in tenant '${tenantId}'`);
+    }
+    return this.toLegacyRecord(created);
+  }
+
+  // ==========================================
+  // 3. NOTIFICATION CENTER INBOX & LIFECYCLE
+  // ==========================================
+
+  async queryInbox(
+    userId: string,
+    tenantId: string,
+    query: NotificationInboxQuery,
+  ): Promise<NotificationInboxResponse> {
+    return this.inboxRepo.queryInbox(tenantId, userId, query);
+  }
+
+  async getUnreadSummary(userId: string, tenantId: string): Promise<NotificationInboxSummary> {
+    return this.inboxRepo.getInboxSummary(tenantId, userId);
+  }
+
+  async getNotificationById(
+    notificationId: string,
+    userId: string,
+    tenantId: string,
+  ): Promise<NotificationCenterItem> {
+    const item = await this.inboxRepo.findById(tenantId, userId, notificationId);
+    if (!item || item.status === 'dismissed') {
+      throw new NotFoundException(`Notification '${notificationId}' not found for user '${userId}'`);
+    }
+    return item;
+  }
+
+  /** Backward-compatible array list consumed by existing unit tests. */
+  async listUserNotifications(
+    userId: string,
+    tenantId: string,
+    unreadOnly = false,
+  ): Promise<NotificationRecord[]> {
+    const page = await this.inboxRepo.queryInbox(tenantId, userId, {
+      tab: unreadOnly ? 'unread' : 'all',
+      page: 1,
+      pageSize: 50,
+    });
+    return page.items.map((item) => this.toLegacyRecord(item));
+  }
+
+  async markAsRead(
+    notificationId: string,
+    userId: string,
+    tenantId: string,
+  ): Promise<NotificationRecord> {
+    const updated = await this.inboxRepo.updateStatus(tenantId, userId, notificationId, 'read');
+    if (!updated) {
+      throw new NotFoundException(`Notification '${notificationId}' not found for user '${userId}'`);
+    }
+    const summary = await this.inboxRepo.getInboxSummary(tenantId, userId);
+    await this.emitRealtime({
+      type: 'notification.updated',
+      tenantId,
+      userId,
+      notification: updated,
+      summary,
+      timestamp: new Date().toISOString(),
+    });
+    return this.toLegacyRecord(updated);
+  }
+
+  async markAsUnread(
+    notificationId: string,
+    userId: string,
+    tenantId: string,
+  ): Promise<NotificationCenterItem> {
+    const updated = await this.inboxRepo.updateStatus(tenantId, userId, notificationId, 'unread');
+    if (!updated) {
+      throw new NotFoundException(`Notification '${notificationId}' not found for user '${userId}'`);
+    }
+    const summary = await this.inboxRepo.getInboxSummary(tenantId, userId);
+    await this.emitRealtime({
+      type: 'notification.updated',
+      tenantId,
+      userId,
+      notification: updated,
+      summary,
+      timestamp: new Date().toISOString(),
+    });
+    return updated;
+  }
+
+  async archiveNotification(
+    notificationId: string,
+    userId: string,
+    tenantId: string,
+  ): Promise<NotificationCenterItem> {
+    const updated = await this.inboxRepo.updateStatus(tenantId, userId, notificationId, 'archived');
+    if (!updated) {
+      throw new NotFoundException(`Notification '${notificationId}' not found for user '${userId}'`);
+    }
+    const summary = await this.inboxRepo.getInboxSummary(tenantId, userId);
+    await this.emitRealtime({
+      type: 'notification.updated',
+      tenantId,
+      userId,
+      notification: updated,
+      summary,
+      timestamp: new Date().toISOString(),
+    });
+    return updated;
+  }
+
+  async markAllAsRead(userId: string, tenantId: string): Promise<{ updatedCount: number; summary: NotificationInboxSummary }> {
+    const updatedCount = await this.inboxRepo.markAllAsRead(tenantId, userId);
+    const summary = await this.inboxRepo.getInboxSummary(tenantId, userId);
+    await this.emitRealtime({
+      type: 'notification.read_all',
+      tenantId,
+      userId,
+      updatedCount,
+      summary,
+      timestamp: new Date().toISOString(),
+    });
+    return { updatedCount, summary };
+  }
+
+  /** Soft lifecycle dismissal — retains record in DB until retention cleanup removes it. */
+  async deleteNotification(
+    notificationId: string,
+    userId: string,
+    tenantId: string,
+  ): Promise<{ deleted: boolean }> {
+    const updated = await this.inboxRepo.updateStatus(tenantId, userId, notificationId, 'dismissed');
+    if (!updated) {
+      throw new NotFoundException(`Notification '${notificationId}' not found for user '${userId}'`);
+    }
+    const summary = await this.inboxRepo.getInboxSummary(tenantId, userId);
+    await this.emitRealtime({
+      type: 'notification.updated',
+      tenantId,
+      userId,
+      notification: updated,
+      summary,
+      timestamp: new Date().toISOString(),
+    });
+    return { deleted: true };
+  }
+
+  async bulkAction(
+    userId: string,
+    tenantId: string,
+    dto: BulkNotificationActionDto,
+  ): Promise<NotificationBulkActionResponse> {
+    const result = await this.inboxRepo.bulkUpdateStatus(tenantId, userId, dto.ids, dto.action);
+    const summary = await this.inboxRepo.getInboxSummary(tenantId, userId);
+    await this.emitRealtime({
+      type: 'notification.bulk_updated',
+      tenantId,
+      userId,
+      action: dto.action,
+      updatedIds: result.updatedIds,
+      summary,
+      timestamp: new Date().toISOString(),
+    });
+    return {
+      action: dto.action,
+      updatedCount: result.updatedCount,
+      updatedIds: result.updatedIds,
+      summary,
+    };
   }
 
   private mapTemplateRow(row: Record<string, unknown>): NotificationTemplateRecord {
@@ -193,202 +462,35 @@ export class NotificationsService {
     };
   }
 
-  // ==========================================
-  // 2. DISPATCH & INBOX MANAGEMENT
-  // ==========================================
-
-  /**
-   * Dispatches a notification to a recipient, interpolating template placeholders if specified.
-   */
-  async sendNotification(
-    dto: SendNotificationDto,
-    tenantId: string,
-  ): Promise<NotificationRecord> {
-    let title = dto.title || 'Notification';
-    let body = dto.body || '';
-    const channel: NotificationChannel = dto.channel || 'in_app';
-
-    // Interpolate template if templateName is provided
-    if (dto.templateName) {
-      const template = await this.getTemplate(dto.templateName, tenantId);
-      title = template.subjectTemplate || title;
-      body = template.bodyTemplate;
-
-      if (dto.variables) {
-        for (const [key, val] of Object.entries(dto.variables)) {
-          const placeholder = new RegExp(`{{\\s*${key}\\s*}}`, 'g');
-          title = title.replace(placeholder, val);
-          body = body.replace(placeholder, val);
-        }
-      }
-    } else if (!dto.body) {
-      throw new BadRequestException('Either templateName or body must be supplied to send notification');
-    }
-
-    const notificationId = `notif_${crypto.randomBytes(8).toString('hex')}`;
-    const notification: NotificationRecord = {
-      id: notificationId,
-      recipientId: dto.recipientId,
-      channel,
-      title,
-      body,
-      isRead: false,
-      status: 'delivered', // In-app delivered immediately; gateway mock for email/sms
-      metadata: dto.variables,
-      tenantId,
-      createdAt: new Date(),
+  private toLegacyRecord(item: NotificationCenterItem): NotificationRecord {
+    return {
+      id: item.id,
+      recipientId: item.recipientId,
+      actorId: item.actorId,
+      actor: item.actor,
+      channel: item.channel,
+      category: item.category,
+      type: item.type,
+      title: item.title,
+      body: item.body,
+      priority: item.priority,
+      lifecycleStatus: item.status,
+      isRead: item.isRead,
+      readAt: item.readAt ? new Date(item.readAt) : undefined,
+      archivedAt: item.archivedAt ? new Date(item.archivedAt) : undefined,
+      dismissedAt: item.dismissedAt ? new Date(item.dismissedAt) : undefined,
+      expiresAt: item.expiresAt ? new Date(item.expiresAt) : undefined,
+      status: 'delivered',
+      sourceModule: item.sourceModule,
+      branchId: item.branchId,
+      departmentId: item.departmentId,
+      entityType: item.entityType,
+      entityId: item.entityId,
+      entityReference: item.entityReference,
+      actionMetadata: item.actionMetadata,
+      metadata: item.metadata,
+      tenantId: item.tenantId,
+      createdAt: new Date(item.createdAt),
     };
-
-    this.notificationsStore.set(notificationId, notification);
-
-    if (this.dbService?.getPool?.()) {
-      try {
-        // Auto-ensure recipient user exists to satisfy foreign key constraint
-        await this.dbService.query(
-          `INSERT INTO users (id, email, password_hash, first_name, last_name, status, failed_login_attempts, tenant_id, created_at, updated_at)
-           VALUES ($1, $2, 'hash', 'Recipient', 'User', 'active', 0, $3, NOW(), NOW())
-           ON CONFLICT (id) DO NOTHING`,
-          [notification.recipientId, `${notification.recipientId}@enterprise.local`, tenantId]
-        );
-
-        await this.dbService.query(
-          `INSERT INTO user_notifications (id, recipient_id, channel, title, body, is_read, read_at, data, tenant_id, created_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-           ON CONFLICT (id) DO NOTHING`,
-          [notification.id, notification.recipientId, notification.channel, notification.title, notification.body, false, null, JSON.stringify(notification.metadata || {}), tenantId, notification.createdAt],
-          tenantId,
-        );
-      } catch (err) {
-        this.logger.warn(`[NotificationsService] DB notif write error: ${(err as Error).message}`);
-      }
-    }
-    this.logger.log(
-      `[Notifications] Dispatched ${channel} notification '${notificationId}' to user '${dto.recipientId}'`,
-    );
-
-    return notification;
-  }
-
-  /**
-   * Lists notifications for a user, optionally filtering for unread messages only.
-   */
-  async listUserNotifications(
-    userId: string,
-    tenantId: string,
-    unreadOnly = false,
-  ): Promise<NotificationRecord[]> {
-    if (this.dbService?.getPool?.()) {
-      const sql = `SELECT * FROM user_notifications WHERE tenant_id = $1 AND recipient_id = $2 ${unreadOnly ? 'AND is_read = false' : ''} ORDER BY created_at DESC LIMIT 50`;
-      const res = await this.dbService.query<Record<string, unknown>>(sql, [tenantId, userId], tenantId);
-      return res.rows.map((r) => ({
-        id: String(r.id),
-        recipientId: String(r.recipient_id),
-        channel: String(r.channel) as NotificationChannel,
-        title: String(r.title),
-        body: String(r.body),
-        isRead: Boolean(r.is_read),
-        readAt: r.read_at ? new Date(String(r.read_at)) : undefined,
-        status: 'delivered',
-        metadata: (r.data as Record<string, string>) || {},
-        tenantId: String(r.tenant_id),
-        createdAt: new Date(String(r.created_at)),
-      }));
-    }
-    return Array.from(this.notificationsStore.values())
-      .filter((n) => {
-        if (n.tenantId !== tenantId || n.recipientId !== userId) return false;
-        if (unreadOnly && n.isRead) return false;
-        return true;
-      })
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-  }
-
-  /**
-   * Marks a notification as read.
-   */
-  async markAsRead(
-    notificationId: string,
-    userId: string,
-    tenantId: string,
-  ): Promise<NotificationRecord> {
-    if (this.dbService?.getPool?.()) {
-      const res = await this.dbService.query<Record<string, unknown>>(
-        `UPDATE user_notifications SET is_read = true, read_at = NOW()
-         WHERE tenant_id = $1 AND id = $2 AND recipient_id = $3
-         RETURNING *`,
-        [tenantId, notificationId, userId],
-        tenantId,
-      );
-      if (res.rows[0]) {
-        const r = res.rows[0];
-        return {
-          id: String(r.id),
-          recipientId: String(r.recipient_id),
-          channel: String(r.channel) as NotificationChannel,
-          title: String(r.title),
-          body: String(r.body),
-          isRead: true,
-          readAt: r.read_at ? new Date(String(r.read_at)) : new Date(),
-          status: 'delivered',
-          metadata: (r.data as Record<string, string>) || {},
-          tenantId: String(r.tenant_id),
-          createdAt: new Date(String(r.created_at)),
-        };
-      }
-      throw new NotFoundException(`Notification '${notificationId}' not found for user '${userId}'`);
-    }
-    const notification = this.notificationsStore.get(notificationId);
-    if (!notification || notification.tenantId !== tenantId || notification.recipientId !== userId) {
-      throw new NotFoundException(`Notification '${notificationId}' not found for user '${userId}'`);
-    }
-
-    notification.isRead = true;
-    notification.readAt = new Date();
-    this.notificationsStore.set(notificationId, notification);
-
-    return notification;
-  }
-
-  /**
-   * Marks all notifications as read for a user inbox.
-   */
-  async markAllAsRead(userId: string, tenantId: string): Promise<{ updatedCount: number }> {
-    if (this.dbService?.getPool?.()) {
-      const res = await this.dbService.query(
-        `UPDATE user_notifications SET is_read = true, read_at = NOW()
-         WHERE tenant_id = $1 AND recipient_id = $2 AND is_read = false`,
-        [tenantId, userId],
-        tenantId,
-      );
-      return { updatedCount: res.rowCount ?? 0 };
-    }
-    let count = 0;
-    const now = new Date();
-    for (const notif of this.notificationsStore.values()) {
-      if (notif.tenantId === tenantId && notif.recipientId === userId && !notif.isRead) {
-        notif.isRead = true;
-        notif.readAt = now;
-        count++;
-      }
-    }
-    return { updatedCount: count };
-  }
-
-  /** Dismisses (deletes) a notification from a user inbox. */
-  async deleteNotification(notificationId: string, userId: string, tenantId: string): Promise<{ deleted: boolean }> {
-    if (this.dbService?.getPool?.()) {
-      await this.dbService.query(
-        `DELETE FROM user_notifications WHERE tenant_id = $1 AND id = $2 AND recipient_id = $3`,
-        [tenantId, notificationId, userId],
-        tenantId,
-      );
-      return { deleted: true };
-    }
-    const existing = this.notificationsStore.get(notificationId);
-    if (!existing || existing.tenantId !== tenantId || existing.recipientId !== userId) {
-      throw new NotFoundException(`Notification '${notificationId}' not found for user '${userId}'`);
-    }
-    this.notificationsStore.delete(notificationId);
-    return { deleted: true };
   }
 }

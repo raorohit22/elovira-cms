@@ -5,13 +5,13 @@
  * @module routes/pharmacist-notification-settings/index
  */
 
-import { PharmacistNotificationSettingsForm } from "@/features/pharmacist-portal/settings/components/PharmacistNotificationSettingsForm";
+import { AccountNotificationsView } from "@/features/settings/components/account/notifications/AccountNotificationsView";
 import { PharmacistSettingsLayout } from "@/features/pharmacist-portal/settings/components/PharmacistSettingsLayout";
 
 export default function PharmacistNotificationSettingsPage() {
   return (
     <PharmacistSettingsLayout>
-      <PharmacistNotificationSettingsForm />
+      <AccountNotificationsView />
     </PharmacistSettingsLayout>
   );
 }
