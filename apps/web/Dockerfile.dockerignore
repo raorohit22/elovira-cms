@@ -1,0 +1,75 @@
+# =============================================================================
+# Elovira Web — BuildKit Scoped Context Ignore (apps/web/Dockerfile)
+# =============================================================================
+# Excludes backend source/storage, API scripts, unused static marketing blogs,
+# and test artifacts so only @elovira/web and its UI/contract workspace pkgs load.
+# =============================================================================
+
+# Workspace dependencies & compiler outputs
+node_modules
+**/node_modules
+**/dist
+**/build
+**/.next
+**/.vite
+**/.turbo
+**/*.tsbuildinfo
+**/coverage
+
+# Version control, CI, docs & planning
+.git
+.gitignore
+.github
+.agents
+.planning
+scratch
+docs
+docker
+infrastructure
+.gitleaks*
+
+# Recursive docker definitions
+**/Dockerfile
+**/Dockerfile.*
+**/docker-compose*.yml
+
+# Exclude backend app completely while keeping importer manifest for --frozen-lockfile
+apps/api/*
+!apps/api/package.json
+packages/tooling/*
+!packages/tooling/package.json
+
+# Exclude unreferenced static blog marketing assets (verified zero imports in apps/web/src)
+apps/web/src/assets/img/blogs
+
+# IDE & OS clutter
+.vscode
+.idea
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secrets & environment files
+**/.env
+**/.env.*
+!**/.env.example
+
+# Tests & scripts
+**/test
+**/tests
+**/__tests__
+**/*.spec.ts
+**/*.spec.tsx
+**/*.test.ts
+**/*.test.tsx
+**/*.ps1
+
+# Docs & logs
+*.md
+!README.md
+*.log
+npm-debug.log*
+pnpm-debug.log*

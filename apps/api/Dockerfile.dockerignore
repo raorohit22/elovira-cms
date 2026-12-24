@@ -1,0 +1,87 @@
+# =============================================================================
+# Elovira API — BuildKit Scoped Context Ignore (apps/api/Dockerfile)
+# =============================================================================
+# Excludes frontend app, UI/design packages, tests, local storage, and secrets
+# so only @elovira/api + @elovira/contracts + @elovira/shared-types enter context.
+# =============================================================================
+
+# Workspace dependencies & compiler outputs
+node_modules
+**/node_modules
+**/dist
+**/build
+**/.next
+**/.vite
+**/.turbo
+**/*.tsbuildinfo
+**/coverage
+
+# Version control, CI, docs & planning
+.git
+.gitignore
+.github
+.agents
+.planning
+scratch
+docs
+docker
+infrastructure
+.gitleaks*
+
+# Recursive docker definitions
+**/Dockerfile
+**/Dockerfile.*
+**/docker-compose*.yml
+
+# Exclude unrelated workspace packages while preserving root-lockfile importer manifests
+apps/web/*
+!apps/web/package.json
+packages/ui/*
+!packages/ui/package.json
+packages/design-tokens/*
+!packages/design-tokens/package.json
+packages/config/*
+!packages/config/package.json
+packages/tooling/*
+!packages/tooling/package.json
+
+# IDE & OS clutter
+.vscode
+.idea
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secrets & environment files
+**/.env
+**/.env.*
+!**/.env.example
+
+# Local runtime storage, uploads & DB dumps (supplied via named volumes at runtime)
+apps/api/storage
+apps/api/uploads
+apps/api/backups
+storage
+uploads
+backups
+
+# Tests, specs, verification harnesses & host-only PowerShell scripts
+**/test
+**/tests
+**/__tests__
+**/*.spec.ts
+**/*.spec.tsx
+**/*.test.ts
+**/*.test.tsx
+apps/api/scripts/verification
+**/*.ps1
+
+# Docs & logs
+*.md
+!README.md
+*.log
+npm-debug.log*
+pnpm-debug.log*
