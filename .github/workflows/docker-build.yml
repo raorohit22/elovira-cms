@@ -52,9 +52,9 @@ jobs:
 
       - name: Validate Dev, Production, and Test Compose Configs
         run: |
-          docker compose config --quiet
+          docker compose --env-file .env.example config --quiet
           docker compose --env-file .env.example -f docker/compose/compose.base.yml -f docker/compose/compose.production.yml config --quiet
-          docker compose -f docker/compose/compose.test.yml config --quiet
+          docker compose --env-file .env.example -f docker/compose/compose.test.yml config --quiet
 
   validate-containers:
     name: Build & Scan Container Image (${{ matrix.service }})
@@ -99,14 +99,14 @@ jobs:
           docker images elovira-${{ matrix.service }}:sha-${{ github.sha }} --format "table {{.Repository}}\t{{.Tag}}\t{{.Size}}"
 
       - name: Generate SPDX SBOM (Trivy)
-        uses: aquasecurity/trivy-action@0.30.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: elovira-${{ matrix.service }}:sha-${{ github.sha }}
           format: 'spdx-json'
           output: 'sbom-${{ matrix.service }}.spdx.json'
 
       - name: Scan Image for CRITICAL/HIGH Vulnerabilities (Trivy)
-        uses: aquasecurity/trivy-action@0.30.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: elovira-${{ matrix.service }}:sha-${{ github.sha }}
           format: table
