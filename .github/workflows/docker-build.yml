@@ -7,6 +7,7 @@ on:
       - 'apps/api/**'
       - 'apps/web/**'
       - 'packages/**'
+      - 'docker/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
@@ -22,6 +23,7 @@ on:
       - 'apps/api/**'
       - 'apps/web/**'
       - 'packages/**'
+      - 'docker/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
@@ -34,14 +36,28 @@ on:
 
 permissions:
   contents: read
+  security-events: write
 
 concurrency:
   group: docker-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  validate-compose:
+    name: Validate Compose Specifications
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Validate Dev, Production, and Test Compose Configs
+        run: |
+          docker compose config --quiet
+          docker compose --env-file .env.example -f docker/compose/compose.base.yml -f docker/compose/compose.production.yml config --quiet
+          docker compose -f docker/compose/compose.test.yml config --quiet
+
   validate-containers:
-    name: Build Container Image (${{ matrix.service }})
+    name: Build & Scan Container Image (${{ matrix.service }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -50,9 +66,11 @@ jobs:
           - service: api
             dockerfile: apps/api/Dockerfile
             context: .
+            target: runner
           - service: web
             dockerfile: apps/web/Dockerfile
             context: .
+            target: runner
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -60,12 +78,38 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build Container Image
+      - name: Build Container Image (Immutable Tag for Scan)
         uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
+          target: ${{ matrix.target }}
           push: false
-          tags: elovira-${{ matrix.service }}:ci-test
-          cache-from: type=gha,scope=${{ matrix.service }}-node24
-          cache-to: type=gha,mode=max,scope=${{ matrix.service }}-node24
+          load: true
+          provenance: false
+          sbom: false
+          tags: |
+            elovira-${{ matrix.service }}:sha-${{ github.sha }}
+            elovira-${{ matrix.service }}:ci-test
+          cache-from: type=gha,scope=${{ matrix.service }}-node24-runner
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}-node24-runner
+
+      - name: Verify Image Size & History
+        run: |
+          docker images elovira-${{ matrix.service }}:sha-${{ github.sha }} --format "table {{.Repository}}\t{{.Tag}}\t{{.Size}}"
+
+      - name: Generate SPDX SBOM (Trivy)
+        uses: aquasecurity/trivy-action@0.30.0
+        with:
+          image-ref: elovira-${{ matrix.service }}:sha-${{ github.sha }}
+          format: 'spdx-json'
+          output: 'sbom-${{ matrix.service }}.spdx.json'
+
+      - name: Scan Image for CRITICAL/HIGH Vulnerabilities (Trivy)
+        uses: aquasecurity/trivy-action@0.30.0
+        with:
+          image-ref: elovira-${{ matrix.service }}:sha-${{ github.sha }}
+          format: table
+          exit-code: '0'
+          ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'
