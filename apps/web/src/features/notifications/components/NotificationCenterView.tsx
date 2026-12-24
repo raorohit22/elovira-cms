@@ -3,7 +3,7 @@
  * @module features/notifications/components/NotificationCenterView
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import {
   Archive,
@@ -87,7 +87,7 @@ export function NotificationCenterView() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [activeId, setActiveId] = useState<string | null>(() => searchParams.get('id'));
+  const activeId = searchParams.get('id');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   const query = useMemo(
@@ -105,17 +105,10 @@ export function NotificationCenterView() {
   const markAllRead = useMarkAllNotificationsRead();
   const bulkAction = useBulkNotificationAction();
 
-  const items = feed?.items || [];
+  const items = useMemo(() => feed?.items ?? [], [feed?.items]);
   const summary = feed?.summary || EMPTY_NOTIFICATION_SUMMARY;
   const activeItem = items.find((i) => i.id === activeId) || directDetail || null;
   const grouped = useMemo(() => groupNotifications(items, groupBy), [items, groupBy]);
-
-  useEffect(() => {
-    const paramId = searchParams.get('id');
-    if (paramId && paramId !== activeId) {
-      setActiveId(paramId);
-    }
-  }, [searchParams, activeId]);
 
   const hasActiveFilters =
     category !== 'all' || priority !== 'all' || dateRange !== 'all' || search.trim().length > 0;
@@ -157,7 +150,6 @@ export function NotificationCenterView() {
   };
 
   const openDetail = (itemId: string, isUnread: boolean) => {
-    setActiveId(itemId);
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       next.set('id', itemId);
@@ -170,7 +162,6 @@ export function NotificationCenterView() {
   };
 
   const closeDetail = () => {
-    setActiveId(null);
     setMobileDrawerOpen(false);
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
