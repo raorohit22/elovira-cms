@@ -41,6 +41,19 @@ import { AnimatedSecurityIcon } from "./batch3/AnimatedSecurityIcon";
 import { AnimatedSetupIcon } from "./batch3/AnimatedSetupIcon";
 import { AnimatedSupportIcon } from "./batch3/AnimatedSupportIcon";
 import { AnimatedUsersIcon } from "./batch3/AnimatedUsersIcon";
+import { AnimatedAllergenIcon } from "./masters/AnimatedAllergenIcon";
+import { AnimatedBloodGroupIcon } from "./masters/AnimatedBloodGroupIcon";
+import { AnimatedCityIcon } from "./masters/AnimatedCityIcon";
+import { AnimatedGlobeIcon } from "./masters/AnimatedGlobeIcon";
+import { AnimatedMapIcon } from "./masters/AnimatedMapIcon";
+import { AnimatedProcedureIcon } from "./masters/AnimatedProcedureIcon";
+import { AnimatedQualificationIcon } from "./masters/AnimatedQualificationIcon";
+import { AnimatedRouteIcon } from "./masters/AnimatedRouteIcon";
+import { AnimatedSpecialtyIcon } from "./masters/AnimatedSpecialtyIcon";
+import { AnimatedSpecimenIcon } from "./masters/AnimatedSpecimenIcon";
+import { AnimatedTagsIcon } from "./masters/AnimatedTagsIcon";
+import { AnimatedTaxIcon } from "./masters/AnimatedTaxIcon";
+import { AnimatedUomIcon } from "./masters/AnimatedUomIcon";
 import { ELOVIRA_ICON_CATALOG } from "./icon-catalog";
 import type {
   AnimatedIconComponent,
@@ -94,6 +107,20 @@ export const ELOVIRA_ANIMATED_ICON_REGISTRY: Readonly<
   reports: AnimatedReportsIcon,
   support: AnimatedSupportIcon,
   dashboard: AnimatedDashboardIcon,
+  // Masters Submenu Icons (13)
+  globe: AnimatedGlobeIcon,
+  regions: AnimatedMapIcon,
+  cities: AnimatedCityIcon,
+  specialties: AnimatedSpecialtyIcon,
+  qualifications: AnimatedQualificationIcon,
+  allergens: AnimatedAllergenIcon,
+  procedures: AnimatedProcedureIcon,
+  blood_groups: AnimatedBloodGroupIcon,
+  uoms: AnimatedUomIcon,
+  routes: AnimatedRouteIcon,
+  specimens: AnimatedSpecimenIcon,
+  taxes: AnimatedTaxIcon,
+  tags: AnimatedTagsIcon,
 };
 
 /** Resolves an animated icon component by key, returning undefined for unregistered keys. */

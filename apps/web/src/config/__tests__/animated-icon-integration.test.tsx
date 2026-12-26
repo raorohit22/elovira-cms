@@ -68,14 +68,30 @@ describe('Phase 5 — Proprietary Animated Icons Production Integration (ELV-82)
     }
   });
 
-  it('resolves navigation items, overview roots, and dynamic Masters groups deterministically', () => {
+  it('resolves navigation items, overview roots, and unique Masters child submenu icons', () => {
     expect(resolveNavAnimatedIconKey({ id: 'dash_overview', path: '/' })).toBe('dashboard');
     expect(resolveNavAnimatedIconKey({ id: 'opd_overview', path: '/opd' })).toBe('dashboard');
     expect(resolveNavAnimatedIconKey({ id: 'clinic_patients' })).toBe('patients');
     expect(resolveNavAnimatedIconKey({ id: 'clinic_practitioners' })).toBe('doctors');
     expect(resolveNavAnimatedIconKey({ id: 'doc_rx', path: '/doctors-prescriptions' })).toBe('prescriptions');
     expect(resolveNavAnimatedIconKey({ id: 'mst_grp_geographic' })).toBe('branches');
-    expect(resolveNavAnimatedIconKey({ id: 'mst_item_countries' })).toBe('masters');
+    expect(resolveNavAnimatedIconKey({ id: 'mst_grp_medical-catalog' })).toBe('pharmacy');
+
+    // Every child item inside each Masters category resolves to a distinct animated icon (zero repeats per category)
+    const mastersCategories: readonly (readonly string[])[] = [
+      ['countries', 'states', 'cities', 'pincodes'],
+      ['specialties', 'departments', 'designations', 'qualifications', 'doctors-directory'],
+      ['diagnoses', 'symptoms', 'allergens', 'procedures', 'blood-groups'],
+      ['medicines', 'drug-categories', 'dosage-forms', 'routes', 'uoms', 'pharmacy-stores', 'suppliers', 'supplier-categories'],
+      ['lab-tests', 'test-categories', 'specimen-types', 'reference-ranges', 'imaging-modalities'],
+      ['payment-methods', 'expense-categories', 'insurance-providers', 'tax-categories', 'currencies'],
+      ['services', 'service-categories', 'service-packages', 'consultation-types', 'cancellation-reasons'],
+    ];
+    for (const groupKeys of mastersCategories) {
+      const resolvedIcons = groupKeys.map((k) => resolveNavAnimatedIconKey({ id: `mst_item_${k}` }));
+      expect(resolvedIcons.every((k) => k && hasAnimatedIcon(k))).toBe(true);
+      expect(new Set(resolvedIcons).size).toBe(groupKeys.length);
+    }
   });
 
   it('renders Header Calendar & Notifications actions, Sidebar nav items, and DashboardViewTabs with animated icons', () => {

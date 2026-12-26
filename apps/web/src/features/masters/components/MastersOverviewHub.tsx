@@ -5,7 +5,7 @@
 
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { Database, Download, ExternalLink, Search } from 'lucide-react';
+import { Download, ExternalLink, Search } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -17,9 +17,13 @@ import {
   Input,
   Skeleton,
 } from '@elovira/ui';
+import { AnimatedIcon } from '@elovira/ui/icons';
 import { PageHeader } from '@/components/common/PageHeader';
+import {
+  resolveMasterEntryAnimatedIconKey,
+  resolveNavAnimatedIconKey,
+} from '@/config/animated-icon-map';
 import { exportMasterCsv, useMasterRegistry } from '@/lib/hooks/use-masters';
-import { resolveMasterIcon } from '../utils/master-icon-map';
 
 export function MastersOverviewHub() {
   const { data: registry, isLoading } = useMasterRegistry();
@@ -58,8 +62,8 @@ export function MastersOverviewHub() {
         breadcrumb={[{ title: 'Administration' }, { title: 'Masters Hub' }]}
         actions={
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className="text-xs gap-1">
-              <Database className="h-3.5 w-3.5 text-primary" />
+            <Badge variant="outline" className="text-xs gap-1.5">
+              <AnimatedIcon name="masters" size={16} />
               {registry?.totalMasters ?? 0} Catalogs · {totalRecords.toLocaleString()} Records
             </Badge>
           </div>
@@ -85,11 +89,11 @@ export function MastersOverviewHub() {
       )}
 
       {!isLoading && filteredGroups.map((group) => {
-        const GroupIcon = resolveMasterIcon(group.icon);
+        const groupIconKey = resolveNavAnimatedIconKey({ id: `mst_grp_${group.category}` }) ?? 'masters';
         return (
           <section key={group.category} className="space-y-2.5">
             <div className="flex items-center gap-2 border-b pb-1.5">
-              <GroupIcon className="h-4 w-4 text-primary" />
+              <AnimatedIcon name={groupIconKey} size={22} />
               <h2 className="text-sm font-semibold text-foreground">{group.label}</h2>
               <Badge variant="secondary" className="text-[10px]">
                 {group.items.length}
@@ -98,14 +102,18 @@ export function MastersOverviewHub() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
               {group.items.map((item) => {
-                const ItemIcon = resolveMasterIcon(item.icon);
+                const itemIconKey = resolveMasterEntryAnimatedIconKey(item.key) ?? 'masters';
                 return (
-                  <Card key={item.key} className="hover:border-primary/40 transition-colors">
+                  <Card
+                    key={item.key}
+                    data-icon-trigger="true"
+                    className="hover:border-primary/40 transition-colors"
+                  >
                     <CardHeader className="pb-2">
                       <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                            <ItemIcon className="h-4 w-4" />
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10">
+                            <AnimatedIcon name={itemIconKey} size={24} />
                           </div>
                           <div className="min-w-0">
                             <CardTitle className="text-sm truncate">{item.name}</CardTitle>

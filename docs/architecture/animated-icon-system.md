@@ -76,6 +76,26 @@ All entries below map strictly to real modules, routes, navigation items, and da
 | `support` | Batch 3 | `support_group` (`/announcements`, `/tickets`) | Broadcast wave rings expand outward softly |
 | `dashboard` | Batch 3 | `dash_overview` (`/`) | Active quadrant card lifts + metric pulse draws |
 
+### 1.6 Masters Submenu Domain Icons (13 Bespoke Icons — Total 50 Icons)
+
+Added alongside the unified `ELV-82` integration so every child item within all 7 Masters categories (`Geographic`, `Healthcare`, `Clinical`, `Medical Catalog`, `Laboratory`, `Financial`, `Services`) displays a unique domain-specific animated icon with zero repeated sibling icons:
+
+| Icon Key | Category | Verified Masters Entries | Contextual Hover Animation |
+|---|---|---|---|
+| `globe` | Geographic | `countries` (`/masters/geographic/countries`) | Meridian arcs tilt & latitude band illuminates |
+| `regions` | Geographic | `states`, `districts` (`/masters/geographic/*`) | Folded regional map crest lifts + pin pulses |
+| `cities` | Geographic | `cities`, `pincodes` (`/masters/geographic/*`) | Skyline towers stagger upward + window lights activate |
+| `specialties` | Healthcare | `specialties` (`/masters/healthcare/specialties`) | Ribbon star crest elevates + center seal shines |
+| `qualifications` | Healthcare | `qualifications` (`/masters/healthcare/qualifications`) | Mortarboard cap lifts + tassel pendulums gently |
+| `allergens` | Clinical | `allergens` (`/masters/clinical/allergens`) | Hazard warning shield pulses + alert emblem draws |
+| `procedures` | Clinical | `procedures` (`/masters/clinical/procedures`) | Surgical scalpel blade sweeps smoothly |
+| `blood_groups` | Clinical | `blood-groups` (`/masters/clinical/blood-groups`) | Blood droplet floats softly + positive cross highlights |
+| `uoms` | Medical Catalog | `uoms` (`/masters/medical-catalog/uoms`) | Precision graduation tick marks draw + beaker fluid steadies |
+| `routes` | Medical Catalog | `routes` (`/masters/medical-catalog/routes`) | Directional infusion pathway draws + waypoint pulses |
+| `specimens` | Laboratory | `specimens` (`/masters/laboratory/specimens`) | Sealed test-tube cap tilts + sample meniscus waves |
+| `taxes` | Financial | `tax-categories` (`/masters/financial/tax-categories`) | Ledger receipt lifts + percentage slash draws |
+| `tags` | Services / Misc | `service-categories`, `cancellation-reasons` | Twin dual-tone catalog tags fan softly apart |
+
 ---
 
 ## 2. Elovira Original Icon Design Language
@@ -130,13 +150,14 @@ packages/ui/src/components/icons/
 ├── index.ts                      # Public barrel export (via @elovira/ui and @elovira/ui/icons)
 ├── icons.css                     # Isolated Light/Dark SVG tokens + trigger + reduced-motion rules
 ├── icons-keyframes.css           # GPU-composited keyframes & part animation classes
-├── icon-types.ts                 # Batch1/2/3/EloviraIconKey, AnimatedIconProps, IconCatalogMeta
+├── icon-types.ts                 # Batch1/2/3/MasterDomain/EloviraIconKey (50 total)
 ├── icon-primitives.tsx           # EloviraSvgCanvas, useIconDefIds(), EloviraBrandDefs
-├── icon-catalog.ts               # Complete 37-icon metadata catalog
+├── icon-catalog.ts               # Complete 50-icon metadata catalog
 ├── icon-registry.tsx             # ELOVIRA_ANIMATED_ICON_REGISTRY + <AnimatedIcon name={...} />
 ├── batch1/                       # 7 core clinical & MDM icons
 ├── batch2/                       # 13 diagnostics, pharmacy, nursing & operations icons
-└── batch3/                       # 17 finance, workforce, IAM governance & platform icons
+├── batch3/                       # 17 finance, workforce, IAM governance & platform icons
+└── masters/                      # 13 distinct Masters submenu domain icons
 ```
 
 ---
@@ -148,4 +169,4 @@ packages/ui/src/components/icons/
 | **Phases 1–4** | **ELV-79** | Audit, Design Language, `@elovira/ui/icons` Primitives, **Batch 1 (7 Icons)** & Dev-Only `/__dev/icons` Preview Gallery | **Implemented & Verified** |
 | **Phase 6A** | **ELV-80** | **Batch 2 (13 Icons):** `vitals`, `telehealth`, `health_checkup`, `queue`, `kiosk`, `duty_roster`, `services`, `branches`, `pharmacy`, `inventory`, `purchase`, `lab`, `radiology` | **Implemented & Verified** |
 | **Phase 6B** | **ELV-81** | **Batch 3 (17 Icons):** Finance, Workforce/HRM, IAM/Security, Settings, Appearance, Notifications, Reports, Support & Dashboard Actions | **Implemented & Verified** |
-| **Phase 5** | **ELV-82** | **Production Integration:** Integrate `@elovira/ui/icons` into `SidebarNavItem`, `SidebarMiniFlyout`, `HorizontalNav`, `ModulesDrawer`, `Header`, `NotificationDropdown` & `dashboard-command` | **Implemented** |
+| **Phase 5 & Masters** | **ELV-82** | **Production Integration (50 Icons Total):** Integrate `@elovira/ui/icons` across `SidebarNavItem`, `SidebarMiniFlyout`, `HorizontalNav`, `ModulesDrawer`, `MastersOverviewHub`, `MastersDrawer`, `Header`, `NotificationDropdown` & `dashboard-command`, plus **13 Masters Submenu Icons** so zero sibling items share an icon | **Implemented & Verified** |

@@ -14,10 +14,10 @@ type CategoryFilter = 'all' | IconCategory;
 type BatchFilter = 'all' | 1 | 2 | 3;
 
 const BATCH_TABS: readonly { value: BatchFilter; label: string }[] = [
-  { value: 'all', label: 'All (37)' },
+  { value: 'all', label: 'All (50)' },
   { value: 1, label: 'Batch 1 · Clinical Core (7)' },
   { value: 2, label: 'Batch 2 · Ops & Diagnostics (13)' },
-  { value: 3, label: 'Batch 3 · Finance & Governance (17)' },
+  { value: 3, label: 'Batch 3 · Governance & Masters (30)' },
 ];
 
 const CATEGORY_TABS: readonly CategoryFilter[] = [
@@ -145,7 +145,7 @@ export function IconGalleryDevPage() {
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search all 37 icons by name, key, or module..."
+              placeholder="Search all 50 icons by name, key, or module..."
               aria-label="Filter icons"
               className="h-8 max-w-sm text-xs"
             />

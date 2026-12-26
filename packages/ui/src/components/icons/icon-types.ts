@@ -64,8 +64,28 @@ export type Batch3IconKey =
   | "support"
   | "dashboard";
 
-/** Union of all registered Elovira animated icon keys (37 curated enterprise icons). */
-export type EloviraIconKey = Batch1IconKey | Batch2IconKey | Batch3IconKey;
+/** Canonical semantic keys for Masters catalog sub-items (13). */
+export type MasterDomainIconKey =
+  | "globe"
+  | "regions"
+  | "cities"
+  | "specialties"
+  | "qualifications"
+  | "allergens"
+  | "procedures"
+  | "blood_groups"
+  | "uoms"
+  | "routes"
+  | "specimens"
+  | "taxes"
+  | "tags";
+
+/** Union of all registered Elovira animated icon keys (50 curated enterprise icons). */
+export type EloviraIconKey =
+  | Batch1IconKey
+  | Batch2IconKey
+  | Batch3IconKey
+  | MasterDomainIconKey;
 
 /** Shared component props supported by every proprietary animated Elovira icon. */
 export interface AnimatedIconProps {

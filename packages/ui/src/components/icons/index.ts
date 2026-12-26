@@ -48,6 +48,21 @@ export { AnimatedReportsIcon } from "./batch3/AnimatedReportsIcon";
 export { AnimatedSupportIcon } from "./batch3/AnimatedSupportIcon";
 export { AnimatedDashboardIcon } from "./batch3/AnimatedDashboardIcon";
 
+// Masters Submenu Domain Icons
+export { AnimatedGlobeIcon } from "./masters/AnimatedGlobeIcon";
+export { AnimatedMapIcon } from "./masters/AnimatedMapIcon";
+export { AnimatedCityIcon } from "./masters/AnimatedCityIcon";
+export { AnimatedSpecialtyIcon } from "./masters/AnimatedSpecialtyIcon";
+export { AnimatedQualificationIcon } from "./masters/AnimatedQualificationIcon";
+export { AnimatedAllergenIcon } from "./masters/AnimatedAllergenIcon";
+export { AnimatedProcedureIcon } from "./masters/AnimatedProcedureIcon";
+export { AnimatedBloodGroupIcon } from "./masters/AnimatedBloodGroupIcon";
+export { AnimatedUomIcon } from "./masters/AnimatedUomIcon";
+export { AnimatedRouteIcon } from "./masters/AnimatedRouteIcon";
+export { AnimatedSpecimenIcon } from "./masters/AnimatedSpecimenIcon";
+export { AnimatedTaxIcon } from "./masters/AnimatedTaxIcon";
+export { AnimatedTagsIcon } from "./masters/AnimatedTagsIcon";
+
 export {
   EloviraSvgCanvas,
   EloviraBrandDefs,
@@ -72,6 +87,7 @@ export {
   type Batch1IconKey,
   type Batch2IconKey,
   type Batch3IconKey,
+  type MasterDomainIconKey,
   type EloviraIconKey,
   type IconAnimationMode,
   type IconCatalogMeta,

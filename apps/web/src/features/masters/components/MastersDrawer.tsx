@@ -8,7 +8,6 @@ import { useLocation, useNavigate } from 'react-router';
 import {
   ChevronDown,
   ChevronRight,
-  Database,
   ExternalLink,
   FolderTree,
   RefreshCw,
@@ -27,9 +26,13 @@ import {
   SheetTitle,
   Skeleton,
 } from '@elovira/ui';
+import { AnimatedIcon } from '@elovira/ui/icons';
+import {
+  resolveMasterEntryAnimatedIconKey,
+  resolveNavAnimatedIconKey,
+} from '@/config/animated-icon-map';
 import { cn } from '@/lib/utils';
 import { filterMasterCategories } from '../utils/master-filter';
-import { resolveMasterIcon } from '../utils/master-icon-map';
 
 export interface MastersDrawerProps {
   open: boolean;
@@ -94,7 +97,7 @@ export function MastersDrawerNavBody({
       )}
 
       {!isLoading && !isError && categories.map((group) => {
-        const GroupIcon = resolveMasterIcon(group.icon);
+        const groupIconKey = resolveNavAnimatedIconKey({ id: `mst_grp_${group.category}` }) ?? 'masters';
         const isCollapsed = normalizedQuery ? false : Boolean(collapsedGroups[group.category]);
 
         return (
@@ -106,7 +109,7 @@ export function MastersDrawerNavBody({
               className="flex w-full items-center justify-between px-2.5 py-2 text-left hover:bg-muted/50 rounded-t-lg transition-colors"
             >
               <span className="flex items-center gap-2 min-w-0">
-                <GroupIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
+                <AnimatedIcon name={groupIconKey} size={18} />
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground truncate">
                   {group.label}
                 </span>
@@ -126,7 +129,7 @@ export function MastersDrawerNavBody({
             {!isCollapsed && (
               <div className="border-t divide-y divide-border/40">
                 {group.items.map((item) => {
-                  const ItemIcon = resolveMasterIcon(item.icon);
+                  const itemIconKey = resolveMasterEntryAnimatedIconKey(item.key) ?? 'masters';
                   const active = isRouteActive(pathname, item);
                   return (
                     <button
@@ -140,12 +143,7 @@ export function MastersDrawerNavBody({
                       )}
                     >
                       <span className="flex items-center gap-2.5 min-w-0">
-                        <ItemIcon
-                          className={cn(
-                            'h-3.5 w-3.5 shrink-0',
-                            active ? 'text-primary' : 'text-muted-foreground',
-                          )}
-                        />
+                        <AnimatedIcon name={itemIconKey} size={18} active={active} />
                         <span className="truncate">{item.name}</span>
                         {item.isDomainLinkOnly && (
                           <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground" />
@@ -207,8 +205,8 @@ export function MastersDrawer({
         <div className="shrink-0 border-b px-4 py-3.5 bg-card/50">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                <Database className="h-4 w-4" />
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10">
+                <AnimatedIcon name="masters" size={20} active />
               </div>
               <div className="min-w-0">
                 <SheetTitle className="text-sm font-semibold leading-tight text-foreground">

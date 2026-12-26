@@ -50,4 +50,19 @@ export const ELOVIRA_ICON_CATALOG: readonly IconCatalogMeta[] = [
   { key: "reports", label: "MIS & Analytics Reports", batch: 3, category: "platform", modules: ["mis-reports", "reports_group", "rep_pl"], motionSummary: "Metric bar columns elevate in sequence under drawing trend stroke" },
   { key: "support", label: "Support Desk", batch: 3, category: "platform", modules: ["support_group", "sup_tkt", "sup_ann"], motionSummary: "Helpdesk headset floats gently with pulsing live support node" },
   { key: "dashboard", label: "Command Dashboard", batch: 3, category: "platform", modules: ["dash_overview", "header_home"], motionSummary: "Live KPI quadrant lifts softly as embedded analytics curve draws" },
+
+  // Masters Submenu Domain Icons (13)
+  { key: "globe", label: "Countries", batch: 3, category: "platform", modules: ["masters/geographic/countries"], motionSummary: "Global latitude & meridian lattice lifts subtly inside orb" },
+  { key: "regions", label: "States & Provinces", batch: 3, category: "platform", modules: ["masters/geographic/states"], motionSummary: "Folded region map floats gently with pulsing capital pin" },
+  { key: "cities", label: "Cities & Districts", batch: 3, category: "operations", modules: ["masters/geographic/cities"], motionSummary: "Municipal skyline towers elevate sequentially on hover" },
+  { key: "specialties", label: "Medical Specialties", batch: 3, category: "clinical", modules: ["masters/healthcare/specialties"], motionSummary: "Accreditation medallion rises above ribbon sash with pulse cross" },
+  { key: "qualifications", label: "Qualifications", batch: 3, category: "clinical", modules: ["masters/healthcare/qualifications"], motionSummary: "Academic cap hovers cleanly with pulsing credential tassel" },
+  { key: "allergens", label: "Allergens", batch: 3, category: "clinical", modules: ["masters/clinical/allergens"], motionSummary: "Clinical warning triangle pulses alert symbol clearly on hover" },
+  { key: "procedures", label: "Clinical Procedures", batch: 3, category: "clinical", modules: ["masters/clinical/procedures"], motionSummary: "Clinical syringe elevates cleanly with teal plunger highlight" },
+  { key: "blood_groups", label: "Blood Groups", batch: 3, category: "clinical", modules: ["masters/clinical/blood-groups"], motionSummary: "Blood droplet pulses smoothly with centered medical cross" },
+  { key: "uoms", label: "Units of Measurement", batch: 3, category: "diagnostics", modules: ["masters/medical-catalog/uoms"], motionSummary: "Precision calibration ruler tilts subtly around center" },
+  { key: "routes", label: "Administration Routes", batch: 3, category: "diagnostics", modules: ["masters/medical-catalog/routes"], motionSummary: "Dosage pathway draws smoothly toward floating arrow indicator" },
+  { key: "specimens", label: "Specimen Types", batch: 3, category: "diagnostics", modules: ["masters/laboratory/specimen-types"], motionSummary: "Clinical sample tube rocks gently with pulsing teal reagent" },
+  { key: "taxes", label: "Tax & GST Categories", batch: 3, category: "finance", modules: ["masters/financial/tax-categories"], motionSummary: "Percentage nodes float & pulse inside Royal Blue tax badge" },
+  { key: "tags", label: "Catalog Categories & Tags", batch: 3, category: "operations", modules: ["masters/services/service-categories", "masters/laboratory/test-categories"], motionSummary: "Classification label floats smoothly with pulsing tag grommet" },
 ];
