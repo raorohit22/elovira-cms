@@ -27,6 +27,7 @@ import { SecuritySeederService } from './security-seeder.service';
 import { SettingsSeederService } from './settings-seeder.service';
 import { CmsWorkspaceSeederService } from './cms-workspace-seeder.service';
 import { SpecialtyClinicalSeederService } from './specialty-clinical-seeder.service';
+import { MastersSeederService } from './masters-seeder.service';
 import { OFFICIAL_SYSTEM_ROLES } from '../../modules/iam/constants/system-roles';
 import { CANONICAL_PERMISSION_CATALOG } from '../../modules/iam/constants/permission-catalog';
 
@@ -41,6 +42,7 @@ export class DatabaseSeederService {
   private readonly settingsSeeder: SettingsSeederService;
   private readonly cmsWorkspaceSeeder: CmsWorkspaceSeederService;
   private readonly specialtySeeder: SpecialtyClinicalSeederService;
+  private readonly mastersSeeder: MastersSeederService;
 
   constructor(
     @Optional() clinicalSeeder?: ClinicalSeederService,
@@ -51,6 +53,7 @@ export class DatabaseSeederService {
     @Optional() settingsSeeder?: SettingsSeederService,
     @Optional() cmsWorkspaceSeeder?: CmsWorkspaceSeederService,
     @Optional() specialtySeeder?: SpecialtyClinicalSeederService,
+    @Optional() mastersSeeder?: MastersSeederService,
   ) {
     this.clinicalSeeder = clinicalSeeder || new ClinicalSeederService();
     this.operationalSeeder = operationalSeeder || new OperationalSeederService();
@@ -60,6 +63,7 @@ export class DatabaseSeederService {
     this.settingsSeeder = settingsSeeder || new SettingsSeederService();
     this.cmsWorkspaceSeeder = cmsWorkspaceSeeder || new CmsWorkspaceSeederService();
     this.specialtySeeder = specialtySeeder || new SpecialtyClinicalSeederService();
+    this.mastersSeeder = mastersSeeder || new MastersSeederService();
   }
 
   /**
@@ -425,6 +429,12 @@ export class DatabaseSeederService {
 
         // 16. Seed Multi-Month Historical Analytics, Service Packages & Specialty Clinical Records
         await this.specialtySeeder.seedSpecialtyClinicalData(client, 'system');
+
+        // 17. Seed Enterprise MDM Shared Reference Taxonomies & Master Defaults
+        await this.mastersSeeder.seedMasters(client, 'system');
+      } else {
+        // Ensure mandatory baseline MDM taxonomies exist even in minimal production installs
+        await this.mastersSeeder.seedMasters(client, 'system');
       }
 
       await client.query('COMMIT');
