@@ -263,4 +263,5 @@ export {
 } from "./components/data-table/custom-table-types";
 
 export * from "./components/charts";
+export * from "./components/icons";
 

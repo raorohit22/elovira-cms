@@ -1,0 +1,219 @@
+/* ==========================================================================
+   ELOVIRA PROPRIETARY ANIMATED ICON SYSTEM STYLESHEET
+   Royal Blue + Indigo brand tokens, GPU-only contextual animations,
+   and strict reduced-motion / calm resting-state enforcement.
+   ========================================================================== */
+
+:root {
+  --elv-icon-blue-start: #3b82f6;
+  --elv-icon-blue-end: #2563eb;
+  --elv-icon-indigo-start: #6366f1;
+  --elv-icon-indigo-end: #4f46e5;
+  --elv-icon-teal-start: #14b8a6;
+  --elv-icon-teal-end: #0d9488;
+  --elv-icon-ink: #1e3a8a;
+  --elv-icon-ink-soft: #3b82f6;
+  --elv-icon-surface: #dbeafe;
+  --elv-icon-surface-indigo: #e0e7ff;
+  --elv-icon-paper: #ffffff;
+}
+
+.dark,
+[data-bs-theme="dark"],
+[data-theme="dark"] {
+  --elv-icon-blue-start: #60a5fa;
+  --elv-icon-blue-end: #2563eb;
+  --elv-icon-indigo-start: #818cf8;
+  --elv-icon-indigo-end: #4f46e5;
+  --elv-icon-teal-start: #2dd4bf;
+  --elv-icon-teal-end: #0d9488;
+  --elv-icon-ink: #e0e7ff;
+  --elv-icon-ink-soft: #93c5fd;
+  --elv-icon-surface: #172554;
+  --elv-icon-surface-indigo: #1e1b4b;
+  --elv-icon-paper: #0f172a;
+}
+
+.elv-anim-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  overflow: visible;
+  vertical-align: middle;
+  --elv-kf-float: none;
+  --elv-kf-rock: none;
+  --elv-kf-stroke: none;
+  --elv-kf-clock: none;
+  --elv-kf-pulse: none;
+  --elv-kf-capsule: none;
+  --elv-kf-folder: none;
+  --elv-kf-stagger: none;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.elv-anim-icon * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.elv-anim-icon .elv-part-clock-pivot {
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+
+/* Subtle active emphasis ring without idle motion overload */
+.elv-anim-icon[data-active="true"] .elv-part-active-halo {
+  opacity: 0.95;
+  transform: scale(1.06);
+}
+
+.elv-part-active-halo {
+  opacity: 0.6;
+  transition:
+    opacity 200ms ease,
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---------------- Contextual Keyframe Primitives ---------------- */
+
+@keyframes elv-float-soft {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -1.5px, 0); }
+}
+
+@keyframes elv-stagger-lift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  45% { transform: translate3d(0, -1.8px, 0); }
+}
+
+@keyframes elv-rock-pendulum {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-7deg); }
+  70% { transform: rotate(5deg); }
+}
+
+@keyframes elv-clock-sweep {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes elv-stroke-draw {
+  0% { stroke-dashoffset: var(--elv-dash, 28); opacity: 0.35; }
+  48%, 78% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: calc(var(--elv-dash, 28) * -1); opacity: 0.4; }
+}
+
+@keyframes elv-pulse-node {
+  0%, 100% { transform: scale(1); opacity: 0.92; }
+  40% { transform: scale(1.24); opacity: 1; }
+}
+
+@keyframes elv-capsule-lift {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(1px, -2px, 0) rotate(-6deg); }
+}
+
+@keyframes elv-folder-fan {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -2.2px, 0); }
+}
+
+/* ---------------- Part Animation Slots (Paused/Static at Rest) ---------------- */
+
+.elv-anim-icon .elv-part-stroke-draw {
+  stroke-dasharray: var(--elv-dash, 28);
+  stroke-dashoffset: 0;
+  animation: var(--elv-kf-stroke, none) 1.65s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.elv-anim-icon .elv-part-float {
+  animation: var(--elv-kf-float, none) 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.elv-anim-icon .elv-part-rock {
+  animation: var(--elv-kf-rock, none) 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.elv-anim-icon .elv-part-clock-hand {
+  animation: var(--elv-kf-clock, none) 2.2s linear infinite;
+}
+
+.elv-anim-icon .elv-part-pulse {
+  animation: var(--elv-kf-pulse, none) 1.25s ease-in-out infinite;
+}
+
+.elv-anim-icon .elv-part-capsule {
+  animation: var(--elv-kf-capsule, none) 1.45s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.elv-anim-icon .elv-part-folder-fan {
+  animation: var(--elv-kf-folder, none) 1.45s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.elv-anim-icon .elv-part-stagger-1 {
+  animation: var(--elv-kf-stagger, none) 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0ms infinite;
+}
+
+.elv-anim-icon .elv-part-stagger-2 {
+  animation: var(--elv-kf-stagger, none) 1.5s cubic-bezier(0.22, 1, 0.36, 1) 140ms infinite;
+}
+
+.elv-anim-icon .elv-part-stagger-3 {
+  animation: var(--elv-kf-stagger, none) 1.5s cubic-bezier(0.22, 1, 0.36, 1) 280ms infinite;
+}
+
+/* ---------------- Single Shared Playback Trigger ---------------- */
+
+:is(
+  .elv-anim-icon[data-animation="always"],
+  .elv-anim-icon[data-animating="true"],
+  .elv-anim-icon[data-animation="active"][data-active="true"],
+  .elv-anim-icon[data-animation="hover"]:hover,
+  .elv-anim-icon[data-animation="hover"]:active,
+  a:hover .elv-anim-icon[data-animation="hover"],
+  a:focus-visible .elv-anim-icon[data-animation="hover"],
+  a:active .elv-anim-icon[data-animation="hover"],
+  button:hover .elv-anim-icon[data-animation="hover"],
+  button:focus-visible .elv-anim-icon[data-animation="hover"],
+  button:active .elv-anim-icon[data-animation="hover"],
+  .group:hover .elv-anim-icon[data-animation="hover"],
+  .group:focus-visible .elv-anim-icon[data-animation="hover"],
+  [role="button"]:hover .elv-anim-icon[data-animation="hover"],
+  [data-icon-trigger="true"]:hover .elv-anim-icon[data-animation="hover"]
+) {
+  --elv-kf-float: elv-float-soft;
+  --elv-kf-rock: elv-rock-pendulum;
+  --elv-kf-stroke: elv-stroke-draw;
+  --elv-kf-clock: elv-clock-sweep;
+  --elv-kf-pulse: elv-pulse-node;
+  --elv-kf-capsule: elv-capsule-lift;
+  --elv-kf-folder: elv-folder-fan;
+  --elv-kf-stagger: elv-stagger-lift;
+}
+
+/* ---------------- Strict Accessibility / Reduced Motion ---------------- */
+
+.elv-anim-icon[data-animation="none"],
+.elv-anim-icon[data-animation="none"] *,
+.elv-anim-icon[data-reduced-motion="true"],
+.elv-anim-icon[data-reduced-motion="true"] *,
+html[data-motion="reduced"] .elv-anim-icon,
+html[data-motion="reduced"] .elv-anim-icon * {
+  --elv-kf-float: none;
+  --elv-kf-rock: none;
+  --elv-kf-stroke: none;
+  --elv-kf-clock: none;
+  --elv-kf-pulse: none;
+  --elv-kf-capsule: none;
+  --elv-kf-folder: none;
+  --elv-kf-stagger: none;
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .elv-anim-icon,
+  .elv-anim-icon * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
