@@ -1,7 +1,7 @@
 /**
  * @file icon-types.ts
  * @description Strongly typed contracts, size presets, and catalog metadata contracts
- * for Elovira's proprietary custom animated SVG icon system.
+ * for Elovira's proprietary custom animated SVG icon system (Batches 1–3: 37 total icons).
  */
 
 import type { ComponentType } from "react";
@@ -18,7 +18,7 @@ export type IconSizeVariant = keyof typeof ICON_SIZE_PRESETS;
 /** Playback trigger mode controlling when contextual SVG animations run. */
 export type IconAnimationMode = "hover" | "active" | "none" | "always";
 
-/** Canonical semantic keys for Batch 1 core clinical & master icons. */
+/** Canonical semantic keys for Batch 1 core clinical & master icons (7). */
 export type Batch1IconKey =
   | "patients"
   | "doctors"
@@ -28,8 +28,44 @@ export type Batch1IconKey =
   | "medical_records"
   | "masters";
 
-/** Union of all registered Elovira animated icon keys (extended by subsequent batches). */
-export type EloviraIconKey = Batch1IconKey;
+/** Canonical semantic keys for Batch 2 diagnostics, pharmacy, nursing & ops icons (13). */
+export type Batch2IconKey =
+  | "vitals"
+  | "telehealth"
+  | "health_checkup"
+  | "queue"
+  | "kiosk"
+  | "duty_roster"
+  | "services"
+  | "branches"
+  | "pharmacy"
+  | "inventory"
+  | "purchase"
+  | "lab"
+  | "radiology";
+
+/** Canonical semantic keys for Batch 3 finance, workforce, governance & platform icons (17). */
+export type Batch3IconKey =
+  | "billing"
+  | "payments"
+  | "accounts"
+  | "expenses"
+  | "insurance_claims"
+  | "assets"
+  | "employees"
+  | "payroll"
+  | "users"
+  | "roles"
+  | "security"
+  | "setup"
+  | "appearance"
+  | "notifications"
+  | "reports"
+  | "support"
+  | "dashboard";
+
+/** Union of all registered Elovira animated icon keys (37 curated enterprise icons). */
+export type EloviraIconKey = Batch1IconKey | Batch2IconKey | Batch3IconKey;
 
 /** Shared component props supported by every proprietary animated Elovira icon. */
 export interface AnimatedIconProps {
@@ -53,12 +89,20 @@ export interface AnimatedIconProps {
 
 export type AnimatedIconComponent = ComponentType<AnimatedIconProps>;
 
+/** Semantic business domain category used by dev catalogs & module mappers. */
+export type IconCategory =
+  | "clinical"
+  | "operations"
+  | "diagnostics"
+  | "finance"
+  | "platform";
+
 /** Descriptive catalog metadata used by registries and dev inspection tools. */
 export interface IconCatalogMeta {
   key: EloviraIconKey;
   label: string;
   batch: 1 | 2 | 3;
-  category: "clinical" | "operations" | "platform";
+  category: IconCategory;
   modules: readonly string[];
   motionSummary: string;
 }

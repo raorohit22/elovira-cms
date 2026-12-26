@@ -1,6 +1,8 @@
+@import "./icons-keyframes.css";
+
 /* ==========================================================================
    ELOVIRA PROPRIETARY ANIMATED ICON SYSTEM STYLESHEET
-   Royal Blue + Indigo brand tokens, GPU-only contextual animations,
+   Royal Blue + Indigo brand tokens, isolated Light/Dark contrast rules,
    and strict reduced-motion / calm resting-state enforcement.
    ========================================================================== */
 
@@ -62,6 +64,10 @@
   --elv-kf-capsule: none;
   --elv-kf-folder: none;
   --elv-kf-stagger: none;
+  --elv-kf-heartbeat: none;
+  --elv-kf-scan: none;
+  --elv-kf-spin: none;
+  --elv-kf-spin-rev: none;
   transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -75,7 +81,6 @@
   transform-origin: 0 0;
 }
 
-/* Subtle active emphasis ring without idle motion overload */
 .elv-anim-icon[data-active="true"] .elv-part-active-halo {
   opacity: 0.95;
   transform: scale(1.06);
@@ -86,94 +91,6 @@
   transition:
     opacity 200ms ease,
     transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* ---------------- Contextual Keyframe Primitives ---------------- */
-
-@keyframes elv-float-soft {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -1.5px, 0); }
-}
-
-@keyframes elv-stagger-lift {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  45% { transform: translate3d(0, -1.8px, 0); }
-}
-
-@keyframes elv-rock-pendulum {
-  0%, 100% { transform: rotate(0deg); }
-  30% { transform: rotate(-7deg); }
-  70% { transform: rotate(5deg); }
-}
-
-@keyframes elv-clock-sweep {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-@keyframes elv-stroke-draw {
-  0% { stroke-dashoffset: var(--elv-dash, 28); opacity: 0.35; }
-  48%, 78% { stroke-dashoffset: 0; opacity: 1; }
-  100% { stroke-dashoffset: calc(var(--elv-dash, 28) * -1); opacity: 0.4; }
-}
-
-@keyframes elv-pulse-node {
-  0%, 100% { transform: scale(1); opacity: 0.92; }
-  40% { transform: scale(1.24); opacity: 1; }
-}
-
-@keyframes elv-capsule-lift {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
-  50% { transform: translate3d(1px, -2px, 0) rotate(-6deg); }
-}
-
-@keyframes elv-folder-fan {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -2.2px, 0); }
-}
-
-/* ---------------- Part Animation Slots (Paused/Static at Rest) ---------------- */
-
-.elv-anim-icon .elv-part-stroke-draw {
-  stroke-dasharray: var(--elv-dash, 28);
-  stroke-dashoffset: 0;
-  animation: var(--elv-kf-stroke, none) 1.65s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-.elv-anim-icon .elv-part-float {
-  animation: var(--elv-kf-float, none) 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-.elv-anim-icon .elv-part-rock {
-  animation: var(--elv-kf-rock, none) 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-.elv-anim-icon .elv-part-clock-hand {
-  animation: var(--elv-kf-clock, none) 2.2s linear infinite;
-}
-
-.elv-anim-icon .elv-part-pulse {
-  animation: var(--elv-kf-pulse, none) 1.25s ease-in-out infinite;
-}
-
-.elv-anim-icon .elv-part-capsule {
-  animation: var(--elv-kf-capsule, none) 1.45s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-.elv-anim-icon .elv-part-folder-fan {
-  animation: var(--elv-kf-folder, none) 1.45s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-.elv-anim-icon .elv-part-stagger-1 {
-  animation: var(--elv-kf-stagger, none) 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0ms infinite;
-}
-
-.elv-anim-icon .elv-part-stagger-2 {
-  animation: var(--elv-kf-stagger, none) 1.5s cubic-bezier(0.22, 1, 0.36, 1) 140ms infinite;
-}
-
-.elv-anim-icon .elv-part-stagger-3 {
-  animation: var(--elv-kf-stagger, none) 1.5s cubic-bezier(0.22, 1, 0.36, 1) 280ms infinite;
 }
 
 /* ---------------- Single Shared Playback Trigger ---------------- */
@@ -203,6 +120,10 @@
   --elv-kf-capsule: elv-capsule-lift;
   --elv-kf-folder: elv-folder-fan;
   --elv-kf-stagger: elv-stagger-lift;
+  --elv-kf-heartbeat: elv-heartbeat-double;
+  --elv-kf-scan: elv-scan-sweep;
+  --elv-kf-spin: elv-spin-cw;
+  --elv-kf-spin-rev: elv-spin-ccw;
 }
 
 /* ---------------- Strict Accessibility / Reduced Motion ---------------- */
@@ -221,6 +142,10 @@ html[data-motion="reduced"] .elv-anim-icon * {
   --elv-kf-capsule: none;
   --elv-kf-folder: none;
   --elv-kf-stagger: none;
+  --elv-kf-heartbeat: none;
+  --elv-kf-scan: none;
+  --elv-kf-spin: none;
+  --elv-kf-spin-rev: none;
   animation: none !important;
   transition: none !important;
 }
