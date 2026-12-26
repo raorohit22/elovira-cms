@@ -128,27 +128,24 @@ CSS variables defined in `packages/ui/src/components/icons/icons.css` bind expli
 ```
 packages/ui/src/components/icons/
 ├── index.ts                      # Public barrel export (via @elovira/ui and @elovira/ui/icons)
-├── icons.css                     # Light/Dark SVG tokens + GPU hover/active keyframes + reduced-motion rules
-├── icon-types.ts                 # EloviraIconKey, AnimatedIconProps, IconSizeVariant, IconMetadata
+├── icons.css                     # Isolated Light/Dark SVG tokens + trigger + reduced-motion rules
+├── icons-keyframes.css           # GPU-composited keyframes & part animation classes
+├── icon-types.ts                 # Batch1/2/3/EloviraIconKey, AnimatedIconProps, IconCatalogMeta
 ├── icon-primitives.tsx           # EloviraSvgCanvas, useIconDefIds(), EloviraBrandDefs
-├── icon-registry.ts              # ELOVIRA_ANIMATED_ICON_REGISTRY + <AnimatedIcon name={...} />
-└── batch1/
-    ├── AnimatedPatientsIcon.tsx
-    ├── AnimatedDoctorIcon.tsx
-    ├── AnimatedAppointmentIcon.tsx
-    ├── AnimatedEncounterIcon.tsx
-    ├── AnimatedPrescriptionIcon.tsx
-    ├── AnimatedMedicalRecordsIcon.tsx
-    └── AnimatedMastersIcon.tsx
+├── icon-catalog.ts               # Complete 37-icon metadata catalog
+├── icon-registry.tsx             # ELOVIRA_ANIMATED_ICON_REGISTRY + <AnimatedIcon name={...} />
+├── batch1/                       # 7 core clinical & MDM icons
+├── batch2/                       # 13 diagnostics, pharmacy, nursing & operations icons
+└── batch3/                       # 17 finance, workforce, IAM governance & platform icons
 ```
 
 ---
 
-## 4. Phased Delivery & Proposed Jira Breakdown
+## 4. Phased Delivery & Jira Traceability
 
-| Phase | Proposed Ticket | Scope | Status |
+| Phase | Ticket | Scope | Status |
 |---|---|---|---|
-| **Phases 1–4** | **ELV-79** | Audit, Design Language, `@elovira/ui/icons` Primitives, **Batch 1 (7 Icons)** & Dev-Only `/__dev/icons` Preview Gallery | **In Progress (Current PR)** |
-| **Phase 6A** | *Proposed Story (Awaiting Approval)* | **Batch 2 (13 Icons):** `vitals`, `telehealth`, `health_checkup`, `queue`, `kiosk`, `duty_roster`, `services`, `branches`, `pharmacy`, `inventory`, `purchase`, `lab`, `radiology` | Proposed |
-| **Phase 6B** | *Proposed Story (Awaiting Approval)* | **Batch 3 (17 Icons):** Finance, Workforce/HRM, IAM/Security, Settings, Notifications, Reports & Dashboard Actions | Proposed |
-| **Phase 5** | *Proposed Story (Awaiting Approval)* | **Production Integration:** Integrate `@elovira/ui/icons` into `SidebarNavItem`, `ModulesDrawer`, Dashboard Shortcuts & `Header` after visual sign-off | Proposed |
+| **Phases 1–4** | **ELV-79** | Audit, Design Language, `@elovira/ui/icons` Primitives, **Batch 1 (7 Icons)** & Dev-Only `/__dev/icons` Preview Gallery | **Implemented (Review on `/__dev/icons`)** |
+| **Phase 6A** | **ELV-80** | **Batch 2 (13 Icons):** `vitals`, `telehealth`, `health_checkup`, `queue`, `kiosk`, `duty_roster`, `services`, `branches`, `pharmacy`, `inventory`, `purchase`, `lab`, `radiology` | **Implemented (Review on `/__dev/icons`)** |
+| **Phase 6B** | **ELV-81** | **Batch 3 (17 Icons):** Finance, Workforce/HRM, IAM/Security, Settings, Appearance, Notifications, Reports, Support & Dashboard Actions | **Implemented (Review on `/__dev/icons`)** |
+| **Phase 5** | *Proposed Story (Awaiting Visual Sign-Off)* | **Production Integration:** Integrate `@elovira/ui/icons` into `SidebarNavItem`, `ModulesDrawer`, Dashboard Shortcuts & `Header` | Proposed |

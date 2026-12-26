@@ -157,6 +157,9 @@ export function IconGalleryCard({
             <Badge variant="outline" className="font-mono text-[10px]">
               {meta.key}
             </Badge>
+            <Badge variant="outline" className="text-[10px]">
+              Batch {meta.batch}
+            </Badge>
             <Badge variant="secondary" className="text-[10px] capitalize">
               {meta.category}
             </Badge>

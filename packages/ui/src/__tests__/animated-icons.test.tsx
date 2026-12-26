@@ -16,8 +16,10 @@ import {
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const iconsCssPath = resolve(currentDir, "../components/icons/icons.css");
+const keyframesCssPath = resolve(currentDir, "../components/icons/icons-keyframes.css");
 
-const BATCH1_KEYS: readonly EloviraIconKey[] = [
+const EXPECTED_ICON_KEYS: readonly EloviraIconKey[] = [
+  // Batch 1 (7)
   "patients",
   "doctors",
   "appointments",
@@ -25,14 +27,47 @@ const BATCH1_KEYS: readonly EloviraIconKey[] = [
   "prescriptions",
   "medical_records",
   "masters",
+  // Batch 2 (13)
+  "vitals",
+  "telehealth",
+  "health_checkup",
+  "queue",
+  "kiosk",
+  "duty_roster",
+  "services",
+  "branches",
+  "pharmacy",
+  "inventory",
+  "purchase",
+  "lab",
+  "radiology",
+  // Batch 3 (17)
+  "billing",
+  "payments",
+  "accounts",
+  "expenses",
+  "insurance_claims",
+  "assets",
+  "employees",
+  "payroll",
+  "users",
+  "roles",
+  "security",
+  "setup",
+  "appearance",
+  "notifications",
+  "reports",
+  "support",
+  "dashboard",
 ];
 
-describe("@elovira/ui proprietary animated icons", () => {
-  it("registers all 7 Batch 1 icons in the registry and metadata catalog", () => {
-    expect(Object.keys(ELOVIRA_ANIMATED_ICON_REGISTRY)).toEqual([...BATCH1_KEYS]);
-    expect(ELOVIRA_ICON_CATALOG.map((c) => c.key)).toEqual([...BATCH1_KEYS]);
+describe("@elovira/ui proprietary animated icons (All 37 Icons)", () => {
+  it("registers all 37 icons across Batches 1–3 in the registry and metadata catalog", () => {
+    expect(EXPECTED_ICON_KEYS.length).toBe(37);
+    expect(Object.keys(ELOVIRA_ANIMATED_ICON_REGISTRY)).toEqual([...EXPECTED_ICON_KEYS]);
+    expect(ELOVIRA_ICON_CATALOG.map((c) => c.key)).toEqual([...EXPECTED_ICON_KEYS]);
 
-    for (const key of BATCH1_KEYS) {
+    for (const key of EXPECTED_ICON_KEYS) {
       expect(hasAnimatedIcon(key)).toBe(true);
       expect(resolveAnimatedIcon(key)).toBe(ELOVIRA_ANIMATED_ICON_REGISTRY[key]);
     }
@@ -48,8 +83,8 @@ describe("@elovira/ui proprietary animated icons", () => {
     expect(resolveIconPixelSize(40, "sidebar")).toBe(40);
   });
 
-  it("renders calm resting SVG markup by default and respects active/reduced-motion/a11y", () => {
-    for (const key of BATCH1_KEYS) {
+  it("renders calm resting SVG markup by default across all 37 icons and respects a11y/motion flags", () => {
+    for (const key of EXPECTED_ICON_KEYS) {
       const html = renderToStaticMarkup(<AnimatedIcon name={key} sizeVariant="module" />);
       expect(html).toContain('viewBox="0 0 32 32"');
       expect(html).toContain('width="48"');
@@ -83,7 +118,7 @@ describe("@elovira/ui proprietary animated icons", () => {
     expect(reducedHtml).toContain('data-animating="false"');
   });
 
-  it("produces unique <defs> gradient IDs per instance to avoid SVG collisions", () => {
+  it("produces unique <defs> gradient IDs per instance across side-by-side renders", () => {
     const dualHtml = renderToStaticMarkup(
       <div>
         <AnimatedIcon name="patients" />
@@ -95,8 +130,10 @@ describe("@elovira/ui proprietary animated icons", () => {
     expect(new Set(ids).size).toBe(8);
   });
 
-  it("defines isolated Light/Dark CSS tokens, high-contrast on-accent symbols, and reduced-motion rules", () => {
+  it("enforces Light/Dark CSS contrast tokens, keyframes, and reduced-motion rules", () => {
     const css = readFileSync(iconsCssPath, "utf8");
+    const keyframes = readFileSync(keyframesCssPath, "utf8");
+
     expect(css).toContain("--elv-icon-blue-start: #3b82f6;");
     expect(css).toContain("--elv-icon-indigo-end: #4f46e5;");
     expect(css).toContain('[data-theme="light"]');
@@ -105,9 +142,39 @@ describe("@elovira/ui proprietary animated icons", () => {
     expect(css).toContain("--elv-icon-stroke-blue: #60a5fa;");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain('data-reduced-motion="true"');
+    expect(keyframes).toContain("@keyframes elv-heartbeat-double");
+    expect(keyframes).toContain("@keyframes elv-scan-sweep");
+    expect(keyframes).toContain("@keyframes elv-spin-cw");
+    expect(keyframes).toContain("@keyframes elv-spin-ccw");
 
-    // Guard against using card-paper dark inversion tokens inside saturated gradient badges/plates
-    for (const key of ["patients", "doctors", "appointments", "medical_records", "masters"] as const) {
+    // Guard foreground symbols over gradient badges/plates so dark mode stays bright #ffffff
+    const onAccentIcons: readonly EloviraIconKey[] = [
+      "patients",
+      "doctors",
+      "appointments",
+      "medical_records",
+      "masters",
+      "vitals",
+      "queue",
+      "kiosk",
+      "duty_roster",
+      "services",
+      "inventory",
+      "purchase",
+      "billing",
+      "payments",
+      "accounts",
+      "expenses",
+      "insurance_claims",
+      "assets",
+      "payroll",
+      "users",
+      "roles",
+      "security",
+      "setup",
+      "notifications",
+    ];
+    for (const key of onAccentIcons) {
       const svgHtml = renderToStaticMarkup(<AnimatedIcon name={key} />);
       expect(svgHtml).toContain("var(--elv-icon-on-accent");
     }

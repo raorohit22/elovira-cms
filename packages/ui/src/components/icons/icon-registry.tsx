@@ -1,7 +1,7 @@
 /**
  * @file icon-registry.tsx
  * @description Centralized keyed lookup registry and unified `<AnimatedIcon />` renderer
- * mapping semantic module/entity keys to Elovira proprietary animated SVG icons.
+ * mapping semantic module/entity keys to all 37 Elovira proprietary animated SVG icons.
  */
 
 import { AnimatedAppointmentIcon } from "./batch1/AnimatedAppointmentIcon";
@@ -11,17 +11,50 @@ import { AnimatedMastersIcon } from "./batch1/AnimatedMastersIcon";
 import { AnimatedMedicalRecordsIcon } from "./batch1/AnimatedMedicalRecordsIcon";
 import { AnimatedPatientsIcon } from "./batch1/AnimatedPatientsIcon";
 import { AnimatedPrescriptionIcon } from "./batch1/AnimatedPrescriptionIcon";
+import { AnimatedBranchesIcon } from "./batch2/AnimatedBranchesIcon";
+import { AnimatedDutyRosterIcon } from "./batch2/AnimatedDutyRosterIcon";
+import { AnimatedHealthCheckupIcon } from "./batch2/AnimatedHealthCheckupIcon";
+import { AnimatedInventoryIcon } from "./batch2/AnimatedInventoryIcon";
+import { AnimatedKioskIcon } from "./batch2/AnimatedKioskIcon";
+import { AnimatedLabIcon } from "./batch2/AnimatedLabIcon";
+import { AnimatedPharmacyIcon } from "./batch2/AnimatedPharmacyIcon";
+import { AnimatedPurchaseIcon } from "./batch2/AnimatedPurchaseIcon";
+import { AnimatedQueueIcon } from "./batch2/AnimatedQueueIcon";
+import { AnimatedRadiologyIcon } from "./batch2/AnimatedRadiologyIcon";
+import { AnimatedServicesIcon } from "./batch2/AnimatedServicesIcon";
+import { AnimatedTelehealthIcon } from "./batch2/AnimatedTelehealthIcon";
+import { AnimatedVitalsIcon } from "./batch2/AnimatedVitalsIcon";
+import { AnimatedAccountsIcon } from "./batch3/AnimatedAccountsIcon";
+import { AnimatedAppearanceIcon } from "./batch3/AnimatedAppearanceIcon";
+import { AnimatedAssetsIcon } from "./batch3/AnimatedAssetsIcon";
+import { AnimatedBillingIcon } from "./batch3/AnimatedBillingIcon";
+import { AnimatedDashboardIcon } from "./batch3/AnimatedDashboardIcon";
+import { AnimatedEmployeesIcon } from "./batch3/AnimatedEmployeesIcon";
+import { AnimatedExpensesIcon } from "./batch3/AnimatedExpensesIcon";
+import { AnimatedInsuranceClaimsIcon } from "./batch3/AnimatedInsuranceClaimsIcon";
+import { AnimatedNotificationsIcon } from "./batch3/AnimatedNotificationsIcon";
+import { AnimatedPaymentsIcon } from "./batch3/AnimatedPaymentsIcon";
+import { AnimatedPayrollIcon } from "./batch3/AnimatedPayrollIcon";
+import { AnimatedReportsIcon } from "./batch3/AnimatedReportsIcon";
+import { AnimatedRolesIcon } from "./batch3/AnimatedRolesIcon";
+import { AnimatedSecurityIcon } from "./batch3/AnimatedSecurityIcon";
+import { AnimatedSetupIcon } from "./batch3/AnimatedSetupIcon";
+import { AnimatedSupportIcon } from "./batch3/AnimatedSupportIcon";
+import { AnimatedUsersIcon } from "./batch3/AnimatedUsersIcon";
+import { ELOVIRA_ICON_CATALOG } from "./icon-catalog";
 import type {
   AnimatedIconComponent,
   AnimatedIconProps,
   EloviraIconKey,
-  IconCatalogMeta,
 } from "./icon-types";
 
-/** Central map keyed strictly by canonical Elovira semantic icon keys. */
+export { ELOVIRA_ICON_CATALOG };
+
+/** Central map keyed strictly by canonical Elovira semantic icon keys (37 total). */
 export const ELOVIRA_ANIMATED_ICON_REGISTRY: Readonly<
   Record<EloviraIconKey, AnimatedIconComponent>
 > = {
+  // Batch 1
   patients: AnimatedPatientsIcon,
   doctors: AnimatedDoctorIcon,
   appointments: AnimatedAppointmentIcon,
@@ -29,67 +62,39 @@ export const ELOVIRA_ANIMATED_ICON_REGISTRY: Readonly<
   prescriptions: AnimatedPrescriptionIcon,
   medical_records: AnimatedMedicalRecordsIcon,
   masters: AnimatedMastersIcon,
+  // Batch 2
+  vitals: AnimatedVitalsIcon,
+  telehealth: AnimatedTelehealthIcon,
+  health_checkup: AnimatedHealthCheckupIcon,
+  queue: AnimatedQueueIcon,
+  kiosk: AnimatedKioskIcon,
+  duty_roster: AnimatedDutyRosterIcon,
+  services: AnimatedServicesIcon,
+  branches: AnimatedBranchesIcon,
+  pharmacy: AnimatedPharmacyIcon,
+  inventory: AnimatedInventoryIcon,
+  purchase: AnimatedPurchaseIcon,
+  lab: AnimatedLabIcon,
+  radiology: AnimatedRadiologyIcon,
+  // Batch 3
+  billing: AnimatedBillingIcon,
+  payments: AnimatedPaymentsIcon,
+  accounts: AnimatedAccountsIcon,
+  expenses: AnimatedExpensesIcon,
+  insurance_claims: AnimatedInsuranceClaimsIcon,
+  assets: AnimatedAssetsIcon,
+  employees: AnimatedEmployeesIcon,
+  payroll: AnimatedPayrollIcon,
+  users: AnimatedUsersIcon,
+  roles: AnimatedRolesIcon,
+  security: AnimatedSecurityIcon,
+  setup: AnimatedSetupIcon,
+  appearance: AnimatedAppearanceIcon,
+  notifications: AnimatedNotificationsIcon,
+  reports: AnimatedReportsIcon,
+  support: AnimatedSupportIcon,
+  dashboard: AnimatedDashboardIcon,
 };
-
-/** Descriptive metadata catalog backing dev previews and architecture documentation. */
-export const ELOVIRA_ICON_CATALOG: readonly IconCatalogMeta[] = [
-  {
-    key: "patients",
-    label: "Patients",
-    batch: 1,
-    category: "clinical",
-    modules: ["registrations", "clinic_patients", "nurse_patients"],
-    motionSummary: "Intake cross badge floats gently with soft pulse emphasis",
-  },
-  {
-    key: "doctors",
-    label: "Doctors",
-    batch: 1,
-    category: "clinical",
-    modules: ["opd", "clinic_practitioners", "doctor_portal"],
-    motionSummary: "Stethoscope bell & draped tubing sway gently on hover",
-  },
-  {
-    key: "appointments",
-    label: "Appointments",
-    batch: 1,
-    category: "clinical",
-    modules: ["scheduling", "clinic_appointments", "doc_appts"],
-    motionSummary: "Confirmation stroke draws across schedule while dial hand sweeps",
-  },
-  {
-    key: "encounters",
-    label: "Encounters & Assessments",
-    batch: 1,
-    category: "clinical",
-    modules: ["clin_assess", "clin_cds", "opd"],
-    motionSummary: "Telemetry ECG waveform draws live + status node pulses",
-  },
-  {
-    key: "prescriptions",
-    label: "Prescriptions",
-    batch: 1,
-    category: "clinical",
-    modules: ["doc_rx", "pharmacy"],
-    motionSummary: "Dual-tone capsule lifts cleanly while dosage line draws",
-  },
-  {
-    key: "medical_records",
-    label: "Medical Records",
-    batch: 1,
-    category: "clinical",
-    modules: ["patient-docs", "documents_printing"],
-    motionSummary: "Clinical dossier document fans upward from Royal Blue pocket",
-  },
-  {
-    key: "masters",
-    label: "Masters MDM",
-    batch: 1,
-    category: "platform",
-    modules: ["masters"],
-    motionSummary: "Three-tier master data plates elevate in staggered sequence",
-  },
-];
 
 /** Resolves an animated icon component by key, returning undefined for unregistered keys. */
 export function resolveAnimatedIcon(key: string): AnimatedIconComponent | undefined {
