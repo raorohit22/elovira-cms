@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { Clock, Monitor, Users } from "lucide-react";
+import { AnimatedIcon } from "@elovira/ui/icons";
 import { API_BASE_URL } from "@/lib/api-client";
 
 const API_BASE = API_BASE_URL;
@@ -53,7 +53,7 @@ export default function PublicQueueDisplayPage() {
     <div className="min-h-screen bg-slate-950 text-white p-6 md:p-10 space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5">
         <div className="flex items-center gap-3">
-          <Monitor className="w-8 h-8 text-primary" />
+          <AnimatedIcon name="queue" size={34} />
           <div>
             <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
               {board?.branchName || "Clinic Waiting Room"} — Live Token Board
@@ -64,12 +64,12 @@ export default function PublicQueueDisplayPage() {
           </div>
         </div>
         <div className="flex items-center gap-4 text-sm">
-          <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-sm">
-            <Users className="w-4 h-4 text-amber-400" />
+          <div data-icon-trigger="true" className="flex items-center gap-2 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-sm">
+            <AnimatedIcon name="patients" size={18} />
             <span>Waiting: <strong>{board?.stats.waiting ?? 0}</strong></span>
           </div>
-          <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-sm">
-            <Clock className="w-4 h-4 text-emerald-400" />
+          <div data-icon-trigger="true" className="flex items-center gap-2 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-sm">
+            <AnimatedIcon name="working_hours" size={18} />
             <span>Est. Wait: <strong>{board?.stats.averageWaitMinutes ?? 10} min</strong></span>
           </div>
         </div>

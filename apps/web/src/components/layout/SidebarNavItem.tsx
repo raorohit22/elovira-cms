@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { ChevronRight } from 'lucide-react';
 import { CustomTooltip } from '@elovira/ui';
+import { NavAnimatedIcon } from '@/components/common/NavAnimatedIcon';
 import { getDrawerStaggerStyle, MOTION_CLASSES } from '@/config/motion';
 import type { NavDensity } from '@/features/layout-engine/layout-config';
 import { hasActiveDescendant, isNavPathMatch } from '@/lib/navigation-active';
@@ -69,10 +70,11 @@ export function SidebarNavItem({
     ? expandedNavGroups.includes(item.id)
     : (sessionOpen ?? descendantActive);
 
-  const Icon = showNavIcons ? item.icon : undefined;
   const densityClass = DENSITY_CLASSES[navDensity];
   const staggerClass = isDrawer && level === 0 ? MOTION_CLASSES.drawerStaggerItem : undefined;
   const staggerStyle = level === 0 ? getDrawerStaggerStyle(staggerIndex, isDrawer) : undefined;
+  const renderIcon = (active: boolean) =>
+    showNavIcons ? <NavAnimatedIcon item={item} size={22} active={active} /> : null;
 
   if (hasChildren && isMini && level === 0) {
     return (
@@ -113,7 +115,7 @@ export function SidebarNavItem({
           )}
         >
           <span className="flex items-center gap-2.5 min-w-0 truncate">
-            {Icon && <Icon className={cn(MOTION_CLASSES.navIcon, 'h-4 w-4 shrink-0')} />}
+            {renderIcon(descendantActive)}
             {!isMini && <span className="truncate">{item.title}</span>}
           </span>
           {!isMini && (
@@ -156,10 +158,13 @@ export function SidebarNavItem({
     );
   }
 
+  const leafIcon = renderIcon(selfActive);
+
   const linkNode = (
     <Link
       to={item.path || '/'}
       onClick={onNavigate}
+      data-nav-active={selfActive ? 'true' : undefined}
       aria-label={isMini ? item.title : undefined}
       className={cn(
         MOTION_CLASSES.navRow,
@@ -174,8 +179,8 @@ export function SidebarNavItem({
         !isMini && level > 0 && 'pl-6 text-xs',
       )}
     >
-      {Icon ? (
-        <Icon className={cn(MOTION_CLASSES.navIcon, 'h-4 w-4 shrink-0')} />
+      {leafIcon ? (
+        leafIcon
       ) : isMini ? (
         <span className="text-[11px] font-semibold uppercase">
           {item.title.slice(0, 2)}

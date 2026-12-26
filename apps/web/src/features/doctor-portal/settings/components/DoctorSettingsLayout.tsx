@@ -11,7 +11,7 @@
 
 import React from "react";
 import { Link, useLocation } from "react-router";
-import { UserCog, Lock, Bell } from "lucide-react";
+import { AnimatedIcon, type EloviraIconKey } from "@elovira/ui/icons";
 import { cn } from "@/lib/utils";
 
 interface DoctorSettingsLayoutProps {
@@ -24,21 +24,21 @@ export const DoctorSettingsLayout: React.FC<DoctorSettingsLayoutProps> = ({
   const location = useLocation();
   const currentPath = location.pathname.replace(/\/+$/, "");
 
-  const TABS = [
+  const TABS: ReadonlyArray<{ title: string; path: string; iconKey: EloviraIconKey }> = [
     {
       title: "Profile Settings",
       path: "/doctors-profile-settings",
-      icon: UserCog,
+      iconKey: "users",
     },
     {
       title: "Change Password",
       path: "/doctors-password-settings",
-      icon: Lock,
+      iconKey: "security",
     },
     {
       title: "Notifications",
       path: "/doctors-notification-settings",
-      icon: Bell,
+      iconKey: "notifications",
     },
   ];
 
@@ -49,7 +49,6 @@ export const DoctorSettingsLayout: React.FC<DoctorSettingsLayoutProps> = ({
         <div className="lg:col-span-3 space-y-1">
           {TABS.map((tab) => {
             const isActive = currentPath === tab.path;
-            const Icon = tab.icon;
             return (
               <Link
                 key={tab.path}
@@ -57,11 +56,11 @@ export const DoctorSettingsLayout: React.FC<DoctorSettingsLayoutProps> = ({
                 className={cn(
                   "flex items-center gap-2.5 px-3 py-2 rounded-xs text-xs font-semibold transition-colors w-full",
                   isActive
-                    ? "bg-primary text-white"
+                    ? "bg-primary/10 text-primary border border-primary/25"
                     : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                 )}
               >
-                <Icon className="w-4 h-4 shrink-0" />
+                <AnimatedIcon name={tab.iconKey} size={18} active={isActive} />
                 <span>{tab.title}</span>
               </Link>
             );

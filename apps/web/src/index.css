@@ -3,6 +3,7 @@
 @source "../../../packages/ui/src";
 @import "./assets/css/calendar.css";
 @import "@elovira/ui/charts.css";
+@import "@elovira/ui/icons.css";
 @import "./styles/motion.css";
 
 /* =========================================
@@ -185,6 +186,45 @@
     --topbar-hover-bg: rgba(6, 40, 61, 0.14);
     --topbar-hover-fg: #06283d;
     --topbar-accent-icon: #06283d;
+  }
+
+  /* Scoped Animated Icon Contrast Tokens for Fixed-Light, Brand-Dark & Active Navigation Surfaces */
+  [data-sidebar="sidebar2"] aside,
+  [data-sidebar="sidebar2"] [data-slot="horizontal-nav"],
+  [data-topbar="topbar1"] header {
+    --elv-icon-ink: #1e3a8a;
+    --elv-icon-paper: #ffffff;
+    --elv-icon-surface: #dbeafe;
+    --elv-icon-surface-indigo: #e0e7ff;
+    --elv-icon-cutout-border: #f5f6f8;
+    --elv-icon-stroke-blue: #2563eb;
+    --elv-icon-stroke-indigo: #4f46e5;
+    --elv-icon-stroke-teal: #0d9488;
+  }
+
+  :is([data-sidebar="sidebar3"], [data-sidebar="sidebar4"], [data-sidebar="sidebar6"], [data-sidebar="sidebar7"]) aside,
+  :is([data-sidebar="sidebar3"], [data-sidebar="sidebar4"], [data-sidebar="sidebar6"], [data-sidebar="sidebar7"]) [data-slot="horizontal-nav"],
+  :is([data-topbar="topbar2"], [data-topbar="topbar3"], [data-topbar="topbar5"], [data-topbar="topbar6"]) header {
+    --elv-icon-ink: #e0e7ff;
+    --elv-icon-paper: #131c3d;
+    --elv-icon-surface: rgba(255, 255, 255, 0.16);
+    --elv-icon-surface-indigo: rgba(255, 255, 255, 0.24);
+    --elv-icon-cutout-border: #0b1f44;
+    --elv-icon-stroke-blue: #93c5fd;
+    --elv-icon-stroke-indigo: #c7d2fe;
+    --elv-icon-stroke-teal: #5eead4;
+  }
+
+  .elovira-nav-row.elovira-nav-active,
+  [data-nav-active="true"] {
+    --elv-icon-ink: #ffffff;
+    --elv-icon-paper: #1e3a8a;
+    --elv-icon-surface: rgba(255, 255, 255, 0.22);
+    --elv-icon-surface-indigo: rgba(255, 255, 255, 0.3);
+    --elv-icon-cutout-border: var(--sidebar-active-bg);
+    --elv-icon-stroke-blue: #dbeafe;
+    --elv-icon-stroke-indigo: #e0e7ff;
+    --elv-icon-stroke-teal: #5eead4;
   }
 
   *,

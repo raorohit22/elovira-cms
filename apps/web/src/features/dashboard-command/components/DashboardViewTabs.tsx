@@ -5,6 +5,8 @@
 
 import type { DashboardViewId } from '@elovira/contracts';
 import { Button, cn } from '@elovira/ui';
+import { AnimatedIcon } from '@elovira/ui/icons';
+import { resolveDashboardViewAnimatedIconKey } from '@/config/animated-icon-map';
 import type { DashboardViewDefinition } from '../constants/dashboard-catalog';
 
 export interface DashboardViewTabsProps {
@@ -27,7 +29,6 @@ export function DashboardViewTabs({
       className="flex items-center gap-1.5 overflow-x-auto rounded-sm border border-slate-200 bg-slate-50/80 p-1 dark:border-slate-800 dark:bg-slate-900/60"
     >
       {views.map((view) => {
-        const Icon = view.icon;
         const selected = view.id === activeView;
         return (
           <Button
@@ -46,7 +47,11 @@ export function DashboardViewTabs({
                 : 'text-slate-600 hover:bg-white/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100',
             )}
           >
-            <Icon className="h-3.5 w-3.5" />
+            <AnimatedIcon
+              name={resolveDashboardViewAnimatedIconKey(view.id)}
+              size={18}
+              active={selected}
+            />
             <span>{view.label}</span>
           </Button>
         );

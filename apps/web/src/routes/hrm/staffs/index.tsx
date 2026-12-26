@@ -6,7 +6,8 @@
 
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
-import { Plus, Users, UserCheck, UserMinus, ShieldCheck } from "lucide-react";
+import { Plus } from "lucide-react";
+import { AnimatedIcon, type EloviraIconKey } from "@elovira/ui/icons";
 import { PageHeader } from "@/components/common/PageHeader";
 import { PermissionGate } from "@/components/auth/PermissionGate";
 import { Button, toast } from "@elovira/ui";
@@ -187,25 +188,22 @@ function StaffsPage() {
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          { label: "Total Staffs", value: totalCount, icon: Users, box: "border-primary/30 bg-primary/10 text-primary" },
-          { label: "Available Staffs", value: availableCount, icon: UserCheck, box: "border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400" },
-          { label: "Unavailable Staffs", value: unavailableCount, icon: UserMinus, box: "border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400" },
-          { label: "Permanent Staffs", value: permanentCount, icon: ShieldCheck, box: "border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400" },
-        ].map((card) => {
-          const Icon = card.icon;
-          return (
-            <div key={card.label} className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
-              <div>
-                <p className="text-xs text-slate-500 font-medium mb-1">{card.label}</p>
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{card.value}</h2>
-              </div>
-              <div className={`w-10 h-10 rounded-xs border flex items-center justify-center shrink-0 ${card.box}`}>
-                <Icon className="w-5 h-5" />
-              </div>
+        {([
+          { label: "Total Staffs", value: totalCount, iconKey: "employees", box: "border-primary/30 bg-primary/10" },
+          { label: "Available Staffs", value: availableCount, iconKey: "attendance", box: "border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40" },
+          { label: "Unavailable Staffs", value: unavailableCount, iconKey: "leaves", box: "border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40" },
+          { label: "Permanent Staffs", value: permanentCount, iconKey: "roles", box: "border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40" },
+        ] satisfies ReadonlyArray<{ label: string; value: number; iconKey: EloviraIconKey; box: string }>).map((card) => (
+          <div key={card.label} data-icon-trigger="true" className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
+            <div>
+              <p className="text-xs text-slate-500 font-medium mb-1">{card.label}</p>
+              <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{card.value}</h2>
             </div>
-          );
-        })}
+            <div className={`w-10 h-10 rounded-xs border flex items-center justify-center shrink-0 ${card.box}`}>
+              <AnimatedIcon name={card.iconKey} size={22} />
+            </div>
+          </div>
+        ))}
       </div>
 
       <StaffsTableView

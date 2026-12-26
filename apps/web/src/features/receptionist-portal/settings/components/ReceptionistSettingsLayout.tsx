@@ -7,17 +7,8 @@
 
 import React from "react";
 import { Link, useLocation } from "react-router";
-import {
-  User,
-  Lock,
-  Calendar,
-  UserPlus,
-  ListOrdered,
-  Printer,
-  Bell,
-  ShieldCheck,
-  LogOut,
-} from "lucide-react";
+import { LogOut } from "lucide-react";
+import { AnimatedIcon, type EloviraIconKey } from "@elovira/ui/icons";
 import { PageHeader } from "@/components/common/PageHeader";
 import { cn } from "@/lib/utils";
 
@@ -25,46 +16,46 @@ interface Props {
   children: React.ReactNode;
 }
 
-const SETTINGS_TABS = [
+const SETTINGS_TABS: ReadonlyArray<{ title: string; path: string; iconKey: EloviraIconKey }> = [
   {
     title: "Profile Settings",
     path: "/receptionist-profile-settings",
-    icon: User,
+    iconKey: "users",
   },
   {
     title: "Change Password",
     path: "/receptionist-password-settings",
-    icon: Lock,
+    iconKey: "security",
   },
   {
     title: "Appointment Preferences",
     path: "/receptionist-appointment-preferences",
-    icon: Calendar,
+    iconKey: "appointments",
   },
   {
     title: "Patient Registration",
     path: "/receptionist-registration-preferences",
-    icon: UserPlus,
+    iconKey: "patients",
   },
   {
     title: "Queue Preferences",
     path: "/receptionist-queue-preferences",
-    icon: ListOrdered,
+    iconKey: "queue",
   },
   {
     title: "Printer Settings",
     path: "/receptionist-printer-settings",
-    icon: Printer,
+    iconKey: "printer",
   },
   {
     title: "Notifications",
     path: "/receptionist-notification-settings",
-    icon: Bell,
+    iconKey: "notifications",
   },
   {
     title: "Security",
     path: "/receptionist-security-settings",
-    icon: ShieldCheck,
+    iconKey: "roles",
   },
 ];
 
@@ -89,7 +80,6 @@ export const ReceptionistSettingsLayout: React.FC<Props> = ({ children }) => {
             <div className="lg:col-span-3">
               <nav className="flex flex-col space-y-1">
                 {SETTINGS_TABS.map((tab) => {
-                  const IconComponent = tab.icon;
                   const isActive = currentPath === tab.path;
                   return (
                     <Link
@@ -98,18 +88,11 @@ export const ReceptionistSettingsLayout: React.FC<Props> = ({ children }) => {
                       className={cn(
                         "flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-xs transition-colors",
                         isActive
-                          ? "bg-primary text-white font-semibold shadow-xs"
+                          ? "bg-primary/10 text-primary border border-primary/25 font-semibold shadow-xs"
                           : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60"
                       )}
                     >
-                      <IconComponent
-                        className={cn(
-                          "h-4 w-4 flex-shrink-0",
-                          isActive
-                            ? "text-white"
-                            : "text-slate-500 dark:text-slate-400"
-                        )}
-                      />
+                      <AnimatedIcon name={tab.iconKey} size={18} active={isActive} />
                       <span>{tab.title}</span>
                     </Link>
                   );

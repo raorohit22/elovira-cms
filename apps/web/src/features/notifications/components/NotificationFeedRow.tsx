@@ -5,6 +5,7 @@
 
 import { Archive, Check, Clock, ExternalLink, MailOpen, Trash2 } from 'lucide-react';
 import { Badge, Button, Checkbox } from '@elovira/ui';
+import { AnimatedIcon } from '@elovira/ui/icons';
 import type { NotificationCenterItem } from '@elovira/contracts';
 import { cn } from '@/lib/utils';
 import type { AuthUser } from '@/store/auth';
@@ -44,13 +45,13 @@ export function NotificationFeedRow({
 }: NotificationFeedRowProps) {
   const catMeta = CATEGORY_META[item.category] || CATEGORY_META.system;
   const prioMeta = PRIORITY_META[item.priority] || PRIORITY_META.normal;
-  const CatIcon = catMeta.icon;
   const isUnread = item.status === 'unread' || !item.isRead;
   const nav = resolveSafeNotificationNavigation(item, user);
 
   return (
     <div
       data-testid={`notification-row-${item.id}`}
+      data-icon-trigger="true"
       className={cn(
         'group flex items-start gap-2.5 border-b border-border px-[var(--density-card-p,0.875rem)] py-[var(--density-toolbar-py,0.5rem)] transition-colors cursor-pointer',
         isActiveDetail
@@ -81,7 +82,7 @@ export function NotificationFeedRow({
           catMeta.tintClass,
         )}
       >
-        <CatIcon className="h-4 w-4" />
+        <AnimatedIcon name={catMeta.iconKey} size={20} />
       </div>
 
       <div className="flex-1 min-w-0 space-y-1">

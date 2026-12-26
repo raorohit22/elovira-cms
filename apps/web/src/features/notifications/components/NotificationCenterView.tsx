@@ -7,7 +7,6 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import {
   Archive,
-  Bell,
   Check,
   CheckCheck,
   MailOpen,
@@ -38,6 +37,7 @@ import {
   TabsTrigger,
   toast,
 } from '@elovira/ui';
+import { AnimatedIcon } from '@elovira/ui/icons';
 import type {
   NotificationBulkAction,
   NotificationCategory,
@@ -346,7 +346,7 @@ export function NotificationCenterView() {
       ) : items.length === 0 ? (
         <div className="py-10 px-4">
           <EmptyState
-            icon={<Bell className="h-5 w-5" />}
+            icon={<AnimatedIcon name="notifications" size={32} />}
             title={hasActiveFilters ? 'No matching notifications' : 'No notifications here'}
             description={
               hasActiveFilters

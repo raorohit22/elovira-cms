@@ -4,17 +4,8 @@
  */
 
 import React, { useState } from 'react';
-import {
-  Activity,
-  AlertTriangle,
-  Globe,
-  Laptop,
-  Lock,
-  ShieldAlert,
-  ShieldCheck,
-  Users,
-} from 'lucide-react';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, LoadingState, StatusBadge } from '@elovira/ui';
+import { AnimatedIcon, type EloviraIconKey } from '@elovira/ui/icons';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useSecurityDashboardQuery } from '../hooks/useSecurityCenter';
 import { formatSecurityClassificationLabel, formatSecurityScopeLabel } from '@/lib/display-labels';
@@ -30,15 +21,15 @@ export const SecurityOverviewView: React.FC = () => {
 
   const metrics = data?.metrics;
 
-  const cards = [
-    { label: 'Active Users', value: metrics?.totalActiveUsers ?? 0, icon: Users, tone: 'text-primary' },
-    { label: 'Active Sessions', value: metrics?.activeSessions ?? 0, icon: Activity, tone: 'text-emerald-600' },
-    { label: 'Unique IPs (30d)', value: metrics?.uniqueIpAddresses ?? 0, icon: Globe, tone: 'text-sky-600' },
-    { label: 'Logins Today', value: metrics?.successfulLoginsToday ?? 0, icon: ShieldCheck, tone: 'text-emerald-600' },
-    { label: 'Failed Logins Today', value: metrics?.failedLoginsToday ?? 0, icon: AlertTriangle, tone: 'text-amber-600' },
-    { label: 'Blocked IP Rules', value: metrics?.blockedIpRules ?? 0, icon: Lock, tone: 'text-rose-600' },
-    { label: 'Open Suspicious Events', value: metrics?.suspiciousEventsOpen ?? 0, icon: ShieldAlert, tone: 'text-rose-600' },
-    { label: 'Untrusted Devices', value: metrics?.untrustedDevices ?? 0, icon: Laptop, tone: 'text-amber-600' },
+  const cards: ReadonlyArray<{ label: string; value: number; iconKey: EloviraIconKey }> = [
+    { label: 'Active Users', value: metrics?.totalActiveUsers ?? 0, iconKey: 'users' },
+    { label: 'Active Sessions', value: metrics?.activeSessions ?? 0, iconKey: 'attendance' },
+    { label: 'Unique IPs (30d)', value: metrics?.uniqueIpAddresses ?? 0, iconKey: 'globe' },
+    { label: 'Logins Today', value: metrics?.successfulLoginsToday ?? 0, iconKey: 'security' },
+    { label: 'Failed Logins Today', value: metrics?.failedLoginsToday ?? 0, iconKey: 'expiry_alerts' },
+    { label: 'Blocked IP Rules', value: metrics?.blockedIpRules ?? 0, iconKey: 'delete_requests' },
+    { label: 'Open Suspicious Events', value: metrics?.suspiciousEventsOpen ?? 0, iconKey: 'critical_alerts' },
+    { label: 'Untrusted Devices', value: metrics?.untrustedDevices ?? 0, iconKey: 'assets' },
   ];
 
   return (
@@ -52,20 +43,17 @@ export const SecurityOverviewView: React.FC = () => {
         <div className="space-y-5">
           {/* Metric KPIs */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {cards.map((c) => {
-              const Icon = c.icon;
-              return (
-                <Card key={c.label} className="rounded-xs border-border shadow-xs">
-                  <CardContent className="p-3.5 flex items-center justify-between gap-2">
-                    <div>
-                      <p className="text-[11px] font-medium text-muted-foreground">{c.label}</p>
-                      <p className="text-xl font-bold text-foreground mt-0.5">{c.value}</p>
-                    </div>
-                    <Icon className={`h-5 w-5 ${c.tone} opacity-80`} />
-                  </CardContent>
-                </Card>
-              );
-            })}
+            {cards.map((c) => (
+              <Card key={c.label} data-icon-trigger="true" className="rounded-xs border-border shadow-xs">
+                <CardContent className="p-3.5 flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-medium text-muted-foreground">{c.label}</p>
+                    <p className="text-xl font-bold text-foreground mt-0.5">{c.value}</p>
+                  </div>
+                  <AnimatedIcon name={c.iconKey} size={24} />
+                </CardContent>
+              </Card>
+            ))}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

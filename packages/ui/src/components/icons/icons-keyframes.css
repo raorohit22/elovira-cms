@@ -1,0 +1,128 @@
+/* ==========================================================================
+   ELOVIRA ANIMATED ICONS — KEYFRAMES & PART MOTION BINDINGS
+   GPU-composited animations triggered strictly via custom-property switches.
+   ========================================================================== */
+
+@keyframes elv-float-soft {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -1.5px, 0); }
+}
+
+@keyframes elv-stagger-lift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  45% { transform: translate3d(0, -1.8px, 0); }
+}
+
+@keyframes elv-rock-pendulum {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-7deg); }
+  70% { transform: rotate(5deg); }
+}
+
+@keyframes elv-clock-sweep {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes elv-stroke-draw {
+  0% { stroke-dashoffset: var(--elv-dash, 28); opacity: 0.35; }
+  48%, 78% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: calc(var(--elv-dash, 28) * -1); opacity: 0.4; }
+}
+
+@keyframes elv-pulse-node {
+  0%, 100% { transform: scale(1); opacity: 0.92; }
+  40% { transform: scale(1.24); opacity: 1; }
+}
+
+@keyframes elv-capsule-lift {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(1px, -2px, 0) rotate(-6deg); }
+}
+
+@keyframes elv-folder-fan {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -2.2px, 0); }
+}
+
+@keyframes elv-heartbeat-double {
+  0%, 44%, 100% { transform: scale(1); }
+  14% { transform: scale(1.12); }
+  24% { transform: scale(0.98); }
+  33% { transform: scale(1.07); }
+}
+
+@keyframes elv-scan-sweep {
+  0%, 100% { transform: translate3d(0, -3.5px, 0); opacity: 0.5; }
+  50% { transform: translate3d(0, 4.5px, 0); opacity: 1; }
+}
+
+@keyframes elv-spin-cw {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes elv-spin-ccw {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(-360deg); }
+}
+
+/* ---------------- Part Animation Slots (Static at Rest) ---------------- */
+
+.elv-anim-icon .elv-part-stroke-draw {
+  stroke-dasharray: var(--elv-dash, 28);
+  stroke-dashoffset: 0;
+  animation: var(--elv-kf-stroke, none) 1.65s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.elv-anim-icon .elv-part-float {
+  animation: var(--elv-kf-float, none) 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.elv-anim-icon .elv-part-rock {
+  animation: var(--elv-kf-rock, none) 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.elv-anim-icon .elv-part-clock-hand {
+  animation: var(--elv-kf-clock, none) 2.2s linear infinite;
+}
+
+.elv-anim-icon .elv-part-pulse {
+  animation: var(--elv-kf-pulse, none) 1.25s ease-in-out infinite;
+}
+
+.elv-anim-icon .elv-part-capsule {
+  animation: var(--elv-kf-capsule, none) 1.45s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.elv-anim-icon .elv-part-folder-fan {
+  animation: var(--elv-kf-folder, none) 1.45s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.elv-anim-icon .elv-part-heartbeat {
+  animation: var(--elv-kf-heartbeat, none) 1.6s ease-in-out infinite;
+}
+
+.elv-anim-icon .elv-part-scan {
+  animation: var(--elv-kf-scan, none) 1.7s ease-in-out infinite;
+}
+
+.elv-anim-icon .elv-part-spin {
+  animation: var(--elv-kf-spin, none) 3.4s linear infinite;
+}
+
+.elv-anim-icon .elv-part-spin-reverse {
+  animation: var(--elv-kf-spin-rev, none) 3.4s linear infinite;
+}
+
+.elv-anim-icon .elv-part-stagger-1 {
+  animation: var(--elv-kf-stagger, none) 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0ms infinite;
+}
+
+.elv-anim-icon .elv-part-stagger-2 {
+  animation: var(--elv-kf-stagger, none) 1.5s cubic-bezier(0.22, 1, 0.36, 1) 140ms infinite;
+}
+
+.elv-anim-icon .elv-part-stagger-3 {
+  animation: var(--elv-kf-stagger, none) 1.5s cubic-bezier(0.22, 1, 0.36, 1) 280ms infinite;
+}

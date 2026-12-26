@@ -6,7 +6,8 @@
 
 import React from "react";
 import { Link } from "react-router";
-import { CalendarClock, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { AnimatedIcon } from "@elovira/ui/icons";
 import {
   Card,
   CardHeader,
@@ -35,9 +36,9 @@ export const ExpiryAlertsWidget: React.FC = () => {
           <div className="py-8 text-center text-xs text-muted-foreground">No upcoming batch expirations.</div>
         ) : (
           alerts.slice(0, 6).map((item) => (
-            <div key={item.id} className="py-2.5 flex items-center justify-between gap-2 first:pt-0 last:pb-0 text-xs">
+            <div key={item.id} data-icon-trigger="true" className="py-2.5 flex items-center justify-between gap-2 first:pt-0 last:pb-0 text-xs">
               <div className="flex items-start gap-2 min-w-0">
-                <CalendarClock className="w-4 h-4 text-amber-500 mt-0.5 shrink-0" />
+                <AnimatedIcon name="expiry_alerts" size={18} />
                 <div className="min-w-0">
                   <p className="font-semibold truncate">{item.medicineName}</p>
                   <p className="text-[11px] text-muted-foreground">Batch {item.batchNumber} · Exp {item.expiryDate}</p>

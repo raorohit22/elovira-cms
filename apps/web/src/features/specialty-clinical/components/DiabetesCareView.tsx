@@ -7,7 +7,8 @@
 
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Droplet, Plus, UserCheck } from "lucide-react";
+import { Activity, Plus, UserCheck } from "lucide-react";
+import { AnimatedIcon } from "@elovira/ui/icons";
 import {
   Button, Input, Badge, Modal, Label,
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -134,9 +135,9 @@ export const DiabetesCareView: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-        <div className="flex items-center gap-2">
-          <Droplet className="h-5 w-5 text-primary" />
+      <div data-icon-trigger="true" className="flex flex-wrap items-center justify-between gap-2 rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+        <div className="flex items-center gap-2.5">
+          <AnimatedIcon name="blood_groups" size={26} />
           <div>
             <h5 className="text-sm font-bold">Diabetes Chronic Care & Glycemic Monitoring</h5>
             <p className="text-xs text-muted-foreground">HbA1c targets, preventive retinal/foot exams, and real-time capillary glucose flagging</p>

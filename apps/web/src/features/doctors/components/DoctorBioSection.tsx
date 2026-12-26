@@ -12,14 +12,8 @@
  */
 
 import React, { useState } from "react";
-import {
-  ChevronDown,
-  ChevronUp,
-  GraduationCap,
-  Award,
-  ShieldCheck,
-  FileText,
-} from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { AnimatedIcon } from "@elovira/ui/icons";
 import {
   Card,
   CardHeader,
@@ -46,10 +40,10 @@ export const DoctorBioSection: React.FC<DoctorBioSectionProps> = ({
   return (
     <div className="space-y-4">
       {/* Short Bio Card */}
-      <Card className="rounded-sm shadow-xs border-slate-200 dark:border-slate-800 p-0 gap-0 overflow-hidden bg-white dark:bg-slate-900">
+      <Card data-icon-trigger="true" className="rounded-sm shadow-xs border-slate-200 dark:border-slate-800 p-0 gap-0 overflow-hidden bg-white dark:bg-slate-900">
         <CardHeader className="p-4 sm:p-5 pb-0">
           <CardTitle className="text-base font-semibold text-slate-900 dark:text-slate-100 m-0 flex items-center gap-2">
-            <FileText className="w-4 h-4 text-primary" />
+            <AnimatedIcon name="clinical_notes" size={18} />
             Short Bio
           </CardTitle>
         </CardHeader>
@@ -83,10 +77,10 @@ export const DoctorBioSection: React.FC<DoctorBioSectionProps> = ({
       </Card>
 
       {/* Education Information Card */}
-      <Card className="rounded-sm shadow-xs border-slate-200 dark:border-slate-800 p-0 gap-0 overflow-hidden bg-white dark:bg-slate-900">
+      <Card data-icon-trigger="true" className="rounded-sm shadow-xs border-slate-200 dark:border-slate-800 p-0 gap-0 overflow-hidden bg-white dark:bg-slate-900">
         <CardHeader className="p-4 sm:p-5 pb-0">
           <CardTitle className="text-base font-semibold text-slate-900 dark:text-slate-100 m-0 flex items-center gap-2">
-            <GraduationCap className="w-4 h-4 text-primary" />
+            <AnimatedIcon name="qualifications" size={18} />
             Education Information
           </CardTitle>
         </CardHeader>
@@ -122,10 +116,10 @@ export const DoctorBioSection: React.FC<DoctorBioSectionProps> = ({
       </Card>
 
       {/* Awards & Recognition Card */}
-      <Card className="rounded-sm shadow-xs border-slate-200 dark:border-slate-800 p-0 gap-0 overflow-hidden bg-white dark:bg-slate-900">
+      <Card data-icon-trigger="true" className="rounded-sm shadow-xs border-slate-200 dark:border-slate-800 p-0 gap-0 overflow-hidden bg-white dark:bg-slate-900">
         <CardHeader className="p-4 sm:p-5 pb-0">
           <CardTitle className="text-base font-semibold text-slate-900 dark:text-slate-100 m-0 flex items-center gap-2">
-            <Award className="w-4 h-4 text-primary" />
+            <AnimatedIcon name="specialties" size={18} />
             Awards & Recognition
           </CardTitle>
         </CardHeader>
@@ -147,8 +141,8 @@ export const DoctorBioSection: React.FC<DoctorBioSectionProps> = ({
                 ]
             ).map((award, idx) => (
               <div key={idx} className="flex items-start gap-2.5">
-                <span className="p-1 rounded-sm bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">
-                  <Award className="w-4 h-4" />
+                <span className="p-1 rounded-sm bg-amber-50 dark:bg-amber-950/40 shrink-0 mt-0.5">
+                  <AnimatedIcon name="specialties" size={18} />
                 </span>
                 <div>
                   <h6 className="text-sm font-semibold text-slate-900 dark:text-slate-100 m-0">
@@ -165,10 +159,10 @@ export const DoctorBioSection: React.FC<DoctorBioSectionProps> = ({
       </Card>
 
       {/* Certifications Card */}
-      <Card className="rounded-sm shadow-xs border-slate-200 dark:border-slate-800 p-0 gap-0 overflow-hidden bg-white dark:bg-slate-900">
+      <Card data-icon-trigger="true" className="rounded-sm shadow-xs border-slate-200 dark:border-slate-800 p-0 gap-0 overflow-hidden bg-white dark:bg-slate-900">
         <CardHeader className="p-4 sm:p-5 pb-0">
           <CardTitle className="text-base font-semibold text-slate-900 dark:text-slate-100 m-0 flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-primary" />
+            <AnimatedIcon name="roles" size={18} />
             Certifications
           </CardTitle>
         </CardHeader>
@@ -182,8 +176,8 @@ export const DoctorBioSection: React.FC<DoctorBioSectionProps> = ({
                 ]
             ).map((cert, idx) => (
               <div key={idx} className="flex items-center gap-2.5">
-                <span className="p-1 rounded-sm bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 shrink-0">
-                  <ShieldCheck className="w-4 h-4" />
+                <span className="p-1 rounded-sm bg-emerald-50 dark:bg-emerald-950/40 shrink-0">
+                  <AnimatedIcon name="roles" size={18} />
                 </span>
                 <p className="text-sm font-medium text-slate-800 dark:text-slate-200 m-0">
                   {typeof cert === "string" ? cert : cert.title}

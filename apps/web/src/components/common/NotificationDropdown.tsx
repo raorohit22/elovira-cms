@@ -7,7 +7,6 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
   ArrowRight,
-  Bell,
   Check,
   CheckCheck,
   Clock,
@@ -28,6 +27,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@elovira/ui';
+import { AnimatedIcon } from '@elovira/ui/icons';
 import type { NotificationFeedTab } from '@elovira/contracts';
 import {
   EMPTY_NOTIFICATION_SUMMARY,
@@ -92,7 +92,7 @@ export function NotificationDropdown() {
           }
           className="relative border border-[var(--topbar-control-border)] bg-[var(--topbar-control-bg)] text-[var(--topbar-fg)] hover:bg-[var(--topbar-hover-bg)] hover:text-[var(--topbar-hover-fg)] transition-colors"
         >
-          <Bell className="h-4 w-4" />
+          <AnimatedIcon name="notifications" size={20} active={unreadCount > 0} />
           {unreadCount > 0 && (
             <span
               data-testid="header-notifications-badge"
@@ -206,7 +206,7 @@ export function NotificationDropdown() {
           ) : items.length === 0 ? (
             <div className="py-6 px-4">
               <EmptyState
-                icon={<Bell className="h-5 w-5" />}
+                icon={<AnimatedIcon name="notifications" size={28} />}
                 title="You are all caught up"
                 description={
                   activeTab === 'all'
@@ -219,13 +219,13 @@ export function NotificationDropdown() {
             items.map((item) => {
               const catMeta = CATEGORY_META[item.category] || CATEGORY_META.system;
               const prioMeta = PRIORITY_META[item.priority] || PRIORITY_META.normal;
-              const CatIcon = catMeta.icon;
               const nav = resolveSafeNotificationNavigation(item, user);
               const isUnread = item.status === 'unread' || !item.isRead;
 
               return (
                 <div
                   key={item.id}
+                  data-icon-trigger="true"
                   className={cn(
                     'px-[var(--density-card-p,0.875rem)] py-[var(--density-toolbar-py,0.5rem)] transition-colors hover:bg-muted/40',
                     isUnread ? 'bg-primary/[0.04]' : 'bg-card',
@@ -239,7 +239,7 @@ export function NotificationDropdown() {
                         catMeta.tintClass,
                       )}
                     >
-                      <CatIcon className="h-4 w-4" />
+                      <AnimatedIcon name={catMeta.iconKey} size={20} />
                     </div>
 
                     <div className="flex-1 min-w-0 space-y-1">

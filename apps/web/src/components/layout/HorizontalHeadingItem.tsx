@@ -14,6 +14,7 @@ import {
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { ChevronDown, MoreHorizontal } from 'lucide-react';
+import { NavAnimatedIcon } from '@/components/common/NavAnimatedIcon';
 import { MOTION_CLASSES } from '@/config/motion';
 import type { NavDensity } from '@/features/layout-engine/layout-config';
 import { hasActiveDescendant, isNavPathMatch } from '@/lib/navigation-active';
@@ -173,7 +174,14 @@ export function HorizontalHeadingItem({
     }
   };
 
-  const Icon = isOverflowTrigger ? MoreHorizontal : showNavIcons ? item.icon : undefined;
+  const renderHeadingIcon = () => {
+    if (isOverflowTrigger) {
+      return <MoreHorizontal className="h-3.5 w-3.5 shrink-0" />;
+    }
+    return showNavIcons ? (
+      <NavAnimatedIcon item={item} size={18} active={isActive} fallbackClassName="h-3.5 w-3.5 shrink-0" />
+    ) : null;
+  };
   const triggerClass = cn(
     MOTION_CLASSES.navRow,
     'flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-xs whitespace-nowrap shrink-0',
@@ -203,7 +211,7 @@ export function HorizontalHeadingItem({
             onKeyDown={handleTriggerKeyDown}
             className={triggerClass}
           >
-            {Icon && <Icon className="h-3.5 w-3.5 shrink-0" />}
+            {renderHeadingIcon()}
             <span>{item.title}</span>
             {showNavBadges && item.badge && (
               <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[var(--sidebar-group-active-bg)] text-[var(--sidebar-group-active-fg)]">
@@ -263,7 +271,7 @@ export function HorizontalHeadingItem({
           onKeyDown={handleLinkKeyDown}
           className={triggerClass}
         >
-          {Icon && <Icon className="h-3.5 w-3.5 shrink-0" />}
+          {renderHeadingIcon()}
           <span>{item.title}</span>
           {showNavBadges && item.badge && (
             <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-primary/15 text-primary">

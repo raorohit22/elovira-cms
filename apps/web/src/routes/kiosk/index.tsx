@@ -6,7 +6,8 @@
 
 import { Link } from "react-router";
 import { useEffect, useState } from "react";
-import { CheckCircle2, Monitor, Printer, Ticket } from "lucide-react";
+import { Printer } from "lucide-react";
+import { AnimatedIcon } from "@elovira/ui/icons";
 import {
   Button,
   Card,
@@ -96,7 +97,7 @@ export default function SelfCheckInKioskPage() {
           </div>
           <Button asChild variant="outline" size="sm" className="text-xs gap-1.5">
             <Link to={"/queue-display" as never}>
-              <Monitor className="w-3.5 h-3.5" /> Lobby TV
+              <AnimatedIcon name="queue" size={16} /> Lobby TV
             </Link>
           </Button>
         </div>
@@ -105,7 +106,9 @@ export default function SelfCheckInKioskPage() {
           <CardContent className="p-6">
             {ticket ? (
               <div className="text-center space-y-4 py-4">
-                <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto no-print" />
+                <div className="mx-auto w-fit no-print">
+                  <AnimatedIcon name="kiosk" size={48} animationMode="always" />
+                </div>
                 <p className="text-xs uppercase tracking-wider text-slate-500 font-semibold">
                   Your Queue Token
                 </p>
@@ -174,7 +177,7 @@ export default function SelfCheckInKioskPage() {
                 </div>
 
                 <Button type="submit" disabled={submitting} className="w-full h-11 bg-primary text-white text-sm font-semibold gap-2">
-                  <Ticket className="w-4 h-4" />
+                  <AnimatedIcon name="kiosk" size={18} />
                   {submitting ? "Checking In..." : "Issue Queue Token"}
                 </Button>
               </form>

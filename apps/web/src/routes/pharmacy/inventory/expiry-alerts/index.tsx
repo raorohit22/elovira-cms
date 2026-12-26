@@ -7,7 +7,8 @@
 
 import { useNavigate } from "react-router";
 import { useState, useMemo } from "react";
-import { Package, XCircle, AlertTriangle, CalendarClock, DollarSign } from "lucide-react";
+import { Package } from "lucide-react";
+import { AnimatedIcon } from "@elovira/ui/icons";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button, toast } from "@elovira/ui";
 import { ExpiryAlertsTableView } from "@/features/inventory/components/ExpiryAlertsTableView";
@@ -99,45 +100,45 @@ function ExpiryAlertsPage() {
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
+        <div data-icon-trigger="true" className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
           <div>
             <p className="text-xs text-slate-500 font-medium mb-1">Expired</p>
             <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{expiredCount}</h2>
           </div>
-          <div className="w-10 h-10 rounded-xs border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-            <XCircle className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xs border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 flex items-center justify-center shrink-0">
+            <AnimatedIcon name="critical_alerts" size={22} />
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
+        <div data-icon-trigger="true" className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
           <div>
             <p className="text-xs text-slate-500 font-medium mb-1">Expiring in 7 Days</p>
             <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{expiring7Days}</h2>
           </div>
-          <div className="w-10 h-10 rounded-xs border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-            <AlertTriangle className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xs border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 flex items-center justify-center shrink-0">
+            <AnimatedIcon name="expiry_alerts" size={22} />
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
+        <div data-icon-trigger="true" className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
           <div>
             <p className="text-xs text-slate-500 font-medium mb-1">Expiring in 30 Days</p>
             <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{expiring30Days}</h2>
           </div>
-          <div className="w-10 h-10 rounded-xs border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-            <CalendarClock className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xs border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 flex items-center justify-center shrink-0">
+            <AnimatedIcon name="working_hours" size={22} />
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
+        <div data-icon-trigger="true" className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
           <div>
             <p className="text-xs text-slate-500 font-medium mb-1">Value at Risk</p>
             <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
               ${totalValueAtRisk.toLocaleString("en-US", { maximumFractionDigits: 0 })}
             </h2>
           </div>
-          <div className="w-10 h-10 rounded-xs border border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-            <DollarSign className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xs border border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 flex items-center justify-center shrink-0">
+            <AnimatedIcon name="accounts" size={22} />
           </div>
         </div>
       </div>

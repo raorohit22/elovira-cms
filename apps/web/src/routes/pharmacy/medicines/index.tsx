@@ -6,7 +6,8 @@
 
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, Pill, Plus, XCircle } from "lucide-react";
+import { Plus } from "lucide-react";
+import { AnimatedIcon } from "@elovira/ui/icons";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { PageHeader } from "@/components/common/PageHeader";
 import { PermissionGate } from "@/components/auth/PermissionGate";
@@ -145,33 +146,33 @@ function MedicinesPage() {
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-between">
+        <div data-icon-trigger="true" className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-between">
           <div>
             <p className="text-xs text-slate-500 font-medium mb-1">Total Medicines</p>
             <h2 className="text-2xl font-bold">{activeCount}</h2>
           </div>
-          <div className="w-10 h-10 rounded-xs border border-primary/30 bg-primary/5 text-primary flex items-center justify-center"><Pill className="w-5 h-5" /></div>
+          <div className="w-10 h-10 rounded-xs border border-primary/30 bg-primary/5 flex items-center justify-center"><AnimatedIcon name="pharmacy" size={22} /></div>
         </div>
-        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-between">
+        <div data-icon-trigger="true" className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-between">
           <div>
             <p className="text-xs text-slate-500 font-medium mb-1">In Stock</p>
             <h2 className="text-2xl font-bold">{inStockCount}</h2>
           </div>
-          <div className="w-10 h-10 rounded-xs border border-emerald-300 bg-emerald-50 text-emerald-600 flex items-center justify-center"><CheckCircle2 className="w-5 h-5" /></div>
+          <div className="w-10 h-10 rounded-xs border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center"><AnimatedIcon name="inventory" size={22} /></div>
         </div>
-        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-between">
+        <div data-icon-trigger="true" className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-between">
           <div>
             <p className="text-xs text-slate-500 font-medium mb-1">Low Stock</p>
             <h2 className="text-2xl font-bold">{lowStockCount}</h2>
           </div>
-          <div className="w-10 h-10 rounded-xs border border-amber-300 bg-amber-50 text-amber-600 flex items-center justify-center"><AlertTriangle className="w-5 h-5" /></div>
+          <div className="w-10 h-10 rounded-xs border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 flex items-center justify-center"><AnimatedIcon name="expiry_alerts" size={22} /></div>
         </div>
-        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-between">
+        <div data-icon-trigger="true" className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-between">
           <div>
             <p className="text-xs text-slate-500 font-medium mb-1">Out of Stock</p>
             <h2 className="text-2xl font-bold">{outOfStockCount}</h2>
           </div>
-          <div className="w-10 h-10 rounded-xs border border-rose-300 bg-rose-50 text-rose-600 flex items-center justify-center"><XCircle className="w-5 h-5" /></div>
+          <div className="w-10 h-10 rounded-xs border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 flex items-center justify-center"><AnimatedIcon name="critical_alerts" size={22} /></div>
         </div>
       </div>
 

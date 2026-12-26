@@ -6,7 +6,8 @@
 
 import React from "react";
 import { Link } from "react-router";
-import { Building2, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { AnimatedIcon } from "@elovira/ui/icons";
 import {
   Badge,
   Card,
@@ -39,9 +40,9 @@ export const SuppliersOverviewWidget: React.FC = () => {
           <div className="py-8 text-center text-muted-foreground">No suppliers configured.</div>
         ) : (
           suppliers.map((sup) => (
-            <div key={sup.id} className="py-2.5 flex items-center justify-between gap-2 first:pt-0 last:pb-0">
+            <div key={sup.id} data-icon-trigger="true" className="py-2.5 flex items-center justify-between gap-2 first:pt-0 last:pb-0">
               <div className="flex items-center gap-2 min-w-0">
-                <Building2 className="w-4 h-4 text-primary shrink-0" />
+                <AnimatedIcon name="suppliers" size={18} />
                 <div className="min-w-0">
                   <p className="font-semibold truncate">{sup.companyName}</p>
                   <p className="text-[11px] text-muted-foreground">{formatCategoryLabel(sup.category)} · {formatMachineLabel(sup.tier)}</p>

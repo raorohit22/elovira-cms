@@ -16,7 +16,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@elovira/ui';
-import { UserCircle, LogOut } from 'lucide-react';
+import { LogOut } from 'lucide-react';
+import { AnimatedIcon } from '@elovira/ui/icons';
 import { useMyProfile } from '@/lib/hooks/use-iam-profile';
 import { formatUserRolesLabel } from '@/lib/role-display';
 import { useAuthStore } from '@/store/auth';
@@ -87,7 +88,7 @@ export function ProfileDropdown() {
           className="cursor-pointer py-2 focus:bg-[var(--color-muted)] focus:text-[var(--color-foreground)]"
         >
           <Link to="/setup/profile" data-testid="profile-dropdown-my-profile" className="flex items-center gap-2 w-full">
-            <UserCircle className="h-4 w-4" />
+            <AnimatedIcon name="attendance" size={18} />
             <span>My Profile</span>
           </Link>
         </DropdownMenuItem>

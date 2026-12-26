@@ -1,95 +1,13 @@
 /**
- * @fileoverview Lucide Icon Mapping Helper for Enterprise Masters Registry
+ * @fileoverview Animated Icon Mapping Helper for Enterprise Masters Registry
  * @module features/masters/utils/master-icon-map
  */
 
-import {
-  Award,
-  BadgeCheck,
-  Ban,
-  Briefcase,
-  Building,
-  Building2,
-  CalendarCheck,
-  Coins,
-  CreditCard,
-  Database,
-  Droplets,
-  FileHeart,
-  Flag,
-  FlaskConical,
-  FolderKanban,
-  Globe,
-  GraduationCap,
-  Layers,
-  Map,
-  MapPin,
-  Package,
-  PackageCheck,
-  Percent,
-  Pill,
-  Receipt,
-  Route,
-  Scale,
-  Scan,
-  Shield,
-  ShieldAlert,
-  Sliders,
-  Stethoscope,
-  Syringe,
-  Tags,
-  TestTube2,
-  Thermometer,
-  Truck,
-  UserCheck,
-  Warehouse,
-  type LucideIcon,
-} from 'lucide-react';
+import type { EloviraIconKey } from '@elovira/ui/icons';
+import { resolveMasterEntryAnimatedIconKey } from '@/config/animated-icon-map';
 
-const ICON_REGISTRY: Record<string, LucideIcon> = {
-  Award,
-  BadgeCheck,
-  Ban,
-  Briefcase,
-  Building,
-  Building2,
-  CalendarCheck,
-  Coins,
-  CreditCard,
-  Database,
-  Droplets,
-  FileHeart,
-  Flag,
-  FlaskConical,
-  FolderKanban,
-  Globe,
-  GraduationCap,
-  Layers,
-  Map,
-  MapPin,
-  Package,
-  PackageCheck,
-  Percent,
-  Pill,
-  Receipt,
-  Route,
-  Scale,
-  Scan,
-  Shield,
-  ShieldAlert,
-  Sliders,
-  Stethoscope,
-  Syringe,
-  Tags,
-  TestTube2,
-  Thermometer,
-  Truck,
-  UserCheck,
-  Warehouse,
-};
-
-/** Resolves a Lucide icon component from the backend registry icon identifier cleanly. */
-export function resolveMasterIcon(iconName?: string): LucideIcon {
-  if (!iconName) return Database;
-  return ICON_REGISTRY[iconName] || Database;
+/** Resolves the proprietary Elovira animated icon key for a Masters catalog entry. */
+export function resolveMasterIcon(masterKey?: string): EloviraIconKey {
+  if (!masterKey) return 'masters';
+  return resolveMasterEntryAnimatedIconKey(masterKey) ?? 'masters';
 }

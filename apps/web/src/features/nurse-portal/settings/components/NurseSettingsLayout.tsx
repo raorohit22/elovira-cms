@@ -7,16 +7,8 @@
 
 import React from "react";
 import { Link, useLocation } from "react-router";
-import {
-  User,
-  Lock,
-  HeartPulse,
-  FileText,
-  Calendar,
-  Bell,
-  ShieldCheck,
-  LogOut,
-} from "lucide-react";
+import { LogOut } from "lucide-react";
+import { AnimatedIcon, type EloviraIconKey } from "@elovira/ui/icons";
 import { PageHeader } from "@/components/common/PageHeader";
 import { cn } from "@/lib/utils";
 
@@ -24,41 +16,41 @@ interface Props {
   children: React.ReactNode;
 }
 
-const SETTINGS_TABS = [
+const SETTINGS_TABS: ReadonlyArray<{ title: string; path: string; iconKey: EloviraIconKey }> = [
   {
     title: "Profile Settings",
     path: "/nurse-profile-settings",
-    icon: User,
+    iconKey: "users",
   },
   {
     title: "Change Password",
     path: "/nurse-password-settings",
-    icon: Lock,
+    iconKey: "security",
   },
   {
     title: "Patient Care",
     path: "/nurse-patient-care-preferences",
-    icon: HeartPulse,
+    iconKey: "vitals",
   },
   {
     title: "Nursing Notes",
     path: "/nurse-notes-preferences",
-    icon: FileText,
+    iconKey: "clinical_notes",
   },
   {
     title: "Shift & Task",
     path: "/nurse-shift-task-preferences",
-    icon: Calendar,
+    iconKey: "duty_roster",
   },
   {
     title: "Notifications",
     path: "/nurse-notification-settings",
-    icon: Bell,
+    iconKey: "notifications",
   },
   {
     title: "Security",
     path: "/nurse-security-settings",
-    icon: ShieldCheck,
+    iconKey: "roles",
   },
 ];
 
@@ -83,7 +75,6 @@ export const NurseSettingsLayout: React.FC<Props> = ({ children }) => {
             <div className="lg:col-span-3">
               <nav className="flex flex-col space-y-1">
                 {SETTINGS_TABS.map((tab) => {
-                  const IconComponent = tab.icon;
                   const isActive = currentPath === tab.path;
                   return (
                     <Link
@@ -92,18 +83,11 @@ export const NurseSettingsLayout: React.FC<Props> = ({ children }) => {
                       className={cn(
                         "flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-xs transition-colors",
                         isActive
-                          ? "bg-primary text-white font-semibold shadow-xs"
+                          ? "bg-primary/10 text-primary border border-primary/25 font-semibold shadow-xs"
                           : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60"
                       )}
                     >
-                      <IconComponent
-                        className={cn(
-                          "h-4 w-4 flex-shrink-0",
-                          isActive
-                            ? "text-white"
-                            : "text-slate-500 dark:text-slate-400"
-                        )}
-                      />
+                      <AnimatedIcon name={tab.iconKey} size={18} active={isActive} />
                       <span>{tab.title}</span>
                     </Link>
                   );

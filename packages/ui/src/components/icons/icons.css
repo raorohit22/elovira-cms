@@ -1,0 +1,159 @@
+@import "./icons-keyframes.css";
+
+/* ==========================================================================
+   ELOVIRA PROPRIETARY ANIMATED ICON SYSTEM STYLESHEET
+   Royal Blue + Indigo brand tokens, isolated Light/Dark contrast rules,
+   and strict reduced-motion / calm resting-state enforcement.
+   ========================================================================== */
+
+:root,
+.light,
+[data-theme="light"],
+[data-bs-theme="light"] {
+  --elv-icon-blue-start: #3b82f6;
+  --elv-icon-blue-end: #2563eb;
+  --elv-icon-indigo-start: #6366f1;
+  --elv-icon-indigo-end: #4f46e5;
+  --elv-icon-teal-start: #14b8a6;
+  --elv-icon-teal-end: #0d9488;
+  --elv-icon-ink: #1e3a8a;
+  --elv-icon-ink-soft: #3b82f6;
+  --elv-icon-stroke-blue: #2563eb;
+  --elv-icon-stroke-indigo: #4f46e5;
+  --elv-icon-stroke-teal: #0d9488;
+  --elv-icon-surface: #dbeafe;
+  --elv-icon-surface-indigo: #e0e7ff;
+  --elv-icon-paper: #ffffff;
+  --elv-icon-cutout-border: #ffffff;
+  --elv-icon-on-accent: #ffffff;
+  --elv-icon-accent-glow: #99f6e4;
+}
+
+.dark,
+[data-bs-theme="dark"],
+[data-theme="dark"] {
+  --elv-icon-blue-start: #60a5fa;
+  --elv-icon-blue-end: #2563eb;
+  --elv-icon-indigo-start: #818cf8;
+  --elv-icon-indigo-end: #4f46e5;
+  --elv-icon-teal-start: #2dd4bf;
+  --elv-icon-teal-end: #0d9488;
+  --elv-icon-ink: #bfdbfe;
+  --elv-icon-ink-soft: #93c5fd;
+  --elv-icon-stroke-blue: #60a5fa;
+  --elv-icon-stroke-indigo: #a5b4fc;
+  --elv-icon-stroke-teal: #2dd4bf;
+  --elv-icon-surface: #1e2d5c;
+  --elv-icon-surface-indigo: #26235c;
+  --elv-icon-paper: #131c3d;
+  --elv-icon-cutout-border: #0c0d27;
+  --elv-icon-on-accent: #ffffff;
+  --elv-icon-accent-glow: #5eead4;
+}
+
+.elv-anim-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  overflow: visible;
+  vertical-align: middle;
+  --elv-kf-float: none;
+  --elv-kf-rock: none;
+  --elv-kf-stroke: none;
+  --elv-kf-clock: none;
+  --elv-kf-pulse: none;
+  --elv-kf-capsule: none;
+  --elv-kf-folder: none;
+  --elv-kf-stagger: none;
+  --elv-kf-heartbeat: none;
+  --elv-kf-scan: none;
+  --elv-kf-spin: none;
+  --elv-kf-spin-rev: none;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.elv-anim-icon * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.elv-anim-icon .elv-part-clock-pivot {
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+
+.elv-anim-icon[data-active="true"] .elv-part-active-halo {
+  opacity: 0.95;
+  transform: scale(1.06);
+}
+
+.elv-part-active-halo {
+  opacity: 0.6;
+  transition:
+    opacity 200ms ease,
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---------------- Single Shared Playback Trigger ---------------- */
+
+:is(
+  .elv-anim-icon[data-animation="always"],
+  .elv-anim-icon[data-animating="true"],
+  .elv-anim-icon[data-animation="active"][data-active="true"],
+  .elv-anim-icon[data-animation="hover"]:hover,
+  .elv-anim-icon[data-animation="hover"]:active,
+  a:hover .elv-anim-icon[data-animation="hover"],
+  a:focus-visible .elv-anim-icon[data-animation="hover"],
+  a:active .elv-anim-icon[data-animation="hover"],
+  button:hover .elv-anim-icon[data-animation="hover"],
+  button:focus-visible .elv-anim-icon[data-animation="hover"],
+  button:active .elv-anim-icon[data-animation="hover"],
+  .group:hover .elv-anim-icon[data-animation="hover"],
+  .group:focus-visible .elv-anim-icon[data-animation="hover"],
+  [role="button"]:hover .elv-anim-icon[data-animation="hover"],
+  [data-icon-trigger="true"]:hover .elv-anim-icon[data-animation="hover"]
+) {
+  --elv-kf-float: elv-float-soft;
+  --elv-kf-rock: elv-rock-pendulum;
+  --elv-kf-stroke: elv-stroke-draw;
+  --elv-kf-clock: elv-clock-sweep;
+  --elv-kf-pulse: elv-pulse-node;
+  --elv-kf-capsule: elv-capsule-lift;
+  --elv-kf-folder: elv-folder-fan;
+  --elv-kf-stagger: elv-stagger-lift;
+  --elv-kf-heartbeat: elv-heartbeat-double;
+  --elv-kf-scan: elv-scan-sweep;
+  --elv-kf-spin: elv-spin-cw;
+  --elv-kf-spin-rev: elv-spin-ccw;
+}
+
+/* ---------------- Strict Accessibility / Reduced Motion ---------------- */
+
+.elv-anim-icon[data-animation="none"],
+.elv-anim-icon[data-animation="none"] *,
+.elv-anim-icon[data-reduced-motion="true"],
+.elv-anim-icon[data-reduced-motion="true"] *,
+html[data-motion="reduced"] .elv-anim-icon,
+html[data-motion="reduced"] .elv-anim-icon * {
+  --elv-kf-float: none;
+  --elv-kf-rock: none;
+  --elv-kf-stroke: none;
+  --elv-kf-clock: none;
+  --elv-kf-pulse: none;
+  --elv-kf-capsule: none;
+  --elv-kf-folder: none;
+  --elv-kf-stagger: none;
+  --elv-kf-heartbeat: none;
+  --elv-kf-scan: none;
+  --elv-kf-spin: none;
+  --elv-kf-spin-rev: none;
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .elv-anim-icon,
+  .elv-anim-icon * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

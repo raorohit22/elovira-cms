@@ -12,14 +12,8 @@
  */
 
 import React from "react";
-import {
-  TrendingUp,
-  TrendingDown,
-  DollarSign,
-  Percent,
-  ArrowUpRight,
-  ArrowDownRight,
-} from "lucide-react";
+import { ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { AnimatedIcon, type EloviraIconKey } from "@elovira/ui/icons";
 import type { ProfitLossKPICardData } from "../types/profit-loss";
 
 export interface ProfitLossStatsCardsProps {
@@ -29,33 +23,33 @@ export interface ProfitLossStatsCardsProps {
 export const ProfitLossStatsCards: React.FC<ProfitLossStatsCardsProps> = ({
   stats,
 }) => {
-  const getIcon = (scheme: string) => {
+  const getIconKey = (scheme: string): EloviraIconKey => {
     switch (scheme) {
       case "primary":
-        return <TrendingUp className="w-5 h-5 text-white" />;
+        return "accounts";
       case "success":
-        return <TrendingDown className="w-5 h-5 text-white" />;
+        return "expenses";
       case "warning":
-        return <DollarSign className="w-5 h-5 text-white" />;
+        return "reports";
       case "danger":
-        return <Percent className="w-5 h-5 text-white stroke-[2.5]" />;
+        return "taxes";
       default:
-        return <DollarSign className="w-5 h-5 text-white" />;
+        return "accounts";
     }
   };
 
   const getBadgeBg = (scheme: string) => {
     switch (scheme) {
       case "primary":
-        return "bg-primary border border-primary/20 shadow-xs";
+        return "bg-primary/10 border border-primary/20 shadow-xs";
       case "success":
-        return "bg-emerald-600 border border-emerald-700/20 shadow-xs";
+        return "bg-emerald-500/10 border border-emerald-500/20 shadow-xs";
       case "warning":
-        return "bg-amber-500 border border-amber-600/20 shadow-xs";
+        return "bg-amber-500/10 border border-amber-500/20 shadow-xs";
       case "danger":
-        return "bg-rose-500 border border-rose-600/20 shadow-xs";
+        return "bg-rose-500/10 border border-rose-500/20 shadow-xs";
       default:
-        return "bg-primary border border-primary/20 shadow-xs";
+        return "bg-primary/10 border border-primary/20 shadow-xs";
     }
   };
 
@@ -65,6 +59,7 @@ export const ProfitLossStatsCards: React.FC<ProfitLossStatsCardsProps> = ({
         return (
           <div
             key={index}
+            data-icon-trigger="true"
             className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex flex-col justify-between"
           >
             {/* Top row: Label, Amount and Circular Icon Badge */}
@@ -82,7 +77,7 @@ export const ProfitLossStatsCards: React.FC<ProfitLossStatsCardsProps> = ({
                   item.colorScheme
                 )} flex items-center justify-center flex-shrink-0`}
               >
-                {getIcon(item.colorScheme)}
+                <AnimatedIcon name={getIconKey(item.colorScheme)} size={24} />
               </div>
             </div>
 

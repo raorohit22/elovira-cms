@@ -3,39 +3,6 @@
  * @module config/navigation-sections-admin
  */
 
-import {
-  ArrowRightLeft,
-  BadgeInfo,
-  Banknote,
-  Bell,
-  Building,
-  Building2,
-  Cog,
-  Coins,
-  CreditCard,
-  Database,
-  FileBarChart,
-  FileText,
-  Globe,
-  Mail,
-  Mailbox,
-  MapPin,
-  Megaphone,
-  Monitor,
-  MonitorSmartphone,
-  Palette,
-  Settings,
-  Shield,
-  ShieldAlert,
-  ShieldCheck,
-  Ticket,
-  User,
-  UserCircle,
-  UserCog,
-  UserMinus,
-  Users,
-  Wallet,
-} from 'lucide-react';
 import type { NavSection } from '@/types/navigation';
 
 export const ADMIN_NAVIGATION_SECTIONS: readonly NavSection[] = [
@@ -43,27 +10,25 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly NavSection[] = [
     id: 'clinic_ops_billing',
     sectionTitle: 'Finance & Operations',
     items: [
-      { id: 'ops_locations', title: 'Clinic Locations', path: '/clinic/locations', icon: MapPin, requiredPermissions: ['clinic:branches:read'] },
-      { id: 'ops_services', title: 'Services & Tariffs', path: '/clinic/services', icon: UserCog, requiredPermissions: ['clinic:tariffs:read'] },
-      { id: 'ops_assets', title: 'Assets & Devices', path: '/clinic/assets', icon: Database, requiredPermissions: ['clinic:staff:read'] },
+      { id: 'ops_locations', title: 'Clinic Locations', path: '/clinic/locations', requiredPermissions: ['clinic:branches:read'] },
+      { id: 'ops_services', title: 'Services & Tariffs', path: '/clinic/services', requiredPermissions: ['clinic:tariffs:read'] },
+      { id: 'ops_assets', title: 'Assets & Devices', path: '/clinic/assets', requiredPermissions: ['clinic:staff:read'] },
       {
         id: 'fin_invoices',
         title: 'Invoices',
-        icon: FileText,
         children: [
           { id: 'inv_all', title: 'All Invoices', path: '/invoices', requiredPermissions: ['clinic:invoices:read'] },
           { id: 'inv_rec_pay', title: 'Front-Desk Payments', path: '/receptionist-payments', requiredPermissions: ['clinic:invoices:read'] },
         ],
       },
-      { id: 'fin_income', title: 'Income', path: '/income', icon: Banknote, requiredPermissions: ['clinic:finance:read'] },
-      { id: 'fin_payments', title: 'Payments Ledger', path: '/finance-accounts/payments', icon: Wallet, requiredPermissions: ['clinic:finance:read'] },
-      { id: 'fin_txns', title: 'Transactions', path: '/finance-accounts/transactions', icon: ArrowRightLeft, requiredPermissions: ['clinic:finance:read'] },
-      { id: 'fin_claims', title: 'Insurance Claims', path: '/insurance-claims', icon: Shield, requiredPermissions: ['clinic:finance:read'] },
-      { id: 'fin_expenses', title: 'Expenses', path: '/expenses', icon: CreditCard, requiredPermissions: ['clinic:staff:read'] },
+      { id: 'fin_income', title: 'Income', path: '/income', requiredPermissions: ['clinic:finance:read'] },
+      { id: 'fin_payments', title: 'Payments Ledger', path: '/finance-accounts/payments', requiredPermissions: ['clinic:finance:read'] },
+      { id: 'fin_txns', title: 'Transactions', path: '/finance-accounts/transactions', requiredPermissions: ['clinic:finance:read'] },
+      { id: 'fin_claims', title: 'Insurance Claims', path: '/insurance-claims', requiredPermissions: ['clinic:finance:read'] },
+      { id: 'fin_expenses', title: 'Expenses', path: '/expenses', requiredPermissions: ['clinic:staff:read'] },
       {
         id: 'hrm_group',
         title: 'HRM & Staffing',
-        icon: Users,
         children: [
           { id: 'hrm_staff', title: 'Staffs', path: '/hrm/staffs', requiredPermissions: ['clinic:staff:read'] },
           { id: 'hrm_att', title: 'Attendance', path: '/hrm/attendance', requiredPermissions: ['clinic:staff:read'] },
@@ -76,7 +41,6 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly NavSection[] = [
       {
         id: 'reports_group',
         title: 'Analytics & Reports',
-        icon: FileBarChart,
         children: [
           { id: 'rep_appt', title: 'Appointment Report', path: '/appointment-report', requiredPermissions: ['clinic:reports:read'] },
           { id: 'rep_patient', title: 'Patient Report', path: '/patient-report', requiredPermissions: ['clinic:reports:read'] },
@@ -94,13 +58,12 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly NavSection[] = [
       {
         id: 'support_group',
         title: 'Support Desk',
-        icon: Megaphone,
         requiredPermissions: ['clinic:dashboard:read'],
         children: [
-          { id: 'sup_ann', title: 'Announcements', path: '/announcements', icon: Megaphone, requiredPermissions: ['clinic:dashboard:read'] },
-          { id: 'sup_msg', title: 'Contact Messages', path: '/contact-messages', icon: Mail, requiredPermissions: ['clinic:dashboard:read'] },
-          { id: 'sup_tkt', title: 'Tickets', path: '/tickets', icon: Ticket, requiredPermissions: ['clinic:dashboard:read'] },
-          { id: 'sup_news', title: 'Newsletters', path: '/newsletters', icon: Mailbox, requiredPermissions: ['clinic:dashboard:read'] },
+          { id: 'sup_ann', title: 'Announcements', path: '/announcements', requiredPermissions: ['clinic:dashboard:read'] },
+          { id: 'sup_msg', title: 'Contact Messages', path: '/contact-messages', requiredPermissions: ['clinic:dashboard:read'] },
+          { id: 'sup_tkt', title: 'Tickets', path: '/tickets', requiredPermissions: ['clinic:dashboard:read'] },
+          { id: 'sup_news', title: 'Newsletters', path: '/newsletters', requiredPermissions: ['clinic:dashboard:read'] },
         ],
       },
     ],
@@ -109,13 +72,12 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly NavSection[] = [
     id: 'administration_iam',
     sectionTitle: 'Administration & IAM',
     items: [
-      { id: 'iam_users', title: 'Users & Access', path: '/users', icon: Users, requiredPermissions: ['users:read'] },
-      { id: 'iam_roles', title: 'Roles & Permissions', path: '/roles-and-permissions', icon: User, requiredPermissions: ['iam:roles:read'] },
-      { id: 'iam_simulator', title: 'IAM Simulator & Audit', path: '/iam/simulator', icon: ShieldCheck, requiredPermissions: ['iam:roles:read', 'iam.simulator.execute', 'audit:read'], permissionMode: 'any' },
+      { id: 'iam_users', title: 'Users & Access', path: '/users', requiredPermissions: ['users:read'] },
+      { id: 'iam_roles', title: 'Roles & Permissions', path: '/roles-and-permissions', requiredPermissions: ['iam:roles:read'] },
+      { id: 'iam_simulator', title: 'IAM Simulator & Audit', path: '/iam/simulator', requiredPermissions: ['iam:roles:read', 'iam.simulator.execute', 'audit:read'], permissionMode: 'any' },
       {
         id: 'iam_security_group',
         title: 'Security',
-        icon: ShieldAlert,
         children: [
           { id: 'sec_overview', title: 'Security Overview', path: '/security/overview', requiredPermissions: ['security.dashboard.read', 'security:read'], permissionMode: 'any' },
           { id: 'sec_users', title: 'User Activity', path: '/security/users', requiredPermissions: ['security.users.read', 'security:read'], permissionMode: 'any' },
@@ -127,11 +89,10 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly NavSection[] = [
           { id: 'sec_audit', title: 'Security Audit Logs', path: '/security/audit', requiredPermissions: ['security.audit.read', 'security:read'], permissionMode: 'any' },
         ],
       },
-      { id: 'iam_delete_req', title: 'Deletion Requests', path: '/delete-account-request', icon: UserMinus, requiredPermissions: ['users:read'] },
+      { id: 'iam_delete_req', title: 'Deletion Requests', path: '/delete-account-request', requiredPermissions: ['users:read'] },
       {
         id: 'website_settings',
         title: 'Organization & Locale',
-        icon: Globe,
         children: [
           { id: 'set_org', title: 'Organization Branding', path: '/organization-settings', requiredPermissions: ['branding:read'] },
           { id: 'set_loc', title: 'Localization', path: '/localization-settings', requiredPermissions: ['localization:read'] },
@@ -146,7 +107,6 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly NavSection[] = [
       {
         id: 'clinic_settings',
         title: 'Clinic Settings',
-        icon: Building2,
         children: [
           { id: 'cset_appt', title: 'Appointment Settings', path: '/appointment-settings', requiredPermissions: ['settings:read'] },
           { id: 'cset_hrs', title: 'Working Hours', path: '/working-hours-settings', requiredPermissions: ['settings:read'] },
@@ -155,7 +115,6 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly NavSection[] = [
       {
         id: 'app_settings',
         title: 'App & Metadata',
-        icon: MonitorSmartphone,
         children: [
           { id: 'aset_inv', title: 'Invoice Settings', path: '/invoice-settings', requiredPermissions: ['settings:read'] },
           { id: 'aset_itpl', title: 'Invoice Templates', path: '/invoice-templates-settings', requiredPermissions: ['settings:read'] },
@@ -166,7 +125,6 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly NavSection[] = [
       {
         id: 'documents_printing',
         title: 'Documents & Printing',
-        icon: MonitorSmartphone,
         children: [
           { id: 'doc_tpls', title: 'Document Templates', path: '/document-templates-settings', requiredPermissions: ['documents:templates:read', 'documents:read', 'settings:read'], permissionMode: 'any' },
           { id: 'doc_paper', title: 'Paper Sizes', path: '/paper-sizes-settings', requiredPermissions: ['documents:settings:read', 'settings:read'], permissionMode: 'any' },
@@ -180,7 +138,6 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly NavSection[] = [
       {
         id: 'system_settings',
         title: 'System & Finance Config',
-        icon: Monitor,
         children: [
           { id: 'sset_email', title: 'Email Settings', path: '/email-settings', requiredPermissions: ['settings:read'] },
           { id: 'sset_etpl', title: 'Email Templates', path: '/email-templates-settings', requiredPermissions: ['notifications:read'] },
@@ -200,19 +157,18 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly NavSection[] = [
           { id: 'sset_int', title: 'Integrations', path: '/integrations-settings', requiredPermissions: ['settings:read'] },
         ],
       },
-      { id: 'self_profile', title: 'My Profile', path: '/profile', icon: UserCircle, accessPolicy: 'authenticated' },
+      { id: 'self_profile', title: 'My Profile', path: '/profile', accessPolicy: 'authenticated' },
       {
         id: 'self_account',
         title: 'Account & Security',
-        icon: Cog,
         children: [
-          { id: 'acc_pref', title: 'Profile Settings', path: '/profile-settings', icon: Building, accessPolicy: 'authenticated' },
-          { id: 'acc_appearance', title: 'Appearance & Personalization', path: '/appearance-settings', icon: Palette, accessPolicy: 'authenticated' },
-          { id: 'acc_sec', title: 'Security & Sessions', path: '/security-settings', icon: BadgeInfo, accessPolicy: 'authenticated' },
-          { id: 'acc_notif_center', title: 'Notification Center', path: '/notifications', icon: Bell, accessPolicy: 'authenticated' },
-          { id: 'acc_notif', title: 'Notification Preferences', path: '/notifications-settings', icon: Bell, accessPolicy: 'authenticated' },
-          { id: 'acc_priv', title: 'Privacy Policy', path: '/privacy-policy', icon: Coins, accessPolicy: 'authenticated' },
-          { id: 'acc_terms', title: 'Terms & Conditions', path: '/terms-and-conditions', icon: Settings, accessPolicy: 'authenticated' },
+          { id: 'acc_pref', title: 'Profile Settings', path: '/profile-settings', accessPolicy: 'authenticated' },
+          { id: 'acc_appearance', title: 'Appearance & Personalization', path: '/appearance-settings', accessPolicy: 'authenticated' },
+          { id: 'acc_sec', title: 'Security & Sessions', path: '/security-settings', accessPolicy: 'authenticated' },
+          { id: 'acc_notif_center', title: 'Notification Center', path: '/notifications', accessPolicy: 'authenticated' },
+          { id: 'acc_notif', title: 'Notification Preferences', path: '/notifications-settings', accessPolicy: 'authenticated' },
+          { id: 'acc_priv', title: 'Privacy Policy', path: '/privacy-policy', accessPolicy: 'authenticated' },
+          { id: 'acc_terms', title: 'Terms & Conditions', path: '/terms-and-conditions', accessPolicy: 'authenticated' },
         ],
       },
     ],

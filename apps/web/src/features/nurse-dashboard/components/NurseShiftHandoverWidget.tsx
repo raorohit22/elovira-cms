@@ -5,7 +5,8 @@
  */
 
 import React from "react";
-import { Loader2, FileText } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { AnimatedIcon } from "@elovira/ui/icons";
 import {
   Card,
   CardHeader,
@@ -32,8 +33,8 @@ export const NurseShiftHandoverWidget: React.FC = () => {
           <div className="py-8 text-center text-xs text-muted-foreground">No observation notes logged yet.</div>
         ) : (
           notes.map((n) => (
-            <div key={n.id} className="py-2.5 flex items-start gap-2.5 first:pt-0 last:pb-0 text-xs">
-              <FileText className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+            <div key={n.id} data-icon-trigger="true" className="py-2.5 flex items-start gap-2.5 first:pt-0 last:pb-0 text-xs">
+              <AnimatedIcon name="clinical_notes" size={18} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold">{n.patientName}</span>

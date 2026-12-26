@@ -9,7 +9,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { ChevronDown } from 'lucide-react';
+import { NavAnimatedIcon } from '@/components/common/NavAnimatedIcon';
 import { MODULE_MAP } from '@/config/module-registry';
+import { ModuleEmblem } from '@/features/modules/components/ModuleEmblem';
 import { useActiveModuleNavigation } from '@/hooks/use-active-module-navigation';
 import { cn } from '@/lib/utils';
 import { useLayoutStore } from '@/store/layout';
@@ -121,7 +123,7 @@ export function HorizontalNav() {
             aria-label={`Active module: ${activeModule.title}. Switch module`}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--sidebar-border)] px-2.5 py-1 text-xs font-semibold text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)] transition-colors"
           >
-            <activeModule.icon className="h-3.5 w-3.5 shrink-0 opacity-85" />
+            <ModuleEmblem moduleId={activeModule.id} size={18} active />
             <span>{activeModule.title}</span>
             <ChevronDown className="h-3 w-3 opacity-65" />
           </button>
@@ -136,7 +138,7 @@ export function HorizontalNav() {
               key={`measure-${heading.id}`}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium whitespace-nowrap"
             >
-              {showNavIcons && heading.icon && <heading.icon className="h-3.5 w-3.5 shrink-0" />}
+              {showNavIcons && <NavAnimatedIcon item={heading} size={18} fallbackClassName="h-3.5 w-3.5 shrink-0" />}
               <span>{heading.title}</span>
               {showNavBadges && heading.badge && (
                 <span className="px-1.5 py-0.5 text-[10px]">{heading.badge}</span>

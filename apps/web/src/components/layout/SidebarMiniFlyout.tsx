@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@elovira/ui';
+import { NavAnimatedIcon } from '@/components/common/NavAnimatedIcon';
 import { MOTION_CLASSES } from '@/config/motion';
 import { cn } from '@/lib/utils';
 import type { NavItem } from '@/types/navigation';
@@ -42,8 +43,6 @@ export function SidebarMiniFlyout({
 
   useEffect(() => clearTimer, []);
 
-  const Icon = showNavIcons ? item.icon : undefined;
-
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <li
@@ -72,8 +71,8 @@ export function SidebarMiniFlyout({
                 : 'text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-hover-fg)]',
             )}
           >
-            {Icon ? (
-              <Icon className={cn(MOTION_CLASSES.navIcon, 'h-4 w-4 shrink-0')} />
+            {showNavIcons ? (
+              <NavAnimatedIcon item={item} size={22} active={descendantActive} />
             ) : (
               <span className="text-[11px] font-semibold uppercase">
                 {item.title.slice(0, 2)}

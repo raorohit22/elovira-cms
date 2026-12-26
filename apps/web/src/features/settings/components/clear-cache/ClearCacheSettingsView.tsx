@@ -7,8 +7,9 @@
 
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Database, Layers, RefreshCw, Server } from "lucide-react";
+import { CheckCircle2, RefreshCw } from "lucide-react";
 import { Button, toast } from "@elovira/ui";
+import { AnimatedIcon, type EloviraIconKey } from "@elovira/ui/icons";
 import { apiClient } from "@/lib/api-client";
 
 interface CacheStatsResponse {
@@ -48,30 +49,30 @@ export const ClearCacheSettingsView: React.FC = () => {
     onError: (err) => toast.error(err instanceof Error ? err.message : "Failed to clear cache"),
   });
 
-  const cards = [
+  const cards: ReadonlyArray<{ label: string; value: string; desc: string; iconKey: EloviraIconKey }> = [
     {
       label: "Cache Backend",
       value: stats ? (stats.cacheMode === "redis" ? "Redis Cluster" : "In-Memory Fallback") : "—",
       desc: "Active distributed cache engine",
-      icon: Server,
+      iconKey: "network",
     },
     {
       label: "Cached Keys",
       value: stats ? String(stats.cachedKeys) : "—",
       desc: "Transient lookup entries stored",
-      icon: Database,
+      iconKey: "masters",
     },
     {
       label: "Process Heap Usage",
       value: stats ? `${stats.heapUsedMb} MB` : "—",
       desc: "V8 active API worker heap allocation",
-      icon: Layers,
+      iconKey: "inventory",
     },
     {
       label: "Process RSS Memory",
       value: stats ? `${stats.rssMb} MB` : "—",
       desc: "Resident server memory footprint",
-      icon: Server,
+      iconKey: "assets",
     },
   ];
 
@@ -95,25 +96,22 @@ export const ClearCacheSettingsView: React.FC = () => {
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {cards.map((card) => {
-          const Icon = card.icon;
-          return (
-            <div key={card.label} className="p-4 border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900 flex items-start justify-between gap-3">
-              <div className="flex items-start gap-2.5">
-                <div className="p-2 bg-primary/10 text-primary rounded-xs shrink-0">
-                  <Icon className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">{card.label}</p>
-                  <p className="text-[11px] text-slate-500">{card.desc}</p>
-                </div>
+        {cards.map((card) => (
+          <div key={card.label} data-icon-trigger="true" className="p-4 border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900 flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <div className="p-1.5 bg-primary/10 rounded-xs shrink-0">
+                <AnimatedIcon name={card.iconKey} size={20} />
               </div>
-              <span className="text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                {isLoading ? "..." : card.value}
-              </span>
+              <div>
+                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">{card.label}</p>
+                <p className="text-[11px] text-slate-500">{card.desc}</p>
+              </div>
             </div>
-          );
-        })}
+            <span className="text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
+              {isLoading ? "..." : card.value}
+            </span>
+          </div>
+        ))}
       </div>
 
       <div className="flex justify-end pt-2 border-t border-slate-200 dark:border-slate-800">

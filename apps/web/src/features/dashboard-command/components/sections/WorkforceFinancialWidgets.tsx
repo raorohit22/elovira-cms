@@ -5,18 +5,18 @@
 
 import type { UnifiedFinancialSection, UnifiedWorkforceSection } from '@elovira/contracts';
 import { Badge, Card, CardContent, CardHeader, CardTitle } from '@elovira/ui';
-import { Briefcase, CreditCard, DollarSign, TrendingDown, UserCheck, Users } from 'lucide-react';
+import { AnimatedIcon, type EloviraIconKey } from '@elovira/ui/icons';
 import { Link } from 'react-router';
 import { formatPaymentMethodLabel } from '@/lib/display-labels';
 
 export function WorkforceOverviewWidget({ data }: { data?: UnifiedWorkforceSection }) {
-  const stats = [
-    { label: 'Active Staff', value: data?.totalStaff ?? 0, icon: Users },
-    { label: 'Practitioners', value: data?.activeDoctors ?? 0, icon: Briefcase },
-    { label: 'Nursing Staff', value: data?.activeNurses ?? 0, icon: UserCheck },
-    { label: 'Present Today', value: data?.attendancePresentToday ?? 0, icon: UserCheck },
-    { label: 'Late Check-ins', value: data?.attendanceLateToday ?? 0, icon: Briefcase },
-    { label: 'Pending Leaves', value: data?.pendingLeaveRequests ?? 0, icon: Users },
+  const stats: ReadonlyArray<{ label: string; value: number; iconKey: EloviraIconKey }> = [
+    { label: 'Active Staff', value: data?.totalStaff ?? 0, iconKey: 'employees' },
+    { label: 'Practitioners', value: data?.activeDoctors ?? 0, iconKey: 'doctors' },
+    { label: 'Nursing Staff', value: data?.activeNurses ?? 0, iconKey: 'vitals' },
+    { label: 'Present Today', value: data?.attendancePresentToday ?? 0, iconKey: 'duty_roster' },
+    { label: 'Late Check-ins', value: data?.attendanceLateToday ?? 0, iconKey: 'appointments' },
+    { label: 'Pending Leaves', value: data?.pendingLeaveRequests ?? 0, iconKey: 'payroll' },
   ];
 
   return (
@@ -35,21 +35,19 @@ export function WorkforceOverviewWidget({ data }: { data?: UnifiedWorkforceSecti
       </CardHeader>
       <CardContent className="space-y-4 pt-4">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-          {stats.map((st) => {
-            const Icon = st.icon;
-            return (
-              <div
-                key={st.label}
-                className="rounded-xs border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-900/60"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-muted-foreground">{st.label}</span>
-                  <Icon className="h-3.5 w-3.5 text-primary" />
-                </div>
-                <p className="mt-1 text-lg font-bold">{st.value.toLocaleString()}</p>
+          {stats.map((st) => (
+            <div
+              key={st.label}
+              data-icon-trigger="true"
+              className="rounded-xs border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-900/60"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-medium text-muted-foreground">{st.label}</span>
+                <AnimatedIcon name={st.iconKey} size={22} />
               </div>
-            );
-          })}
+              <p className="mt-1 text-lg font-bold">{st.value.toLocaleString()}</p>
+            </div>
+          ))}
         </div>
 
         {(data?.departmentHeadcount?.length ?? 0) > 0 && (
@@ -75,12 +73,12 @@ export function FinancialOverviewWidget({ data }: { data?: UnifiedFinancialSecti
   const money = (v: number | undefined) =>
     `$${(v ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-  const kpis = [
-    { label: 'Gross Revenue', value: money(data?.grossRevenue), icon: DollarSign, tone: 'text-emerald-600' },
-    { label: 'Net Revenue', value: money(data?.netRevenue), icon: DollarSign, tone: 'text-primary' },
-    { label: 'Outstanding Arrears', value: money(data?.unpaidInvoicesAmount), icon: CreditCard, tone: 'text-amber-600' },
-    { label: 'Refunds Issued', value: money(data?.refundsTotal), icon: TrendingDown, tone: 'text-rose-600' },
-    { label: 'Operational Expenses', value: money(data?.totalExpenses), icon: TrendingDown, tone: 'text-slate-600' },
+  const kpis: ReadonlyArray<{ label: string; value: string; iconKey: EloviraIconKey }> = [
+    { label: 'Gross Revenue', value: money(data?.grossRevenue), iconKey: 'billing' },
+    { label: 'Net Revenue', value: money(data?.netRevenue), iconKey: 'accounts' },
+    { label: 'Outstanding Arrears', value: money(data?.unpaidInvoicesAmount), iconKey: 'insurance_claims' },
+    { label: 'Refunds Issued', value: money(data?.refundsTotal), iconKey: 'payments' },
+    { label: 'Operational Expenses', value: money(data?.totalExpenses), iconKey: 'expenses' },
   ];
 
   return (
@@ -105,21 +103,19 @@ export function FinancialOverviewWidget({ data }: { data?: UnifiedFinancialSecti
       </CardHeader>
       <CardContent className="space-y-4 pt-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          {kpis.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.label}
-                className="rounded-xs border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-900/60"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-muted-foreground">{item.label}</span>
-                  <Icon className={`h-4 w-4 ${item.tone}`} />
-                </div>
-                <p className="mt-1 text-base font-bold font-mono">{item.value}</p>
+          {kpis.map((item) => (
+            <div
+              key={item.label}
+              data-icon-trigger="true"
+              className="rounded-xs border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-900/60"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-medium text-muted-foreground">{item.label}</span>
+                <AnimatedIcon name={item.iconKey} size={24} />
               </div>
-            );
-          })}
+              <p className="mt-1 text-base font-bold font-mono">{item.value}</p>
+            </div>
+          ))}
         </div>
 
         {(data?.paymentMethods?.length ?? 0) > 0 && (

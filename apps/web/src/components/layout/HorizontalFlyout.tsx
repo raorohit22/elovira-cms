@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { NavAnimatedIcon } from '@/components/common/NavAnimatedIcon';
 import { MOTION_CLASSES } from '@/config/motion';
 import type { NavDensity } from '@/features/layout-engine/layout-config';
 import { hasActiveDescendant, isNavPathMatch } from '@/lib/navigation-active';
@@ -156,7 +157,15 @@ function FlyoutSubmenuItem({
     }
   };
 
-  const Icon = showNavIcons ? item.icon : undefined;
+  const renderMenuItemIcon = () =>
+    showNavIcons ? (
+      <NavAnimatedIcon
+        item={item}
+        size={18}
+        active={isActive}
+        fallbackClassName="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+      />
+    ) : null;
   const densityClass = FLYOUT_ITEM_DENSITY[navDensity];
 
   return (
@@ -186,7 +195,7 @@ function FlyoutSubmenuItem({
             )}
           >
             <span className="flex items-center gap-2 min-w-0 truncate">
-              {Icon && <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
+              {renderMenuItemIcon()}
               <span className="truncate">{item.title}</span>
               {showNavBadges && item.badge && (
                 <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-primary/15 text-primary">
@@ -244,7 +253,7 @@ function FlyoutSubmenuItem({
               : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-primary',
           )}
         >
-          {Icon && <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
+          {renderMenuItemIcon()}
           <span className="truncate">{item.title}</span>
           {showNavBadges && item.badge && (
             <span className="ml-auto rounded px-1.5 py-0.5 text-[10px] font-semibold bg-primary/15 text-primary">

@@ -33,6 +33,7 @@
       "@elovira/contracts": ["../../packages/contracts/src/index.ts"],
       "@elovira/design-tokens": ["../../packages/design-tokens/src/index.ts"],
       "@elovira/ui/charts": ["../../packages/ui/src/components/charts/index.ts"],
+      "@elovira/ui/icons": ["../../packages/ui/src/components/icons/index.ts"],
       "@elovira/ui/data-table": ["../../packages/ui/src/components/data-table/index.ts"],
       "@elovira/ui": ["../../packages/ui/src/index.ts"]
     }

@@ -11,7 +11,8 @@
  */
 
 import React, { useMemo } from "react";
-import { CalendarHeart, Users, Layers, ArrowUp, ArrowDown } from "lucide-react";
+import { ArrowUp, ArrowDown } from "lucide-react";
+import { AnimatedIcon } from "@elovira/ui/icons";
 import ReactECharts from "echarts-for-react";
 import { useDoctorDashboard, type DoctorDashboardData } from "@/lib/hooks/use-doctor-portal";
 
@@ -51,8 +52,8 @@ export const DoctorStatCards: React.FC<DoctorStatCardsProps> = ({ kpis: propKpis
         value: total.toLocaleString(),
         topBadge: kpis?.totalAppointments?.badge ?? "0%",
         topBadgeBg: "bg-success text-white",
-        icon: <CalendarHeart className="w-5 h-5" />,
-        iconBorderClass: "border-primary text-primary",
+        icon: <AnimatedIcon name="appointments" size={24} />,
+        iconBorderClass: "border-primary/25 bg-primary/10",
         iconTextClass: "text-primary",
         chartData: kpis?.totalAppointments?.chartData?.length
           ? kpis.totalAppointments.chartData
@@ -68,8 +69,8 @@ export const DoctorStatCards: React.FC<DoctorStatCardsProps> = ({ kpis: propKpis
         value: online.toLocaleString(),
         topBadge: kpis?.onlineConsultations?.badge ?? "0%",
         topBadgeBg: "bg-danger text-white",
-        icon: <Users className="w-5 h-5" />,
-        iconBorderClass: "border-danger text-danger",
+        icon: <AnimatedIcon name="telehealth" size={24} />,
+        iconBorderClass: "border-rose-500/25 bg-rose-500/10",
         iconTextClass: "text-danger",
         chartData: kpis?.onlineConsultations?.chartData?.length
           ? kpis.onlineConsultations.chartData
@@ -85,8 +86,8 @@ export const DoctorStatCards: React.FC<DoctorStatCardsProps> = ({ kpis: propKpis
         value: cancelled.toLocaleString(),
         topBadge: kpis?.cancelledAppointments?.badge ?? "0%",
         topBadgeBg: "bg-success text-white",
-        icon: <Layers className="w-5 h-5" />,
-        iconBorderClass: "border-success text-success",
+        icon: <AnimatedIcon name="inbox_requests" size={24} />,
+        iconBorderClass: "border-emerald-500/25 bg-emerald-500/10",
         iconTextClass: "text-success",
         chartData: kpis?.cancelledAppointments?.chartData?.length
           ? kpis.cancelledAppointments.chartData
@@ -137,7 +138,10 @@ const StatCard: React.FC<{ item: StatItem }> = ({ item }) => {
   }, [item.chartColor, item.chartData]);
 
   return (
-    <div className="border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900 shadow-xs p-4 flex flex-col justify-between">
+    <div
+      data-icon-trigger="true"
+      className="border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900 shadow-xs p-4 flex flex-col justify-between"
+    >
       {/* Top Section */}
       <div className="flex items-center justify-between mb-3">
         <div>

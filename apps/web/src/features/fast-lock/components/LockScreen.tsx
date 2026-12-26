@@ -6,14 +6,13 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
-  Building2,
   KeyRound,
   Keyboard,
   Lock,
   LogOut,
-  ShieldCheck,
   Unlock,
 } from 'lucide-react';
+import { AnimatedIcon } from '@elovira/ui/icons';
 import {
   Avatar,
   AvatarFallback,
@@ -191,8 +190,8 @@ export const LockScreen: React.FC = () => {
       <div className="mx-auto flex w-full max-w-5xl items-center justify-between">
         <div className="flex items-center gap-2.5">
           <BrandLogo variant="compact" />
-          <Badge variant="outline" className="hidden sm:inline-flex gap-1 text-[11px] rounded-xs">
-            <ShieldCheck className="h-3 w-3 text-primary" />
+          <Badge variant="outline" className="hidden sm:inline-flex gap-1.5 text-[11px] rounded-xs">
+            <AnimatedIcon name="security" size={14} />
             Protected Session
           </Badge>
         </div>
@@ -227,7 +226,7 @@ export const LockScreen: React.FC = () => {
                     {roleLabel}
                   </Badge>
                   <span className="inline-flex items-center gap-1">
-                    <Building2 className="h-3.5 w-3.5 text-primary" />
+                    <AnimatedIcon name="branches" size={14} />
                     {orgName}
                   </span>
                 </div>

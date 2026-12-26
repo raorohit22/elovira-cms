@@ -10,26 +10,14 @@ import type {
   DashboardViewId,
   DashboardWidgetSize,
 } from '@elovira/contracts';
-import {
-  Activity,
-  BarChart3,
-  Briefcase,
-  Building2,
-  CalendarClock,
-  DollarSign,
-  FlaskConical,
-  LayoutDashboard,
-  Pill,
-  Users,
-  type LucideIcon,
-} from 'lucide-react';
+import type { EloviraIconKey } from '@elovira/ui/icons';
 import { hasAnyPermission, type PermissionSubject } from '@/lib/permissions';
 
 export interface DashboardViewDefinition {
   id: DashboardViewId;
   label: string;
   description: string;
-  icon: LucideIcon;
+  icon: EloviraIconKey;
   sections: readonly DashboardSectionId[];
 }
 
@@ -59,70 +47,70 @@ export const DASHBOARD_VIEWS: readonly DashboardViewDefinition[] = [
     id: 'overview',
     label: 'Overview',
     description: 'Unified command summary across all permitted modules',
-    icon: LayoutDashboard,
+    icon: 'dashboard',
     sections: ['executive', 'clinical', 'front_desk', 'workforce', 'financial', 'pharmacy', 'diagnostics', 'patients', 'administration', 'reports'],
   },
   {
     id: 'clinical',
     label: 'Clinical',
     description: 'Consultations, triage vitals, encounters & nursing care',
-    icon: Activity,
+    icon: 'encounters',
     sections: ['clinical'],
   },
   {
     id: 'front-desk',
     label: 'Front Desk',
     description: 'Appointments, patient check-ins, queue & POS intake',
-    icon: CalendarClock,
+    icon: 'queue',
     sections: ['front_desk'],
   },
   {
     id: 'workforce',
     label: 'Workforce',
     description: 'Practitioners, HR staff, schedules, attendance & leaves',
-    icon: Briefcase,
+    icon: 'employees',
     sections: ['workforce'],
   },
   {
     id: 'financial',
     label: 'Financial',
     description: 'Collections, refunds, unpaid invoices & expenses',
-    icon: DollarSign,
+    icon: 'billing',
     sections: ['financial'],
   },
   {
     id: 'pharmacy',
     label: 'Pharmacy',
     description: 'Dispensary queue, stock alerts, batches & suppliers',
-    icon: Pill,
+    icon: 'pharmacy',
     sections: ['pharmacy'],
   },
   {
     id: 'diagnostics',
     label: 'Diagnostics',
     description: 'Laboratory workflow, pending reports & RIS/PACS imaging',
-    icon: FlaskConical,
+    icon: 'lab',
     sections: ['diagnostics'],
   },
   {
     id: 'patients',
     label: 'Patients',
     description: 'Patient registry, registrations & demographics',
-    icon: Users,
+    icon: 'patients',
     sections: ['patients'],
   },
   {
     id: 'admin',
     label: 'Administration',
     description: 'Organization governance, roles, alerts & security audit',
-    icon: Building2,
+    icon: 'setup',
     sections: ['administration'],
   },
   {
     id: 'reports',
     label: 'Reports',
     description: 'Clinical ICD diagnoses, practitioner utilization & revenue mix',
-    icon: BarChart3,
+    icon: 'reports',
     sections: ['reports'],
   },
 ];

@@ -75,7 +75,23 @@ const fallbackRoutes: RouteObject[] = fallbackImporter
   ? [{ path: "*", Component: lazyWithChunkRecovery(fallbackImporter) }]
   : [];
 
+const isDevGalleryEnabled =
+  import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEV_GALLERY === "true";
+
+const devOnlyPreviewRoutes: RouteObject[] = isDevGalleryEnabled
+  ? [
+      {
+        path: "/__dev/icons",
+        Component: lazyWithChunkRecovery(
+          () => import("@/features/design-system/components/IconGalleryDevPage"),
+        ),
+        ErrorBoundary: RouteErrorFallback,
+      },
+    ]
+  : [];
+
 export const router = createBrowserRouter([
+  ...devOnlyPreviewRoutes,
   {
     path: "/",
     Component: AppLayout,

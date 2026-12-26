@@ -7,7 +7,8 @@
 
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardCheck, FilePlus2, Lock, Plus } from "lucide-react";
+import { FilePlus2, Lock, Plus } from "lucide-react";
+import { AnimatedIcon } from "@elovira/ui/icons";
 import {
   Button,
   Input,
@@ -136,9 +137,9 @@ export const AssessmentsView: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-        <div className="flex items-center gap-2">
-          <ClipboardCheck className="h-5 w-5 text-primary" />
+      <div data-icon-trigger="true" className="flex items-center justify-between rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+        <div className="flex items-center gap-2.5">
+          <AnimatedIcon name="encounters" size={26} />
           <div>
             <h5 className="text-sm font-bold">Structured Clinical Assessments & MEWS Triage</h5>
             <p className="text-xs text-muted-foreground">Signed assessments lock cleanly; legal updates append as immutable addenda</p>

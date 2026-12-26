@@ -9,13 +9,13 @@
  */
 
 import {
-  Calendar,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
 } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button } from '@elovira/ui';
+import { AnimatedIcon } from '@elovira/ui/icons';
 import {
   HeaderSearchTrigger,
   MobileHeaderSearchButton,
@@ -153,7 +153,7 @@ export function Header() {
             data-title="Calendar"
           >
             <Link to={calendarTarget} aria-label="Calendar">
-              <Calendar className="h-4 w-4" />
+              <AnimatedIcon name="appointments" size={20} />
             </Link>
           </Button>
 

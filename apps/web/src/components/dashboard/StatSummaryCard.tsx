@@ -134,7 +134,10 @@ export function StatSummaryCard({
   };
 
   return (
-    <div className={cn("relative border border-[var(--color-border)] bg-[var(--color-card)] rounded-sm shadow-xs overflow-hidden flex flex-col", className)}>
+    <div
+      data-icon-trigger="true"
+      className={cn("relative border border-[var(--color-border)] bg-[var(--color-card)] rounded-sm shadow-xs overflow-hidden flex flex-col", className)}
+    >
       {/* Background SVG if provided */}
       {bgImage && (
         <img

@@ -13,14 +13,8 @@
  */
 
 import React from "react";
-import {
-  Users,
-  UserPlus,
-  Bookmark,
-  UserMinus,
-  ArrowUpRight,
-  ArrowDownRight,
-} from "lucide-react";
+import { ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { AnimatedIcon, type EloviraIconKey } from "@elovira/ui/icons";
 import type { PatientReportKPICardData } from "../types/patient-report";
 
 export interface PatientReportStatsCardsProps {
@@ -30,33 +24,33 @@ export interface PatientReportStatsCardsProps {
 export const PatientReportStatsCards: React.FC<PatientReportStatsCardsProps> = ({
   cards,
 }) => {
-  const getIcon = (scheme: string) => {
+  const getIconKey = (scheme: string): EloviraIconKey => {
     switch (scheme) {
       case "primary":
-        return <Users className="w-5 h-5 text-white" />;
+        return "patients";
       case "success":
-        return <UserPlus className="w-5 h-5 text-white" />;
+        return "inbox_requests";
       case "warning":
-        return <Bookmark className="w-5 h-5 text-white" />;
+        return "appointments";
       case "danger":
-        return <UserMinus className="w-5 h-5 text-white" />;
+        return "reviews";
       default:
-        return <Users className="w-5 h-5 text-white" />;
+        return "patients";
     }
   };
 
   const getAvatarBg = (scheme: string) => {
     switch (scheme) {
       case "primary":
-        return "bg-primary shadow-xs";
+        return "bg-primary/10 border border-primary/20 shadow-xs";
       case "success":
-        return "bg-emerald-500 shadow-xs";
+        return "bg-emerald-500/10 border border-emerald-500/20 shadow-xs";
       case "warning":
-        return "bg-amber-500 shadow-xs";
+        return "bg-amber-500/10 border border-amber-500/20 shadow-xs";
       case "danger":
-        return "bg-rose-500 shadow-xs";
+        return "bg-rose-500/10 border border-rose-500/20 shadow-xs";
       default:
-        return "bg-primary shadow-xs";
+        return "bg-primary/10 border border-primary/20 shadow-xs";
     }
   };
 
@@ -66,6 +60,7 @@ export const PatientReportStatsCards: React.FC<PatientReportStatsCardsProps> = (
         return (
           <div
             key={card.title}
+            data-icon-trigger="true"
             className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs relative overflow-hidden flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
           >
             {/* Corner Decorative Vector Background */}
@@ -92,7 +87,7 @@ export const PatientReportStatsCards: React.FC<PatientReportStatsCardsProps> = (
                     card.colorScheme
                   )}`}
                 >
-                  {getIcon(card.colorScheme)}
+                  <AnimatedIcon name={getIconKey(card.colorScheme)} size={24} />
                 </span>
               </div>
 

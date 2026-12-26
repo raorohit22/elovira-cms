@@ -14,14 +14,7 @@
  */
 
 import React, { useMemo } from "react";
-import {
-  User,
-  Video,
-  CalendarClock,
-  CheckSquare,
-  CalendarPlus,
-  RotateCw,
-} from "lucide-react";
+import { AnimatedIcon } from "@elovira/ui/icons";
 import { useDoctorDashboard, type DoctorDashboardData } from "@/lib/hooks/use-doctor-portal";
 
 interface MetricItem {
@@ -52,8 +45,8 @@ export const DoctorMetricCounters: React.FC<DoctorMetricCountersProps> = ({
         value: (counters?.totalPatients ?? 0).toLocaleString(),
         trend: "+31% Last Week",
         trendColor: "success",
-        icon: <User className="w-5 h-5 text-white" />,
-        iconBgClass: "bg-primary",
+        icon: <AnimatedIcon name="patients" size={22} />,
+        iconBgClass: "bg-primary/10 border border-primary/20",
       },
       {
         id: "video-consultation",
@@ -61,8 +54,8 @@ export const DoctorMetricCounters: React.FC<DoctorMetricCountersProps> = ({
         value: (counters?.videoConsultations ?? 0).toLocaleString(),
         trend: "-21% Last Week",
         trendColor: "danger",
-        icon: <Video className="w-5 h-5 text-white" />,
-        iconBgClass: "bg-teal-500",
+        icon: <AnimatedIcon name="telehealth" size={22} />,
+        iconBgClass: "bg-teal-500/10 border border-teal-500/20",
       },
       {
         id: "rescheduled",
@@ -70,8 +63,8 @@ export const DoctorMetricCounters: React.FC<DoctorMetricCountersProps> = ({
         value: (counters?.rescheduled ?? 0).toLocaleString(),
         trend: "+64% Last Week",
         trendColor: "success",
-        icon: <CalendarClock className="w-5 h-5 text-white" />,
-        iconBgClass: "bg-success",
+        icon: <AnimatedIcon name="working_hours" size={22} />,
+        iconBgClass: "bg-emerald-500/10 border border-emerald-500/20",
       },
       {
         id: "pre-visit-bookings",
@@ -79,8 +72,8 @@ export const DoctorMetricCounters: React.FC<DoctorMetricCountersProps> = ({
         value: (counters?.preVisitBookings ?? 0).toLocaleString(),
         trend: "+38% Last Week",
         trendColor: "success",
-        icon: <CheckSquare className="w-5 h-5 text-white" />,
-        iconBgClass: "bg-danger",
+        icon: <AnimatedIcon name="appointments" size={22} />,
+        iconBgClass: "bg-rose-500/10 border border-rose-500/20",
       },
       {
         id: "walkin-bookings",
@@ -88,8 +81,8 @@ export const DoctorMetricCounters: React.FC<DoctorMetricCountersProps> = ({
         value: (counters?.walkinBookings ?? 0).toLocaleString(),
         trend: "+95% Last Week",
         trendColor: "success",
-        icon: <CalendarPlus className="w-5 h-5 text-white" />,
-        iconBgClass: "bg-info",
+        icon: <AnimatedIcon name="kiosk" size={22} />,
+        iconBgClass: "bg-sky-500/10 border border-sky-500/20",
       },
       {
         id: "follow-ups",
@@ -97,8 +90,8 @@ export const DoctorMetricCounters: React.FC<DoctorMetricCountersProps> = ({
         value: (counters?.followUps ?? 0).toLocaleString(),
         trend: "+76% Last Week",
         trendColor: "success",
-        icon: <RotateCw className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />,
-        iconBgClass: "bg-emerald-100 dark:bg-emerald-950/50",
+        icon: <AnimatedIcon name="history" size={22} />,
+        iconBgClass: "bg-emerald-100/80 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800",
       },
     ];
   }, [counters]);
@@ -108,6 +101,7 @@ export const DoctorMetricCounters: React.FC<DoctorMetricCountersProps> = ({
       {metricItems.map((item) => (
         <div
           key={item.id}
+          data-icon-trigger="true"
           className="border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900 shadow-xs p-4 flex flex-col justify-between"
         >
           <div className="flex items-center justify-between mb-3">
