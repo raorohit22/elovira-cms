@@ -7,20 +7,20 @@
  * (`hidden` mode across all viewports + mobile `< lg` fallback for every layout mode).
  */
 
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
 import { X } from 'lucide-react';
 import { Button, Sheet, SheetContent, SheetTitle } from '@elovira/ui';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { resolveDefaultLandingRoute } from '@/config/route-permissions';
-import { NAVIGATION_REGISTRY } from '@/config/navigation';
 import { resolveShellGeometry } from '@/features/layout-engine/layout-config';
+import { useActiveModuleNavigation } from '@/hooks/use-active-module-navigation';
 import { useCurrentUser } from '@/hooks/use-permissions';
 import { hasActiveDescendant } from '@/lib/navigation-active';
-import { filterNavigationSections } from '@/lib/navigation-filter';
 import { cn } from '@/lib/utils';
 import { useLayoutStore } from '@/store/layout';
 import type { NavItem, NavSection } from '@/types/navigation';
+import { SidebarModuleHeader } from './SidebarModuleHeader';
 import { SidebarNavItem } from './SidebarNavItem';
 
 /** Collects ancestor group IDs along the active route so initial/route changes reveal active leaves. */
@@ -61,10 +61,7 @@ function SidebarContent({
   const setExpandedNavGroups = useLayoutStore((s) => s.setExpandedNavGroups);
   const groupExpansionMode = useLayoutStore((s) => s.groupExpansionMode);
 
-  const visibleSections = useMemo(
-    () => filterNavigationSections(NAVIGATION_REGISTRY, user),
-    [user],
-  );
+  const { activeModuleId, visibleSections, isMastersLoading } = useActiveModuleNavigation();
 
   // Sync active route ancestor groups when pathname changes
   useEffect(() => {
@@ -117,6 +114,12 @@ function SidebarContent({
         )}
       </div>
 
+      <SidebarModuleHeader
+        moduleId={activeModuleId}
+        isMini={isMini}
+        onAfterTrigger={isDrawer ? onCloseDrawer : undefined}
+      />
+
       <div className="flex-1 overflow-y-auto custom-scrollbar px-3 py-4">
         <nav aria-label={isDrawer ? 'Drawer Navigation' : 'Main Navigation'} className="space-y-5">
           {visibleSections.map((section) => (
@@ -140,6 +143,13 @@ function SidebarContent({
             </div>
           ))}
         </nav>
+        {isMastersLoading && !isMini && (
+          <div className="mt-4 space-y-2 px-3" aria-busy="true" aria-label="Loading master catalogs">
+            <div className="h-3 w-28 rounded bg-[var(--sidebar-hover-bg)] animate-pulse" />
+            <div className="h-7 w-full rounded-md bg-[var(--sidebar-hover-bg)] animate-pulse" />
+            <div className="h-7 w-full rounded-md bg-[var(--sidebar-hover-bg)] animate-pulse" />
+          </div>
+        )}
       </div>
     </div>
   );
