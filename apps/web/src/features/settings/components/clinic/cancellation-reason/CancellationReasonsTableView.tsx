@@ -23,8 +23,9 @@ import {
   toast,
 } from "@elovira/ui";
 import { Edit2, MoreVertical, Plus, Trash2 } from "lucide-react";
+import type { CancellationReasonMasterItem } from "@elovira/contracts";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
-import { useTenantSetting } from "@/lib/hooks/use-settings";
+import { useDomainMasterMutations, useMasterDomainList } from "@/lib/hooks/use-masters";
 import type { CancellationReasonItem } from "../../../types/settings";
 import { CancellationReasonModal } from "./CancellationReasonModal";
 import { formatStatusText } from "@/lib/display-labels";
@@ -32,10 +33,27 @@ import { formatStatusText } from "@/lib/display-labels";
 const columnHelper = createColumnHelper<typeof stockFeatures, CancellationReasonItem>();
 
 export const CancellationReasonsTableView: React.FC = () => {
-  const { data: reasons, save } = useTenantSetting<CancellationReasonItem[]>(
-    "clinic.cancellation_reasons",
-    [],
+  const { data: domainReasons = [] } = useMasterDomainList<CancellationReasonMasterItem>(
+    "cancellation-reasons",
+    "/masters/domain/cancellation-reasons",
   );
+  const { create, update, remove } = useDomainMasterMutations<Record<string, unknown>>(
+    "cancellation-reasons",
+    "/masters/domain/cancellation-reasons",
+  );
+
+  const reasons = useMemo<CancellationReasonItem[]>(
+    () =>
+      domainReasons.map((r) => ({
+        id: r.id,
+        reason: r.reason,
+        createdOn: r.createdOn || "—",
+        isRequired: r.isRequired,
+        status: r.status === "Inactive" ? "Inactive" : "Active",
+      })),
+    [domainReasons],
+  );
+
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
@@ -43,39 +61,35 @@ export const CancellationReasonsTableView: React.FC = () => {
   const [editingItem, setEditingItem] = useState<CancellationReasonItem | null>(null);
   const [deletingItem, setDeletingItem] = useState<CancellationReasonItem | null>(null);
 
-  const persist = async (next: CancellationReasonItem[], msg: string) => {
+  const handleConfirmDelete = async () => {
+    if (!deletingItem) return;
     try {
-      await save(next);
-      toast.success(msg);
+      await remove.mutateAsync(deletingItem.id);
+      toast.success("Cancellation reason deleted");
+      setDeletingItem(null);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save cancellation reason");
+      toast.error((err as { message?: string })?.message || "Cannot delete cancellation reason");
     }
   };
 
-  const handleConfirmDelete = () => {
-    if (!deletingItem) return;
-    const next = reasons.filter((r) => r.id !== deletingItem.id);
-    setDeletingItem(null);
-    void persist(next, "Cancellation reason deleted");
-  };
-
-  const handleSave = (
+  const handleSave = async (
     data: { reason: string; isRequired: boolean; status: "Active" | "Inactive" },
     id?: string,
   ) => {
-    const next = id
-      ? reasons.map((item) => (item.id === id ? { ...item, ...data } : item))
-      : [
-          {
-            id: `cr-${Date.now()}`,
-            reason: data.reason,
-            createdOn: new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(new Date()),
-            isRequired: data.isRequired,
-            status: data.status,
-          },
-          ...reasons,
-        ];
-    void persist(next, id ? "Cancellation reason updated" : "Cancellation reason added");
+    try {
+      if (id) {
+        await update.mutateAsync({
+          id,
+          payload: { reason: data.reason, isRequired: data.isRequired, status: data.status },
+        });
+        toast.success("Cancellation reason updated");
+      } else {
+        await create.mutateAsync({ reason: data.reason, isRequired: data.isRequired, status: data.status });
+        toast.success("Cancellation reason added");
+      }
+    } catch (err) {
+      toast.error((err as { message?: string })?.message || "Failed to save cancellation reason");
+    }
   };
 
   const columns = useMemo(

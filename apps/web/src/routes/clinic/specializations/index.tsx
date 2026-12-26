@@ -57,7 +57,7 @@ function SpecializationsPage() {
       qc.invalidateQueries({ queryKey: KEY });
       toast.success("Specialization created");
     },
-    onError: () => toast.error("Failed to create specialization"),
+    onError: (err) => toast.error((err as { message?: string })?.message || "Failed to create specialization"),
   });
 
   const updateMutation = useMutation({
@@ -72,7 +72,7 @@ function SpecializationsPage() {
       qc.invalidateQueries({ queryKey: KEY });
       toast.success("Specialization updated");
     },
-    onError: () => toast.error("Failed to update specialization"),
+    onError: (err) => toast.error((err as { message?: string })?.message || "Failed to update specialization"),
   });
 
   const deleteMutation = useMutation({
@@ -81,7 +81,7 @@ function SpecializationsPage() {
       qc.invalidateQueries({ queryKey: KEY });
       toast.success("Specialization removed");
     },
-    onError: () => toast.error("Failed to delete specialization"),
+    onError: (err) => toast.error((err as { message?: string })?.message || "Cannot delete specialization"),
   });
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);

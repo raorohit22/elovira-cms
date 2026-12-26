@@ -37,6 +37,8 @@ export default function CitiesPage() {
         countryName: c.countryName || countryNameByCode.get(c.countryCode) || c.countryCode,
         flag: getCountryFlagUrl(c.flagCode || c.countryCode),
         stateName: c.stateName,
+        districtName: c.districtName,
+        postalCode: c.postalCode,
         name: c.name,
         status: c.status === "Inactive" ? "Inactive" : "Active",
       })),
@@ -54,6 +56,8 @@ export default function CitiesPage() {
           id,
           countryCode: data.countryCode,
           stateName: data.stateName,
+          districtName: data.districtName,
+          postalCode: data.postalCode,
           name: data.name,
           status: data.status,
         });
@@ -62,13 +66,15 @@ export default function CitiesPage() {
         await createCity.mutateAsync({
           countryCode: data.countryCode,
           stateName: data.stateName,
+          districtName: data.districtName,
+          postalCode: data.postalCode,
           name: data.name,
           status: data.status,
         });
         toast.success("City added");
       }
-    } catch {
-      toast.error("Failed to save city");
+    } catch (err) {
+      toast.error((err as { message?: string })?.message || "Failed to save city");
     }
   };
 
@@ -78,8 +84,8 @@ export default function CitiesPage() {
       await deleteCity.mutateAsync(deletingCity.id);
       toast.success("City deleted");
       setDeletingCity(null);
-    } catch {
-      toast.error("Failed to delete city");
+    } catch (err) {
+      toast.error((err as { message?: string })?.message || "Cannot delete city");
     }
   };
 

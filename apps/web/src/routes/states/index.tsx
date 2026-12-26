@@ -35,6 +35,7 @@ export default function StatesPage() {
         id: s.id,
         countryCode: s.countryCode,
         countryName: s.countryName || countryNameByCode.get(s.countryCode) || s.countryCode,
+        stateCode: s.stateCode,
         flag: getCountryFlagUrl(s.flagCode || s.countryCode),
         name: s.name,
         status: s.status === "Inactive" ? "Inactive" : "Active",
@@ -49,14 +50,14 @@ export default function StatesPage() {
   const handleSave = async (data: StateFormData, id?: string) => {
     try {
       if (id) {
-        await updateState.mutateAsync({ id, countryCode: data.countryCode, name: data.name, status: data.status });
+        await updateState.mutateAsync({ id, countryCode: data.countryCode, stateCode: data.stateCode, name: data.name, status: data.status });
         toast.success("State updated");
       } else {
-        await createState.mutateAsync({ countryCode: data.countryCode, name: data.name, status: data.status });
+        await createState.mutateAsync({ countryCode: data.countryCode, stateCode: data.stateCode, name: data.name, status: data.status });
         toast.success("State added");
       }
-    } catch {
-      toast.error("Failed to save state");
+    } catch (err) {
+      toast.error((err as { message?: string })?.message || "Failed to save state");
     }
   };
 
@@ -66,8 +67,8 @@ export default function StatesPage() {
       await deleteState.mutateAsync(deletingState.id);
       toast.success("State deleted");
       setDeletingState(null);
-    } catch {
-      toast.error("Failed to delete state");
+    } catch (err) {
+      toast.error((err as { message?: string })?.message || "Cannot delete state");
     }
   };
 

@@ -16,6 +16,8 @@ export interface CountryItem {
   id: string;
   code: string;
   name: string;
+  isoAlpha3?: string;
+  phoneCode?: string;
   flag: string;
   status: GeographicStatus;
 }
@@ -23,6 +25,8 @@ export interface CountryItem {
 export interface CountryFormData {
   code: string;
   name: string;
+  isoAlpha3?: string;
+  phoneCode?: string;
   status: GeographicStatus;
 }
 
@@ -30,6 +34,7 @@ export interface StateItem {
   id: string;
   countryCode: string;
   countryName: string;
+  stateCode?: string;
   flag: string;
   name: string;
   status: GeographicStatus;
@@ -38,6 +43,7 @@ export interface StateItem {
 export interface StateFormData {
   countryCode: string;
   countryName: string;
+  stateCode?: string;
   name: string;
   status: GeographicStatus;
 }
@@ -48,6 +54,8 @@ export interface CityItem {
   countryName: string;
   flag: string;
   stateName: string;
+  districtName?: string;
+  postalCode?: string;
   name: string;
   status: GeographicStatus;
 }
@@ -56,6 +64,8 @@ export interface CityFormData {
   countryCode: string;
   countryName: string;
   stateName: string;
+  districtName?: string;
+  postalCode?: string;
   name: string;
   status: GeographicStatus;
 }

@@ -66,6 +66,8 @@ const CityForm: React.FC<Omit<CityModalProps, "open">> = ({
   const [countryName, setCountryName] = useState(city?.countryName ?? "");
   const [countryCode, setCountryCode] = useState(city?.countryCode ?? "");
   const [stateName, setStateName] = useState(city?.stateName ?? "");
+  const [districtName, setDistrictName] = useState(city?.districtName ?? "");
+  const [postalCode, setPostalCode] = useState(city?.postalCode ?? "");
   const [name, setName] = useState(city?.name ?? "");
   const [status, setStatus] = useState<GeographicStatus>(city?.status ?? "Active");
 
@@ -102,6 +104,8 @@ const CityForm: React.FC<Omit<CityModalProps, "open">> = ({
         countryCode: resolvedCountryCode,
         countryName: resolvedCountryName,
         stateName: resolvedStateName.trim(),
+        districtName: districtName.trim() || undefined,
+        postalCode: postalCode.trim().toUpperCase() || undefined,
         name: name.trim(),
         status,
       },
@@ -169,6 +173,32 @@ const CityForm: React.FC<Omit<CityModalProps, "open">> = ({
               placeholder="e.g. Los Angeles"
               className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs"
             />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                District
+              </Label>
+              <Input
+                value={districtName}
+                onChange={(e) => setDistrictName(e.target.value)}
+                placeholder="e.g. South Mumbai"
+                className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                Primary Pincode
+              </Label>
+              <Input
+                maxLength={16}
+                value={postalCode}
+                onChange={(e) => setPostalCode(e.target.value.toUpperCase())}
+                placeholder="e.g. 400001"
+                className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs font-mono"
+              />
+            </div>
           </div>
 
           <div className="space-y-1.5">

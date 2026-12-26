@@ -35,6 +35,7 @@ function ExpenseCategoryPage() {
       qc.invalidateQueries({ queryKey: ["clinic-expense-categories"] });
       toast.success("Expense category saved");
     },
+    onError: (err) => toast.error((err as { message?: string })?.message || "Failed to save expense category"),
   });
 
   const deleteMutation = useMutation({
@@ -45,6 +46,7 @@ function ExpenseCategoryPage() {
       qc.invalidateQueries({ queryKey: ["clinic-expense-categories"] });
       toast.success("Expense category removed");
     },
+    onError: (err) => toast.error((err as { message?: string })?.message || "Cannot delete expense category"),
   });
 
   return (

@@ -49,8 +49,8 @@ function DepartmentsPage() {
         status: data.status,
       });
       toast.success("Department created");
-    } catch {
-      toast.error("Failed to create department");
+    } catch (err) {
+      toast.error((err as { message?: string })?.message || "Failed to create department");
     }
   };
 
@@ -63,8 +63,8 @@ function DepartmentsPage() {
         status: updated.status,
       });
       toast.success("Department updated");
-    } catch {
-      toast.error("Failed to update department");
+    } catch (err) {
+      toast.error((err as { message?: string })?.message || "Failed to update department");
     }
   };
 
@@ -75,8 +75,8 @@ function DepartmentsPage() {
       toast.success("Department deleted");
       setIsDeleteOpen(false);
       setSelectedDept(null);
-    } catch {
-      toast.error("Failed to delete department");
+    } catch (err) {
+      toast.error((err as { message?: string })?.message || "Cannot delete department");
     }
   };
 

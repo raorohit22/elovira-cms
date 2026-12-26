@@ -52,8 +52,8 @@ function DesignationPage() {
         status: data.status,
       });
       toast.success("Designation created");
-    } catch {
-      toast.error("Failed to create designation");
+    } catch (err) {
+      toast.error((err as { message?: string })?.message || "Failed to create designation");
     }
   };
 
@@ -68,8 +68,8 @@ function DesignationPage() {
         status: updated.status,
       });
       toast.success("Designation updated");
-    } catch {
-      toast.error("Failed to update designation");
+    } catch (err) {
+      toast.error((err as { message?: string })?.message || "Failed to update designation");
     }
   };
 
@@ -80,8 +80,8 @@ function DesignationPage() {
       toast.success("Designation deleted");
       setIsDeleteOpen(false);
       setSelectedDesig(null);
-    } catch {
-      toast.error("Failed to delete designation");
+    } catch (err) {
+      toast.error((err as { message?: string })?.message || "Cannot delete designation");
     }
   };
 

@@ -64,6 +64,7 @@ const StateForm: React.FC<Omit<StateModalProps, "open">> = ({
 
   const [countryName, setCountryName] = useState(state?.countryName ?? "");
   const [countryCode, setCountryCode] = useState(state?.countryCode ?? "");
+  const [stateCode, setStateCode] = useState(state?.stateCode ?? "");
   const [name, setName] = useState(state?.name ?? "");
   const [status, setStatus] = useState<GeographicStatus>(state?.status ?? "Active");
 
@@ -87,6 +88,7 @@ const StateForm: React.FC<Omit<StateModalProps, "open">> = ({
       {
         countryCode: resolvedCountryCode,
         countryName: resolvedCountryName,
+        stateCode: stateCode.trim().toUpperCase() || undefined,
         name: name.trim(),
         status,
       },
@@ -115,17 +117,31 @@ const StateForm: React.FC<Omit<StateModalProps, "open">> = ({
             </Select>
           </div>
 
-          <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              State Name <span className="text-rose-500">*</span>
-            </Label>
-            <Input
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. California"
-              className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs"
-            />
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                State Name <span className="text-rose-500">*</span>
+              </Label>
+              <Input
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. California"
+                className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                State Code
+              </Label>
+              <Input
+                maxLength={12}
+                value={stateCode}
+                onChange={(e) => setStateCode(e.target.value.toUpperCase())}
+                placeholder="e.g. CA"
+                className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs font-mono"
+              />
+            </div>
           </div>
 
           <div className="space-y-1.5">
