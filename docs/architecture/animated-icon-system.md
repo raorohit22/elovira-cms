@@ -157,7 +157,8 @@ packages/ui/src/components/icons/
 ├── batch1/                       # 7 core clinical & MDM icons
 ├── batch2/                       # 13 diagnostics, pharmacy, nursing & operations icons
 ├── batch3/                       # 17 finance, workforce, IAM governance & platform icons
-└── masters/                      # 13 distinct Masters submenu domain icons
+├── masters/                      # 13 distinct Masters submenu domain icons
+└── modules/                      # 29 bespoke module & nested submenu icons (79 total)
 ```
 
 ---
@@ -169,4 +170,4 @@ packages/ui/src/components/icons/
 | **Phases 1–4** | **ELV-79** | Audit, Design Language, `@elovira/ui/icons` Primitives, **Batch 1 (7 Icons)** & Dev-Only `/__dev/icons` Preview Gallery | **Implemented & Verified** |
 | **Phase 6A** | **ELV-80** | **Batch 2 (13 Icons):** `vitals`, `telehealth`, `health_checkup`, `queue`, `kiosk`, `duty_roster`, `services`, `branches`, `pharmacy`, `inventory`, `purchase`, `lab`, `radiology` | **Implemented & Verified** |
 | **Phase 6B** | **ELV-81** | **Batch 3 (17 Icons):** Finance, Workforce/HRM, IAM/Security, Settings, Appearance, Notifications, Reports, Support & Dashboard Actions | **Implemented & Verified** |
-| **Phase 5 & Masters** | **ELV-82** | **Production Integration (50 Icons Total):** Integrate `@elovira/ui/icons` across `SidebarNavItem`, `SidebarMiniFlyout`, `HorizontalNav`, `ModulesDrawer`, `MastersOverviewHub`, `MastersDrawer`, `Header`, `NotificationDropdown` & `dashboard-command`, plus **13 Masters Submenu Icons** so zero sibling items share an icon | **Implemented & Verified** |
+| **Phase 5 & Modules** | **ELV-82 / ELV-83** | **Production Rollout (79 Icons Total):** Zero-duplicate animated SVG icons across all 20 modules, nested sidebar accordions, flyouts, `ModulesDrawer`, `MastersOverviewHub`, `MastersDrawer`, `Header`, `NotificationDropdown` & `dashboard-command` | **Implemented & Verified** |

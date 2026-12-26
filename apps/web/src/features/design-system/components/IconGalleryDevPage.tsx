@@ -1,7 +1,7 @@
 /**
  * @file IconGalleryDevPage.tsx
  * @description Development-only interactive showcase for Elovira's complete proprietary
- * animated SVG icon library (37 icons across Batches 1–3). Mounted exclusively in dev builds on `/__dev/icons`.
+ * animated SVG icon library (79 icons). Mounted exclusively in dev builds on `/__dev/icons`.
  */
 
 import { useMemo, useState } from 'react';
@@ -14,10 +14,10 @@ type CategoryFilter = 'all' | IconCategory;
 type BatchFilter = 'all' | 1 | 2 | 3;
 
 const BATCH_TABS: readonly { value: BatchFilter; label: string }[] = [
-  { value: 'all', label: 'All (50)' },
+  { value: 'all', label: 'All (79)' },
   { value: 1, label: 'Batch 1 · Clinical Core (7)' },
   { value: 2, label: 'Batch 2 · Ops & Diagnostics (13)' },
-  { value: 3, label: 'Batch 3 · Governance & Masters (30)' },
+  { value: 3, label: 'Batch 3 · Governance, Masters & Modules (59)' },
 ];
 
 const CATEGORY_TABS: readonly CategoryFilter[] = [
@@ -145,7 +145,7 @@ export function IconGalleryDevPage() {
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search all 50 icons by name, key, or module..."
+              placeholder="Search all 79 icons by name, key, or module..."
               aria-label="Filter icons"
               className="h-8 max-w-sm text-xs"
             />

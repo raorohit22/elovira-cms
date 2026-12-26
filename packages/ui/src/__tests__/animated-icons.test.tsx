@@ -73,11 +73,41 @@ const EXPECTED_ICON_KEYS: readonly EloviraIconKey[] = [
   "specimens",
   "taxes",
   "tags",
+  // Module & Submenu Domain Icons (29)
+  "inbox_requests",
+  "reviews",
+  "clinical_notes",
+  "insights",
+  "critical_alerts",
+  "medical_camps",
+  "templates",
+  "paper_sizes",
+  "printer",
+  "pdf_doc",
+  "spreadsheet",
+  "history",
+  "upload",
+  "expiry_alerts",
+  "transfers",
+  "suppliers",
+  "signature",
+  "bank",
+  "attendance",
+  "leaves",
+  "holidays",
+  "working_hours",
+  "simulator",
+  "network",
+  "messages",
+  "delete_requests",
+  "preferences",
+  "languages",
+  "backup",
 ];
 
-describe("@elovira/ui proprietary animated icons (All 50 Icons)", () => {
-  it("registers all 50 icons across Batches 1–3 + Masters in the registry and metadata catalog", () => {
-    expect(EXPECTED_ICON_KEYS.length).toBe(50);
+describe("@elovira/ui proprietary animated icons (All 79 Icons)", () => {
+  it("registers all 79 icons across Batches 1–3, Masters & Module Submenus in the registry and metadata catalog", () => {
+    expect(EXPECTED_ICON_KEYS.length).toBe(79);
     expect(Object.keys(ELOVIRA_ANIMATED_ICON_REGISTRY)).toEqual([...EXPECTED_ICON_KEYS]);
     expect(ELOVIRA_ICON_CATALOG.map((c) => c.key)).toEqual([...EXPECTED_ICON_KEYS]);
 
@@ -196,6 +226,28 @@ describe("@elovira/ui proprietary animated icons (All 50 Icons)", () => {
       "uoms",
       "specimens",
       "taxes",
+      "inbox_requests",
+      "reviews",
+      "insights",
+      "critical_alerts",
+      "medical_camps",
+      "templates",
+      "pdf_doc",
+      "spreadsheet",
+      "upload",
+      "expiry_alerts",
+      "transfers",
+      "suppliers",
+      "signature",
+      "bank",
+      "attendance",
+      "leaves",
+      "simulator",
+      "network",
+      "messages",
+      "delete_requests",
+      "languages",
+      "backup",
     ];
     for (const key of onAccentIcons) {
       const svgHtml = renderToStaticMarkup(<AnimatedIcon name={key} />);

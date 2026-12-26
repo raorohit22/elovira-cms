@@ -1,0 +1,191 @@
+/**
+ * @fileoverview Centralized Sidebar & Submenu Navigation ID -> `@elovira/ui/icons` Key Registry
+ * @module config/animated-icon-nav-map
+ * @description
+ * Guarantees every top-level group and nested submenu child across all 20 Elovira modules
+ * resolves to an intentional, domain-appropriate animated SVG icon with zero sibling duplicates.
+ */
+
+import type { EloviraIconKey } from '@elovira/ui/icons';
+
+/** Explicit mapping of all static sidebar, section group & submenu leaf IDs to animated icon keys. */
+export const NAV_ID_ICON_MAP: Readonly<Record<string, EloviraIconKey>> = {
+  dash_overview: 'dashboard',
+  masters_hub_dashboard: 'dashboard',
+
+  // Doctor Practice
+  doc_appts: 'appointments',
+  doc_requests: 'inbox_requests',
+  doc_schedule: 'duty_roster',
+  doc_rx: 'prescriptions',
+  doc_leaves: 'working_hours',
+  doc_reviews: 'reviews',
+
+  // Nursing Station
+  nurse_queue: 'queue',
+  nurse_patients: 'patients',
+  nurse_vitals: 'vitals',
+  nurse_hr: 'vitals',
+  nurse_bp: 'blood_groups',
+  nurse_spo2: 'insights',
+  nurse_notes: 'clinical_notes',
+  nurse_alerts: 'critical_alerts',
+
+  // Clinical & Reception Groups + Leaves
+  clinic_patients: 'patients',
+  patients_dir: 'patients',
+  patients_det: 'medical_records',
+  patients_new: 'kiosk',
+  clinic_practitioners: 'doctors',
+  docs_dir: 'doctors',
+  docs_det: 'specialties',
+  docs_sched: 'appointments',
+  docs_add: 'qualifications',
+  clinic_appointments: 'appointments',
+  appts_list: 'appointments',
+  appts_new: 'kiosk',
+  appts_cal: 'duty_roster',
+  appts_req: 'inbox_requests',
+  clinic_queue: 'queue',
+  queue_live: 'queue',
+  queue_token: 'kiosk',
+  queue_wait: 'working_hours',
+  clin_assess: 'encounters',
+  clin_cds: 'insights',
+  clin_diabetes: 'blood_groups',
+  clin_camps: 'medical_camps',
+  clinic_packages: 'health_checkup',
+
+  // Diagnostics & Pharmacy
+  lab_group: 'lab',
+  lab_tests: 'specimens',
+  lab_reports: 'reports',
+  lab_upload: 'upload',
+  radiology_ris: 'radiology',
+  pharmacy_group: 'pharmacy',
+  pharm_meds: 'pharmacy',
+  pharm_orders: 'prescriptions',
+  pharm_stock: 'inventory',
+  pharm_expiry: 'expiry_alerts',
+  pharm_sup: 'suppliers',
+  pharm_po: 'purchase',
+  pharm_xfer: 'transfers',
+  telehealth: 'telehealth',
+
+  // Operations, Billing, Accounts & HRM
+  ops_locations: 'branches',
+  ops_services: 'services',
+  ops_assets: 'assets',
+  fin_invoices: 'billing',
+  inv_all: 'billing',
+  inv_rec_pay: 'payments',
+  fin_income: 'accounts',
+  fin_payments: 'payments',
+  fin_txns: 'transfers',
+  fin_claims: 'insurance_claims',
+  fin_expenses: 'expenses',
+  hrm_group: 'employees',
+  hrm_staff: 'employees',
+  hrm_att: 'attendance',
+  hrm_leaves: 'leaves',
+  hrm_ltypes: 'tags',
+  hrm_hol: 'holidays',
+  hrm_pay: 'payroll',
+  reports_group: 'reports',
+  rep_appt: 'appointments',
+  rep_patient: 'patients',
+  rep_inc: 'accounts',
+  rep_exp: 'expenses',
+  rep_pl: 'reports',
+
+  // Support & Communications
+  support_group: 'support',
+  sup_ann: 'notifications',
+  sup_msg: 'messages',
+  sup_tkt: 'inbox_requests',
+  sup_news: 'medical_records',
+
+  // Administration, IAM & Security
+  iam_users: 'users',
+  iam_roles: 'roles',
+  iam_simulator: 'simulator',
+  iam_security_group: 'security',
+  sec_overview: 'dashboard',
+  sec_users: 'users',
+  sec_ip: 'globe',
+  sec_networks: 'network',
+  sec_devices: 'assets',
+  sec_policies: 'roles',
+  sec_events: 'critical_alerts',
+  sec_audit: 'history',
+  iam_delete_req: 'delete_requests',
+
+  // Organization, Clinic & App Configuration
+  website_settings: 'globe',
+  set_org: 'appearance',
+  set_loc: 'regions',
+  set_lang: 'languages',
+  set_pref: 'tags',
+  set_seo: 'reports',
+  set_maint: 'critical_alerts',
+  set_auth: 'security',
+  set_prefs: 'preferences',
+  clinic_settings: 'cities',
+  cset_appt: 'preferences',
+  cset_hrs: 'working_hours',
+  app_settings: 'preferences',
+  aset_inv: 'taxes',
+  aset_itpl: 'templates',
+  aset_sig: 'signature',
+  aset_cf: 'uoms',
+
+  // Documents & Print Engine
+  documents_printing: 'medical_records',
+  doc_tpls: 'templates',
+  doc_paper: 'paper_sizes',
+  doc_print: 'printer',
+  doc_pdf: 'pdf_doc',
+  doc_exp: 'spreadsheet',
+  doc_brand: 'appearance',
+  doc_hist: 'history',
+
+  // System & Finance Config
+  system_settings: 'setup',
+  sset_email: 'messages',
+  sset_etpl: 'templates',
+  sset_sms: 'support',
+  sset_stpl: 'clinical_notes',
+  sset_notif_gov: 'notifications',
+  sset_gdpr: 'roles',
+  fset_bank: 'bank',
+  oset_sysb: 'backup',
+  oset_dbb: 'masters',
+  oset_ip: 'globe',
+  oset_cron: 'working_hours',
+  oset_stor: 'inventory',
+  oset_cache: 'preferences',
+  oset_map: 'regions',
+  oset_upd: 'upload',
+  sset_int: 'network',
+
+  // Self-Service Account & Profile
+  self_profile: 'attendance',
+  self_account: 'appearance',
+  acc_pref: 'users',
+  acc_appearance: 'appearance',
+  acc_sec: 'security',
+  acc_notif_center: 'notifications',
+  acc_notif: 'preferences',
+  acc_priv: 'roles',
+  acc_terms: 'pdf_doc',
+
+  // Dynamic Masters category parents
+  mst_grp_geographic: 'branches',
+  mst_grp_healthcare: 'doctors',
+  mst_grp_clinical: 'encounters',
+  'mst_grp_medical-catalog': 'pharmacy',
+  mst_grp_medical_catalog: 'pharmacy',
+  mst_grp_laboratory: 'lab',
+  mst_grp_financial: 'accounts',
+  mst_grp_services: 'services',
+};

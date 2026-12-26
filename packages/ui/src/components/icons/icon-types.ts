@@ -1,7 +1,7 @@
 /**
  * @file icon-types.ts
  * @description Strongly typed contracts, size presets, and catalog metadata contracts
- * for Elovira's proprietary custom animated SVG icon system (Batches 1–3: 37 total icons).
+ * for Elovira's proprietary custom animated SVG icon system (Batches 1–3, Masters & Module Submenus: 79 total icons).
  */
 
 import type { ComponentType } from "react";
@@ -80,12 +80,45 @@ export type MasterDomainIconKey =
   | "taxes"
   | "tags";
 
-/** Union of all registered Elovira animated icon keys (50 curated enterprise icons). */
+/** Canonical semantic keys for non-Masters module & submenu workflows (29). */
+export type ModuleSubmenuIconKey =
+  | "inbox_requests"
+  | "reviews"
+  | "clinical_notes"
+  | "insights"
+  | "critical_alerts"
+  | "medical_camps"
+  | "templates"
+  | "paper_sizes"
+  | "printer"
+  | "pdf_doc"
+  | "spreadsheet"
+  | "history"
+  | "upload"
+  | "expiry_alerts"
+  | "transfers"
+  | "suppliers"
+  | "signature"
+  | "bank"
+  | "attendance"
+  | "leaves"
+  | "holidays"
+  | "working_hours"
+  | "simulator"
+  | "network"
+  | "messages"
+  | "delete_requests"
+  | "preferences"
+  | "languages"
+  | "backup";
+
+/** Union of all registered Elovira animated icon keys (79 curated enterprise icons). */
 export type EloviraIconKey =
   | Batch1IconKey
   | Batch2IconKey
   | Batch3IconKey
-  | MasterDomainIconKey;
+  | MasterDomainIconKey
+  | ModuleSubmenuIconKey;
 
 /** Shared component props supported by every proprietary animated Elovira icon. */
 export interface AnimatedIconProps {

@@ -1,7 +1,7 @@
 /**
  * @file icon-catalog.ts
- * @description Metadata catalog describing all 37 proprietary animated icons (Batches 1–3)
- * mapped strictly to real Elovira modules, sidebar entries, and workspace triggers.
+ * @description Metadata catalog describing all 79 proprietary animated icons
+ * mapped strictly to real Elovira modules, sidebar entries, submenus, and workspace triggers.
  */
 
 import type { IconCatalogMeta } from "./icon-types";
@@ -65,4 +65,35 @@ export const ELOVIRA_ICON_CATALOG: readonly IconCatalogMeta[] = [
   { key: "specimens", label: "Specimen Types", batch: 3, category: "diagnostics", modules: ["masters/laboratory/specimen-types"], motionSummary: "Clinical sample tube rocks gently with pulsing teal reagent" },
   { key: "taxes", label: "Tax & GST Categories", batch: 3, category: "finance", modules: ["masters/financial/tax-categories"], motionSummary: "Percentage nodes float & pulse inside Royal Blue tax badge" },
   { key: "tags", label: "Catalog Categories & Tags", batch: 3, category: "operations", modules: ["masters/services/service-categories", "masters/laboratory/test-categories"], motionSummary: "Classification label floats smoothly with pulsing tag grommet" },
+
+  // Module & Submenu Domain Icons (29)
+  { key: "inbox_requests", label: "Appointment & Review Requests", batch: 3, category: "operations", modules: ["doc_requests", "doc_leaves", "appts_req", "sup_tkt"], motionSummary: "Incoming request voucher fans cleanly above inbox receiver with active pulse" },
+  { key: "reviews", label: "Patient Reviews", batch: 3, category: "clinical", modules: ["doc_reviews", "opd"], motionSummary: "Feedback star emblem lifts smoothly inside dialogue badge" },
+  { key: "clinical_notes", label: "Clinical Notes", batch: 3, category: "clinical", modules: ["nurse_notes", "sset_stpl"], motionSummary: "Drafting stylus rocks subtly as clinical progress lines draw" },
+  { key: "insights", label: "Clinical Insights (CDS)", batch: 3, category: "clinical", modules: ["clin_cds", "nurse_spo2"], motionSummary: "Telemetry arc draws cleanly while diagnostic insight core pulses" },
+  { key: "critical_alerts", label: "Critical & Suspicious Alerts", batch: 3, category: "clinical", modules: ["nurse_alerts", "sec_events", "set_maint"], motionSummary: "Emergency warning beacon pulses clarity node and signal rays" },
+  { key: "medical_camps", label: "Medical Camps", batch: 3, category: "clinical", modules: ["clin_camps", "health-checkup"], motionSummary: "Outreach pavilion cross rises gently above clinic canopy" },
+  { key: "templates", label: "Document & Notification Templates", batch: 3, category: "platform", modules: ["doc_tpls", "aset_itpl", "sset_etpl"], motionSummary: "Modular blueprint blocks stagger sequentially on layout sheet" },
+  { key: "paper_sizes", label: "Paper Sizes & Dimensions", batch: 3, category: "platform", modules: ["doc_paper", "patient-docs"], motionSummary: "Corner trim brackets float smoothly around printable page frame" },
+  { key: "printer", label: "Print Defaults", batch: 3, category: "platform", modules: ["doc_print", "patient-docs"], motionSummary: "Printed sheet fans downward cleanly from enterprise printer output bay" },
+  { key: "pdf_doc", label: "PDF & Legal Specifications", batch: 3, category: "platform", modules: ["doc_pdf", "acc_terms"], motionSummary: "Specification bars draw sharply beside pulsing verification seal" },
+  { key: "spreadsheet", label: "Excel & CSV Exports", batch: 3, category: "platform", modules: ["doc_exp", "patient-docs"], motionSummary: "Teal export badge elevates smoothly beside tabular worksheet grid" },
+  { key: "history", label: "Export & Audit History", batch: 3, category: "platform", modules: ["doc_hist", "sec_audit"], motionSummary: "Audit hand sweeps clockwise while rewind chevron rocks subtly" },
+  { key: "upload", label: "Uploads & System Updates", batch: 3, category: "diagnostics", modules: ["lab_upload", "oset_upd"], motionSummary: "Upload packet rises smoothly above receiving transfer tray" },
+  { key: "expiry_alerts", label: "Batch Expiry Alerts", batch: 3, category: "diagnostics", modules: ["pharm_expiry", "inventory"], motionSummary: "Teal deadline indicator pulses beside pharmacy hourglass chamber" },
+  { key: "transfers", label: "Stock & Ledger Transfers", batch: 3, category: "finance", modules: ["pharm_xfer", "fin_txns"], motionSummary: "Bi-directional exchange lanes stagger cleanly in opposite motion" },
+  { key: "suppliers", label: "Suppliers & Vendors", batch: 3, category: "diagnostics", modules: ["pharm_sup", "purchase"], motionSummary: "Medical supply carrier glides smoothly above transport wheelbase" },
+  { key: "signature", label: "Digital Signatures", batch: 3, category: "finance", modules: ["aset_sig", "billing"], motionSummary: "Calligraphy nib rocks gently while signing smooth vector ink stroke" },
+  { key: "bank", label: "Bank & Treasury Accounts", batch: 3, category: "finance", modules: ["fset_bank", "accounts"], motionSummary: "Treasury pediment hovers softly with pulsing vault center node" },
+  { key: "attendance", label: "Staff Attendance", batch: 3, category: "operations", modules: ["hrm_att", "hr-payroll"], motionSummary: "Verification badge lifts cleanly as check-in tick stroke draws" },
+  { key: "leaves", label: "Employee Leaves", batch: 3, category: "operations", modules: ["hrm_leaves", "hr-payroll"], motionSummary: "Time-off leaf emblem floats softly across leave calendar sheet" },
+  { key: "holidays", label: "Clinic Holidays", batch: 3, category: "operations", modules: ["hrm_hol", "hr-payroll"], motionSummary: "Holiday star crest pulses cleanly inside calendar window" },
+  { key: "working_hours", label: "Working Hours & Cron Jobs", batch: 3, category: "operations", modules: ["cset_hrs", "oset_cron", "queue_wait"], motionSummary: "Precision clock hand sweeps smoothly around business-hours dial" },
+  { key: "simulator", label: "IAM Policy Simulator", batch: 3, category: "platform", modules: ["iam_simulator", "logs"], motionSummary: "Execution trigger pulses cleanly inside protective IAM test shield" },
+  { key: "network", label: "Trusted Networks & Integrations", batch: 3, category: "platform", modules: ["sec_networks", "sset_int"], motionSummary: "Central integration hub pulses while satellite endpoints stagger" },
+  { key: "messages", label: "Messages & Email Config", batch: 3, category: "platform", modules: ["sup_msg", "sset_email"], motionSummary: "Dispatch note card rises cleanly above sealed envelope fold" },
+  { key: "delete_requests", label: "Account Deletion Requests", batch: 3, category: "platform", modules: ["iam_delete_req", "setup"], motionSummary: "Archival removal badge pulses beside deactivated user identity" },
+  { key: "preferences", label: "Preferences & Cache Controls", batch: 3, category: "platform", modules: ["cset_appt", "app_settings", "set_prefs", "acc_notif", "oset_cache"], motionSummary: "Tactile preference equalizer knobs stagger smoothly along rails" },
+  { key: "languages", label: "Languages & Localization", batch: 3, category: "platform", modules: ["set_lang", "setup"], motionSummary: "Foreground language glyph tile floats smoothly above locale badge" },
+  { key: "backup", label: "System Backups", batch: 3, category: "platform", modules: ["oset_sysb", "setup"], motionSummary: "Verified shield badge floats cleanly over cloud recovery vault" },
 ];

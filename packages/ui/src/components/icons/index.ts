@@ -63,6 +63,37 @@ export { AnimatedSpecimenIcon } from "./masters/AnimatedSpecimenIcon";
 export { AnimatedTaxIcon } from "./masters/AnimatedTaxIcon";
 export { AnimatedTagsIcon } from "./masters/AnimatedTagsIcon";
 
+// Module & Submenu Domain Icons
+export { AnimatedInboxRequestsIcon } from "./modules/AnimatedInboxRequestsIcon";
+export { AnimatedReviewsIcon } from "./modules/AnimatedReviewsIcon";
+export { AnimatedClinicalNotesIcon } from "./modules/AnimatedClinicalNotesIcon";
+export { AnimatedInsightsIcon } from "./modules/AnimatedInsightsIcon";
+export { AnimatedCriticalAlertsIcon } from "./modules/AnimatedCriticalAlertsIcon";
+export { AnimatedMedicalCampsIcon } from "./modules/AnimatedMedicalCampsIcon";
+export { AnimatedTemplatesIcon } from "./modules/AnimatedTemplatesIcon";
+export { AnimatedPaperSizesIcon } from "./modules/AnimatedPaperSizesIcon";
+export { AnimatedPrinterIcon } from "./modules/AnimatedPrinterIcon";
+export { AnimatedPdfDocIcon } from "./modules/AnimatedPdfDocIcon";
+export { AnimatedSpreadsheetIcon } from "./modules/AnimatedSpreadsheetIcon";
+export { AnimatedHistoryIcon } from "./modules/AnimatedHistoryIcon";
+export { AnimatedUploadIcon } from "./modules/AnimatedUploadIcon";
+export { AnimatedExpiryAlertsIcon } from "./modules/AnimatedExpiryAlertsIcon";
+export { AnimatedTransfersIcon } from "./modules/AnimatedTransfersIcon";
+export { AnimatedSuppliersIcon } from "./modules/AnimatedSuppliersIcon";
+export { AnimatedSignatureIcon } from "./modules/AnimatedSignatureIcon";
+export { AnimatedBankIcon } from "./modules/AnimatedBankIcon";
+export { AnimatedAttendanceIcon } from "./modules/AnimatedAttendanceIcon";
+export { AnimatedLeavesIcon } from "./modules/AnimatedLeavesIcon";
+export { AnimatedHolidaysIcon } from "./modules/AnimatedHolidaysIcon";
+export { AnimatedWorkingHoursIcon } from "./modules/AnimatedWorkingHoursIcon";
+export { AnimatedSimulatorIcon } from "./modules/AnimatedSimulatorIcon";
+export { AnimatedNetworkIcon } from "./modules/AnimatedNetworkIcon";
+export { AnimatedMessagesIcon } from "./modules/AnimatedMessagesIcon";
+export { AnimatedDeleteRequestsIcon } from "./modules/AnimatedDeleteRequestsIcon";
+export { AnimatedPreferencesIcon } from "./modules/AnimatedPreferencesIcon";
+export { AnimatedLanguagesIcon } from "./modules/AnimatedLanguagesIcon";
+export { AnimatedBackupIcon } from "./modules/AnimatedBackupIcon";
+
 export {
   EloviraSvgCanvas,
   EloviraBrandDefs,
@@ -88,6 +119,7 @@ export {
   type Batch2IconKey,
   type Batch3IconKey,
   type MasterDomainIconKey,
+  type ModuleSubmenuIconKey,
   type EloviraIconKey,
   type IconAnimationMode,
   type IconCatalogMeta,

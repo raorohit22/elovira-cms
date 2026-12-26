@@ -1,7 +1,7 @@
 /**
  * @file icon-registry.tsx
  * @description Centralized keyed lookup registry and unified `<AnimatedIcon />` renderer
- * mapping semantic module/entity keys to all 37 Elovira proprietary animated SVG icons.
+ * mapping semantic module/entity keys to all 79 Elovira proprietary animated SVG icons.
  */
 
 import { AnimatedAppointmentIcon } from "./batch1/AnimatedAppointmentIcon";
@@ -54,6 +54,35 @@ import { AnimatedSpecimenIcon } from "./masters/AnimatedSpecimenIcon";
 import { AnimatedTagsIcon } from "./masters/AnimatedTagsIcon";
 import { AnimatedTaxIcon } from "./masters/AnimatedTaxIcon";
 import { AnimatedUomIcon } from "./masters/AnimatedUomIcon";
+import { AnimatedAttendanceIcon } from "./modules/AnimatedAttendanceIcon";
+import { AnimatedBackupIcon } from "./modules/AnimatedBackupIcon";
+import { AnimatedBankIcon } from "./modules/AnimatedBankIcon";
+import { AnimatedClinicalNotesIcon } from "./modules/AnimatedClinicalNotesIcon";
+import { AnimatedCriticalAlertsIcon } from "./modules/AnimatedCriticalAlertsIcon";
+import { AnimatedDeleteRequestsIcon } from "./modules/AnimatedDeleteRequestsIcon";
+import { AnimatedExpiryAlertsIcon } from "./modules/AnimatedExpiryAlertsIcon";
+import { AnimatedHistoryIcon } from "./modules/AnimatedHistoryIcon";
+import { AnimatedHolidaysIcon } from "./modules/AnimatedHolidaysIcon";
+import { AnimatedInboxRequestsIcon } from "./modules/AnimatedInboxRequestsIcon";
+import { AnimatedInsightsIcon } from "./modules/AnimatedInsightsIcon";
+import { AnimatedLanguagesIcon } from "./modules/AnimatedLanguagesIcon";
+import { AnimatedLeavesIcon } from "./modules/AnimatedLeavesIcon";
+import { AnimatedMedicalCampsIcon } from "./modules/AnimatedMedicalCampsIcon";
+import { AnimatedMessagesIcon } from "./modules/AnimatedMessagesIcon";
+import { AnimatedNetworkIcon } from "./modules/AnimatedNetworkIcon";
+import { AnimatedPaperSizesIcon } from "./modules/AnimatedPaperSizesIcon";
+import { AnimatedPdfDocIcon } from "./modules/AnimatedPdfDocIcon";
+import { AnimatedPreferencesIcon } from "./modules/AnimatedPreferencesIcon";
+import { AnimatedPrinterIcon } from "./modules/AnimatedPrinterIcon";
+import { AnimatedReviewsIcon } from "./modules/AnimatedReviewsIcon";
+import { AnimatedSignatureIcon } from "./modules/AnimatedSignatureIcon";
+import { AnimatedSimulatorIcon } from "./modules/AnimatedSimulatorIcon";
+import { AnimatedSpreadsheetIcon } from "./modules/AnimatedSpreadsheetIcon";
+import { AnimatedSuppliersIcon } from "./modules/AnimatedSuppliersIcon";
+import { AnimatedTemplatesIcon } from "./modules/AnimatedTemplatesIcon";
+import { AnimatedTransfersIcon } from "./modules/AnimatedTransfersIcon";
+import { AnimatedUploadIcon } from "./modules/AnimatedUploadIcon";
+import { AnimatedWorkingHoursIcon } from "./modules/AnimatedWorkingHoursIcon";
 import { ELOVIRA_ICON_CATALOG } from "./icon-catalog";
 import type {
   AnimatedIconComponent,
@@ -63,7 +92,7 @@ import type {
 
 export { ELOVIRA_ICON_CATALOG };
 
-/** Central map keyed strictly by canonical Elovira semantic icon keys (37 total). */
+/** Central map keyed strictly by canonical Elovira semantic icon keys (79 total). */
 export const ELOVIRA_ANIMATED_ICON_REGISTRY: Readonly<
   Record<EloviraIconKey, AnimatedIconComponent>
 > = {
@@ -121,6 +150,36 @@ export const ELOVIRA_ANIMATED_ICON_REGISTRY: Readonly<
   specimens: AnimatedSpecimenIcon,
   taxes: AnimatedTaxIcon,
   tags: AnimatedTagsIcon,
+  // Module & Submenu Icons (29)
+  inbox_requests: AnimatedInboxRequestsIcon,
+  reviews: AnimatedReviewsIcon,
+  clinical_notes: AnimatedClinicalNotesIcon,
+  insights: AnimatedInsightsIcon,
+  critical_alerts: AnimatedCriticalAlertsIcon,
+  medical_camps: AnimatedMedicalCampsIcon,
+  templates: AnimatedTemplatesIcon,
+  paper_sizes: AnimatedPaperSizesIcon,
+  printer: AnimatedPrinterIcon,
+  pdf_doc: AnimatedPdfDocIcon,
+  spreadsheet: AnimatedSpreadsheetIcon,
+  history: AnimatedHistoryIcon,
+  upload: AnimatedUploadIcon,
+  expiry_alerts: AnimatedExpiryAlertsIcon,
+  transfers: AnimatedTransfersIcon,
+  suppliers: AnimatedSuppliersIcon,
+  signature: AnimatedSignatureIcon,
+  bank: AnimatedBankIcon,
+  attendance: AnimatedAttendanceIcon,
+  leaves: AnimatedLeavesIcon,
+  holidays: AnimatedHolidaysIcon,
+  working_hours: AnimatedWorkingHoursIcon,
+  simulator: AnimatedSimulatorIcon,
+  network: AnimatedNetworkIcon,
+  messages: AnimatedMessagesIcon,
+  delete_requests: AnimatedDeleteRequestsIcon,
+  preferences: AnimatedPreferencesIcon,
+  languages: AnimatedLanguagesIcon,
+  backup: AnimatedBackupIcon,
 };
 
 /** Resolves an animated icon component by key, returning undefined for unregistered keys. */

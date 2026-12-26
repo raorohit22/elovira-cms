@@ -23,6 +23,8 @@ import {
   resolveNavAnimatedIconKey,
 } from '@/config/animated-icon-map';
 import { APP_MODULE_REGISTRY } from '@/config/module-registry';
+import { NAVIGATION_REGISTRY } from '@/config/navigation';
+import type { NavSection } from '@/types/navigation';
 import { DASHBOARD_VIEWS } from '@/features/dashboard-command/constants/dashboard-catalog';
 import { DashboardViewTabs } from '@/features/dashboard-command/components/DashboardViewTabs';
 import { Header } from '@/components/layout/Header';
@@ -92,6 +94,33 @@ describe('Phase 5 — Proprietary Animated Icons Production Integration (ELV-82)
       expect(resolvedIcons.every((k) => k && hasAnimatedIcon(k))).toBe(true);
       expect(new Set(resolvedIcons).size).toBe(groupKeys.length);
     }
+  });
+
+  it('guarantees every menu and child submenu across all 20 modules and global nav resolves to a unique sibling icon', () => {
+    const assertUniqueSections = (sections: readonly NavSection[]) => {
+      for (const sec of sections) {
+        const siblingIcons = sec.items.map((item) => resolveNavAnimatedIconKey(item));
+        expect(siblingIcons.every((k) => k && hasAnimatedIcon(k))).toBe(true);
+        expect(new Set(siblingIcons).size).toBe(sec.items.length);
+
+        const checkChildren = (items: readonly typeof sec.items[number][]) => {
+          for (const item of items) {
+            if (item.children?.length) {
+              const childIcons = item.children.map((c) => resolveNavAnimatedIconKey(c));
+              expect(childIcons.every((k) => k && hasAnimatedIcon(k))).toBe(true);
+              expect(new Set(childIcons).size).toBe(item.children.length);
+              checkChildren(item.children);
+            }
+          }
+        };
+        checkChildren(sec.items);
+      }
+    };
+
+    for (const mod of APP_MODULE_REGISTRY) {
+      assertUniqueSections(mod.sections);
+    }
+    assertUniqueSections(NAVIGATION_REGISTRY);
   });
 
   it('renders Header Calendar & Notifications actions, Sidebar nav items, and DashboardViewTabs with animated icons', () => {

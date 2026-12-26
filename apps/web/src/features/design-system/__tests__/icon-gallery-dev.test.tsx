@@ -9,14 +9,14 @@ import { IconGalleryDevPage } from '../components/IconGalleryDevPage';
 const webRoot = resolve(import.meta.dirname, '../../../../');
 
 describe('Dev-Only Icon Preview Gallery', () => {
-  it('renders all 50 curated icons across Light/Dark surfaces and all 3 enterprise sizes', () => {
+  it('renders all 79 curated icons across Light/Dark surfaces and all 3 enterprise sizes', () => {
     const html = renderToStaticMarkup(
       <MemoryRouter>
         <IconGalleryDevPage />
       </MemoryRouter>,
     );
 
-    expect(ELOVIRA_ICON_CATALOG).toHaveLength(50);
+    expect(ELOVIRA_ICON_CATALOG).toHaveLength(79);
     expect(html).toContain('Elovira Proprietary Animated Icon Library');
     expect(html).toContain('Light Surface');
     expect(html).toContain('Dark Surface');
