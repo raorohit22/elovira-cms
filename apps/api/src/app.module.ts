@@ -66,6 +66,7 @@ import { LocalizationModule } from './modules/localization/localization.module';
 import { BrandingModule } from './modules/branding/branding.module';
 import { SearchModule } from './modules/search/search.module';
 import { ReferenceDataModule } from './modules/reference-data/reference-data.module';
+import { MastersModule } from './modules/masters/masters.module';
 import { DataExchangeModule } from './modules/data-exchange/data-exchange.module';
 import { ReportingModule } from './modules/reporting/reporting.module';
 import { DocumentsModule } from './modules/documents/documents.module';
@@ -137,6 +138,7 @@ import { RegionalModule } from './modules/regional/regional.module';
     BrandingModule,
     SearchModule,
     ReferenceDataModule,
+    MastersModule,
     DataExchangeModule,
     ReportingModule,
     DocumentsModule,

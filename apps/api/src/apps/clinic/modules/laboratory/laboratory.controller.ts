@@ -1,9 +1,10 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, NotFoundException, Param, Post, Query, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, NotFoundException, Param, Patch, Post, Query, Res } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { RequestContext } from '../../../../common/context/request-context';
-import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
+import { RequireAnyPermission, RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
 import { buildContentDisposition } from '../../../../modules/documents/engine/content-disposition.helper';
+import type { UpsertLabTestDto } from './lab-test-catalog.repository';
 import { LaboratoryService } from './laboratory.service';
 import { CreateLabOrderDto, EnterLabResultDto } from '../../dtos/clinic.dtos';
 
@@ -14,11 +15,32 @@ export class LaboratoryController {
   constructor(private readonly labService: LaboratoryService) {}
 
   @Get(['lab/tests', 'lab-tests'])
-  @RequirePermissions('clinic:lab:read')
+  @RequireAnyPermission('masters.laboratory.read', 'clinic:lab:read')
   @ApiOperation({ summary: 'List all diagnostic laboratory tests in catalogue' })
   async listAllTests() {
     const tenantId = RequestContext.getTenantId() || 'system';
     return this.labService.listAllTests(tenantId);
+  }
+
+  @Post(['lab/tests', 'lab-tests'])
+  @RequireAnyPermission('masters.laboratory.write', 'clinic:lab:write')
+  @ApiOperation({ summary: 'Create a diagnostic laboratory test master' })
+  async createLabTest(@Body() dto: UpsertLabTestDto) {
+    return this.labService.createLabTest(RequestContext.getTenantId() || 'system', dto, RequestContext.getUserId() || 'system');
+  }
+
+  @Patch(['lab/tests/:id', 'lab-tests/:id'])
+  @RequireAnyPermission('masters.laboratory.write', 'clinic:lab:write')
+  @ApiOperation({ summary: 'Update a diagnostic laboratory test master' })
+  async updateLabTest(@Param('id') id: string, @Body() dto: Partial<UpsertLabTestDto>) {
+    return this.labService.updateLabTest(RequestContext.getTenantId() || 'system', id, dto, RequestContext.getUserId() || 'system');
+  }
+
+  @Delete(['lab/tests/:id', 'lab-tests/:id'])
+  @RequireAnyPermission('masters.laboratory.write', 'clinic:lab:write')
+  @ApiOperation({ summary: 'Delete an unreferenced laboratory test master' })
+  async deleteLabTest(@Param('id') id: string) {
+    return this.labService.deleteLabTest(RequestContext.getTenantId() || 'system', id, RequestContext.getUserId() || 'system');
   }
 
   @Get(['lab/orders', 'lab-orders', 'lab/reports', 'lab-reports'])

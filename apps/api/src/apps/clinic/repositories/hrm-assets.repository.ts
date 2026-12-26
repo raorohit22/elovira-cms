@@ -3,9 +3,13 @@
  * @module apps/clinic/repositories/hrm-assets.repository
  */
 
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { DatabaseService } from '../../../infrastructure/database/database.service';
+
+function hrmSlugUpper(raw: string): string {
+  return raw.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+}
 
 export interface StaffDto {
   name: string;
@@ -119,24 +123,36 @@ export class HrmAssetsRepository {
     return { deleted: true, id };
   }
 
-  async createDepartment(tenantId: string, dto: { name: string; description?: string; status?: string }) {
+  async createDepartment(tenantId: string, dto: { code?: string; name: string; description?: string; status?: string }) {
+    const name = dto.name.trim();
+    const code = hrmSlugUpper(dto.code || name);
+    const dup = await this.dbService.query<{ id: string }>(
+      `SELECT id FROM hr_departments WHERE tenant_id = $1 AND (UPPER(code) = $2 OR LOWER(department_name) = LOWER($3)) LIMIT 1`,
+      [tenantId, code, name],
+      tenantId,
+    );
+    if (dup.rows[0]) throw new ConflictException(`Department '${name}' already exists`);
+
     const id = `dep_${crypto.randomBytes(6).toString('hex')}`;
+    const status = dto.status || 'Active';
     const res = await this.dbService.query<Record<string, unknown>>(
-      `INSERT INTO hr_departments (id, tenant_id, department_name, description, status)
-       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-      [id, tenantId, dto.name.trim(), dto.description || null, dto.status || 'Active'],
+      `INSERT INTO hr_departments (id, tenant_id, code, department_name, description, status, is_active)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+      [id, tenantId, code, name, dto.description || null, status, status === 'Active'],
       tenantId,
     );
     return res.rows[0];
   }
 
-  async updateDepartment(tenantId: string, id: string, dto: { name?: string; description?: string; status?: string }) {
+  async updateDepartment(tenantId: string, id: string, dto: { code?: string; name?: string; description?: string; status?: string }) {
+    const code = dto.code ? hrmSlugUpper(dto.code) : null;
+    const isActive = dto.status ? dto.status === 'Active' : null;
     const res = await this.dbService.query<Record<string, unknown>>(
       `UPDATE hr_departments
-       SET department_name = COALESCE($1, department_name), description = COALESCE($2, description),
-           status = COALESCE($3, status), updated_at = NOW()
-       WHERE tenant_id = $4 AND id = $5 RETURNING *`,
-      [dto.name?.trim() ?? null, dto.description ?? null, dto.status ?? null, tenantId, id],
+       SET code = COALESCE($1, code), department_name = COALESCE($2, department_name), description = COALESCE($3, description),
+           status = COALESCE($4, status), is_active = COALESCE($5, is_active), updated_at = NOW()
+       WHERE tenant_id = $6 AND id = $7 RETURNING *`,
+      [code, dto.name?.trim() ?? null, dto.description ?? null, dto.status ?? null, isActive, tenantId, id],
       tenantId,
     );
     if (!res.rows[0]) throw new NotFoundException(`Department '${id}' not found`);
@@ -144,8 +160,22 @@ export class HrmAssetsRepository {
   }
 
   async deleteDepartment(tenantId: string, id: string) {
-    const res = await this.dbService.query(`DELETE FROM hr_departments WHERE tenant_id = $1 AND id = $2`, [tenantId, id], tenantId);
-    if ((res.rowCount ?? 0) === 0) throw new NotFoundException(`Department '${id}' not found`);
+    const cur = await this.dbService.query<{ department_name: string }>(
+      `SELECT department_name FROM hr_departments WHERE tenant_id = $1 AND id = $2`,
+      [tenantId, id],
+      tenantId,
+    );
+    if (!cur.rows[0]) throw new NotFoundException(`Department '${id}' not found`);
+    const deps = await this.dbService.query<{ cnt: string }>(
+      `SELECT ((SELECT COUNT(*) FROM hr_employees WHERE tenant_id = $1 AND department_id = $2)
+             + (SELECT COUNT(*) FROM hr_designations WHERE tenant_id = $1 AND (department_id = $2 OR LOWER(department) = LOWER($3))))::text AS cnt`,
+      [tenantId, id, cur.rows[0].department_name],
+      tenantId,
+    );
+    if (Number(deps.rows[0]?.cnt || 0) > 0) {
+      throw new ConflictException(`Department '${cur.rows[0].department_name}' is assigned to staff or designations. Deactivate instead.`);
+    }
+    await this.dbService.query(`DELETE FROM hr_departments WHERE tenant_id = $1 AND id = $2`, [tenantId, id], tenantId);
     return { deleted: true, id };
   }
 
@@ -158,24 +188,42 @@ export class HrmAssetsRepository {
     return res.rows;
   }
 
-  async createDesignation(tenantId: string, dto: { name: string; department: string; type?: string; description?: string; status?: string }) {
+  async createDesignation(tenantId: string, dto: { code?: string; name: string; department: string; departmentId?: string; type?: string; description?: string; status?: string }) {
+    const name = dto.name.trim();
+    const code = hrmSlugUpper(dto.code || name);
+    const dup = await this.dbService.query<{ id: string }>(
+      `SELECT id FROM hr_designations WHERE tenant_id = $1 AND (UPPER(code) = $2 OR LOWER(name) = LOWER($3)) LIMIT 1`,
+      [tenantId, code, name],
+      tenantId,
+    );
+    if (dup.rows[0]) throw new ConflictException(`Designation '${name}' already exists`);
+
+    const depLookup = await this.dbService.query<{ id: string }>(
+      `SELECT id FROM hr_departments WHERE tenant_id = $1 AND LOWER(department_name) = LOWER($2) LIMIT 1`,
+      [tenantId, dto.department.trim()],
+      tenantId,
+    );
     const id = `des_${crypto.randomBytes(6).toString('hex')}`;
+    const status = dto.status || 'Active';
     const res = await this.dbService.query<Record<string, unknown>>(
-      `INSERT INTO hr_designations (id, tenant_id, name, department, staff_type, description, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-      [id, tenantId, dto.name.trim(), dto.department.trim(), dto.type || 'Staff', dto.description || '', dto.status || 'Active'],
+      `INSERT INTO hr_designations (id, tenant_id, code, name, department_id, department, staff_type, description, status, is_active)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
+      [id, tenantId, code, name, dto.departmentId || depLookup.rows[0]?.id || null, dto.department.trim(), dto.type || 'Staff', dto.description || '', status, status === 'Active'],
       tenantId,
     );
     return res.rows[0];
   }
 
-  async updateDesignation(tenantId: string, id: string, dto: { name?: string; department?: string; type?: string; description?: string; status?: string }) {
+  async updateDesignation(tenantId: string, id: string, dto: { code?: string; name?: string; department?: string; departmentId?: string; type?: string; description?: string; status?: string }) {
+    const code = dto.code ? hrmSlugUpper(dto.code) : null;
+    const isActive = dto.status ? dto.status === 'Active' : null;
     const res = await this.dbService.query<Record<string, unknown>>(
       `UPDATE hr_designations
-       SET name = COALESCE($1, name), department = COALESCE($2, department), staff_type = COALESCE($3, staff_type),
-           description = COALESCE($4, description), status = COALESCE($5, status), updated_at = NOW()
-       WHERE tenant_id = $6 AND id = $7 RETURNING *`,
-      [dto.name ?? null, dto.department ?? null, dto.type ?? null, dto.description ?? null, dto.status ?? null, tenantId, id],
+       SET code = COALESCE($1, code), name = COALESCE($2, name), department_id = COALESCE($3, department_id),
+           department = COALESCE($4, department), staff_type = COALESCE($5, staff_type),
+           description = COALESCE($6, description), status = COALESCE($7, status), is_active = COALESCE($8, is_active), updated_at = NOW()
+       WHERE tenant_id = $9 AND id = $10 RETURNING *`,
+      [code, dto.name?.trim() ?? null, dto.departmentId ?? null, dto.department?.trim() ?? null, dto.type ?? null, dto.description ?? null, dto.status ?? null, isActive, tenantId, id],
       tenantId,
     );
     if (!res.rows[0]) throw new NotFoundException(`Designation '${id}' not found`);
@@ -183,6 +231,20 @@ export class HrmAssetsRepository {
   }
 
   async deleteDesignation(tenantId: string, id: string) {
+    const cur = await this.dbService.query<{ name: string }>(
+      `SELECT name FROM hr_designations WHERE tenant_id = $1 AND id = $2`,
+      [tenantId, id],
+      tenantId,
+    );
+    if (!cur.rows[0]) throw new NotFoundException(`Designation '${id}' not found`);
+    const deps = await this.dbService.query<{ cnt: string }>(
+      `SELECT COUNT(*)::text AS cnt FROM hr_employees WHERE tenant_id = $1 AND LOWER(designation) = LOWER($2)`,
+      [tenantId, cur.rows[0].name],
+      tenantId,
+    );
+    if (Number(deps.rows[0]?.cnt || 0) > 0) {
+      throw new ConflictException(`Designation '${cur.rows[0].name}' is assigned to active employees. Deactivate instead.`);
+    }
     await this.dbService.query(`DELETE FROM hr_designations WHERE tenant_id = $1 AND id = $2`, [tenantId, id], tenantId);
     return { deleted: true, id };
   }

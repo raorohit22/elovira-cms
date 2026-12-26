@@ -1,7 +1,8 @@
 import { ClinicMemoryStore } from '../../shared/clinic-memory.store';
-import { Injectable, Optional, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional, Logger } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { ClinicRepository } from '../../repositories/clinic.repository';
+import { LabTestCatalogRepository, UpsertLabTestDto } from './lab-test-catalog.repository';
 import { LabOrderRecord } from '../../clinic.types';
 import { NumberingService } from '../../../../modules/numbering/numbering.service';
 import { AuditService } from '../../../../modules/audit/audit.service';
@@ -21,6 +22,7 @@ export class LaboratoryService {
     @Optional() private readonly auditService?: AuditService,
     @Optional() private readonly coreDocuments?: CoreDocumentsService,
     @Optional() private readonly eventBus?: EventBusService,
+    @Optional() private readonly labCatalogRepo?: LabTestCatalogRepository,
   ) {}
 
   async createLabOrder(tenantId: string, encounterId: string, dto: CreateLabOrderDto): Promise<LabOrderRecord> {
@@ -233,10 +235,34 @@ export class LaboratoryService {
   }
 
   async listAllTests(tenantId: string): Promise<any[]> {
+    if (this.labCatalogRepo) {
+      return this.labCatalogRepo.listAllLabTests(tenantId);
+    }
     if (this.repository) {
       return this.repository.listAllLabTests(tenantId);
     }
     return [];
+  }
+
+  async createLabTest(tenantId: string, dto: UpsertLabTestDto, actorId = 'system') {
+    if (!this.labCatalogRepo) throw new NotFoundException('Lab catalog repository unavailable');
+    const created = await this.labCatalogRepo.createLabTest(tenantId, dto);
+    await this.auditService?.log({ actorId, action: 'master.lab_test.created', resource: 'cln_lab_tests', resourceId: String(created.id), explicitTenantId: tenantId, afterState: created });
+    return created;
+  }
+
+  async updateLabTest(tenantId: string, id: string, dto: Partial<UpsertLabTestDto>, actorId = 'system') {
+    if (!this.labCatalogRepo) throw new NotFoundException('Lab catalog repository unavailable');
+    const updated = await this.labCatalogRepo.updateLabTest(tenantId, id, dto);
+    await this.auditService?.log({ actorId, action: 'master.lab_test.updated', resource: 'cln_lab_tests', resourceId: id, explicitTenantId: tenantId, afterState: dto as Record<string, unknown> });
+    return updated;
+  }
+
+  async deleteLabTest(tenantId: string, id: string, actorId = 'system') {
+    if (!this.labCatalogRepo) throw new NotFoundException('Lab catalog repository unavailable');
+    const res = await this.labCatalogRepo.deleteLabTest(tenantId, id);
+    await this.auditService?.log({ actorId, action: 'master.lab_test.deleted', resource: 'cln_lab_tests', resourceId: id, explicitTenantId: tenantId });
+    return res;
   }
 
   async listAllOrders(tenantId: string): Promise<any[]> {
