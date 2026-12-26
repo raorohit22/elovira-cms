@@ -109,7 +109,7 @@ describe('Header Masters Trigger & Navigation Drawer (ELV-45)', () => {
     setTestUser({ isSuperAdmin: true, permissions: ['*'] });
   });
 
-  it('places Masters trigger immediately after Notifications and before Profile dropdown for authorized users', () => {
+  it('replaces standalone Masters trigger with 3x3 Modules trigger between Notifications and Profile dropdown', () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const html = renderToStaticMarkup(
       <QueryClientProvider client={qc}>
@@ -120,12 +120,13 @@ describe('Header Masters Trigger & Navigation Drawer (ELV-45)', () => {
     );
 
     const notifIdx = html.indexOf('Notifications');
-    const mastersIdx = html.indexOf('data-testid="masters-header-trigger"');
+    const modulesIdx = html.indexOf('data-testid="modules-header-trigger"');
     const profileIdx = html.indexOf('data-title="Profile"');
 
     expect(notifIdx).toBeGreaterThan(-1);
-    expect(mastersIdx).toBeGreaterThan(notifIdx);
-    expect(profileIdx).toBeGreaterThan(mastersIdx);
+    expect(modulesIdx).toBeGreaterThan(notifIdx);
+    expect(profileIdx).toBeGreaterThan(modulesIdx);
+    expect(html).not.toContain('data-testid="masters-header-trigger"');
   });
 
   it('hides Masters header trigger when user has zero master permissions', () => {
