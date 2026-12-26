@@ -171,6 +171,8 @@ const ALIAS_PAIRS: ReadonlyArray<readonly [canonical: string, legacy: string]> =
   ['notifications.rules.manage', 'notifications:rules:manage'],
   ['notifications.delivery.retry', 'notifications:delivery:retry'],
   ['workspace.productivity.write', 'clinic:workspace:write'],
+  ['masters.registry.read', 'reference-data:read'],
+  ['masters.registry.manage', 'reference-data:write'],
   ['iam.user.read', 'users:read'],
   ['iam.user.write', 'users:write'],
   ['iam.role.read', 'iam:roles:read'],
