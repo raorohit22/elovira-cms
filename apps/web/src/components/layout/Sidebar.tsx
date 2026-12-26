@@ -14,7 +14,7 @@ import { Button, Sheet, SheetContent, SheetTitle } from '@elovira/ui';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { resolveDefaultLandingRoute } from '@/config/route-permissions';
 import { resolveShellGeometry } from '@/features/layout-engine/layout-config';
-import { useActiveModuleNavigation } from '@/hooks/use-active-module-navigation';
+import { resetToHomeModule, useActiveModuleNavigation } from '@/hooks/use-active-module-navigation';
 import { useCurrentUser } from '@/hooks/use-permissions';
 import { hasActiveDescendant } from '@/lib/navigation-active';
 import { cn } from '@/lib/utils';
@@ -86,6 +86,11 @@ function SidebarContent({
       ? 'dark'
       : 'light';
 
+  const handleLogoClick = () => {
+    resetToHomeModule(user);
+    onCloseDrawer?.();
+  };
+
   return (
     <div className="flex h-full flex-col bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] border-r border-[var(--sidebar-border)]">
       <div
@@ -94,7 +99,12 @@ function SidebarContent({
           isMini ? 'justify-center px-2' : 'justify-between px-4',
         )}
       >
-        <Link to={homePath} onClick={onCloseDrawer} className="flex items-center gap-2 min-w-0">
+        <Link
+          to={homePath}
+          onClick={handleLogoClick}
+          data-testid="sidebar-brand-logo-link"
+          className="flex items-center gap-2 min-w-0"
+        >
           <BrandLogo
             variant={isMini ? 'mark' : 'compact'}
             surface={logoSurface}

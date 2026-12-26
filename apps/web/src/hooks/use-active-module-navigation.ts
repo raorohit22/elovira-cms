@@ -5,13 +5,31 @@
 
 import { useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router';
-import { useCurrentUser } from '@/hooks/use-permissions';
-import { useMasterRegistry } from '@/lib/hooks/use-masters';
+import { MODULE_MAP } from '@/config/module-registry';
 import {
+  canAccessModule,
+  getDefaultModuleForUser,
   resolveModuleForPath,
   resolveModuleSidebarSections,
 } from '@/config/module-navigation-resolvers';
+import { useCurrentUser } from '@/hooks/use-permissions';
+import { useMasterRegistry } from '@/lib/hooks/use-masters';
+import type { PermissionSubject } from '@/lib/permissions';
 import { useModuleStore } from '@/store/module-navigation';
+
+/**
+ * Switches active module back to Registrations (when accessible) so BrandLogo clicks
+ * restore the Registrations workspace and Dashboard sidebar view consistently.
+ */
+export function resetToHomeModule(user: PermissionSubject | null): void {
+  const { setActiveModuleId } = useModuleStore.getState();
+  const registrationsMod = MODULE_MAP.get('registrations');
+  if (registrationsMod && canAccessModule(registrationsMod, user)) {
+    setActiveModuleId('registrations');
+    return;
+  }
+  setActiveModuleId(getDefaultModuleForUser(user));
+}
 
 /**
  * Resolves the current module ID from URL + persisted store, synchronizes URL changes into Zustand,

@@ -39,8 +39,11 @@ import {
   resolveModuleLandingRoute,
   resolveModuleSidebarSections,
 } from '@/config/module-navigation-resolvers';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
+import { resetToHomeModule } from '@/hooks/use-active-module-navigation';
 import { useAuthStore } from '@/store/auth';
 import { useLayoutStore } from '@/store/layout';
 import { useModuleStore } from '@/store/module-navigation';
@@ -198,6 +201,38 @@ describe('Enterprise App Switcher Modules Drawer & Context Sidebar', () => {
     expect(modulesIndex).toBeGreaterThan(notifIndex);
     expect(profileIndex).toBeGreaterThan(modulesIndex);
     expect(html).not.toContain('data-testid="masters-header-trigger"');
+
+    // Search trigger uses clamped flex width and scope selectors render lightweight dropdown menus (no <select>)
+    expect(html).toContain('min-w-[160px]');
+    expect(html).toContain('data-testid="header-language-dropdown"');
+    expect(html).not.toContain('role="combobox"');
+  });
+
+  it('matches Header Modules button dimensions to Calendar/Notifications and renders two-tone animated emblems', () => {
+    const triggerHtml = renderToStaticMarkup(
+      <MemoryRouter>
+        <ModulesHeaderTrigger />
+      </MemoryRouter>,
+    );
+    expect(triggerHtml).toContain('h-4 w-4');
+    expect(triggerHtml).toContain('data-slot="button"');
+
+    const superCategories = getAuthorizedModuleCategories(SUPER_ADMIN_USER);
+    const bodyHtml = renderToStaticMarkup(
+      <ModulesDrawerBody
+        categories={superCategories}
+        activeModuleId="registrations"
+        searchQuery=""
+        onSelectModule={() => undefined}
+      />,
+    );
+    expect(bodyHtml).toContain('animate-modules-cat-in');
+    expect(bodyHtml).toContain('group-hover:scale-105');
+
+    // Verify Sheet slide open/close keyframes exist in index.css for smooth drawer transitions
+    const indexCss = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
+    expect(indexCss).toContain('sheet-slide-in-right');
+    expect(indexCss).toContain('sheet-slide-out-right');
   });
 
   it('hides the Modules trigger when user has zero permitted clinic modules', () => {
@@ -283,6 +318,23 @@ describe('Enterprise App Switcher Modules Drawer & Context Sidebar', () => {
     expect(sidebarHtml).toContain('Masters');
     expect(sidebarHtml).toContain('Dashboard');
     expect(sidebarHtml).toContain('href="/masters"');
+  });
+
+  it('resets active module back to Registrations Dashboard on brand logo click', () => {
+    useModuleStore.setState({ activeModuleId: 'masters' });
+    resetToHomeModule(SUPER_ADMIN_USER);
+    expect(useModuleStore.getState().activeModuleId).toBe('registrations');
+
+    const sidebarHtml = renderToStaticMarkup(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <MemoryRouter initialEntries={['/']}>
+          <Sidebar />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(sidebarHtml).toContain('data-testid="sidebar-brand-logo-link"');
+    expect(sidebarHtml).toContain('Registrations');
+    expect(sidebarHtml).toContain('bg-[var(--sidebar-active-bg)]');
   });
 
   it('falls back cleanly to self-service NAVIGATION_REGISTRY sections when user has zero modules', () => {

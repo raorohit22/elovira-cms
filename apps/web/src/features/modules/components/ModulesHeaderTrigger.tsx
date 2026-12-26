@@ -13,7 +13,7 @@ import { ModulesDrawer } from './ModulesDrawer';
 
 /**
  * Global header trigger placed immediately beside ProfileDropdown to open the right-side Modules drawer.
- * Automatically hides when the authenticated user has zero accessible clinic modules (e.g. Patient portal).
+ * Button sizing (`icon-sm`) and surface tokens match adjacent Calendar and Notification buttons exactly.
  */
 export function ModulesHeaderTrigger() {
   const user = useCurrentUser();
@@ -54,9 +54,9 @@ export function ModulesHeaderTrigger() {
         aria-haspopup="dialog"
         data-testid="modules-header-trigger"
         data-title="Modules (Ctrl+Shift+M)"
-        className="h-8 w-8 rounded-lg bg-[var(--topbar-control-bg)] border border-[var(--topbar-control-border)] text-[var(--topbar-fg)] hover:bg-[var(--topbar-hover-bg)]"
+        className="group border border-[var(--topbar-control-border)] bg-[var(--topbar-control-bg)] text-[var(--topbar-fg)] hover:bg-[var(--topbar-hover-bg)] hover:text-[var(--topbar-hover-fg)] transition-colors"
       >
-        <ModulesGridIcon className="h-[18px] w-[18px]" />
+        <ModulesGridIcon className="h-4 w-4" variant="topbar" />
       </Button>
 
       <ModulesDrawer open={drawerOpen} onOpenChange={setDrawerOpen} />

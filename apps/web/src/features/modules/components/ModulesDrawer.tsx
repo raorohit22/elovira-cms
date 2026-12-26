@@ -27,6 +27,7 @@ import {
   type AuthorizedModuleCategoryGroup,
 } from '@/config/module-navigation-resolvers';
 import { useModuleStore } from '@/store/module-navigation';
+import { ModuleEmblem } from './ModuleEmblem';
 import { ModulesGridIcon } from './ModulesGridIcon';
 
 export interface ModulesDrawerBodyProps {
@@ -66,10 +67,15 @@ export function ModulesDrawerBody({
 
   return (
     <div className="flex-1 overflow-y-auto custom-scrollbar px-4 py-4 space-y-5" role="region" aria-label="Modules Directory">
-      {categories.map(({ category, modules }) => {
+      {categories.map(({ category, modules }, catIdx) => {
         const CategoryIcon = category.icon;
         return (
-          <section key={category.id} aria-labelledby={`mod-cat-${category.id}`} className="space-y-2.5">
+          <section
+            key={category.id}
+            aria-labelledby={`mod-cat-${category.id}`}
+            style={{ animationDelay: `${Math.min(catIdx, 5) * 35}ms` }}
+            className="space-y-2.5 animate-modules-cat-in"
+          >
             <div className="flex items-center justify-between gap-2 px-0.5">
               <div className="flex items-center gap-1.5 min-w-0">
                 <CategoryIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
@@ -87,7 +93,6 @@ export function ModulesDrawerBody({
 
             <div className="grid grid-cols-3 gap-2">
               {modules.map((mod) => {
-                const Icon = mod.icon;
                 const isActive = mod.id === activeModuleId;
                 return (
                   <button
@@ -98,22 +103,22 @@ export function ModulesDrawerBody({
                     title={mod.shortDescription}
                     onClick={() => onSelectModule(mod)}
                     className={cn(
-                      'group flex flex-col items-center justify-start gap-2 rounded-xl border px-2 py-3 text-center transition-all',
+                      'group flex flex-col items-center justify-start gap-2 rounded-xl border px-2 py-3 text-center transition-all duration-200',
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                       isActive
-                        ? 'border-primary/40 bg-primary/5 shadow-xs'
-                        : 'border-transparent bg-card/40 hover:border-border hover:bg-muted/50',
+                        ? 'border-primary/45 bg-primary/[0.06] shadow-2xs'
+                        : 'border-transparent bg-transparent hover:border-border/75 hover:bg-muted/55',
                     )}
                   >
                     <span
                       className={cn(
-                        'flex h-11 w-11 items-center justify-center rounded-xl transition-transform group-hover:scale-105',
+                        'relative flex h-12 w-12 items-center justify-center rounded-xl border border-border/35 transition-transform duration-200 ease-out group-hover:-translate-y-0.5 group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:transform-none',
                         mod.colors.tileBg,
                         mod.colors.iconText,
-                        isActive && 'ring-2 ring-primary/50',
+                        isActive && 'ring-2 ring-primary/45 border-primary/40',
                       )}
                     >
-                      <Icon className="h-5 w-5" />
+                      <ModuleEmblem moduleId={mod.id} />
                     </span>
                     <span className="text-[11.5px] font-medium leading-tight text-foreground line-clamp-2">
                       {mod.title}
@@ -170,7 +175,7 @@ export function ModulesDrawer({ open, onOpenChange, userOverride }: ModulesDrawe
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                <ModulesGridIcon className="h-4 w-4" />
+                <ModulesGridIcon className="h-4 w-4" variant="drawer" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">

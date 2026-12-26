@@ -383,6 +383,66 @@ html[data-full-width="true"] [data-slot="workspace-container"] .elovira-flow-con
   animation: dialog-overlay-fade-out 0.28s ease-in forwards;
 }
 
+/* Enterprise Sheet Drawer Open/Close Transitions (Radix data-state animations without external animate plugin) */
+@keyframes sheet-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes sheet-overlay-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes sheet-slide-in-right {
+  from { opacity: 0.5; transform: translate3d(100%, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes sheet-slide-out-right {
+  from { opacity: 1; transform: translate3d(0, 0, 0); }
+  to { opacity: 0.4; transform: translate3d(100%, 0, 0); }
+}
+@keyframes sheet-slide-in-left {
+  from { opacity: 0.5; transform: translate3d(-100%, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes sheet-slide-out-left {
+  from { opacity: 1; transform: translate3d(0, 0, 0); }
+  to { opacity: 0.4; transform: translate3d(-100%, 0, 0); }
+}
+@keyframes modules-cat-in {
+  from { opacity: 0; transform: translate3d(8px, 4px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+[data-slot="sheet-overlay"][data-state="open"] {
+  animation: sheet-overlay-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+[data-slot="sheet-overlay"][data-state="closed"] {
+  animation: sheet-overlay-out 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+[data-slot="sheet-content"][class*="slide-in-from-right"][data-state="open"] {
+  animation: sheet-slide-in-right 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+[data-slot="sheet-content"][class*="slide-out-to-right"][data-state="closed"] {
+  animation: sheet-slide-out-right 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+[data-slot="sheet-content"][class*="slide-in-from-left"][data-state="open"] {
+  animation: sheet-slide-in-left 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+[data-slot="sheet-content"][class*="slide-out-to-left"][data-state="closed"] {
+  animation: sheet-slide-out-left 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.animate-modules-cat-in {
+  animation: modules-cat-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="sheet-overlay"],
+  [data-slot="sheet-content"],
+  .animate-modules-cat-in {
+    animation-duration: 0.01ms !important;
+  }
+}
+
 /* Mask and block all Radix portals (modals, drawers, dropdowns) while Fast Lock is active */
 body[data-fast-locked="true"] [data-radix-portal]:not([data-fast-lock-portal="true"]) {
   display: none !important;

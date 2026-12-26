@@ -22,7 +22,7 @@ export function HeaderSearchTrigger() {
       aria-label="Open global search and command center (Ctrl+K or Cmd+K)"
       aria-haspopup="dialog"
       className={cn(
-        'group hidden lg:flex h-[42px] w-[340px] lg:w-[440px] xl:w-[540px] max-w-full items-center justify-between gap-2.5 rounded-sm border px-3 text-left transition-all duration-150',
+        'group hidden lg:flex h-9 flex-1 min-w-[160px] max-w-[260px] xl:max-w-[340px] 2xl:max-w-[420px] items-center justify-between gap-2 rounded-md border px-2.5 text-left transition-all duration-150',
         'border-[var(--topbar-control-border)] bg-[var(--topbar-control-bg)] text-[var(--topbar-fg)] shadow-2xs',
         'hover:border-primary/60 hover:bg-[var(--topbar-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60',
       )}
