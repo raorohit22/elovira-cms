@@ -4,7 +4,13 @@
  */
 
 import React, { useState } from 'react';
-import { History, KeyRound, Lock, ShieldCheck, Trash2 } from 'lucide-react';
+import {
+  History,
+  KeyRound,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react';
+import { AnimatedIcon } from '@elovira/ui/icons';
 import {
   Button,
   Dialog,
@@ -108,9 +114,9 @@ export const FastLockSettings: React.FC = () => {
     <div className="space-y-4">
       <div className="p-4 border border-slate-200 dark:border-slate-800 rounded-xs bg-white dark:bg-slate-900 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="h-9 w-9 rounded-xs bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <Lock className="h-4 w-4" />
+          <div data-icon-trigger="true" className="flex items-start gap-3">
+            <div className="h-10 w-10 rounded-xs bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
+              <AnimatedIcon name="security" size={22} />
             </div>
             <div>
               <div className="flex items-center gap-2">

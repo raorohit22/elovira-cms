@@ -5,16 +5,7 @@
 
 import React, { useMemo } from 'react';
 import { Link, useLocation } from 'react-router';
-import {
-  Activity,
-  FileSearch,
-  Globe,
-  Laptop,
-  Lock,
-  Network,
-  ShieldAlert,
-  ShieldCheck,
-} from 'lucide-react';
+import { AnimatedIcon, type EloviraIconKey } from '@elovira/ui/icons';
 import { usePermissions } from '@/hooks/use-permissions';
 import { cn } from '@/lib/utils';
 
@@ -22,19 +13,19 @@ interface SecurityNavTab {
   id: string;
   label: string;
   path: string;
-  icon: React.ComponentType<{ className?: string }>;
+  iconKey: EloviraIconKey;
   requiredPermissions: readonly string[];
 }
 
 const SECURITY_NAV_TABS: readonly SecurityNavTab[] = [
-  { id: 'overview', label: 'Security Overview', path: '/security/overview', icon: ShieldCheck, requiredPermissions: ['security.dashboard.read', 'security:read'] },
-  { id: 'users', label: 'User Activity', path: '/security/users', icon: Activity, requiredPermissions: ['security.users.read', 'security:read'] },
-  { id: 'ip', label: 'IP Access Control', path: '/security/ip-access-control', icon: Lock, requiredPermissions: ['security.ip.read', 'security:read', 'settings:read'] },
-  { id: 'networks', label: 'Trusted Networks', path: '/security/trusted-networks', icon: Network, requiredPermissions: ['security.network.read', 'security:read'] },
-  { id: 'devices', label: 'Device Management', path: '/security/devices', icon: Laptop, requiredPermissions: ['security.devices.read', 'security:read'] },
-  { id: 'policies', label: 'Access Policies', path: '/security/policies', icon: Globe, requiredPermissions: ['security.policy.read', 'security:read'] },
-  { id: 'events', label: 'Suspicious Activity', path: '/security/suspicious-activity', icon: ShieldAlert, requiredPermissions: ['security.events.read', 'security:read'] },
-  { id: 'audit', label: 'Security Audit Logs', path: '/security/audit', icon: FileSearch, requiredPermissions: ['security.audit.read', 'security:read'] },
+  { id: 'overview', label: 'Security Overview', path: '/security/overview', iconKey: 'dashboard', requiredPermissions: ['security.dashboard.read', 'security:read'] },
+  { id: 'users', label: 'User Activity', path: '/security/users', iconKey: 'users', requiredPermissions: ['security.users.read', 'security:read'] },
+  { id: 'ip', label: 'IP Access Control', path: '/security/ip-access-control', iconKey: 'globe', requiredPermissions: ['security.ip.read', 'security:read', 'settings:read'] },
+  { id: 'networks', label: 'Trusted Networks', path: '/security/trusted-networks', iconKey: 'network', requiredPermissions: ['security.network.read', 'security:read'] },
+  { id: 'devices', label: 'Device Management', path: '/security/devices', iconKey: 'assets', requiredPermissions: ['security.devices.read', 'security:read'] },
+  { id: 'policies', label: 'Access Policies', path: '/security/policies', iconKey: 'roles', requiredPermissions: ['security.policy.read', 'security:read'] },
+  { id: 'events', label: 'Suspicious Activity', path: '/security/suspicious-activity', iconKey: 'critical_alerts', requiredPermissions: ['security.events.read', 'security:read'] },
+  { id: 'audit', label: 'Security Audit Logs', path: '/security/audit', iconKey: 'history', requiredPermissions: ['security.audit.read', 'security:read'] },
 ];
 
 export const SecurityLayoutShell: React.FC<{
@@ -63,7 +54,6 @@ export const SecurityLayoutShell: React.FC<{
 
       <nav aria-label="Security Center Sections" className="flex flex-wrap gap-1.5 border-b border-border pb-3">
         {visibleTabs.map((tab) => {
-          const Icon = tab.icon;
           const active = pathname === tab.path;
           return (
             <Link
@@ -72,11 +62,11 @@ export const SecurityLayoutShell: React.FC<{
               className={cn(
                 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-xs border transition-colors',
                 active
-                  ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                  ? 'bg-primary/10 text-primary border-primary/40 font-semibold shadow-xs'
                   : 'bg-card text-muted-foreground border-border hover:text-foreground hover:bg-accent/60',
               )}
             >
-              <Icon className="h-3.5 w-3.5 shrink-0" />
+              <AnimatedIcon name={tab.iconKey} size={18} active={active} />
               <span>{tab.label}</span>
             </Link>
           );

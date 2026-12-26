@@ -12,14 +12,8 @@
  */
 
 import React from "react";
-import {
-  DollarSign,
-  Stethoscope,
-  Pill,
-  FlaskConical,
-  ArrowUpRight,
-  ArrowDownRight,
-} from "lucide-react";
+import { ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { AnimatedIcon, type EloviraIconKey } from "@elovira/ui/icons";
 import type { ExpenseReportKPICardData } from "../types/expense-report";
 
 export interface ExpenseReportStatsCardsProps {
@@ -29,18 +23,18 @@ export interface ExpenseReportStatsCardsProps {
 export const ExpenseReportStatsCards: React.FC<ExpenseReportStatsCardsProps> = ({
   stats,
 }) => {
-  const getIcon = (scheme: string) => {
+  const getIconKey = (scheme: string): EloviraIconKey => {
     switch (scheme) {
       case "primary":
-        return <DollarSign className="w-4 h-4 text-primary" />;
+        return "expenses";
       case "success":
-        return <Stethoscope className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />;
+        return "doctors";
       case "warning":
-        return <Pill className="w-4 h-4 text-amber-600 dark:text-amber-400" />;
+        return "payroll";
       case "danger":
-        return <FlaskConical className="w-4 h-4 text-rose-600 dark:text-rose-400" />;
+        return "services";
       default:
-        return <DollarSign className="w-4 h-4 text-primary" />;
+        return "expenses";
     }
   };
 
@@ -65,6 +59,7 @@ export const ExpenseReportStatsCards: React.FC<ExpenseReportStatsCardsProps> = (
         return (
           <div
             key={index}
+            data-icon-trigger="true"
             className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs relative overflow-hidden flex flex-col justify-between"
           >
             {/* Corner Decorative Vector Background */}
@@ -102,11 +97,11 @@ export const ExpenseReportStatsCards: React.FC<ExpenseReportStatsCardsProps> = (
 
               {/* Right Icon Badge */}
               <div
-                className={`w-9 h-9 rounded-sm ${getBadgeStyle(
+                className={`w-10 h-10 rounded-sm ${getBadgeStyle(
                   item.colorScheme
                 )} flex items-center justify-center flex-shrink-0`}
               >
-                {getIcon(item.colorScheme)}
+                <AnimatedIcon name={getIconKey(item.colorScheme)} size={22} />
               </div>
             </div>
           </div>

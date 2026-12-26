@@ -13,7 +13,8 @@
  */
 
 import React from "react";
-import { UserCheck, UserX, UserMinus, Clock, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { AnimatedIcon, type EloviraIconKey } from "@elovira/ui/icons";
 import type { LeaveMetricItem, LeaveRequest } from "../types/leave";
 
 export interface LeaveStatCardsProps {
@@ -76,18 +77,18 @@ export const LeaveStatCards: React.FC<LeaveStatCardsProps> = ({ leaves = [], tot
     },
   ];
 
-  const getIcon = (name: string) => {
+  const getIconKey = (name: string): EloviraIconKey => {
     switch (name) {
       case "user-check":
-        return <UserCheck className="w-5 h-5" />;
+        return "attendance";
       case "user-x":
-        return <UserX className="w-5 h-5" />;
+        return "leaves";
       case "user-minus":
-        return <UserMinus className="w-5 h-5" />;
+        return "holidays";
       case "clock":
-        return <Clock className="w-5 h-5" />;
+        return "inbox_requests";
       default:
-        return <UserCheck className="w-5 h-5" />;
+        return "attendance";
     }
   };
 
@@ -96,6 +97,7 @@ export const LeaveStatCards: React.FC<LeaveStatCardsProps> = ({ leaves = [], tot
       {metrics.map((metric, idx) => (
         <div
           key={idx}
+          data-icon-trigger="true"
           className="relative overflow-hidden rounded-sm border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs"
         >
           <div className="flex items-center justify-between relative z-10">
@@ -115,9 +117,9 @@ export const LeaveStatCards: React.FC<LeaveStatCardsProps> = ({ leaves = [], tot
             </div>
 
             <div
-              className={`w-10 h-10 rounded-full border flex items-center justify-center shrink-0 ${metric.iconBgClass} ${metric.iconBorderClass} ${metric.iconTextClass}`}
+              className={`w-10 h-10 rounded-full border flex items-center justify-center shrink-0 ${metric.iconBgClass} ${metric.iconBorderClass}`}
             >
-              {getIcon(metric.iconName)}
+              <AnimatedIcon name={getIconKey(metric.iconName)} size={22} />
             </div>
           </div>
 

@@ -6,8 +6,9 @@
 
 import React from 'react';
 import { Link } from 'react-router';
-import { ShieldAlert, ChevronLeft, LogIn } from 'lucide-react';
+import { ChevronLeft, LogIn } from 'lucide-react';
 import { Button } from '@elovira/ui';
+import { AnimatedIcon } from '@elovira/ui/icons';
 import { useCurrentUser } from '@/hooks/use-permissions';
 import { resolveDefaultLandingRoute } from '@/config/route-permissions';
 import { BrandLogo } from '@/components/common/BrandLogo';
@@ -42,8 +43,8 @@ export const Error403View: React.FC<{ requestedPath?: string }> = ({ requestedPa
           </Link>
         </div>
 
-        <div className="mb-5 w-16 h-16 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-600 flex items-center justify-center">
-          <ShieldAlert className="w-8 h-8" aria-hidden="true" />
+        <div className="mb-5 w-16 h-16 rounded-full bg-rose-500/10 border border-rose-500/20 flex items-center justify-center">
+          <AnimatedIcon name="critical_alerts" size={34} animationMode="always" />
         </div>
 
         <p className="text-xs font-semibold uppercase tracking-wider text-rose-600 mb-1">

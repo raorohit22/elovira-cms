@@ -9,17 +9,10 @@
 
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Bell,
-  Building2,
-  KeyRound,
-  Settings,
-  ShieldCheck,
-  UserCheck,
-  ArrowRight,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from "@elovira/ui";
+import { AnimatedIcon } from "@elovira/ui/icons";
 import { useMyProfile } from "@/lib/hooks/use-iam-profile";
 import { useInboxNotifications } from "@/lib/hooks/use-notifications-live";
 import { apiClient } from "@/lib/api-client";
@@ -92,8 +85,8 @@ export function MemberDashboardView() {
         breadcrumb={[{ title: "Workspace", path: "/" }, { title: "Overview" }]}
         actions={
           <Button asChild size="sm" className="rounded-sm">
-            <Link to="/profile-settings">
-              <Settings className="w-3.5 h-3.5 mr-1.5" />
+            <Link to="/profile-settings" className="inline-flex items-center gap-1.5">
+              <AnimatedIcon name="preferences" size={16} />
               Account Settings
             </Link>
           </Button>
@@ -101,10 +94,10 @@ export function MemberDashboardView() {
       />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="rounded-sm border-slate-200 dark:border-slate-800 shadow-xs">
+        <Card data-icon-trigger="true" className="rounded-sm border-slate-200 dark:border-slate-800 shadow-xs">
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-medium text-slate-500 flex items-center gap-2">
-              <UserCheck className="w-4 h-4 text-primary" />
+              <AnimatedIcon name="attendance" size={18} />
               Signed-In Identity
             </CardTitle>
           </CardHeader>
@@ -127,10 +120,10 @@ export function MemberDashboardView() {
           </CardContent>
         </Card>
 
-        <Card className="rounded-sm border-slate-200 dark:border-slate-800 shadow-xs">
+        <Card data-icon-trigger="true" className="rounded-sm border-slate-200 dark:border-slate-800 shadow-xs">
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-medium text-slate-500 flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-info" />
+              <AnimatedIcon name="cities" size={18} />
               Authorized Organization
             </CardTitle>
           </CardHeader>
@@ -144,10 +137,10 @@ export function MemberDashboardView() {
           </CardContent>
         </Card>
 
-        <Card className="rounded-sm border-slate-200 dark:border-slate-800 shadow-xs">
+        <Card data-icon-trigger="true" className="rounded-sm border-slate-200 dark:border-slate-800 shadow-xs">
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-medium text-slate-500 flex items-center gap-2">
-              <Bell className="w-4 h-4 text-amber-500" />
+              <AnimatedIcon name="notifications" size={18} />
               Personal Notifications
             </CardTitle>
           </CardHeader>
@@ -196,7 +189,7 @@ export function MemberDashboardView() {
               className="flex items-center justify-between p-3 rounded-sm border border-slate-200 dark:border-slate-800 hover:border-primary/40 transition-colors"
             >
               <span className="flex items-center gap-2 text-xs font-medium">
-                <UserCheck className="w-4 h-4 text-primary" /> My Profile
+                <AnimatedIcon name="attendance" size={18} /> My Profile
               </span>
               <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
             </Link>
@@ -205,7 +198,7 @@ export function MemberDashboardView() {
               className="flex items-center justify-between p-3 rounded-sm border border-slate-200 dark:border-slate-800 hover:border-primary/40 transition-colors"
             >
               <span className="flex items-center gap-2 text-xs font-medium">
-                <Settings className="w-4 h-4 text-primary" /> Profile Settings
+                <AnimatedIcon name="users" size={18} /> Profile Settings
               </span>
               <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
             </Link>
@@ -214,7 +207,7 @@ export function MemberDashboardView() {
               className="flex items-center justify-between p-3 rounded-sm border border-slate-200 dark:border-slate-800 hover:border-primary/40 transition-colors"
             >
               <span className="flex items-center gap-2 text-xs font-medium">
-                <KeyRound className="w-4 h-4 text-primary" /> Security & Sessions
+                <AnimatedIcon name="security" size={18} /> Security & Sessions
               </span>
               <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
             </Link>
@@ -223,7 +216,7 @@ export function MemberDashboardView() {
               className="flex items-center justify-between p-3 rounded-sm border border-slate-200 dark:border-slate-800 hover:border-primary/40 transition-colors"
             >
               <span className="flex items-center gap-2 text-xs font-medium">
-                <ShieldCheck className="w-4 h-4 text-primary" /> Alert Preferences
+                <AnimatedIcon name="notifications" size={18} /> Alert Preferences
               </span>
               <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
             </Link>

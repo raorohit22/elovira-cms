@@ -6,7 +6,8 @@
  */
 
 import { useState, useMemo } from "react";
-import { ArrowRightLeft, SlidersHorizontal, Package, Barcode, AlertTriangle, XCircle } from "lucide-react";
+import { ArrowRightLeft, SlidersHorizontal } from "lucide-react";
+import { AnimatedIcon } from "@elovira/ui/icons";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button, toast } from "@elovira/ui";
 import { StockLevelsChart } from "@/features/inventory/components/StockLevelsChart";
@@ -135,47 +136,47 @@ function StockManagementPage() {
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
+        <div data-icon-trigger="true" className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
           <div>
             <p className="text-xs text-slate-500 font-medium mb-1">Total Stock Value</p>
             <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
               ${totalStockValue.toLocaleString("en-US", { maximumFractionDigits: 2 })}
             </h2>
           </div>
-          <div className="w-10 h-10 rounded-xs border border-primary/30 bg-primary/5 text-primary flex items-center justify-center shrink-0">
-            <Package className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xs border border-primary/30 bg-primary/5 flex items-center justify-center shrink-0">
+            <AnimatedIcon name="accounts" size={22} />
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
+        <div data-icon-trigger="true" className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
           <div>
             <p className="text-xs text-slate-500 font-medium mb-1">Total SKUs</p>
             <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
               {totalSKUs.toLocaleString("en-US")}
             </h2>
           </div>
-          <div className="w-10 h-10 rounded-xs border border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-            <Barcode className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xs border border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 flex items-center justify-center shrink-0">
+            <AnimatedIcon name="inventory" size={22} />
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
+        <div data-icon-trigger="true" className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
           <div>
             <p className="text-xs text-slate-500 font-medium mb-1">Low Stock Items</p>
             <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{lowStockCount}</h2>
           </div>
-          <div className="w-10 h-10 rounded-xs border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-            <AlertTriangle className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xs border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 flex items-center justify-center shrink-0">
+            <AnimatedIcon name="expiry_alerts" size={22} />
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
+        <div data-icon-trigger="true" className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
           <div>
             <p className="text-xs text-slate-500 font-medium mb-1">Out of Stock</p>
             <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{outOfStockCount}</h2>
           </div>
-          <div className="w-10 h-10 rounded-xs border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-            <XCircle className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xs border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 flex items-center justify-center shrink-0">
+            <AnimatedIcon name="critical_alerts" size={22} />
           </div>
         </div>
       </div>

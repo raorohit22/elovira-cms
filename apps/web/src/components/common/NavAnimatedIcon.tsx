@@ -1,9 +1,9 @@
 /**
- * @fileoverview Shared Navigation Icon Renderer preferring `@elovira/ui/icons` with clean Lucide fallback
+ * @fileoverview Shared Navigation Icon Renderer preferring `@elovira/ui/icons`
  * @module components/common/NavAnimatedIcon
  */
 
-import { AnimatedIcon } from '@elovira/ui/icons';
+import { AnimatedIcon, hasAnimatedIcon } from '@elovira/ui/icons';
 import { resolveNavAnimatedIconKey } from '@/config/animated-icon-map';
 import { MOTION_CLASSES } from '@/config/motion';
 import { cn } from '@/lib/utils';
@@ -15,12 +15,12 @@ export interface NavAnimatedIconProps {
   size?: number;
   /** Marks active/selected route emphasis cleanly. */
   active?: boolean;
-  /** Fallback class for Lucide icon sizing (e.g., `h-4 w-4`). */
+  /** Fallback class for specialized custom component slots (e.g., `h-4 w-4`). */
   fallbackClassName?: string;
   className?: string;
 }
 
-/** Renders proprietary animated SVG icon when mapped, or falls back smoothly to the item's Lucide icon. */
+/** Renders the mapped proprietary animated SVG icon cleanly with custom slot fallback support. */
 export function NavAnimatedIcon({
   item,
   size = 22,
@@ -28,7 +28,8 @@ export function NavAnimatedIcon({
   fallbackClassName = 'h-4 w-4 shrink-0',
   className,
 }: NavAnimatedIconProps) {
-  const animatedKey = resolveNavAnimatedIconKey(item);
+  const stringKey = typeof item.icon === 'string' && hasAnimatedIcon(item.icon) ? item.icon : undefined;
+  const animatedKey = resolveNavAnimatedIconKey(item) ?? stringKey;
   if (animatedKey) {
     return (
       <AnimatedIcon
@@ -40,7 +41,9 @@ export function NavAnimatedIcon({
     );
   }
 
-  const FallbackIcon = item.icon;
-  if (!FallbackIcon) return null;
-  return <FallbackIcon className={cn(MOTION_CLASSES.navIcon, fallbackClassName, className)} />;
+  if (typeof item.icon === 'function') {
+    const FallbackIcon = item.icon;
+    return <FallbackIcon className={cn(MOTION_CLASSES.navIcon, fallbackClassName, className)} />;
+  }
+  return null;
 }

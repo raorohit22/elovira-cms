@@ -3,15 +3,7 @@
  * @module config/module-registry-types
  */
 
-import {
-  Database,
-  Microscope,
-  ShieldCheck,
-  Stethoscope,
-  Users,
-  Wallet,
-  type LucideIcon,
-} from 'lucide-react';
+import type { EloviraIconKey } from '@elovira/ui/icons';
 import type { NavItem, NavSection } from '@/types/navigation';
 import { NAVIGATION_REGISTRY } from './navigation';
 
@@ -49,7 +41,7 @@ export interface ModuleCategoryMeta {
   readonly id: ModuleCategoryId;
   readonly label: string;
   readonly description: string;
-  readonly icon: LucideIcon;
+  readonly icon: EloviraIconKey;
   readonly order: number;
 }
 
@@ -64,7 +56,7 @@ export interface AppModuleDefinition {
   readonly title: string;
   readonly shortDescription: string;
   readonly category: ModuleCategoryId;
-  readonly icon: LucideIcon;
+  readonly icon: EloviraIconKey;
   readonly colors: ModuleColorScheme;
   readonly defaultRoute: string;
   readonly routePrefixes: readonly string[];
@@ -74,12 +66,12 @@ export interface AppModuleDefinition {
 }
 
 export const MODULE_CATEGORIES: readonly ModuleCategoryMeta[] = [
-  { id: 'clinical', label: 'Clinical & Patient Care', description: 'Registration, consultations, scheduling & docs', icon: Stethoscope, order: 1 },
-  { id: 'diagnostics', label: 'Diagnostics & Pharmacy', description: 'Laboratory, imaging, dispensing & supply chain', icon: Microscope, order: 2 },
-  { id: 'finance', label: 'Finance & Assets', description: 'Billing, claims, ledgers & equipment', icon: Wallet, order: 3 },
-  { id: 'workforce', label: 'Workforce & HR', description: 'Staff directory, payroll & shift rosters', icon: Users, order: 4 },
-  { id: 'governance', label: 'Analytics & Governance', description: 'MIS reports, security posture & audit logs', icon: ShieldCheck, order: 5 },
-  { id: 'platform', label: 'Masters & Setup', description: 'Reference catalogs, IAM & clinic settings', icon: Database, order: 6 },
+  { id: 'clinical', label: 'Clinical & Patient Care', description: 'Registration, consultations, scheduling & docs', icon: 'doctors', order: 1 },
+  { id: 'diagnostics', label: 'Diagnostics & Pharmacy', description: 'Laboratory, imaging, dispensing & supply chain', icon: 'lab', order: 2 },
+  { id: 'finance', label: 'Finance & Assets', description: 'Billing, claims, ledgers & equipment', icon: 'accounts', order: 3 },
+  { id: 'workforce', label: 'Workforce & HR', description: 'Staff directory, payroll & shift rosters', icon: 'employees', order: 4 },
+  { id: 'governance', label: 'Analytics & Governance', description: 'MIS reports, security posture & audit logs', icon: 'roles', order: 5 },
+  { id: 'platform', label: 'Masters & Setup', description: 'Reference catalogs, IAM & clinic settings', icon: 'masters', order: 6 },
 ];
 
 function indexNavItems(items: readonly NavItem[], map: Map<string, NavItem>): void {

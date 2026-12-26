@@ -5,7 +5,7 @@
 
 import type { UnifiedExecutiveSection } from '@elovira/contracts';
 import { Badge, Card, CardContent } from '@elovira/ui';
-import { Calendar, DollarSign, Users, UserPlus } from 'lucide-react';
+import { AnimatedIcon } from '@elovira/ui/icons';
 import { StatSummaryCard } from '@/components/dashboard/StatSummaryCard';
 
 export interface ExecutiveKpisWidgetProps {
@@ -29,8 +29,8 @@ export function ExecutiveKpisWidget({ data }: ExecutiveKpisWidgetProps) {
           trendValue={formatTrend(kpis?.patients.trendPercent)}
           trendType={(kpis?.patients.trendPercent ?? 0) >= 0 ? 'up' : 'down'}
           trendText={`+${(data?.newPatientsInRange ?? 0).toLocaleString()} in selected range`}
-          icon={<Users className="h-4 w-4 text-white" />}
-          iconBgClass="bg-primary"
+          icon={<AnimatedIcon name="patients" size={22} />}
+          iconBgClass="bg-primary/10 border border-primary/20"
           chartColor="#2563EB"
           chartType="bar-rounded"
           chartData={formatSpark(kpis?.patients.sparkline)}
@@ -42,8 +42,8 @@ export function ExecutiveKpisWidget({ data }: ExecutiveKpisWidgetProps) {
           trendValue={formatTrend(kpis?.appointments.trendPercent)}
           trendType={(kpis?.appointments.trendPercent ?? 0) >= 0 ? 'up' : 'down'}
           trendText={`${(data?.todayAppointments ?? 0).toLocaleString()} scheduled today`}
-          icon={<Calendar className="h-4 w-4 text-white" />}
-          iconBgClass="bg-sky-600"
+          icon={<AnimatedIcon name="appointments" size={22} />}
+          iconBgClass="bg-sky-500/10 border border-sky-500/20"
           chartColor="#0284c7"
           chartType="bar-flat"
           chartData={formatSpark(kpis?.appointments.sparkline)}
@@ -55,8 +55,8 @@ export function ExecutiveKpisWidget({ data }: ExecutiveKpisWidgetProps) {
           trendValue={formatTrend(kpis?.revenue.trendPercent)}
           trendType={(kpis?.revenue.trendPercent ?? 0) >= 0 ? 'up' : 'down'}
           trendText={`$${(data?.outstandingAmount ?? 0).toLocaleString()} outstanding invoices`}
-          icon={<DollarSign className="h-4 w-4 text-white" />}
-          iconBgClass="bg-emerald-600"
+          icon={<AnimatedIcon name="accounts" size={22} />}
+          iconBgClass="bg-emerald-500/10 border border-emerald-500/20"
           chartColor="#059669"
           chartType="line"
           chartData={formatSpark(kpis?.revenue.sparkline)}
@@ -68,8 +68,8 @@ export function ExecutiveKpisWidget({ data }: ExecutiveKpisWidgetProps) {
           trendValue={formatTrend(kpis?.doctors.trendPercent)}
           trendType={(kpis?.doctors.trendPercent ?? 0) >= 0 ? 'up' : 'down'}
           trendText={`${(data?.waitingQueueCount ?? 0).toLocaleString()} waiting · ${(data?.pendingLabOrders ?? 0).toLocaleString()} open labs`}
-          icon={<UserPlus className="h-4 w-4 text-white" />}
-          iconBgClass="bg-violet-600"
+          icon={<AnimatedIcon name="doctors" size={22} />}
+          iconBgClass="bg-indigo-500/10 border border-indigo-500/20"
           chartColor="#7c3aed"
           chartType="bar-rounded"
           chartData={formatSpark(kpis?.doctors.sparkline)}

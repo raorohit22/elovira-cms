@@ -7,8 +7,8 @@
  */
 
 import { Link } from "react-router";
-import { Building2, Database, Shield, Users } from "lucide-react";
 import { Badge, Card, CardContent } from "@elovira/ui";
+import { AnimatedIcon } from "@elovira/ui/icons";
 import { useRoles, useUsers } from "@/lib/hooks/use-users";
 
 /**
@@ -34,11 +34,11 @@ export function PlatformSuperAdminBanner() {
           </div>
           <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-700 dark:text-slate-200">
             <span className="inline-flex items-center gap-1.5 font-medium">
-              <Users className="w-3.5 h-3.5 text-primary" />
+              <AnimatedIcon name="users" size={16} />
               {totalUsers.toLocaleString()} Organization User Accounts
             </span>
             <span className="inline-flex items-center gap-1.5 font-medium">
-              <Shield className="w-3.5 h-3.5 text-primary" />
+              <AnimatedIcon name="roles" size={16} />
               {rolesList.length} Configured Access Roles
             </span>
           </div>
@@ -49,28 +49,28 @@ export function PlatformSuperAdminBanner() {
             to="/users"
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium hover:border-primary/50"
           >
-            <Users className="w-3.5 h-3.5 text-primary" />
+            <AnimatedIcon name="users" size={16} />
             Users & Access
           </Link>
           <Link
             to="/roles-and-permissions"
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium hover:border-primary/50"
           >
-            <Shield className="w-3.5 h-3.5 text-primary" />
+            <AnimatedIcon name="roles" size={16} />
             Roles & Permissions
           </Link>
           <Link
             to="/organization-settings"
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium hover:border-primary/50"
           >
-            <Building2 className="w-3.5 h-3.5 text-primary" />
+            <AnimatedIcon name="cities" size={16} />
             Organization Config
           </Link>
           <Link
             to="/system-backup-settings"
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium hover:border-primary/50"
           >
-            <Database className="w-3.5 h-3.5 text-primary" />
+            <AnimatedIcon name="backup" size={16} />
             System Backups
           </Link>
         </div>

@@ -12,7 +12,10 @@ import {
   type PermissionSubject,
 } from '@/lib/permissions';
 import { isNavPathMatch } from '@/lib/navigation-active';
-import { resolveMasterIcon } from '@/features/masters/utils/master-icon-map';
+import {
+  resolveMasterEntryAnimatedIconKey,
+  resolveNavAnimatedIconKey,
+} from './animated-icon-map';
 import {
   MODULE_ROUTE_ALIASES,
   remapModuleSectionsToCanonicalRoutes,
@@ -236,13 +239,13 @@ export function buildDynamicMastersSections(
   const categoryItems: NavItem[] = registry.categories.map((group) => ({
     id: `mst_grp_${group.category}`,
     title: group.label,
-    icon: resolveMasterIcon(group.icon),
+    icon: resolveNavAnimatedIconKey({ id: `mst_grp_${group.category}` }),
     accessPolicy: 'authenticated',
     children: group.items.map((entry) => ({
       id: `mst_item_${entry.key}`,
       title: entry.name,
       path: entry.route,
-      icon: resolveMasterIcon(entry.icon),
+      icon: resolveMasterEntryAnimatedIconKey(entry.key) ?? 'masters',
       badge: entry.itemCount > 0 ? String(entry.itemCount) : undefined,
       accessPolicy: 'authenticated',
     })),

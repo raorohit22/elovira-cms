@@ -5,7 +5,8 @@
  */
 
 import React from "react";
-import { Loader2, Pill } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { AnimatedIcon } from "@elovira/ui/icons";
 import {
   Card,
   CardHeader,
@@ -34,9 +35,9 @@ export const NurseMedicationScheduleWidget: React.FC = () => {
           <div className="py-8 text-center text-xs text-muted-foreground">No active medication orders.</div>
         ) : (
           meds.map((item) => (
-            <div key={item.id} className="py-2.5 flex items-start justify-between gap-2 first:pt-0 last:pb-0 text-xs">
+            <div key={item.id} data-icon-trigger="true" className="py-2.5 flex items-start justify-between gap-2 first:pt-0 last:pb-0 text-xs">
               <div className="flex items-start gap-2 min-w-0">
-                <Pill className="w-3.5 h-3.5 text-primary mt-0.5 shrink-0" />
+                <AnimatedIcon name="prescriptions" size={18} />
                 <div className="min-w-0">
                   <p className="font-semibold truncate">{item.patientName}</p>
                   <p className="text-[11px] text-muted-foreground truncate">{item.medicationSummary}</p>

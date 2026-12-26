@@ -11,14 +11,8 @@
  */
 
 import React from "react";
-import {
-  DollarSign,
-  Stethoscope,
-  Pill,
-  FlaskConical,
-  ArrowUpRight,
-  ArrowDownRight,
-} from "lucide-react";
+import { ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { AnimatedIcon, type EloviraIconKey } from "@elovira/ui/icons";
 import type { IncomeReportKPICardData } from "../types/income-report";
 
 export interface IncomeReportStatsCardsProps {
@@ -28,18 +22,18 @@ export interface IncomeReportStatsCardsProps {
 export const IncomeReportStatsCards: React.FC<IncomeReportStatsCardsProps> = ({
   stats,
 }) => {
-  const getIcon = (scheme: string) => {
+  const getIconKey = (scheme: string): EloviraIconKey => {
     switch (scheme) {
       case "primary":
-        return <DollarSign className="w-5 h-5 text-primary" />;
+        return "accounts";
       case "success":
-        return <Stethoscope className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />;
+        return "doctors";
       case "warning":
-        return <Pill className="w-5 h-5 text-amber-600 dark:text-amber-400" />;
+        return "pharmacy";
       case "danger":
-        return <FlaskConical className="w-5 h-5 text-rose-600 dark:text-rose-400" />;
+        return "lab";
       default:
-        return <DollarSign className="w-5 h-5 text-primary" />;
+        return "accounts";
     }
   };
 
@@ -79,6 +73,7 @@ export const IncomeReportStatsCards: React.FC<IncomeReportStatsCardsProps> = ({
         return (
           <div
             key={index}
+            data-icon-trigger="true"
             className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex flex-col justify-between"
           >
             {/* Top row: Label, Amount and Icon */}
@@ -96,7 +91,7 @@ export const IncomeReportStatsCards: React.FC<IncomeReportStatsCardsProps> = ({
                   item.colorScheme
                 )} flex items-center justify-center flex-shrink-0`}
               >
-                {getIcon(item.colorScheme)}
+                <AnimatedIcon name={getIconKey(item.colorScheme)} size={24} />
               </div>
             </div>
 

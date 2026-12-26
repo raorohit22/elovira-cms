@@ -6,7 +6,8 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Package, Plus, UserPlus } from "lucide-react";
+import { CheckCircle2, Plus, UserPlus } from "lucide-react";
+import { AnimatedIcon } from "@elovira/ui/icons";
 import { PageHeader } from "@/components/common/PageHeader";
 import {
   Badge,
@@ -113,10 +114,10 @@ function ServicePackagesPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {packages.map((pkg) => (
-          <div key={pkg.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-sm p-4 space-y-3">
+          <div key={pkg.id} data-icon-trigger="true" className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-sm p-4 space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Package className="w-4 h-4 text-primary shrink-0" />
+                <AnimatedIcon name="health_checkup" size={22} />
                 <div>
                   <h4 className="font-semibold text-sm text-slate-900 dark:text-white">{pkg.name}</h4>
                   <span className="text-[11px] font-mono text-slate-400">{pkg.code} &bull; {pkg.validityDays}d</span>

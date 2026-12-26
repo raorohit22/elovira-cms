@@ -3,15 +3,7 @@
  * @module features/notifications/utils/notification-presentation
  */
 
-import type { ComponentType } from 'react';
-import {
-  Bell,
-  CalendarClock,
-  CircleDollarSign,
-  MessageSquare,
-  ShieldAlert,
-  Stethoscope,
-} from 'lucide-react';
+import type { EloviraIconKey } from '@elovira/ui/icons';
 import type {
   NotificationActionLink,
   NotificationCategory,
@@ -25,7 +17,7 @@ import type { AuthUser } from '@/store/auth';
 export interface CategoryPresentation {
   label: string;
   shortLabel: string;
-  icon: ComponentType<{ className?: string }>;
+  iconKey: EloviraIconKey;
   tintClass: string;
 }
 
@@ -33,37 +25,37 @@ export const CATEGORY_META: Record<NotificationCategory, CategoryPresentation> =
   clinical: {
     label: 'Clinical & Diagnostics',
     shortLabel: 'Clinical',
-    icon: Stethoscope,
+    iconKey: 'encounters',
     tintClass: 'bg-info/10 text-info',
   },
   appointments: {
     label: 'Appointments & Queue',
     shortLabel: 'Appointments',
-    icon: CalendarClock,
+    iconKey: 'appointments',
     tintClass: 'bg-primary/10 text-primary',
   },
   finance: {
     label: 'Billing & Finance',
     shortLabel: 'Finance',
-    icon: CircleDollarSign,
+    iconKey: 'billing',
     tintClass: 'bg-success/10 text-success',
   },
   administration: {
     label: 'Administration & HRM',
     shortLabel: 'Admin',
-    icon: Bell,
+    iconKey: 'notifications',
     tintClass: 'bg-secondary/60 text-foreground',
   },
   communication: {
     label: 'Messages & Mentions',
     shortLabel: 'Messages',
-    icon: MessageSquare,
+    iconKey: 'messages',
     tintClass: 'bg-primary/10 text-primary',
   },
   system: {
     label: 'Security & System',
     shortLabel: 'System',
-    icon: ShieldAlert,
+    iconKey: 'security',
     tintClass: 'bg-danger/10 text-danger',
   },
 };

@@ -16,6 +16,7 @@ import {
   SheetDescription,
   SheetTitle,
 } from '@elovira/ui';
+import { AnimatedIcon } from '@elovira/ui/icons';
 import { cn } from '@/lib/utils';
 import { useCurrentUser } from '@/hooks/use-permissions';
 import type { PermissionSubject } from '@/lib/permissions';
@@ -67,9 +68,7 @@ export function ModulesDrawerBody({
 
   return (
     <div className="flex-1 overflow-y-auto custom-scrollbar px-4 py-4 space-y-5" role="region" aria-label="Modules Directory">
-      {categories.map(({ category, modules }, catIdx) => {
-        const CategoryIcon = category.icon;
-        return (
+      {categories.map(({ category, modules }, catIdx) => (
           <section
             key={category.id}
             aria-labelledby={`mod-cat-${category.id}`}
@@ -78,7 +77,7 @@ export function ModulesDrawerBody({
           >
             <div className="flex items-center justify-between gap-2 px-0.5">
               <div className="flex items-center gap-1.5 min-w-0">
-                <CategoryIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <AnimatedIcon name={category.icon} size={16} />
                 <h3
                   id={`mod-cat-${category.id}`}
                   className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground truncate"
@@ -127,8 +126,7 @@ export function ModulesDrawerBody({
               })}
             </div>
           </section>
-        );
-      })}
+      ))}
     </div>
   );
 }

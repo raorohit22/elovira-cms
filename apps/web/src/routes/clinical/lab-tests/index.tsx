@@ -8,7 +8,8 @@
 import { useNavigate } from "react-router";
 import { useState, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus, FileText, FlaskConical, Microscope, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Plus, FileText } from "lucide-react";
+import { AnimatedIcon } from "@elovira/ui/icons";
 import { PageHeader } from "@/components/common/PageHeader";
 import { PermissionGate } from "@/components/auth/PermissionGate";
 import { Button, toast } from "@elovira/ui";
@@ -133,21 +134,21 @@ function LabTestsPage() {
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
+        <div data-icon-trigger="true" className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
           <div><p className="text-xs text-slate-500 font-medium mb-1">Pending Collection</p><h2 className="text-2xl font-bold">{pendingCount}</h2></div>
-          <div className="w-10 h-10 rounded-xs border border-amber-300 dark:border-amber-800 bg-amber-50 text-amber-600 flex items-center justify-center"><FlaskConical className="w-5 h-5" /></div>
+          <div className="w-10 h-10 rounded-xs border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 flex items-center justify-center"><AnimatedIcon name="specimens" size={22} /></div>
         </div>
-        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
+        <div data-icon-trigger="true" className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
           <div><p className="text-xs text-slate-500 font-medium mb-1">In Progress</p><h2 className="text-2xl font-bold">{inProgressCount}</h2></div>
-          <div className="w-10 h-10 rounded-xs border border-blue-300 dark:border-blue-800 bg-blue-50 text-blue-600 flex items-center justify-center"><Microscope className="w-5 h-5" /></div>
+          <div className="w-10 h-10 rounded-xs border border-blue-300 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center"><AnimatedIcon name="lab" size={22} /></div>
         </div>
-        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
+        <div data-icon-trigger="true" className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
           <div><p className="text-xs text-slate-500 font-medium mb-1">Completed</p><h2 className="text-2xl font-bold">{completedCount}</h2></div>
-          <div className="w-10 h-10 rounded-xs border border-emerald-300 dark:border-emerald-800 bg-emerald-50 text-emerald-600 flex items-center justify-center"><CheckCircle2 className="w-5 h-5" /></div>
+          <div className="w-10 h-10 rounded-xs border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center"><AnimatedIcon name="reports" size={22} /></div>
         </div>
-        <div className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
+        <div data-icon-trigger="true" className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
           <div><p className="text-xs text-slate-500 font-medium mb-1">Urgent Orders</p><h2 className="text-2xl font-bold">{urgentCount}</h2></div>
-          <div className="w-10 h-10 rounded-xs border border-rose-300 dark:border-rose-800 bg-rose-50 text-rose-600 flex items-center justify-center"><AlertTriangle className="w-5 h-5" /></div>
+          <div className="w-10 h-10 rounded-xs border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 flex items-center justify-center"><AnimatedIcon name="critical_alerts" size={22} /></div>
         </div>
       </div>
 

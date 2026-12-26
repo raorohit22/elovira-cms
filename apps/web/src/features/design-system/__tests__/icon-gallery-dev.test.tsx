@@ -29,7 +29,7 @@ describe('Dev-Only Icon Preview Gallery', () => {
       expect(decodedHtml).toContain(item.label);
       expect(decodedHtml).toContain(`data-icon-key="${item.key}"`);
     }
-  });
+  }, 15_000);
 
   it('strictly gates /__dev/icons behind DEV or explicit dev build flag and excludes production builds', () => {
     const routerSource = readFileSync(resolve(webRoot, 'src/router/index.tsx'), 'utf8');

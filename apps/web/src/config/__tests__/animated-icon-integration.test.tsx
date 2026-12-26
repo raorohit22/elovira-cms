@@ -22,9 +22,11 @@ import {
   resolveModuleAnimatedIconKey,
   resolveNavAnimatedIconKey,
 } from '@/config/animated-icon-map';
-import { APP_MODULE_REGISTRY } from '@/config/module-registry';
+import { APP_MODULE_REGISTRY, MODULE_CATEGORIES } from '@/config/module-registry';
 import { NAVIGATION_REGISTRY } from '@/config/navigation';
 import type { NavSection } from '@/types/navigation';
+import { EntityTypeIcon } from '@/features/global-search/components/search-entity-icons';
+import { CATEGORY_META } from '@/features/notifications/utils/notification-presentation';
 import { DASHBOARD_VIEWS } from '@/features/dashboard-command/constants/dashboard-catalog';
 import { DashboardViewTabs } from '@/features/dashboard-command/components/DashboardViewTabs';
 import { Header } from '@/components/layout/Header';
@@ -153,5 +155,32 @@ describe('Phase 5 — Proprietary Animated Icons Production Integration (ELV-82)
     );
     expect(tabsHtml).toContain('data-icon-key="encounters"');
     expect(tabsHtml).toContain('data-active="true"');
+  });
+
+  it('replaces domain metadata, Global Search entity icons & Notification categories with valid animated icons', () => {
+    for (const cat of MODULE_CATEGORIES) {
+      expect(hasAnimatedIcon(cat.icon)).toBe(true);
+    }
+    for (const mod of APP_MODULE_REGISTRY) {
+      expect(hasAnimatedIcon(mod.icon)).toBe(true);
+    }
+    for (const view of DASHBOARD_VIEWS) {
+      expect(hasAnimatedIcon(view.icon)).toBe(true);
+    }
+    for (const meta of Object.values(CATEGORY_META)) {
+      expect(hasAnimatedIcon(meta.iconKey)).toBe(true);
+    }
+    const entityHtml = renderToStaticMarkup(
+      <div>
+        <EntityTypeIcon entityType="patient" />
+        <EntityTypeIcon entityType="appointment" />
+        <EntityTypeIcon entityType="medicine" />
+        <EntityTypeIcon entityType="invoice" />
+      </div>,
+    );
+    expect(entityHtml).toContain('data-icon-key="patients"');
+    expect(entityHtml).toContain('data-icon-key="appointments"');
+    expect(entityHtml).toContain('data-icon-key="pharmacy"');
+    expect(entityHtml).toContain('data-icon-key="billing"');
   });
 });

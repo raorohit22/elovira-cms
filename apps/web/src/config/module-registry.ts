@@ -3,15 +3,6 @@
  * @module config/module-registry
  */
 
-import {
-  BadgeDollarSign,
-  CalendarClock,
-  Database,
-  FileBarChart,
-  Settings,
-  ShieldAlert,
-  Users,
-} from 'lucide-react';
 import { CORE_CLINIC_MODULES } from './module-registry-core';
 import {
   MODULE_CATEGORIES,
@@ -40,7 +31,7 @@ const PLATFORM_AND_WORKFORCE_MODULES: readonly AppModuleDefinition[] = [
     title: 'Employee',
     shortDescription: 'Clinic employees, practitioners & onboarding',
     category: 'workforce',
-    icon: Users,
+    icon: 'employees',
     colors: { tileBg: 'bg-blue-500/12', iconText: 'text-blue-600 dark:text-blue-400', badgeBg: 'bg-blue-500/10' },
     defaultRoute: '/hrm/staffs',
     routePrefixes: ['/hrm/staffs'],
@@ -56,7 +47,7 @@ const PLATFORM_AND_WORKFORCE_MODULES: readonly AppModuleDefinition[] = [
     title: 'HR & Payroll',
     shortDescription: 'Attendance tracking, leave policies, holidays & payroll',
     category: 'workforce',
-    icon: BadgeDollarSign,
+    icon: 'payroll',
     colors: { tileBg: 'bg-rose-500/12', iconText: 'text-rose-600 dark:text-rose-400', badgeBg: 'bg-rose-500/10' },
     defaultRoute: '/hrm/attendance',
     routePrefixes: ['/hrm/attendance', '/hrm/leaves', '/hrm/holidays', '/hrm/payroll', '/doctors-leaves'],
@@ -72,7 +63,7 @@ const PLATFORM_AND_WORKFORCE_MODULES: readonly AppModuleDefinition[] = [
     title: 'Duty Roster',
     shortDescription: 'Doctor schedules, clinic shifts & working hours',
     category: 'workforce',
-    icon: CalendarClock,
+    icon: 'duty_roster',
     colors: { tileBg: 'bg-indigo-500/12', iconText: 'text-indigo-600 dark:text-indigo-400', badgeBg: 'bg-indigo-500/10' },
     defaultRoute: '/clinic/doctors/doctor-schedule',
     routePrefixes: ['/clinic/doctors/doctor-schedule', '/doctors-schedules', '/working-hours-settings'],
@@ -88,7 +79,7 @@ const PLATFORM_AND_WORKFORCE_MODULES: readonly AppModuleDefinition[] = [
     title: 'MIS / Reports',
     shortDescription: 'Clinical, operational & financial management reports',
     category: 'governance',
-    icon: FileBarChart,
+    icon: 'reports',
     colors: { tileBg: 'bg-violet-500/12', iconText: 'text-violet-600 dark:text-violet-400', badgeBg: 'bg-violet-500/10' },
     defaultRoute: '/appointment-report',
     routePrefixes: ['/appointment-report', '/patient-report'],
@@ -104,7 +95,7 @@ const PLATFORM_AND_WORKFORCE_MODULES: readonly AppModuleDefinition[] = [
     title: 'Logs',
     shortDescription: 'Security overview, IP access, audit trails & support',
     category: 'governance',
-    icon: ShieldAlert,
+    icon: 'security',
     colors: { tileBg: 'bg-red-500/12', iconText: 'text-red-600 dark:text-red-400', badgeBg: 'bg-red-500/10' },
     defaultRoute: '/security/overview',
     routePrefixes: ['/security', '/iam/simulator', '/announcements', '/contact-messages', '/tickets', '/newsletters'],
@@ -121,7 +112,7 @@ const PLATFORM_AND_WORKFORCE_MODULES: readonly AppModuleDefinition[] = [
     title: 'Masters',
     shortDescription: '37 operational, clinical, lab & financial catalogs',
     category: 'platform',
-    icon: Database,
+    icon: 'masters',
     colors: { tileBg: 'bg-blue-500/12', iconText: 'text-blue-600 dark:text-blue-400', badgeBg: 'bg-blue-500/10' },
     defaultRoute: '/masters',
     routePrefixes: ['/masters'],
@@ -150,7 +141,7 @@ const PLATFORM_AND_WORKFORCE_MODULES: readonly AppModuleDefinition[] = [
     title: 'Setup',
     shortDescription: 'Users, RBAC roles, branches & global configuration',
     category: 'platform',
-    icon: Settings,
+    icon: 'setup',
     colors: { tileBg: 'bg-slate-500/12', iconText: 'text-slate-700 dark:text-slate-300', badgeBg: 'bg-slate-500/10' },
     defaultRoute: '/users',
     routePrefixes: ['/users', '/roles-and-permissions', '/delete-account-request', '/clinic/locations', '/organization-settings', '/localization-settings', '/language-settings', '/prefixes-settings', '/seo-setup-settings', '/maintenance-mode-settings', '/login-and-register-settings', '/preferences-settings', '/custom-fields-settings', '/email-settings', '/email-templates-settings', '/sms-gateways-settings', '/sms-templates-settings', '/notification-governance-settings', '/gdpr-cookies-settings', '/system-backup-settings', '/database-backup-settings', '/cronjob-settings', '/storage-settings', '/clear-cache-settings', '/sitemap-settings', '/system-update', '/integrations-settings'],

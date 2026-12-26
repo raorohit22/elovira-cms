@@ -3,7 +3,8 @@
  * @module types/navigation
  */
 
-import type { LucideIcon } from 'lucide-react';
+import type { ComponentType } from 'react';
+import type { EloviraIconKey } from '@elovira/ui/icons';
 
 export type NavAccessPolicy = 'permissions' | 'authenticated' | 'public';
 
@@ -11,7 +12,8 @@ export interface NavItem {
   id: string;
   title: string;
   path?: string;
-  icon?: LucideIcon;
+  /** Semantic `@elovira/ui/icons` key (or optional component fallback for specialized custom slots). */
+  icon?: EloviraIconKey | ComponentType<{ className?: string }>;
   badge?: string;
   /** Explicit access policy; defaults to `'permissions'` (fail-closed if no `requiredPermissions`). */
   accessPolicy?: NavAccessPolicy;

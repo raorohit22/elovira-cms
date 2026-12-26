@@ -1,124 +1,71 @@
 /**
- * @fileoverview Static Entity Type Icon Component Registry for Global Search
+ * @fileoverview Entity Type Icon Component Registry for Global Search (`@elovira/ui/icons`)
  * @module features/global-search/components/search-entity-icons
  */
 
-import {
-  Activity,
-  AlertTriangle,
-  ArrowLeftRight,
-  Banknote,
-  Bell,
-  Building2,
-  CalendarCheck,
-  ClipboardList,
-  CreditCard,
-  FileText,
-  FlaskConical,
-  HeartHandshake,
-  HeartPulse,
-  KeyRound,
-  ListOrdered,
-  MapPin,
-  Megaphone,
-  Package,
-  Pill,
-  Receipt,
-  RotateCcw,
-  ScanLine,
-  Send,
-  Shield,
-  ShieldCheck,
-  ShoppingCart,
-  Stethoscope,
-  Tags,
-  Ticket,
-  Truck,
-  User,
-  Users,
-  UsersRound,
-} from 'lucide-react';
+import { AnimatedIcon, type EloviraIconKey } from '@elovira/ui/icons';
 import type { GlobalSearchEntityType } from '../types/global-search.types';
 
-/** Renders the domain icon corresponding to a Global Search entity type. */
+const ENTITY_ICON_KEY_MAP: Readonly<Partial<Record<GlobalSearchEntityType, EloviraIconKey>>> = {
+  patient: 'patients',
+  appointment: 'appointments',
+  queue_token: 'queue',
+  encounter: 'encounters',
+  vital: 'vitals',
+  allergy: 'allergens',
+  diagnosis: 'clinical_notes',
+  assessment: 'encounters',
+  referral: 'routes',
+  prescription: 'prescriptions',
+  medicine: 'pharmacy',
+  lab_order: 'lab',
+  lab_test: 'specimens',
+  radiology_order: 'radiology',
+  practitioner: 'doctors',
+  staff: 'employees',
+  team: 'employees',
+  department: 'cities',
+  branch: 'branches',
+  medical_camp: 'medical_camps',
+  tariff: 'tags',
+  invoice: 'billing',
+  payment: 'payments',
+  transaction: 'transfers',
+  refund: 'history',
+  insurance_claim: 'insurance_claims',
+  audit_log: 'history',
+  permission: 'roles',
+  expense: 'expenses',
+  supplier: 'suppliers',
+  purchase_order: 'purchase',
+  service_package: 'health_checkup',
+  user: 'users',
+  role: 'roles',
+  notification: 'notifications',
+  announcement: 'support',
+  ticket: 'inbox_requests',
+};
+
+/** Resolves the `@elovira/ui/icons` key for a Global Search entity type cleanly. */
+function resolveSearchEntityIconKey(entityType: GlobalSearchEntityType): EloviraIconKey {
+  return ENTITY_ICON_KEY_MAP[entityType] ?? 'medical_records';
+}
+
+/** Renders the domain animated icon corresponding to a Global Search entity type. */
 export function EntityTypeIcon({
   entityType,
   className,
+  size = 18,
 }: {
   entityType: GlobalSearchEntityType;
   className?: string;
+  size?: number;
 }) {
-  switch (entityType) {
-    case 'patient':
-      return <HeartHandshake className={className} />;
-    case 'appointment':
-      return <CalendarCheck className={className} />;
-    case 'queue_token':
-      return <ListOrdered className={className} />;
-    case 'encounter':
-      return <Activity className={className} />;
-    case 'vital':
-      return <HeartPulse className={className} />;
-    case 'allergy':
-      return <AlertTriangle className={className} />;
-    case 'diagnosis':
-    case 'assessment':
-      return <ClipboardList className={className} />;
-    case 'referral':
-      return <Send className={className} />;
-    case 'prescription':
-    case 'medicine':
-      return <Pill className={className} />;
-    case 'lab_order':
-    case 'lab_test':
-      return <FlaskConical className={className} />;
-    case 'radiology_order':
-      return <ScanLine className={className} />;
-    case 'practitioner':
-      return <Stethoscope className={className} />;
-    case 'staff':
-      return <Users className={className} />;
-    case 'team':
-      return <UsersRound className={className} />;
-    case 'department':
-      return <Building2 className={className} />;
-    case 'branch':
-    case 'medical_camp':
-      return <MapPin className={className} />;
-    case 'tariff':
-      return <Tags className={className} />;
-    case 'invoice':
-      return <Receipt className={className} />;
-    case 'payment':
-      return <Banknote className={className} />;
-    case 'transaction':
-      return <ArrowLeftRight className={className} />;
-    case 'refund':
-      return <RotateCcw className={className} />;
-    case 'insurance_claim':
-    case 'audit_log':
-      return <ShieldCheck className={className} />;
-    case 'permission':
-      return <KeyRound className={className} />;
-    case 'expense':
-      return <CreditCard className={className} />;
-    case 'supplier':
-      return <Truck className={className} />;
-    case 'purchase_order':
-      return <ShoppingCart className={className} />;
-    case 'service_package':
-      return <Package className={className} />;
-    case 'user':
-      return <User className={className} />;
-    case 'role':
-      return <Shield className={className} />;
-    case 'notification':
-      return <Bell className={className} />;
-    case 'announcement':
-      return <Megaphone className={className} />;
-    case 'ticket':
-      return <Ticket className={className} />;
-    default:
-      return <FileText className={className} />;
-  }
+  return (
+    <AnimatedIcon
+      name={resolveSearchEntityIconKey(entityType)}
+      size={size}
+      className={className}
+    />
+  );
 }

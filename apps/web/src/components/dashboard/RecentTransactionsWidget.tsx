@@ -5,7 +5,8 @@
  */
 
 import React from "react";
-import { Loader2, CreditCard } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { AnimatedIcon } from "@elovira/ui/icons";
 import { Link } from "react-router";
 import { useAdminDashboardTelemetry } from "@/lib/hooks/use-dashboard-stats";
 import { formatPaymentMethodLabel } from "@/lib/display-labels";
@@ -32,10 +33,10 @@ export const RecentTransactionsWidget: React.FC = () => {
           <div className="py-8 text-center text-xs text-muted-foreground">No recorded payments yet.</div>
         ) : (
           transactions.slice(0, 6).map((tx, index) => (
-            <div key={tx.id} className={`flex items-center justify-between gap-3 ${index > 0 ? "pt-3" : ""}`}>
+            <div key={tx.id} data-icon-trigger="true" className={`flex items-center justify-between gap-3 ${index > 0 ? "pt-3" : ""}`}>
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
-                  <CreditCard className="w-4 h-4 text-primary" />
+                  <AnimatedIcon name="payments" size={18} />
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-semibold truncate">{tx.title}</p>

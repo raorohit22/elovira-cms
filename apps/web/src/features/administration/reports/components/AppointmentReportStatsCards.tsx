@@ -12,13 +12,8 @@
  */
 
 import React from "react";
-import {
-  CalendarClock,
-  CalendarCheck,
-  CalendarX,
-  CalendarSync,
-  ArrowUpRight,
-} from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { AnimatedIcon, type EloviraIconKey } from "@elovira/ui/icons";
 import type { AppointmentReportKPICardData } from "../types/appointment-report";
 
 export interface AppointmentReportStatsCardsProps {
@@ -85,18 +80,18 @@ const MiniSparkline: React.FC<MiniSparklineProps> = ({
 export const AppointmentReportStatsCards: React.FC<AppointmentReportStatsCardsProps> = ({
   cards,
 }) => {
-  const getIcon = (scheme: string) => {
+  const getIconKey = (scheme: string): EloviraIconKey => {
     switch (scheme) {
       case "primary":
-        return <CalendarClock className="w-4 h-4 text-primary" />;
+        return "appointments";
       case "success":
-        return <CalendarCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />;
+        return "attendance";
       case "warning":
-        return <CalendarX className="w-4 h-4 text-amber-600 dark:text-amber-400" />;
+        return "expiry_alerts";
       case "danger":
-        return <CalendarSync className="w-4 h-4 text-rose-600 dark:text-rose-400" />;
+        return "duty_roster";
       default:
-        return <CalendarClock className="w-4 h-4 text-primary" />;
+        return "appointments";
     }
   };
 
@@ -139,16 +134,17 @@ export const AppointmentReportStatsCards: React.FC<AppointmentReportStatsCardsPr
         return (
           <div
             key={card.title}
+            data-icon-trigger="true"
             className="bg-white dark:bg-slate-900 rounded-xs border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
           >
             {/* Top row: Avatar icon + Trend Badge */}
             <div className="flex items-center justify-between mb-3">
               <span
-                className={`w-8 h-8 rounded-xs border flex items-center justify-center shrink-0 ${getIconWrapperClass(
+                className={`w-9 h-9 rounded-xs border flex items-center justify-center shrink-0 ${getIconWrapperClass(
                   card.colorScheme
                 )}`}
               >
-                {getIcon(card.colorScheme)}
+                <AnimatedIcon name={getIconKey(card.colorScheme)} size={20} />
               </span>
 
               <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-xs bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
