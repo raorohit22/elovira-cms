@@ -234,12 +234,14 @@ describe('Enterprise App Switcher Modules Drawer & Context Sidebar', () => {
     expect(bodyHtml).toContain('anim-icon-clock-hand');
     expect(bodyHtml).toContain('anim-icon-trend');
 
-    // Verify Sheet transitions & Flaticon keyframe rules exist in index.css
+    // Verify Sheet transitions & Flaticon keyframe rules exist in motion.css imported by index.css
     const indexCss = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
-    expect(indexCss).toContain('sheet-slide-in-right');
-    expect(indexCss).toContain('sheet-slide-out-right');
-    expect(indexCss).toContain('icon-ecg-draw');
-    expect(indexCss).toContain('icon-tick-clock');
+    const motionCss = readFileSync(resolve(process.cwd(), 'src/styles/motion.css'), 'utf8');
+    expect(indexCss).toContain('./styles/motion.css');
+    expect(motionCss).toContain('sheet-slide-in-right');
+    expect(motionCss).toContain('sheet-slide-out-right');
+    expect(motionCss).toContain('icon-ecg-draw');
+    expect(motionCss).toContain('icon-tick-clock');
   });
 
   it('hides the Modules trigger when user has zero permitted clinic modules', () => {

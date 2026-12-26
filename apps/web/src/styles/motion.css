@@ -1,0 +1,312 @@
+/* =========================================
+   CENTRALIZED ENTERPRISE MOTION SYSTEM
+   Shared timing tokens, GPU-composited drawer/overlay/accordion transitions,
+   flyout/tooltip motion, Flaticon module emblem animations, and reduced-motion guards.
+   ========================================= */
+
+:root {
+  --motion-ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --motion-ease-std: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-micro: 150ms;
+  --motion-flyout: 180ms;
+  --motion-accordion: 240ms;
+  --motion-shell-resize: 260ms;
+  --motion-drawer-in: 320ms;
+  --motion-drawer-out: 240ms;
+  --motion-overlay-in: 240ms;
+  --motion-overlay-out: 200ms;
+}
+
+/* Synchronized Desktop Sidebar <-> Workspace Lockstep Resize */
+.elovira-shell-aside {
+  transition:
+    width var(--motion-shell-resize) var(--motion-ease-expo),
+    box-shadow var(--motion-shell-resize) var(--motion-ease-std);
+  will-change: width;
+}
+
+.elovira-shell-workspace {
+  transition:
+    margin-left var(--motion-shell-resize) var(--motion-ease-expo),
+    padding var(--motion-shell-resize) var(--motion-ease-std);
+}
+
+/* Navigation Item Hover, Icon Micro-Motion & Active Indicator Pill */
+.elovira-nav-row {
+  position: relative;
+  transition:
+    background-color var(--motion-micro) var(--motion-ease-std),
+    color var(--motion-micro) var(--motion-ease-std),
+    box-shadow var(--motion-micro) var(--motion-ease-std);
+}
+
+.elovira-nav-icon {
+  transition:
+    transform var(--motion-micro) var(--motion-ease-expo),
+    opacity var(--motion-micro) var(--motion-ease-std);
+}
+
+.elovira-nav-row:hover .elovira-nav-icon,
+.elovira-nav-row:focus-visible .elovira-nav-icon {
+  transform: translate3d(1px, 0, 0) scale(1.06);
+}
+
+@keyframes nav-indicator-in {
+  from { opacity: 0; transform: translate3d(-3px, -50%, 0) scaleY(0.5); }
+  to { opacity: 1; transform: translate3d(0, -50%, 0) scaleY(1); }
+}
+
+.elovira-nav-active::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  width: 3px;
+  height: 16px;
+  border-radius: 9999px;
+  background-color: var(--sidebar-active-fg);
+  opacity: 0.9;
+  transform: translate3d(0, -50%, 0);
+  animation: nav-indicator-in var(--motion-flyout) var(--motion-ease-expo) both;
+}
+
+/* Smooth CSS Grid Height & Opacity Accordion for Nested Sidebar Menus */
+.elovira-accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    grid-template-rows var(--motion-accordion) var(--motion-ease-expo),
+    opacity 180ms var(--motion-ease-std),
+    visibility var(--motion-accordion) linear;
+}
+
+.elovira-accordion[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.elovira-accordion-inner {
+  overflow: hidden;
+  min-height: 0;
+  transform: translate3d(0, -4px, 0);
+  transition: transform var(--motion-accordion) var(--motion-ease-expo);
+}
+
+.elovira-accordion[data-open="true"] > .elovira-accordion-inner {
+  transform: translate3d(0, 0, 0);
+}
+
+/* Slide-Over Navigation & Modules Sheet Drawers */
+@keyframes sheet-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes sheet-overlay-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes sheet-slide-in-right {
+  from { opacity: 0.45; transform: translate3d(100%, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes sheet-slide-out-right {
+  from { opacity: 1; transform: translate3d(0, 0, 0); }
+  to { opacity: 0; transform: translate3d(100%, 0, 0); }
+}
+@keyframes sheet-slide-in-left {
+  from { opacity: 0.45; transform: translate3d(-100%, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes sheet-slide-out-left {
+  from { opacity: 1; transform: translate3d(0, 0, 0); }
+  to { opacity: 0; transform: translate3d(-100%, 0, 0); }
+}
+
+[data-slot="sheet-overlay"][data-state="open"] {
+  animation: sheet-overlay-in var(--motion-overlay-in) var(--motion-ease-std) forwards;
+}
+[data-slot="sheet-overlay"][data-state="closed"] {
+  pointer-events: none;
+  animation: sheet-overlay-out var(--motion-overlay-out) var(--motion-ease-exit) forwards;
+}
+
+[data-slot="sheet-content"][data-state="open"] {
+  will-change: transform, opacity;
+}
+[data-slot="sheet-content"][data-state="closed"] {
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+[data-slot="sheet-content"][class*="slide-in-from-right"][data-state="open"] {
+  animation: sheet-slide-in-right var(--motion-drawer-in) var(--motion-ease-expo) forwards;
+}
+[data-slot="sheet-content"][class*="slide-out-to-right"][data-state="closed"] {
+  animation: sheet-slide-out-right var(--motion-drawer-out) var(--motion-ease-exit) forwards;
+}
+[data-slot="sheet-content"][class*="slide-in-from-left"][data-state="open"] {
+  animation: sheet-slide-in-left var(--motion-drawer-in) var(--motion-ease-expo) forwards;
+}
+[data-slot="sheet-content"][class*="slide-out-to-left"][data-state="closed"] {
+  animation: sheet-slide-out-left var(--motion-drawer-out) var(--motion-ease-exit) forwards;
+}
+
+/* Staggered Drawer Navigation Entrance & Safe Close Fade */
+@keyframes drawer-item-in {
+  from { opacity: 0; transform: translate3d(-8px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+[data-sidebar-shell="drawer"][data-state="open"] .elovira-drawer-stagger-item {
+  animation: drawer-item-in 260ms var(--motion-ease-expo) var(--motion-stagger-delay, 0ms) both;
+}
+
+/* Portal Popover, Tooltip, Dropdown & Horizontal Flyout Surfaces */
+@keyframes flyout-surface-in {
+  from { opacity: 0; transform: translate3d(0, -4px, 0) scale(0.975); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes flyout-surface-out {
+  from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to { opacity: 0; transform: translate3d(0, -2px, 0) scale(0.975); }
+}
+
+.elovira-flyout-enter {
+  animation: flyout-surface-in var(--motion-flyout) var(--motion-ease-expo) both;
+}
+
+[data-slot="popover-content"][data-state="open"],
+[data-slot="dropdown-menu-content"][data-state="open"],
+[data-slot="tooltip-content"][data-state="open"] {
+  animation: flyout-surface-in var(--motion-flyout) var(--motion-ease-expo) forwards;
+}
+
+[data-slot="popover-content"][data-state="closed"],
+[data-slot="dropdown-menu-content"][data-state="closed"],
+[data-slot="tooltip-content"][data-state="closed"] {
+  pointer-events: none;
+  animation: flyout-surface-out 130ms var(--motion-ease-exit) forwards;
+}
+
+/* Modules Drawer Stagger */
+@keyframes modules-cat-in {
+  from { opacity: 0; transform: translate3d(8px, 4px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.animate-modules-cat-in {
+  animation: modules-cat-in 240ms var(--motion-ease-std) both;
+}
+
+/* Flaticon-inspired multi-layer module emblem micro-animations */
+@keyframes icon-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.8px); }
+}
+@keyframes icon-heartbeat {
+  0%, 42%, 100% { transform: scale(1); }
+  12% { transform: scale(1.1); }
+  22% { transform: scale(0.98); }
+  31% { transform: scale(1.06); }
+}
+@keyframes icon-ecg-draw {
+  0% { stroke-dashoffset: 28; opacity: 0.35; }
+  45%, 75% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: -28; opacity: 0.35; }
+}
+@keyframes icon-tick-clock {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes icon-scan-sweep {
+  0%, 100% { transform: translateY(-4px); opacity: 0.45; }
+  50% { transform: translateY(5.5px); opacity: 1; }
+}
+@keyframes icon-rock-tilt {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+@keyframes icon-pulse-ring {
+  0% { transform: scale(0.86); opacity: 0.45; }
+  70% { transform: scale(1.3); opacity: 0; }
+  100% { transform: scale(1.3); opacity: 0; }
+}
+@keyframes icon-spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes icon-trend-draw {
+  0% { stroke-dashoffset: 26; }
+  55%, 85% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: 26; }
+}
+@keyframes icon-stack-breathe {
+  0%, 100% { transform: translateY(0); opacity: 0.85; }
+  50% { transform: translateY(-1.4px); opacity: 1; }
+}
+@keyframes icon-badge-pop {
+  0%, 70%, 100% { transform: scale(1); }
+  35% { transform: scale(1.13); }
+}
+@keyframes icon-pill-float {
+  0%, 100% { transform: translateY(0) rotate(-38deg); }
+  50% { transform: translateY(-1.6px) rotate(-33deg); }
+}
+
+.anim-icon-float { animation: icon-float 2.8s ease-in-out infinite; transform-origin: center; }
+.anim-icon-heartbeat { animation: icon-heartbeat 2.2s ease-in-out infinite; transform-origin: center; }
+.anim-icon-ecg { stroke-dasharray: 28; animation: icon-ecg-draw 2.4s ease-in-out infinite; }
+.anim-icon-clock-hand { animation: icon-tick-clock 6s linear infinite; transform-origin: 20px 19.5px; }
+.anim-icon-roster-hand { animation: icon-tick-clock 6s linear infinite; transform-origin: 19.5px 18.5px; }
+.anim-icon-scan { animation: icon-scan-sweep 2.4s ease-in-out infinite; }
+.anim-icon-rock { animation: icon-rock-tilt 3s ease-in-out infinite; transform-origin: 14px 14px; }
+.anim-icon-ring { animation: icon-pulse-ring 2.3s cubic-bezier(0.22, 1, 0.36, 1) infinite; transform-origin: 21.8px 12px; }
+.anim-icon-spin { animation: icon-spin-slow 10s linear infinite; transform-origin: 14px 14px; }
+.anim-icon-trend { stroke-dasharray: 26; animation: icon-trend-draw 2.8s ease-in-out infinite; }
+.anim-icon-stack-1 { animation: icon-stack-breathe 2.6s ease-in-out infinite; }
+.anim-icon-stack-2 { animation: icon-stack-breathe 2.6s ease-in-out 0.25s infinite; }
+.anim-icon-pop { animation: icon-badge-pop 2.6s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+.anim-icon-pill { animation: icon-pill-float 2.9s ease-in-out infinite; transform-origin: 14px 14px; }
+
+/* Respect both OS reduced-motion setting & Elovira Appearance Reduced Motion toggle */
+@media (prefers-reduced-motion: reduce) {
+  .elovira-shell-aside,
+  .elovira-shell-workspace,
+  .elovira-nav-row,
+  .elovira-nav-icon,
+  .elovira-accordion,
+  .elovira-accordion-inner {
+    transition: none !important;
+  }
+
+  [data-slot="sheet-overlay"],
+  [data-slot="sheet-content"],
+  [data-slot="popover-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="tooltip-content"],
+  .elovira-drawer-stagger-item,
+  .elovira-flyout-enter,
+  .elovira-nav-active::before,
+  .animate-modules-cat-in,
+  .anim-icon-float,
+  .anim-icon-heartbeat,
+  .anim-icon-ecg,
+  .anim-icon-clock-hand,
+  .anim-icon-roster-hand,
+  .anim-icon-scan,
+  .anim-icon-rock,
+  .anim-icon-ring,
+  .anim-icon-spin,
+  .anim-icon-trend,
+  .anim-icon-stack-1,
+  .anim-icon-stack-2,
+  .anim-icon-pop,
+  .anim-icon-pill {
+    animation: none !important;
+  }
+}

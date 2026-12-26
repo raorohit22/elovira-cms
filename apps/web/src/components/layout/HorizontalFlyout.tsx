@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { MOTION_CLASSES } from '@/config/motion';
 import type { NavDensity } from '@/features/layout-engine/layout-config';
 import { hasActiveDescendant, isNavPathMatch } from '@/lib/navigation-active';
 import { cn } from '@/lib/utils';
@@ -235,7 +236,8 @@ function FlyoutSubmenuItem({
           onClick={onNavigate}
           onKeyDown={handleLinkKeyDown}
           className={cn(
-            'flex items-center gap-2 px-3.5 truncate transition-colors',
+            MOTION_CLASSES.navRow,
+            'flex items-center gap-2 px-3.5 truncate',
             densityClass,
             isActive
               ? 'text-primary font-semibold bg-primary/10'
@@ -273,7 +275,10 @@ export function FlyoutSubmenuList({
     <ul
       role="menu"
       style={maxHeight ? { maxHeight: `${maxHeight}px` } : undefined}
-      className="min-w-[224px] max-w-[280px] rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl py-1 text-xs overflow-y-auto overflow-x-hidden custom-scrollbar"
+      className={cn(
+        MOTION_CLASSES.flyoutSurface,
+        'min-w-[224px] max-w-[280px] rounded-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl py-1 text-xs overflow-y-auto overflow-x-hidden custom-scrollbar',
+      )}
     >
       {items.map((item) => (
         <FlyoutSubmenuItem

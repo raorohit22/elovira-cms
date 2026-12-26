@@ -9,6 +9,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { PageWidthMode } from '@/lib/appearance-runtime';
+import { MOTION_CLASSES } from '@/config/motion';
 import { cn } from '@/lib/utils';
 
 export interface WorkspaceContainerProps {
@@ -50,7 +51,8 @@ export function WorkspaceContainer({
         data-page-width={resolvedWidth}
         data-full-width={isFullWidth ? 'true' : 'false'}
         className={cn(
-          'flex-1 min-w-0 bg-[var(--color-muted)] transition-[padding] duration-200',
+          'flex-1 min-w-0 bg-[var(--color-muted)]',
+          MOTION_CLASSES.shellWorkspace,
           isFullWidth ? 'px-2.5 py-2.5 md:px-3 md:py-3' : 'p-[var(--page-gutter)]',
         )}
       >

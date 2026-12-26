@@ -14,6 +14,7 @@ import {
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { ChevronDown, MoreHorizontal } from 'lucide-react';
+import { MOTION_CLASSES } from '@/config/motion';
 import type { NavDensity } from '@/features/layout-engine/layout-config';
 import { hasActiveDescendant, isNavPathMatch } from '@/lib/navigation-active';
 import { cn } from '@/lib/utils';
@@ -174,7 +175,8 @@ export function HorizontalHeadingItem({
 
   const Icon = isOverflowTrigger ? MoreHorizontal : showNavIcons ? item.icon : undefined;
   const triggerClass = cn(
-    'flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-xs transition-colors whitespace-nowrap shrink-0',
+    MOTION_CLASSES.navRow,
+    'flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-xs whitespace-nowrap shrink-0',
     isActive
       ? 'bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-fg)] font-semibold shadow-xs'
       : 'text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-hover-fg)]',
@@ -210,7 +212,7 @@ export function HorizontalHeadingItem({
             )}
             <ChevronDown
               className={cn(
-                'h-3 w-3 transition-transform',
+                'h-3 w-3 transition-transform duration-[var(--motion-accordion)] ease-[var(--motion-ease-expo)]',
                 isOpen ? 'rotate-180 text-[var(--sidebar-fg)]' : 'text-[var(--sidebar-muted)]',
               )}
             />

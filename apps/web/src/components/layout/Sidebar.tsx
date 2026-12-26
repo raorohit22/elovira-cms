@@ -10,8 +10,9 @@
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
 import { X } from 'lucide-react';
-import { Button, Sheet, SheetContent, SheetTitle } from '@elovira/ui';
+import { Button, Sheet, SheetContent, SheetTitle, TooltipProvider } from '@elovira/ui';
 import { BrandLogo } from '@/components/common/BrandLogo';
+import { getDrawerStaggerStyle, MOTION_CLASSES } from '@/config/motion';
 import { resolveDefaultLandingRoute } from '@/config/route-permissions';
 import { resolveShellGeometry } from '@/features/layout-engine/layout-config';
 import { resetToHomeModule, useActiveModuleNavigation } from '@/hooks/use-active-module-navigation';
@@ -91,8 +92,11 @@ function SidebarContent({
     onCloseDrawer?.();
   };
 
+  let staggerCursor = 0;
+
   return (
-    <div className="flex h-full flex-col bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] border-r border-[var(--sidebar-border)]">
+    <TooltipProvider delayDuration={160}>
+      <div className="flex h-full flex-col bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] border-r border-[var(--sidebar-border)]">
       <div
         className={cn(
           'flex h-[var(--topbar-height)] items-center border-b border-[var(--sidebar-border)] shrink-0',
@@ -132,26 +136,40 @@ function SidebarContent({
 
       <div className="flex-1 overflow-y-auto custom-scrollbar px-3 py-4">
         <nav aria-label={isDrawer ? 'Drawer Navigation' : 'Main Navigation'} className="space-y-5">
-          {visibleSections.map((section) => (
-            <div key={section.id} className="space-y-1.5">
-              {!isMini && (
-                <div className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--sidebar-muted)]">
-                  {section.sectionTitle}
-                </div>
-              )}
-              <ul className="space-y-1">
-                {section.items.map((item) => (
-                  <SidebarNavItem
-                    key={item.id}
-                    item={item}
-                    pathname={location.pathname}
-                    isMini={isMini}
-                    onNavigate={onCloseDrawer}
-                  />
-                ))}
-              </ul>
-            </div>
-          ))}
+          {visibleSections.map((section, secIdx) => {
+            const sectionStaggerStyle = getDrawerStaggerStyle(secIdx, isDrawer);
+            return (
+              <div key={section.id} className="space-y-1.5">
+                {!isMini && (
+                  <div
+                    style={sectionStaggerStyle}
+                    className={cn(
+                      'px-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--sidebar-muted)]',
+                      isDrawer && MOTION_CLASSES.drawerStaggerItem,
+                    )}
+                  >
+                    {section.sectionTitle}
+                  </div>
+                )}
+                <ul className="space-y-1">
+                  {section.items.map((item) => {
+                    const idx = staggerCursor++;
+                    return (
+                      <SidebarNavItem
+                        key={item.id}
+                        item={item}
+                        pathname={location.pathname}
+                        isMini={isMini}
+                        isDrawer={isDrawer}
+                        staggerIndex={idx}
+                        onNavigate={onCloseDrawer}
+                      />
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
         </nav>
         {isMastersLoading && !isMini && (
           <div className="mt-4 space-y-2 px-3" aria-busy="true" aria-label="Loading master catalogs">
@@ -162,6 +180,7 @@ function SidebarContent({
         )}
       </div>
     </div>
+    </TooltipProvider>
   );
 }
 
@@ -213,7 +232,8 @@ export function Sidebar() {
             }
           }}
           className={cn(
-            'fixed inset-y-0 left-0 hidden lg:block transition-[width,box-shadow] duration-200',
+            'fixed inset-y-0 left-0 hidden lg:block',
+            MOTION_CLASSES.shellAside,
             geometry.isOverlayExpanded
               ? 'z-50 shadow-2xl ring-1 ring-black/5 dark:ring-white/10'
               : 'z-40',
