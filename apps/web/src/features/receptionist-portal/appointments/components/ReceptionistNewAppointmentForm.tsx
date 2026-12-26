@@ -28,12 +28,13 @@ import {
 import { usePatients } from "@/lib/hooks/use-patients";
 import { useDoctors } from "@/lib/hooks/use-doctors";
 import { useCreateAppointment } from "@/lib/hooks/use-appointments";
+import { mergeCurrentOption, useConsultationTypeOptions } from "@/lib/hooks/use-master-options";
 import type { ApiError } from "@/lib/api-client";
 
 const bookingSchema = z.object({
   patientId: z.string().min(1, "Select a registered patient"),
   practitionerId: z.string().min(1, "Select an attending doctor"),
-  appointmentType: z.enum(["CONSULTATION", "FOLLOW_UP", "TELEHEALTH", "EMERGENCY"]),
+  appointmentType: z.string().min(1, "Select a visit type"),
   date: z.string().min(4, "Date is required"),
   time: z.string().min(4, "Time slot is required"),
   durationMinutes: z.coerce.number().min(5).max(120),
@@ -48,6 +49,7 @@ export const ReceptionistNewAppointmentForm: React.FC = () => {
   const requestedPatientId = searchParams.get("patientId") || "";
   const { data: patients = [], isLoading: loadingPatients } = usePatients(1, 100);
   const { data: doctors = [], isLoading: loadingDoctors } = useDoctors(1, 100);
+  const { options: consultationTypeMasterOpts } = useConsultationTypeOptions();
   const createAppointment = useCreateAppointment();
 
   const {
@@ -187,21 +189,18 @@ export const ReceptionistNewAppointmentForm: React.FC = () => {
                   <Select
                     value={appointmentType}
                     onValueChange={(value) =>
-                      setValue(
-                        "appointmentType",
-                        value as "CONSULTATION" | "FOLLOW_UP" | "TELEHEALTH" | "EMERGENCY",
-                        { shouldValidate: true },
-                      )
+                      setValue("appointmentType", value, { shouldValidate: true })
                     }
                   >
                     <SelectTrigger className="w-full h-9 text-xs rounded-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="CONSULTATION">In-Person Consultation</SelectItem>
-                      <SelectItem value="FOLLOW_UP">Follow-Up</SelectItem>
-                      <SelectItem value="TELEHEALTH">Telehealth Video</SelectItem>
-                      <SelectItem value="EMERGENCY">Urgent Priority</SelectItem>
+                      {mergeCurrentOption(consultationTypeMasterOpts, appointmentType).map((ct) => (
+                        <SelectItem key={ct.value} value={ct.value}>
+                          {ct.label}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>

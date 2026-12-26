@@ -27,10 +27,8 @@ import {
   SelectValue,
   Label,
 } from "@elovira/ui";
-import {
-  MEDICINE_CATEGORIES,
-  usePharmacySuppliers,
-} from "@/lib/hooks/use-pharmacy";
+import { usePharmacySuppliers } from "@/lib/hooks/use-pharmacy";
+import { mergeCurrentOption, useDosageFormOptions } from "@/lib/hooks/use-master-options";
 import type {
   Medicine,
   MedicineCategory,
@@ -96,8 +94,10 @@ const EditMedicineForm: React.FC<EditMedicineFormProps> = ({
   onSave,
 }) => {
   const { data: suppliers = [] } = usePharmacySuppliers();
+  const { options: dosageMasterOpts } = useDosageFormOptions();
   const [name, setName] = useState(medicine.name);
   const [category, setCategory] = useState<MedicineCategory>(medicine.category);
+  const categoryOptions = mergeCurrentOption(dosageMasterOpts, category);
   const [manufacturer, setManufacturer] = useState(medicine.manufacturer);
   const [unitPrice, setUnitPrice] = useState<number | string>(medicine.unitPrice);
   const [stock, setStock] = useState<number | string>(medicine.stock);
@@ -172,9 +172,9 @@ const EditMedicineForm: React.FC<EditMedicineFormProps> = ({
                 <SelectValue placeholder="Select Category" />
               </SelectTrigger>
               <SelectContent className="z-[1100]">
-                {MEDICINE_CATEGORIES.map((cat) => (
-                  <SelectItem key={cat} value={cat}>
-                    {cat}
+                {categoryOptions.map((cat) => (
+                  <SelectItem key={cat.value} value={cat.value}>
+                    {cat.label}
                   </SelectItem>
                 ))}
               </SelectContent>

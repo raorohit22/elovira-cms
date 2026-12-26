@@ -29,17 +29,4 @@ export interface ServiceFormData {
   status?: ServiceStatus;
 }
 
-export const DEPARTMENTS = [
-  "General Medicine",
-  "Dentistry",
-  "Ophthalmology",
-  "Radiology",
-  "Physiotherapy",
-  "Cardiology",
-  "Dermatology",
-  "Pathology",
-  "ENT",
-  "Nutrition",
-] as const;
-
-export type Department = typeof DEPARTMENTS[number];
+export type Department = string;

@@ -24,6 +24,8 @@ import {
   useCreateEncounterLabOrder,
   useCreateEncounterPrescription,
 } from "@/lib/hooks/use-ehr";
+import { useTerminologyMaster } from "@/lib/hooks/use-masters";
+import { mergeCurrentOption, useAdministrationRouteOptions } from "@/lib/hooks/use-master-options";
 
 interface LabTestCatalogItem {
   id: string;
@@ -53,6 +55,8 @@ export const EncounterClinicalOrdersPanel: React.FC<Props> = ({
     queryKey: ["clinic", "lab", "tests"],
     queryFn: () => apiClient.get<LabTestCatalogItem[]>("/clinic/lab/tests"),
   });
+  const { data: icdConcepts = [] } = useTerminologyMaster("ICD-10");
+  const { options: routeMasterOpts } = useAdministrationRouteOptions();
 
   const [bpSystolic, setBpSystolic] = useState("120");
   const [bpDiastolic, setBpDiastolic] = useState("80");
@@ -60,14 +64,15 @@ export const EncounterClinicalOrdersPanel: React.FC<Props> = ({
   const [spo2Percent, setSpo2Percent] = useState("98");
   const [temperatureCelsius, setTemperatureCelsius] = useState("36.8");
 
-  const [icd10Code, setIcd10Code] = useState("I10");
-  const [diagnosisName, setDiagnosisName] = useState("Essential hypertension");
+  const [icd10Code, setIcd10Code] = useState("");
+  const [diagnosisName, setDiagnosisName] = useState("");
 
-  const [medName, setMedName] = useState("Amoxicillin 500mg");
-  const [dosage, setDosage] = useState("500");
+  const [medName, setMedName] = useState("");
+  const [dosage, setDosage] = useState("");
+  const [routeCode, setRouteCode] = useState("ORAL");
   const [frequency, setFrequency] = useState("TID (3 times daily)");
-  const [durationDays, setDurationDays] = useState("7");
-  const [quantity, setQuantity] = useState("21");
+  const [durationDays, setDurationDays] = useState("5");
+  const [quantity, setQuantity] = useState("10");
 
   const [selectedTestId, setSelectedTestId] = useState("");
   const [labNotes, setLabNotes] = useState("");
@@ -120,7 +125,7 @@ export const EncounterClinicalOrdersPanel: React.FC<Props> = ({
             medicationName: medName.trim(),
             dosage: dosage.trim(),
             doseUnit: "mg",
-            route: "ORAL",
+            route: routeCode || "ORAL",
             frequency: frequency.trim(),
             durationDays: Math.max(1, Number(durationDays) || 5),
             quantity: Math.max(1, Number(quantity) || 10),
@@ -171,7 +176,28 @@ export const EncounterClinicalOrdersPanel: React.FC<Props> = ({
           <FilePlus className="w-3.5 h-3.5 text-primary" /> Attach ICD-10 Diagnosis
         </h6>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <Input value={icd10Code} onChange={(e) => setIcd10Code(e.target.value)} placeholder="Code (e.g. J06.9)" className="h-8 text-xs" disabled={disabled} />
+          <Input
+            list="encounter-icd10-list"
+            value={icd10Code}
+            onChange={(e) => {
+              const code = e.target.value;
+              setIcd10Code(code);
+              const matched = icdConcepts.find((c) => String(c.code || "").toUpperCase() === code.trim().toUpperCase());
+              if (matched?.displayName && !diagnosisName) {
+                setDiagnosisName(String(matched.displayName));
+              }
+            }}
+            placeholder="ICD-10 code (e.g. I10)"
+            className="h-8 text-xs"
+            disabled={disabled}
+          />
+          <datalist id="encounter-icd10-list">
+            {icdConcepts.map((c) => (
+              <option key={String(c.code)} value={String(c.code)}>
+                {String(c.code)} — {String(c.displayName || c.label || "")}
+              </option>
+            ))}
+          </datalist>
           <Input value={diagnosisName} onChange={(e) => setDiagnosisName(e.target.value)} placeholder="Diagnosis description" className="h-8 text-xs sm:col-span-2" disabled={disabled} />
         </div>
         <Button type="button" size="sm" variant="outline" disabled={disabled || addDiagnosis.isPending} onClick={handleAddDiagnosis} className="h-7 text-xs">
@@ -183,9 +209,19 @@ export const EncounterClinicalOrdersPanel: React.FC<Props> = ({
         <h6 className="font-semibold flex items-center gap-1.5 m-0">
           <Pill className="w-3.5 h-3.5 text-primary" /> Issue e-Prescription
         </h6>
-        <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-6 gap-2">
           <Input value={medName} onChange={(e) => setMedName(e.target.value)} placeholder="Medication" className="h-8 text-xs sm:col-span-2" disabled={disabled} />
           <Input value={dosage} onChange={(e) => setDosage(e.target.value)} placeholder="Dose mg" className="h-8 text-xs" disabled={disabled} />
+          <Select value={routeCode} onValueChange={setRouteCode} disabled={disabled}>
+            <SelectTrigger className="h-8 text-xs rounded-sm">
+              <SelectValue placeholder="Route" />
+            </SelectTrigger>
+            <SelectContent className="z-[100]">
+              {mergeCurrentOption(routeMasterOpts, routeCode).map((r) => (
+                <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Input value={frequency} onChange={(e) => setFrequency(e.target.value)} placeholder="Frequency" className="h-8 text-xs" disabled={disabled} />
           <Input value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="Qty" className="h-8 text-xs" disabled={disabled} />
         </div>

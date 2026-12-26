@@ -24,7 +24,9 @@ import {
   SelectValue,
 } from "@elovira/ui";
 import type { Location, LocationType } from "../types";
-import { COUNTRIES, LOCATION_TYPES, STATES_BY_COUNTRY, CITIES_BY_STATE } from "../types";
+import { LOCATION_TYPES } from "../types";
+import { useGeographicCities, useGeographicCountries, useGeographicStates } from "@/lib/hooks/use-geographic";
+import { mergeCurrentOption } from "@/lib/hooks/use-master-options";
 
 export interface EditLocationModalProps {
   isOpen: boolean;
@@ -70,27 +72,44 @@ const EditLocationForm: React.FC<Omit<EditLocationModalProps, "isOpen">> = ({
   const [phone, setPhone] = useState(location?.phone ?? "");
   const [address1, setAddress1] = useState(location?.address1 ?? "");
   const [address2, setAddress2] = useState(location?.address2 || "");
-  const [country, setCountry] = useState(location?.country || "United States");
-  const [state, setState] = useState(location?.state || "California");
-  const [city, setCity] = useState(location?.city || "Los Angeles");
+  const [country, setCountry] = useState(location?.country || "");
+  const [state, setState] = useState(location?.state || "");
+  const [city, setCity] = useState(location?.city || "");
   const [pincode, setPincode] = useState(location?.pincode || "");
   const [isDefault, setIsDefault] = useState(Boolean(location?.isDefault));
 
-  const availableStates = STATES_BY_COUNTRY[country] || ["Other"];
-  const availableCities = CITIES_BY_STATE[state] || ["Other"];
+  const { data: countriesMaster = [] } = useGeographicCountries();
+  const { data: statesMaster = [] } = useGeographicStates();
+  const { data: citiesMaster = [] } = useGeographicCities();
+
+  const resolvedCountry = country || countriesMaster[0]?.name || "";
+  const selectedCountryCode = countriesMaster.find((c) => c.name === resolvedCountry)?.code || "";
+  const countryOptions = mergeCurrentOption(
+    countriesMaster.filter((c) => c.status === "Active").map((c) => ({ value: c.name, label: c.name })),
+    resolvedCountry,
+  );
+  const availableStates = statesMaster
+    .filter((s) => s.status === "Active" && (!selectedCountryCode || s.countryCode === selectedCountryCode || s.countryName === resolvedCountry))
+    .map((s) => s.name);
+  const resolvedState = state || availableStates[0] || "";
+  const availableCities = citiesMaster
+    .filter((ct) => ct.status === "Active" && (!resolvedState || ct.stateName === resolvedState))
+    .map((ct) => ct.name);
+  const resolvedCity = city || availableCities[0] || "";
 
   const handleCountryChange = (val: string) => {
     setCountry(val);
-    const newStates = STATES_BY_COUNTRY[val] || ["Other"];
-    setState(newStates[0] || "");
-    const newCities = CITIES_BY_STATE[newStates[0]] || ["Other"];
-    setCity(newCities[0] || "");
+    const code = countriesMaster.find((c) => c.name === val)?.code;
+    const nextState = statesMaster.find((s) => !code || s.countryCode === code)?.name || "";
+    setState(nextState);
+    const nextCity = citiesMaster.find((ct) => !nextState || ct.stateName === nextState)?.name || "";
+    setCity(nextCity);
   };
 
   const handleStateChange = (val: string) => {
     setState(val);
-    const newCities = CITIES_BY_STATE[val] || ["Other"];
-    setCity(newCities[0] || "");
+    const nextCity = citiesMaster.find((ct) => ct.stateName === val)?.name || "";
+    setCity(nextCity);
   };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -119,9 +138,9 @@ const EditLocationForm: React.FC<Omit<EditLocationModalProps, "isOpen">> = ({
       phone: phone.trim(),
       address1: address1.trim(),
       address2: address2.trim(),
-      country,
-      state,
-      city,
+      country: resolvedCountry,
+      state: resolvedState,
+      city: resolvedCity,
       pincode: pincode.trim(),
       isDefault,
     });
@@ -265,14 +284,14 @@ const EditLocationForm: React.FC<Omit<EditLocationModalProps, "isOpen">> = ({
               <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Country <span className="text-rose-500">*</span>
               </Label>
-              <Select value={country} onValueChange={handleCountryChange}>
+              <Select value={resolvedCountry} onValueChange={handleCountryChange}>
                 <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                   <SelectValue placeholder="Select Country" />
                 </SelectTrigger>
                 <SelectContent className="z-[1100]">
-                  {COUNTRIES.map((c) => (
-                    <SelectItem key={c} value={c}>
-                      {c}
+                  {countryOptions.map((c) => (
+                    <SelectItem key={c.value} value={c.value}>
+                      {c.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -282,14 +301,14 @@ const EditLocationForm: React.FC<Omit<EditLocationModalProps, "isOpen">> = ({
               <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 State <span className="text-rose-500">*</span>
               </Label>
-              <Select value={state} onValueChange={handleStateChange}>
+              <Select value={resolvedState} onValueChange={handleStateChange}>
                 <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                   <SelectValue placeholder="Select State" />
                 </SelectTrigger>
                 <SelectContent className="z-[1100]">
-                  {availableStates.map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {s}
+                  {mergeCurrentOption(availableStates.map((s) => ({ value: s, label: s })), resolvedState).map((s) => (
+                    <SelectItem key={s.value} value={s.value}>
+                      {s.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -303,14 +322,14 @@ const EditLocationForm: React.FC<Omit<EditLocationModalProps, "isOpen">> = ({
               <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 City <span className="text-rose-500">*</span>
               </Label>
-              <Select value={city} onValueChange={setCity}>
+              <Select value={resolvedCity} onValueChange={setCity}>
                 <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                   <SelectValue placeholder="Select City" />
                 </SelectTrigger>
                 <SelectContent className="z-[1100]">
-                  {availableCities.map((ct) => (
-                    <SelectItem key={ct} value={ct}>
-                      {ct}
+                  {mergeCurrentOption(availableCities.map((ct) => ({ value: ct, label: ct })), resolvedCity).map((ct) => (
+                    <SelectItem key={ct.value} value={ct.value}>
+                      {ct.label}
                     </SelectItem>
                   ))}
                 </SelectContent>

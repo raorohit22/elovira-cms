@@ -69,6 +69,25 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
 
   const resolvedPatientId = patientId || patients[0]?.id || "";
 
+  const { data: taxRules = [] } = useQuery<Array<{ countryCode: string; ruleName: string; rate?: number; isActive?: boolean }>>({
+    queryKey: ["regional", "tax-rules"],
+    queryFn: () => apiClient.get("/regional/tax-rules"),
+    staleTime: 60_000,
+  });
+
+  const jurisdictionOptions = React.useMemo(() => {
+    const map = new Map<string, string>();
+    for (const rule of taxRules) {
+      if (rule.isActive !== false && rule.countryCode && !map.has(rule.countryCode)) {
+        map.set(rule.countryCode, `${rule.ruleName} (${rule.countryCode})`);
+      }
+    }
+    if (!map.has("EXEMPT")) {
+      map.set("EXEMPT", "Tax Exempt Healthcare (0%)");
+    }
+    return Array.from(map.entries()).map(([code, label]) => ({ value: code, label }));
+  }, [taxRules]);
+
   const subtotal = items.reduce(
     (sum, item) => sum + Number(item.unitPrice || 0) * Number(item.quantity || 1),
     0,
@@ -181,11 +200,11 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="IN">India GST (IN)</SelectItem>
-                <SelectItem value="AE">UAE VAT 5% (AE)</SelectItem>
-                <SelectItem value="SA">KSA VAT 15% (SA)</SelectItem>
-                <SelectItem value="US">US Sales Tax 10%</SelectItem>
-                <SelectItem value="EXEMPT">Tax Exempt Healthcare (0%)</SelectItem>
+                {jurisdictionOptions.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

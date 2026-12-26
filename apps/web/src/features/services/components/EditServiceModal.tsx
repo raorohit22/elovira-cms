@@ -23,8 +23,8 @@ import {
   Label,
 } from "@elovira/ui";
 import { useServerDraft } from "@/hooks/useServerDraft";
+import { mergeCurrentOption, useDepartmentOptions } from "@/lib/hooks/use-master-options";
 import type { Service, ServiceStatus } from "../types/service";
-import { DEPARTMENTS } from "../types/service";
 
 export interface EditServiceModalProps {
   isOpen: boolean;
@@ -39,10 +39,11 @@ export const EditServiceModal: React.FC<EditServiceModalProps> = ({
   onClose,
   onSave,
 }) => {
+  const { options: deptMasterOpts } = useDepartmentOptions();
   const baseService = useMemo(
     () => ({
       name: service?.name ?? "",
-      department: service?.department ?? "General Medicine",
+      department: service?.department ?? "",
       price: service ? service.price.toString() : "",
       status: (service?.status ?? "Active") as ServiceStatus,
     }),
@@ -50,15 +51,17 @@ export const EditServiceModal: React.FC<EditServiceModalProps> = ({
   );
   const [form, setForm] = useServerDraft(baseService, `${service?.id ?? ""}-${isOpen}`);
   const { name, department, price, status } = form;
+  const resolvedDepartment = department || deptMasterOpts[0]?.value || "";
+  const departmentOptions = mergeCurrentOption(deptMasterOpts, resolvedDepartment);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!service || !name.trim() || !department || !price) return;
+    if (!service || !name.trim() || !resolvedDepartment || !price) return;
 
     onSave({
       ...service,
       name: name.trim(),
-      department,
+      department: resolvedDepartment,
       price: parseFloat(price) || 0,
       status,
     });
@@ -95,14 +98,14 @@ export const EditServiceModal: React.FC<EditServiceModalProps> = ({
             <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Department <span className="text-rose-500">*</span>
             </Label>
-            <Select value={department} onValueChange={(v) => setForm((p) => ({ ...p, department: v }))}>
+            <Select value={resolvedDepartment} onValueChange={(v) => setForm((p) => ({ ...p, department: v }))}>
               <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                 <SelectValue placeholder="Select Department" />
               </SelectTrigger>
               <SelectContent className="z-[1100]">
-                {DEPARTMENTS.map((dept) => (
-                  <SelectItem key={dept} value={dept}>
-                    {dept}
+                {departmentOptions.map((dept) => (
+                  <SelectItem key={dept.value} value={dept.value}>
+                    {dept.label}
                   </SelectItem>
                 ))}
               </SelectContent>

@@ -61,8 +61,8 @@ const STAFF_DESIGNATION_DEFAULTS = [
   "HR Executive",
 ];
 
-const BLOOD_GROUPS: StaffBloodGroup[] = ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"];
 const STAFF_TYPES: StaffType[] = ["Permanent", "Contract", "Part-time"];
+import { mergeCurrentOption, useBloodGroupOptions } from "@/lib/hooks/use-master-options";
 
 export interface AddStaffModalProps {
   isOpen: boolean;
@@ -77,6 +77,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
 }) => {
   const { data: designationRows = [] } = useClinicDesignations();
   const { data: countryRows = [] } = useGeographicCountries();
+  const { options: bloodGroupMasterOpts } = useBloodGroupOptions();
   const { hasPermission } = usePermissions();
   const canReadRoles = hasPermission("iam:roles:read");
   const canCreateUsers = hasPermission("users:write");
@@ -417,9 +418,9 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                   <SelectValue placeholder="Select Blood Group" />
                 </SelectTrigger>
                 <SelectContent className="z-[1100]">
-                  {BLOOD_GROUPS.map((bg) => (
-                    <SelectItem key={bg} value={bg} className="text-xs">
-                      {bg}
+                  {mergeCurrentOption(bloodGroupMasterOpts, bloodGroup).map((bg) => (
+                    <SelectItem key={bg.value} value={bg.value} className="text-xs">
+                      {bg.label}
                     </SelectItem>
                   ))}
                 </SelectContent>

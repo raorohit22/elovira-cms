@@ -27,10 +27,8 @@ import {
   SelectValue,
   Label,
 } from "@elovira/ui";
-import {
-  MEDICINE_CATEGORIES,
-  usePharmacySuppliers,
-} from "@/lib/hooks/use-pharmacy";
+import { usePharmacySuppliers } from "@/lib/hooks/use-pharmacy";
+import { mergeCurrentOption, useDosageFormOptions } from "@/lib/hooks/use-master-options";
 import type { MedicineCategory, MedicineFormData } from "../types/medicine";
 
 export interface AddMedicineModalProps {
@@ -45,8 +43,11 @@ export const AddMedicineModal: React.FC<AddMedicineModalProps> = ({
   onAdd,
 }) => {
   const { data: suppliers = [] } = usePharmacySuppliers();
+  const { options: dosageMasterOpts } = useDosageFormOptions();
   const [name, setName] = useState("");
-  const [category, setCategory] = useState<MedicineCategory>("Tablet");
+  const [category, setCategory] = useState<MedicineCategory>("" as MedicineCategory);
+  const resolvedCategory = (category || dosageMasterOpts[0]?.value || "Tablet") as MedicineCategory;
+  const categoryOptions = mergeCurrentOption(dosageMasterOpts, resolvedCategory);
   const [manufacturer, setManufacturer] = useState("");
   const [unitPrice, setUnitPrice] = useState<number | string>("");
   const [stock, setStock] = useState<number | string>("");
@@ -75,7 +76,7 @@ export const AddMedicineModal: React.FC<AddMedicineModalProps> = ({
 
     onAdd({
       name: name.trim(),
-      category,
+      category: resolvedCategory,
       manufacturer,
       unitPrice: Number(unitPrice) || 0,
       stock: Number(stock) || 0,
@@ -121,16 +122,16 @@ export const AddMedicineModal: React.FC<AddMedicineModalProps> = ({
               Category <span className="text-rose-500">*</span>
             </Label>
             <Select
-              value={category}
+              value={resolvedCategory}
               onValueChange={(val) => setCategory(val as MedicineCategory)}
             >
               <SelectTrigger className="w-full h-9 text-sm rounded-sm">
-                <SelectValue placeholder="Select Category" />
+                <SelectValue placeholder="Select Dosage Form" />
               </SelectTrigger>
               <SelectContent className="z-[1100]">
-                {MEDICINE_CATEGORIES.map((cat) => (
-                  <SelectItem key={cat} value={cat}>
-                    {cat}
+                {categoryOptions.map((cat) => (
+                  <SelectItem key={cat.value} value={cat.value}>
+                    {cat.label}
                   </SelectItem>
                 ))}
               </SelectContent>

@@ -59,8 +59,21 @@ const STAFF_DESIGNATION_DEFAULTS = [
   "HR Executive",
 ];
 
-const BLOOD_GROUPS: StaffBloodGroup[] = ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"];
 const STAFF_TYPES: StaffType[] = ["Permanent", "Contract", "Part-time"];
+import { mergeCurrentOption, useBloodGroupOptions } from "@/lib/hooks/use-master-options";
+
+function EditStaffBloodGroupItems({ current }: { current?: string }) {
+  const { options } = useBloodGroupOptions();
+  return (
+    <>
+      {mergeCurrentOption(options, current).map((bg) => (
+        <SelectItem key={bg.value} value={bg.value} className="text-xs">
+          {bg.label}
+        </SelectItem>
+      ))}
+    </>
+  );
+}
 
 export interface EditStaffModalProps {
   isOpen: boolean;
@@ -424,11 +437,7 @@ const EditStaffForm: React.FC<EditStaffFormProps> = ({
                   <SelectValue placeholder="Select Blood Group" />
                 </SelectTrigger>
                 <SelectContent className="z-[1100]">
-                  {BLOOD_GROUPS.map((bg) => (
-                    <SelectItem key={bg} value={bg} className="text-xs">
-                      {bg}
-                    </SelectItem>
-                  ))}
+                  <EditStaffBloodGroupItems current={bloodGroup} />
                 </SelectContent>
               </Select>
             </div>
