@@ -7,6 +7,7 @@ import { ChevronDown } from 'lucide-react';
 import { CustomTooltip } from '@elovira/ui';
 import { MOTION_CLASSES } from '@/config/motion';
 import { MODULE_MAP, type ModuleId } from '@/config/module-registry';
+import { ModuleEmblem } from '@/features/modules/components/ModuleEmblem';
 import { cn } from '@/lib/utils';
 import { useModuleStore } from '@/store/module-navigation';
 
@@ -31,8 +32,6 @@ export function SidebarModuleHeader({
 
   const activeModule = MODULE_MAP.get(moduleId);
   if (!activeModule) return null;
-
-  const Icon = activeModule.icon;
 
   const handleOpen = () => {
     onAfterTrigger?.();
@@ -60,10 +59,9 @@ export function SidebarModuleHeader({
                 MOTION_CLASSES.navIcon,
                 'flex h-7 w-7 items-center justify-center rounded-md',
                 activeModule.colors.tileBg,
-                activeModule.colors.iconText,
               )}
             >
-              <Icon className="h-4 w-4" />
+              <ModuleEmblem moduleId={activeModule.id} size={22} active />
             </span>
           </button>
         </CustomTooltip>
@@ -92,10 +90,9 @@ export function SidebarModuleHeader({
               MOTION_CLASSES.navIcon,
               'flex h-7 w-7 shrink-0 items-center justify-center rounded-md',
               activeModule.colors.tileBg,
-              activeModule.colors.iconText,
             )}
           >
-            <Icon className="h-4 w-4" />
+            <ModuleEmblem moduleId={activeModule.id} size={22} active />
           </span>
           <span className="text-[13px] font-semibold tracking-tight truncate">
             {activeModule.title}

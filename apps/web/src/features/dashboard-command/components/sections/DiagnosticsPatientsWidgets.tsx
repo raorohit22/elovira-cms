@@ -17,18 +17,18 @@ import {
   TableHeader,
   TableRow,
 } from '@elovira/ui';
-import { AlertCircle, FlaskConical, ScanLine, ShieldAlert, UserPlus, Users } from 'lucide-react';
+import { AnimatedIcon, type EloviraIconKey } from '@elovira/ui/icons';
 import { formatStatusText } from '@/lib/display-labels';
 import { Link } from 'react-router';
 
 export function DiagnosticsOverviewWidget({ data }: { data?: UnifiedDiagnosticsSection }) {
-  const labCards = [
-    { label: 'Pending Lab Orders', value: data?.pendingLabOrders ?? 0, icon: FlaskConical, tone: 'text-primary' },
-    { label: 'Specimens Collected', value: data?.collectedSpecimens ?? 0, icon: FlaskConical, tone: 'text-sky-600' },
-    { label: 'In Processing', value: data?.processingLabOrders ?? 0, icon: FlaskConical, tone: 'text-amber-600' },
-    { label: 'Unverified Reports', value: data?.unverifiedReportsCount ?? 0, icon: AlertCircle, tone: 'text-rose-600' },
-    { label: 'Completed Today', value: data?.completedLabToday ?? 0, icon: FlaskConical, tone: 'text-emerald-600' },
-    { label: 'Radiology Pending', value: data?.pendingRadiologyOrders ?? 0, icon: ScanLine, tone: 'text-violet-600' },
+  const labCards: ReadonlyArray<{ label: string; value: number; iconKey: EloviraIconKey }> = [
+    { label: 'Pending Lab Orders', value: data?.pendingLabOrders ?? 0, iconKey: 'lab' },
+    { label: 'Specimens Collected', value: data?.collectedSpecimens ?? 0, iconKey: 'health_checkup' },
+    { label: 'In Processing', value: data?.processingLabOrders ?? 0, iconKey: 'vitals' },
+    { label: 'Unverified Reports', value: data?.unverifiedReportsCount ?? 0, iconKey: 'notifications' },
+    { label: 'Completed Today', value: data?.completedLabToday ?? 0, iconKey: 'reports' },
+    { label: 'Radiology Pending', value: data?.pendingRadiologyOrders ?? 0, iconKey: 'radiology' },
   ];
 
   return (
@@ -53,21 +53,19 @@ export function DiagnosticsOverviewWidget({ data }: { data?: UnifiedDiagnosticsS
       </CardHeader>
       <CardContent className="space-y-4 pt-4">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-          {labCards.map((card) => {
-            const Icon = card.icon;
-            return (
-              <div
-                key={card.label}
-                className="rounded-xs border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-900/60"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-muted-foreground">{card.label}</span>
-                  <Icon className={`h-4 w-4 ${card.tone}`} />
-                </div>
-                <p className="mt-1 text-lg font-bold">{card.value.toLocaleString()}</p>
+          {labCards.map((card) => (
+            <div
+              key={card.label}
+              data-icon-trigger="true"
+              className="rounded-xs border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-900/60"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-medium text-muted-foreground">{card.label}</span>
+                <AnimatedIcon name={card.iconKey} size={24} />
               </div>
-            );
-          })}
+              <p className="mt-1 text-lg font-bold">{card.value.toLocaleString()}</p>
+            </div>
+          ))}
         </div>
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -138,9 +136,9 @@ export function PatientOverviewWidget({ data }: { data?: UnifiedPatientsSection 
       </CardHeader>
       <CardContent className="space-y-4 pt-4">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-xs border border-slate-200 p-2.5 dark:border-slate-800">
-            <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-              <Users className="h-3.5 w-3.5 text-primary" /> Total
+          <div data-icon-trigger="true" className="rounded-xs border border-slate-200 p-2.5 dark:border-slate-800">
+            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <AnimatedIcon name="patients" size={18} /> Total
             </span>
             <p className="mt-1 text-lg font-bold">{(data?.totalPatients ?? 0).toLocaleString()}</p>
           </div>
@@ -148,15 +146,15 @@ export function PatientOverviewWidget({ data }: { data?: UnifiedPatientsSection 
             <span className="text-[11px] text-muted-foreground">Active Profiles</span>
             <p className="mt-1 text-lg font-bold">{(data?.activePatients ?? 0).toLocaleString()}</p>
           </div>
-          <div className="rounded-xs border border-slate-200 p-2.5 dark:border-slate-800">
-            <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-              <UserPlus className="h-3.5 w-3.5 text-emerald-600" /> New (Range)
+          <div data-icon-trigger="true" className="rounded-xs border border-slate-200 p-2.5 dark:border-slate-800">
+            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <AnimatedIcon name="users" size={18} /> New (Range)
             </span>
             <p className="mt-1 text-lg font-bold">{(data?.newRegistrations ?? 0).toLocaleString()}</p>
           </div>
-          <div className="rounded-xs border border-slate-200 p-2.5 dark:border-slate-800">
-            <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-              <ShieldAlert className="h-3.5 w-3.5 text-amber-600" /> Pending Consents
+          <div data-icon-trigger="true" className="rounded-xs border border-slate-200 p-2.5 dark:border-slate-800">
+            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <AnimatedIcon name="security" size={18} /> Pending Consents
             </span>
             <p className="mt-1 text-lg font-bold">{(data?.pendingConsents ?? 0).toLocaleString()}</p>
           </div>

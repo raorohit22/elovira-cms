@@ -145,7 +145,7 @@ packages/ui/src/components/icons/
 
 | Phase | Ticket | Scope | Status |
 |---|---|---|---|
-| **Phases 1–4** | **ELV-79** | Audit, Design Language, `@elovira/ui/icons` Primitives, **Batch 1 (7 Icons)** & Dev-Only `/__dev/icons` Preview Gallery | **Implemented (Review on `/__dev/icons`)** |
-| **Phase 6A** | **ELV-80** | **Batch 2 (13 Icons):** `vitals`, `telehealth`, `health_checkup`, `queue`, `kiosk`, `duty_roster`, `services`, `branches`, `pharmacy`, `inventory`, `purchase`, `lab`, `radiology` | **Implemented (Review on `/__dev/icons`)** |
-| **Phase 6B** | **ELV-81** | **Batch 3 (17 Icons):** Finance, Workforce/HRM, IAM/Security, Settings, Appearance, Notifications, Reports, Support & Dashboard Actions | **Implemented (Review on `/__dev/icons`)** |
-| **Phase 5** | *Proposed Story (Awaiting Visual Sign-Off)* | **Production Integration:** Integrate `@elovira/ui/icons` into `SidebarNavItem`, `ModulesDrawer`, Dashboard Shortcuts & `Header` | Proposed |
+| **Phases 1–4** | **ELV-79** | Audit, Design Language, `@elovira/ui/icons` Primitives, **Batch 1 (7 Icons)** & Dev-Only `/__dev/icons` Preview Gallery | **Implemented & Verified** |
+| **Phase 6A** | **ELV-80** | **Batch 2 (13 Icons):** `vitals`, `telehealth`, `health_checkup`, `queue`, `kiosk`, `duty_roster`, `services`, `branches`, `pharmacy`, `inventory`, `purchase`, `lab`, `radiology` | **Implemented & Verified** |
+| **Phase 6B** | **ELV-81** | **Batch 3 (17 Icons):** Finance, Workforce/HRM, IAM/Security, Settings, Appearance, Notifications, Reports, Support & Dashboard Actions | **Implemented & Verified** |
+| **Phase 5** | **ELV-82** | **Production Integration:** Integrate `@elovira/ui/icons` into `SidebarNavItem`, `SidebarMiniFlyout`, `HorizontalNav`, `ModulesDrawer`, `Header`, `NotificationDropdown` & `dashboard-command` | **Implemented** |

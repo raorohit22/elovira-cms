@@ -229,19 +229,20 @@ describe('Enterprise App Switcher Modules Drawer & Context Sidebar', () => {
       />,
     );
     expect(bodyHtml).toContain('animate-modules-cat-in');
-    expect(bodyHtml).toContain('anim-icon-heartbeat');
-    expect(bodyHtml).toContain('anim-icon-spin');
-    expect(bodyHtml).toContain('anim-icon-clock-hand');
-    expect(bodyHtml).toContain('anim-icon-trend');
+    expect(bodyHtml).toContain('data-slot="elovira-animated-icon"');
+    expect(bodyHtml).toContain('data-icon-key="patients"');
+    expect(bodyHtml).toContain('elv-part-heartbeat');
+    expect(bodyHtml).toContain('elv-part-spin');
+    expect(bodyHtml).toContain('elv-part-clock-hand');
+    expect(bodyHtml).toContain('elv-part-stroke-draw');
 
-    // Verify Sheet transitions & Flaticon keyframe rules exist in motion.css imported by index.css
+    // Verify Sheet transitions & proprietary @elovira/ui/icons CSS are imported by index.css
     const indexCss = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
     const motionCss = readFileSync(resolve(process.cwd(), 'src/styles/motion.css'), 'utf8');
+    expect(indexCss).toContain('@elovira/ui/icons.css');
     expect(indexCss).toContain('./styles/motion.css');
     expect(motionCss).toContain('sheet-slide-in-right');
     expect(motionCss).toContain('sheet-slide-out-right');
-    expect(motionCss).toContain('icon-ecg-draw');
-    expect(motionCss).toContain('icon-tick-clock');
   });
 
   it('hides the Modules trigger when user has zero permitted clinic modules', () => {

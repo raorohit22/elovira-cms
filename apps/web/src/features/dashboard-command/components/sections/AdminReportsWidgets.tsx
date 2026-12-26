@@ -5,7 +5,7 @@
 
 import type { UnifiedAdministrationSection, UnifiedReportsSection } from '@elovira/contracts';
 import { Badge, Card, CardContent, CardHeader, CardTitle } from '@elovira/ui';
-import { Bell, Building2, Database, FileBarChart, Shield, Users } from 'lucide-react';
+import { AnimatedIcon } from '@elovira/ui/icons';
 import { Link } from 'react-router';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import {
@@ -63,35 +63,35 @@ export function AdministrationOverviewWidget({
       </CardHeader>
       <CardContent className="space-y-4 pt-4">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-          <div className="rounded-xs border border-slate-200 p-3 dark:border-slate-800">
+          <div data-icon-trigger="true" className="rounded-xs border border-slate-200 p-3 dark:border-slate-800">
             <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <Users className="h-3.5 w-3.5 text-primary" /> Active Users
+              <AnimatedIcon name="users" size={18} /> Active Users
             </span>
             <p className="mt-1 text-lg font-bold">
               {(data?.activeUsers ?? 0).toLocaleString()} / {(data?.totalUsers ?? 0).toLocaleString()}
             </p>
           </div>
-          <div className="rounded-xs border border-slate-200 p-3 dark:border-slate-800">
+          <div data-icon-trigger="true" className="rounded-xs border border-slate-200 p-3 dark:border-slate-800">
             <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <Shield className="h-3.5 w-3.5 text-primary" /> Active Roles
+              <AnimatedIcon name="roles" size={18} /> Active Roles
             </span>
             <p className="mt-1 text-lg font-bold">{(data?.configuredRoles ?? 0).toLocaleString()}</p>
           </div>
-          <div className="rounded-xs border border-slate-200 p-3 dark:border-slate-800">
+          <div data-icon-trigger="true" className="rounded-xs border border-slate-200 p-3 dark:border-slate-800">
             <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <Building2 className="h-3.5 w-3.5 text-primary" /> Clinic Branches
+              <AnimatedIcon name="branches" size={18} /> Clinic Branches
             </span>
             <p className="mt-1 text-lg font-bold">{(data?.activeBranches ?? 0).toLocaleString()}</p>
           </div>
-          <div className="rounded-xs border border-slate-200 p-3 dark:border-slate-800">
+          <div data-icon-trigger="true" className="rounded-xs border border-slate-200 p-3 dark:border-slate-800">
             <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <Bell className="h-3.5 w-3.5 text-amber-600" /> Unread Alerts
+              <AnimatedIcon name="notifications" size={18} /> Unread Alerts
             </span>
             <p className="mt-1 text-lg font-bold">{(data?.unreadNotifications ?? 0).toLocaleString()}</p>
           </div>
-          <div className="rounded-xs border border-slate-200 p-3 dark:border-slate-800">
+          <div data-icon-trigger="true" className="rounded-xs border border-slate-200 p-3 dark:border-slate-800">
             <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <Database className="h-3.5 w-3.5 text-rose-600" /> Failed Deliveries
+              <AnimatedIcon name="security" size={18} /> Failed Deliveries
             </span>
             <p className="mt-1 text-lg font-bold">{(data?.failedNotificationDeliveries ?? 0).toLocaleString()}</p>
           </div>
@@ -129,8 +129,8 @@ export function ReportsOverviewWidget({ data }: { data?: UnifiedReportsSection }
   return (
     <Card className="rounded-xs border-slate-200 dark:border-slate-800 shadow-xs">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
-        <CardTitle className="flex items-center gap-2 text-sm font-bold">
-          <FileBarChart className="h-4 w-4 text-primary" />
+        <CardTitle className="flex items-center gap-2 text-sm font-bold" data-icon-trigger="true">
+          <AnimatedIcon name="reports" size={22} />
           Clinical & Operational Reports Overview
         </CardTitle>
         <div className="flex flex-wrap items-center gap-2 text-xs">

@@ -5,15 +5,8 @@
 
 import type { UnifiedClinicalSection, UnifiedFrontDeskSection } from '@elovira/contracts';
 import { Badge, Card, CardContent, CardHeader, CardTitle } from '@elovira/ui';
-import {
-  Activity,
-  AlertTriangle,
-  CalendarCheck,
-  Clock,
-  Stethoscope,
-  Users,
-  Video,
-} from 'lucide-react';
+import { AnimatedIcon, type EloviraIconKey } from '@elovira/ui/icons';
+import { Clock } from 'lucide-react';
 import { Link } from 'react-router';
 import { DoctorAppointmentsChart } from '@/features/doctor-dashboard/components/DoctorAppointmentsChart';
 import { DoctorAppointmentStatsDonut } from '@/features/doctor-dashboard/components/DoctorAppointmentStatsDonut';
@@ -26,13 +19,13 @@ import { NurseDashboard } from '@/features/nurse-dashboard/components/NurseDashb
 import { ReceptionistDashboard } from '@/features/receptionist-dashboard/components/ReceptionistDashboard';
 
 export function ClinicalOverviewWidget({ data }: { data?: UnifiedClinicalSection }) {
-  const cards = [
-    { label: 'Active Encounters', value: data?.activeEncounters ?? 0, icon: Stethoscope, tone: 'text-primary' },
-    { label: 'Finalized Notes', value: data?.finalizedEncounters ?? 0, icon: CalendarCheck, tone: 'text-emerald-600' },
-    { label: 'Vitals Recorded', value: data?.vitalsRecordedInRange ?? 0, icon: Activity, tone: 'text-sky-600' },
-    { label: 'Critical Vitals', value: data?.criticalVitalsAlerts ?? 0, icon: AlertTriangle, tone: 'text-rose-600' },
-    { label: 'Open Assessments', value: data?.pendingAssessments ?? 0, icon: Users, tone: 'text-amber-600' },
-    { label: 'Telehealth Sessions', value: data?.telehealthSessions ?? 0, icon: Video, tone: 'text-indigo-600' },
+  const cards: ReadonlyArray<{ label: string; value: number; iconKey: EloviraIconKey }> = [
+    { label: 'Active Encounters', value: data?.activeEncounters ?? 0, iconKey: 'encounters' },
+    { label: 'Finalized Notes', value: data?.finalizedEncounters ?? 0, iconKey: 'medical_records' },
+    { label: 'Vitals Recorded', value: data?.vitalsRecordedInRange ?? 0, iconKey: 'vitals' },
+    { label: 'Critical Vitals', value: data?.criticalVitalsAlerts ?? 0, iconKey: 'notifications' },
+    { label: 'Open Assessments', value: data?.pendingAssessments ?? 0, iconKey: 'patients' },
+    { label: 'Telehealth Sessions', value: data?.telehealthSessions ?? 0, iconKey: 'telehealth' },
   ];
 
   return (
@@ -56,21 +49,19 @@ export function ClinicalOverviewWidget({ data }: { data?: UnifiedClinicalSection
       </CardHeader>
       <CardContent className="space-y-4 pt-4">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-          {cards.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.label}
-                className="rounded-xs border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-900/60"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-muted-foreground">{item.label}</span>
-                  <Icon className={`h-4 w-4 ${item.tone}`} />
-                </div>
-                <p className="mt-1.5 text-lg font-bold text-foreground">{item.value.toLocaleString()}</p>
+          {cards.map((item) => (
+            <div
+              key={item.label}
+              data-icon-trigger="true"
+              className="rounded-xs border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-900/60"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-medium text-muted-foreground">{item.label}</span>
+                <AnimatedIcon name={item.iconKey} size={24} />
               </div>
-            );
-          })}
+              <p className="mt-1.5 text-lg font-bold text-foreground">{item.value.toLocaleString()}</p>
+            </div>
+          ))}
         </div>
 
         {(data?.departmentVolume?.length ?? 0) > 0 && (

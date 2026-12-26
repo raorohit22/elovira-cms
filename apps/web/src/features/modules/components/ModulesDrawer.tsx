@@ -114,11 +114,10 @@ export function ModulesDrawerBody({
                       className={cn(
                         'relative flex h-12 w-12 items-center justify-center rounded-xl border border-border/35 transition-transform duration-200 ease-out group-hover:-translate-y-0.5 group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:transform-none',
                         mod.colors.tileBg,
-                        mod.colors.iconText,
                         isActive && 'ring-2 ring-primary/45 border-primary/40',
                       )}
                     >
-                      <ModuleEmblem moduleId={mod.id} />
+                      <ModuleEmblem moduleId={mod.id} size={34} active={isActive} />
                     </span>
                     <span className="text-[11.5px] font-medium leading-tight text-foreground line-clamp-2">
                       {mod.title}

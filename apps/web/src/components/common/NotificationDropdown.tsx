@@ -7,7 +7,6 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
   ArrowRight,
-  Bell,
   Check,
   CheckCheck,
   Clock,
@@ -28,6 +27,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@elovira/ui';
+import { AnimatedIcon } from '@elovira/ui/icons';
 import type { NotificationFeedTab } from '@elovira/contracts';
 import {
   EMPTY_NOTIFICATION_SUMMARY,
@@ -92,7 +92,7 @@ export function NotificationDropdown() {
           }
           className="relative border border-[var(--topbar-control-border)] bg-[var(--topbar-control-bg)] text-[var(--topbar-fg)] hover:bg-[var(--topbar-hover-bg)] hover:text-[var(--topbar-hover-fg)] transition-colors"
         >
-          <Bell className="h-4 w-4" />
+          <AnimatedIcon name="notifications" size={20} active={unreadCount > 0} />
           {unreadCount > 0 && (
             <span
               data-testid="header-notifications-badge"
@@ -206,7 +206,7 @@ export function NotificationDropdown() {
           ) : items.length === 0 ? (
             <div className="py-6 px-4">
               <EmptyState
-                icon={<Bell className="h-5 w-5" />}
+                icon={<AnimatedIcon name="notifications" size={28} />}
                 title="You are all caught up"
                 description={
                   activeTab === 'all'
