@@ -12,6 +12,8 @@ import {
   type PermissionSubject,
 } from '@/lib/permissions';
 import { isDashboardViewAuthorizedClient } from '@/features/dashboard-command/constants/dashboard-catalog';
+import { MODULE_MAP } from './module-registry';
+import { resolveCanonicalPolicyTarget, resolveModuleRootId } from './module-routes';
 import {
   PUBLIC_ROUTE_PREFIXES,
   ROUTE_POLICY_RULES,
@@ -54,11 +56,28 @@ export function isPublicStandalonePath(pathname: string): boolean {
 export function resolveRoutePolicy(pathname: string): RoutePolicyRule {
   const path = normalizePathname(pathname);
 
-  if (isPublicStandalonePath(path)) {
+  // Module root paths (`/registrations`, `/opd`, etc.) allow any authorized member of that module before redirecting
+  const rootModuleId = resolveModuleRootId(path);
+  if (rootModuleId) {
+    const mod = MODULE_MAP.get(rootModuleId);
+    if (mod) {
+      return {
+        pattern: path,
+        match: 'exact',
+        access: 'permissions',
+        requiredPermissions: mod.requiredPermissions,
+        permissionMode: mod.permissionMode ?? 'any',
+      };
+    }
+  }
+
+  const effectivePath = resolveCanonicalPolicyTarget(path) ?? path;
+
+  if (isPublicStandalonePath(path) || isPublicStandalonePath(effectivePath)) {
     return { pattern: path, match: 'prefix', access: 'public' };
   }
 
-  const exact = SORTED_EXACT_RULES.get(path);
+  const exact = SORTED_EXACT_RULES.get(effectivePath);
   if (exact) {
     return exact;
   }
@@ -66,12 +85,16 @@ export function resolveRoutePolicy(pathname: string): RoutePolicyRule {
   // Handle suffix settings paths cleanly (`/*-settings`) after explicit role settings checks
   const matchedPrefix = SORTED_PREFIX_RULES.find((rule) => {
     if (rule.pattern === '-settings') {
-      return path.endsWith('-settings');
+      return effectivePath.endsWith('-settings');
     }
     if (rule.pattern.endsWith('/') || rule.pattern.endsWith('-')) {
-      return path.startsWith(rule.pattern);
+      return effectivePath.startsWith(rule.pattern);
     }
-    return path === rule.pattern || path.startsWith(`${rule.pattern}/`) || path.startsWith(`${rule.pattern}-`);
+    return (
+      effectivePath === rule.pattern ||
+      effectivePath.startsWith(`${rule.pattern}/`) ||
+      effectivePath.startsWith(`${rule.pattern}-`)
+    );
   });
 
   return matchedPrefix ?? DEFAULT_DENY_POLICY;

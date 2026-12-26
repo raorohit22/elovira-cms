@@ -39,7 +39,9 @@ import {
   resolveModuleLandingRoute,
   resolveModuleSidebarSections,
 } from '@/config/module-navigation-resolvers';
-import { readFileSync } from 'node:fs';
+import { MODULE_ROOT_DEFAULTS, MODULE_ROUTE_ALIASES } from '@/config/module-routes';
+import { isRouteAuthorized } from '@/config/route-permissions';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
@@ -227,12 +229,17 @@ describe('Enterprise App Switcher Modules Drawer & Context Sidebar', () => {
       />,
     );
     expect(bodyHtml).toContain('animate-modules-cat-in');
-    expect(bodyHtml).toContain('group-hover:scale-105');
+    expect(bodyHtml).toContain('anim-icon-heartbeat');
+    expect(bodyHtml).toContain('anim-icon-spin');
+    expect(bodyHtml).toContain('anim-icon-clock-hand');
+    expect(bodyHtml).toContain('anim-icon-trend');
 
-    // Verify Sheet slide open/close keyframes exist in index.css for smooth drawer transitions
+    // Verify Sheet transitions & Flaticon keyframe rules exist in index.css
     const indexCss = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
     expect(indexCss).toContain('sheet-slide-in-right');
     expect(indexCss).toContain('sheet-slide-out-right');
+    expect(indexCss).toContain('icon-ecg-draw');
+    expect(indexCss).toContain('icon-tick-clock');
   });
 
   it('hides the Modules trigger when user has zero permitted clinic modules', () => {
@@ -283,21 +290,64 @@ describe('Enterprise App Switcher Modules Drawer & Context Sidebar', () => {
   });
 
   it('synchronizes active module from URL and keeps shared routes sticky', () => {
+    // Supports both canonical /<module>/<submenu> URLs and legacy bookmarks
+    expect(resolveModuleForPath('/laboratory/lab-tests', null, SUPER_ADMIN_USER)).toBe('laboratory');
     expect(resolveModuleForPath('/clinical/lab-tests', null, SUPER_ADMIN_USER)).toBe('laboratory');
     expect(resolveModuleForPath('/pharmacy/inventory/purchase-orders', null, SUPER_ADMIN_USER)).toBe('purchase');
+    expect(resolveModuleForPath('/duty-roster/doctor-schedules', null, SUPER_ADMIN_USER)).toBe('duty-roster');
     expect(resolveModuleForPath('/clinic/doctors/doctor-schedule', null, SUPER_ADMIN_USER)).toBe('duty-roster');
     expect(resolveModuleForPath('/clinic/doctors', null, SUPER_ADMIN_USER)).toBe('opd');
+    expect(resolveModuleForPath('/employee/doctors', null, SUPER_ADMIN_USER)).toBe('employee');
     expect(resolveModuleForPath('/masters/geographic/pincodes', null, SUPER_ADMIN_USER)).toBe('masters');
-    expect(resolveModuleForPath('/security/audit', null, SUPER_ADMIN_USER)).toBe('logs');
-    expect(resolveModuleForPath('/users', null, SUPER_ADMIN_USER)).toBe('setup');
+    expect(resolveModuleForPath('/logs/security-audit', null, SUPER_ADMIN_USER)).toBe('logs');
+    expect(resolveModuleForPath('/setup/users', null, SUPER_ADMIN_USER)).toBe('setup');
 
     // Navigating to shared `/notifications` keeps user's current module sticky
     expect(resolveModuleForPath('/notifications', 'masters', SUPER_ADMIN_USER)).toBe('masters');
     expect(resolveModuleForPath('/', 'billing', SUPER_ADMIN_USER)).toBe('billing');
 
-    // Resolves safe landing route per user permissions
-    const billingMod = APP_MODULE_REGISTRY.find((m) => m.id === 'billing');
-    expect(billingMod && resolveModuleLandingRoute(billingMod, SUPER_ADMIN_USER)).toBe('/invoices');
+    // Every non-Master module remaps submenus & landing URLs under `/<moduleId>/...`
+    for (const mod of APP_MODULE_REGISTRY) {
+      expect(MODULE_ROOT_DEFAULTS[mod.id]).toBeTruthy();
+      const landing = resolveModuleLandingRoute(mod, SUPER_ADMIN_USER);
+      expect(landing.startsWith(`/${mod.id}`)).toBe(true);
+      if (mod.id === 'masters') continue;
+      const sections = resolveModuleSidebarSections(mod.id, SUPER_ADMIN_USER);
+      for (const sec of sections) {
+        for (const item of sec.items) {
+          if (item.path && item.path !== '/') {
+            expect(item.path.startsWith(`/${mod.id}/`)).toBe(true);
+          }
+          for (const child of item.children ?? []) {
+            if (child.path && child.path !== '/') {
+              expect(child.path.startsWith(`/${mod.id}/`)).toBe(true);
+            }
+          }
+        }
+      }
+    }
+
+    // Verify every canonical module alias maps to a real route file on disk
+    for (const alias of MODULE_ROUTE_ALIASES) {
+      expect(alias.canonicalPath.startsWith(`/${alias.moduleId}/`)).toBe(true);
+      expect(existsSync(resolve(process.cwd(), 'src/routes', `${alias.sourceRouteKey}.tsx`))).toBe(true);
+    }
+
+    // RBAC enforces underlying route permissions on canonical `/<module>/<submenu>` URLs
+    expect(isRouteAuthorized('/billing/invoices', SUPER_ADMIN_USER)).toBe(true);
+    expect(isRouteAuthorized('/billing/invoices', PHARMACIST_USER)).toBe(false);
+    expect(isRouteAuthorized('/inventory/stock-management', PHARMACIST_USER)).toBe(true);
+    expect(isRouteAuthorized('/profile', PATIENT_USER)).toBe(true);
+  });
+
+  it('keeps ProfileDropdown focused on My Profile (/profile) and Log Out only', () => {
+    const profileSource = readFileSync(resolve(process.cwd(), 'src/components/common/ProfileDropdown.tsx'), 'utf8');
+    expect(profileSource).toContain('to="/profile"');
+    expect(profileSource).toContain('My Profile');
+    expect(profileSource).toContain('Log Out');
+    expect(profileSource).not.toContain('Account Settings');
+    expect(profileSource).not.toContain('Appearance &');
+    expect(profileSource).not.toContain('Transactions');
   });
 
   it('renders Masters switcher and dynamic Master catalogs inside Left Sidebar when /masters is active', () => {

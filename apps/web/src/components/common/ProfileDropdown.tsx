@@ -2,11 +2,10 @@
  * @file ProfileDropdown.tsx
  * @description Authenticated user profile menu rendered in the global application header.
  *
- * Reads live identity from `/iam/me` and `useAuthStore`, adapts profile route by active portal,
- * and triggers session revocation on logout.
+ * Keeps the header account menu focused cleanly on My Profile (`/profile`) and Log Out.
  */
 
-import { useNavigate, Link } from "react-router";
+import { useNavigate, Link } from 'react-router';
 import {
   Avatar,
   AvatarImage,
@@ -16,20 +15,21 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@elovira/ui";
-import { UserCircle, Settings, Palette, ArrowRightLeft, LogOut } from "lucide-react";
-import { PermissionGate } from "@/components/auth/PermissionGate";
-import { useMyProfile } from "@/lib/hooks/use-iam-profile";
-import { formatUserRolesLabel } from "@/lib/role-display";
-import { useAuthStore } from "@/store/auth";
+} from '@elovira/ui';
+import { UserCircle, LogOut } from 'lucide-react';
+import { useMyProfile } from '@/lib/hooks/use-iam-profile';
+import { formatUserRolesLabel } from '@/lib/role-display';
+import { useAuthStore } from '@/store/auth';
 
 function getInitials(name: string): string {
-  return name
-    .split(/\s+/)
-    .map((p) => p[0] || "")
-    .join("")
-    .slice(0, 2)
-    .toUpperCase() || "U";
+  return (
+    name
+      .split(/\s+/)
+      .map((p) => p[0] || '')
+      .join('')
+      .slice(0, 2)
+      .toUpperCase() || 'U'
+  );
 }
 
 export function ProfileDropdown() {
@@ -39,15 +39,16 @@ export function ProfileDropdown() {
   const { data: me } = useMyProfile();
 
   const user = me || authUser;
-  const displayName = user?.fullName || user?.email || "Clinic User";
-  const resolvedRoleLabel = formatUserRolesLabel(me, "") || formatUserRolesLabel(authUser, "");
-  const displayRole = resolvedRoleLabel || (typeof me?.profile?.specialty === "string" ? me.profile.specialty : "") || "Staff";
-  const avatarUrl = (me?.profile?.avatar as string) || "";
+  const displayName = user?.fullName || user?.email || 'Clinic User';
+  const resolvedRoleLabel = formatUserRolesLabel(me, '') || formatUserRolesLabel(authUser, '');
+  const displayRole =
+    resolvedRoleLabel || (typeof me?.profile?.specialty === 'string' ? me.profile.specialty : '') || 'Staff';
+  const avatarUrl = (me?.profile?.avatar as string) || '';
   const initials = getInitials(displayName);
 
   const handleLogout = async () => {
     await logout();
-    navigate("/login-cover");
+    navigate('/login-cover');
   };
 
   return (
@@ -81,40 +82,21 @@ export function ProfileDropdown() {
           </div>
         </div>
 
-        <DropdownMenuItem asChild className="cursor-pointer py-2 focus:bg-[var(--color-muted)] focus:text-[var(--color-foreground)]">
-          <Link to="/profile" className="flex items-center gap-2 w-full">
+        <DropdownMenuItem
+          asChild
+          className="cursor-pointer py-2 focus:bg-[var(--color-muted)] focus:text-[var(--color-foreground)]"
+        >
+          <Link to="setup/profile" data-testid="profile-dropdown-my-profile" className="flex items-center gap-2 w-full">
             <UserCircle className="h-4 w-4" />
             <span>My Profile</span>
           </Link>
         </DropdownMenuItem>
 
-        <DropdownMenuItem asChild className="cursor-pointer py-2 focus:bg-[var(--color-muted)] focus:text-[var(--color-foreground)]">
-          <Link to="/profile-settings" className="flex items-center gap-2 w-full">
-            <Settings className="h-4 w-4" />
-            <span>Account Settings</span>
-          </Link>
-        </DropdownMenuItem>
-
-        <DropdownMenuItem asChild className="cursor-pointer py-2 focus:bg-[var(--color-muted)] focus:text-[var(--color-foreground)]">
-          <Link to="/appearance-settings" className="flex items-center gap-2 w-full">
-            <Palette className="h-4 w-4" />
-            <span>Appearance &amp; Theme</span>
-          </Link>
-        </DropdownMenuItem>
-
-        <PermissionGate permission="clinic:finance:read">
-          <DropdownMenuItem asChild className="cursor-pointer py-2 focus:bg-[var(--color-muted)] focus:text-[var(--color-foreground)]">
-            <Link to="/finance-accounts/transactions" className="flex items-center gap-2 w-full">
-              <ArrowRightLeft className="h-4 w-4" />
-              <span>Transactions</span>
-            </Link>
-          </DropdownMenuItem>
-        </PermissionGate>
-
         <DropdownMenuSeparator className="my-1" />
 
         <DropdownMenuItem
           onSelect={handleLogout}
+          data-testid="profile-dropdown-logout"
           className="cursor-pointer py-2 text-danger focus:text-danger focus:bg-danger/10"
         >
           <LogOut className="h-4 w-4" />

@@ -13,6 +13,11 @@ import {
 } from '@/lib/permissions';
 import { isNavPathMatch } from '@/lib/navigation-active';
 import { resolveMasterIcon } from '@/features/masters/utils/master-icon-map';
+import {
+  MODULE_ROUTE_ALIASES,
+  remapModuleSectionsToCanonicalRoutes,
+  toModuleCanonicalPath,
+} from './module-routes';
 import { NAVIGATION_REGISTRY } from './navigation';
 import {
   APP_MODULE_REGISTRY,
@@ -123,13 +128,22 @@ export function getDefaultModuleForUser(user: PermissionSubject | null): ModuleI
   return authorized[0].id;
 }
 
-/** Finds best matching explicit route prefix length inside a module, or -1 if unmatched. */
+/** Scores canonical aliases (Tier 1), legacy routePrefixes (Tier 2), and /<moduleId> prefix (Tier 3). */
 function getModulePrefixScore(mod: AppModuleDefinition, pathname: string): number {
   let best = -1;
-  for (const prefix of mod.routePrefixes) {
-    if (isNavPathMatch(prefix, pathname) && prefix.length > best) {
-      best = prefix.length;
+  for (const alias of MODULE_ROUTE_ALIASES) {
+    if (alias.moduleId === mod.id && isNavPathMatch(alias.canonicalPath, pathname)) {
+      best = Math.max(best, 3000 + alias.canonicalPath.length);
     }
+  }
+  for (const prefix of mod.routePrefixes) {
+    if (isNavPathMatch(prefix, pathname)) {
+      best = Math.max(best, 2000 + prefix.length);
+    }
+  }
+  const canonicalPrefix = `/${mod.id}`;
+  if (isNavPathMatch(canonicalPrefix, pathname)) {
+    best = Math.max(best, 1000 + canonicalPrefix.length);
   }
   return best;
 }
@@ -167,7 +181,7 @@ export function resolveModuleForPath(
   let bestScore = -1;
   for (const mod of authorized) {
     const prefixScore = getModulePrefixScore(mod, pathname);
-    const score = prefixScore >= 0 ? prefixScore + 1000 : getModuleItemScore(mod, pathname);
+    const score = prefixScore >= 0 ? prefixScore : getModuleItemScore(mod, pathname);
     if (score > bestScore || (score >= 0 && score === bestScore && mod.id === currentModuleId)) {
       bestScore = score;
       bestModule = mod.id;
@@ -177,13 +191,16 @@ export function resolveModuleForPath(
   return isCurrentAllowed ? currentModuleId : getDefaultModuleForUser(user);
 }
 
-/** Resolves the safest accessible landing route when clicking a module tile in ModulesDrawer. */
+/** Resolves the safest accessible canonical landing route when clicking a module tile in ModulesDrawer. */
 export function resolveModuleLandingRoute(
   mod: AppModuleDefinition,
   user: PermissionSubject | null,
 ): string {
   if (mod.id === 'masters') return '/masters';
-  const filtered = filterNavigationSections(mod.sections, user);
+  const filtered = remapModuleSectionsToCanonicalRoutes(
+    mod.id,
+    filterNavigationSections(mod.sections, user),
+  );
   const nonOverview = filtered.filter((s) => s.id !== `${mod.id}_overview`);
   const candidates: string[] = [];
 
@@ -195,8 +212,9 @@ export function resolveModuleLandingRoute(
   };
   for (const sec of nonOverview) collect(sec.items);
 
-  if (candidates.includes(mod.defaultRoute)) return mod.defaultRoute;
-  return candidates[0] ?? mod.defaultRoute;
+  const canonicalDefault = toModuleCanonicalPath(mod.id, mod.defaultRoute);
+  if (candidates.includes(canonicalDefault)) return canonicalDefault;
+  return candidates[0] ?? canonicalDefault;
 }
 
 /** Builds categorized dynamic NavSections for Masters from `/masters/registry` payload. */
@@ -263,5 +281,8 @@ export function resolveModuleSidebarSections(
   if (mod.id === 'masters') {
     return buildDynamicMastersSections(masterRegistry);
   }
-  return filterNavigationSections(mod.sections, user);
+  return remapModuleSectionsToCanonicalRoutes(
+    mod.id,
+    filterNavigationSections(mod.sections, user),
+  );
 }
