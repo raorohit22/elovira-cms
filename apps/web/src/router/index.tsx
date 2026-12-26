@@ -75,7 +75,10 @@ const fallbackRoutes: RouteObject[] = fallbackImporter
   ? [{ path: "*", Component: lazyWithChunkRecovery(fallbackImporter) }]
   : [];
 
-const devOnlyPreviewRoutes: RouteObject[] = import.meta.env.DEV
+const isDevGalleryEnabled =
+  import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEV_GALLERY === "true";
+
+const devOnlyPreviewRoutes: RouteObject[] = isDevGalleryEnabled
   ? [
       {
         path: "/__dev/icons",

@@ -52,7 +52,9 @@ COPY packages/ui packages/ui
 COPY apps/web apps/web
 
 ARG VITE_API_URL=/api
+ARG VITE_ENABLE_DEV_GALLERY=false
 ENV VITE_API_URL=${VITE_API_URL}
+ENV VITE_ENABLE_DEV_GALLERY=${VITE_ENABLE_DEV_GALLERY}
 ENV NODE_OPTIONS="--max-old-space-size=1536"
 
 RUN pnpm run build:shared && pnpm --filter @elovira/web build

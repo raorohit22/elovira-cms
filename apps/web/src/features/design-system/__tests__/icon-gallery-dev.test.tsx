@@ -30,10 +30,20 @@ describe('Dev-Only Icon Preview Gallery', () => {
     }
   });
 
-  it('strictly gates /__dev/icons behind import.meta.env.DEV and never exposes a routes/ file', () => {
+  it('strictly gates /__dev/icons behind DEV or explicit dev build flag and excludes production builds', () => {
     const routerSource = readFileSync(resolve(webRoot, 'src/router/index.tsx'), 'utf8');
     expect(routerSource).toContain('import.meta.env.DEV');
+    expect(routerSource).toContain('VITE_ENABLE_DEV_GALLERY');
     expect(routerSource).toContain('/__dev/icons');
+
+    const dockerfile = readFileSync(resolve(webRoot, 'Dockerfile'), 'utf8');
+    expect(dockerfile).toContain('ARG VITE_ENABLE_DEV_GALLERY=false');
+
+    const prodCompose = readFileSync(
+      resolve(webRoot, '../../docker/compose/compose.production.yml'),
+      'utf8',
+    );
+    expect(prodCompose).not.toContain('VITE_ENABLE_DEV_GALLERY');
 
     expect(existsSync(resolve(webRoot, 'src/routes/__dev'))).toBe(false);
     expect(existsSync(resolve(webRoot, 'src/routes/icon-gallery'))).toBe(false);
