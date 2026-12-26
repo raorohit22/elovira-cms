@@ -338,11 +338,12 @@ describe('Enterprise App Switcher Modules Drawer & Context Sidebar', () => {
     expect(isRouteAuthorized('/billing/invoices', PHARMACIST_USER)).toBe(false);
     expect(isRouteAuthorized('/inventory/stock-management', PHARMACIST_USER)).toBe(true);
     expect(isRouteAuthorized('/profile', PATIENT_USER)).toBe(true);
+    expect(isRouteAuthorized('/setup/profile', PATIENT_USER)).toBe(true);
   });
 
-  it('keeps ProfileDropdown focused on My Profile (/profile) and Log Out only', () => {
+  it('keeps ProfileDropdown focused on My Profile (/setup/profile) and Log Out only', () => {
     const profileSource = readFileSync(resolve(process.cwd(), 'src/components/common/ProfileDropdown.tsx'), 'utf8');
-    expect(profileSource).toContain('to="/profile"');
+    expect(profileSource).toContain('to="/setup/profile"');
     expect(profileSource).toContain('My Profile');
     expect(profileSource).toContain('Log Out');
     expect(profileSource).not.toContain('Account Settings');

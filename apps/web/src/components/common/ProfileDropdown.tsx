@@ -2,7 +2,7 @@
  * @file ProfileDropdown.tsx
  * @description Authenticated user profile menu rendered in the global application header.
  *
- * Keeps the header account menu focused cleanly on My Profile (`/profile`) and Log Out.
+ * Keeps the header account menu focused cleanly on My Profile (`/setup/profile`) and Log Out.
  */
 
 import { useNavigate, Link } from 'react-router';
@@ -86,7 +86,7 @@ export function ProfileDropdown() {
           asChild
           className="cursor-pointer py-2 focus:bg-[var(--color-muted)] focus:text-[var(--color-foreground)]"
         >
-          <Link to="setup/profile" data-testid="profile-dropdown-my-profile" className="flex items-center gap-2 w-full">
+          <Link to="/setup/profile" data-testid="profile-dropdown-my-profile" className="flex items-center gap-2 w-full">
             <UserCircle className="h-4 w-4" />
             <span>My Profile</span>
           </Link>
