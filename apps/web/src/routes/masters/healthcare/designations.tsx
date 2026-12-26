@@ -1,7 +1,6 @@
 /**
- * @file index.tsx
- * @description HRM - Designation directory route wired cleanly to `/clinic/hrm/designation`.
- * @module routes/hrm/designation/index
+ * @fileoverview Healthcare Masters — Designations management route (`/masters/healthcare/designations`).
+ * @module routes/masters/healthcare/designations
  */
 
 import { useMemo, useState } from "react";
@@ -32,7 +31,7 @@ function adaptApiDesignation(d: ApiDesignationRow): Designation {
   };
 }
 
-function DesignationPage() {
+export default function DesignationsMasterPage() {
   const { data: apiDesignations = [] } = useClinicDesignations();
   const { create, update, remove } = useDesignationMutations();
   const designations = useMemo(() => apiDesignations.map(adaptApiDesignation), [apiDesignations]);
@@ -88,8 +87,12 @@ function DesignationPage() {
   return (
     <div className="w-full space-y-4">
       <PageHeader
-        title=""
-        breadcrumb={[{ title: "HRM", path: "#" }, { title: "Designation" }]}
+        title="Designations"
+        breadcrumb={[
+          { title: "Masters", path: "/masters" },
+          { title: "Healthcare Masters" },
+          { title: "Designations" },
+        ]}
         actions={
           <Button
             size="sm"
@@ -141,5 +144,3 @@ function DesignationPage() {
     </div>
   );
 }
-
-export default DesignationPage;

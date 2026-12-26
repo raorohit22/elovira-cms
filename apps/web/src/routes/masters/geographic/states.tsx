@@ -1,7 +1,6 @@
 /**
- * @file index.tsx
- * @description Location - States route wired cleanly to `/clinic/geographic/states`.
- * @module routes/states/index
+ * @fileoverview Geographic Masters — States & Provinces management route (`/masters/geographic/states`).
+ * @module routes/masters/geographic/states
  */
 
 import { useMemo, useState } from "react";
@@ -19,7 +18,7 @@ import {
   useGeographicStates,
 } from "@/lib/hooks/use-geographic";
 
-export default function StatesPage() {
+export default function StatesMasterPage() {
   const { data: apiStates = [] } = useGeographicStates();
   const { data: countries = [] } = useGeographicCountries();
   const { createState, updateState, deleteState } = useGeographicMutations();
@@ -75,8 +74,12 @@ export default function StatesPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="States"
-        breadcrumb={[{ title: "Location" }, { title: "States" }]}
+        title="States & Provinces"
+        breadcrumb={[
+          { title: "Masters", path: "/masters" },
+          { title: "Geographic Masters" },
+          { title: "States & Provinces" },
+        ]}
         actions={
           <Button
             size="sm"

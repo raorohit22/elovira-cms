@@ -1,7 +1,6 @@
 /**
- * @file index.tsx
- * @description HRM - Departments directory route wired cleanly to `/clinic/departments`.
- * @module routes/hrm/departments/index
+ * @fileoverview Healthcare Masters — Departments management route (`/masters/healthcare/departments`).
+ * @module routes/masters/healthcare/departments
  */
 
 import { useMemo, useState } from "react";
@@ -31,7 +30,7 @@ function adaptApiDepartment(d: ApiDepartmentRow): Department {
   };
 }
 
-function DepartmentsPage() {
+export default function DepartmentsMasterPage() {
   const { data: apiDepartments = [] } = useClinicDepartmentsList();
   const { create, update, remove } = useDepartmentMutations();
   const departments = useMemo(() => apiDepartments.map(adaptApiDepartment), [apiDepartments]);
@@ -83,8 +82,12 @@ function DepartmentsPage() {
   return (
     <div className="w-full space-y-4">
       <PageHeader
-        title=""
-        breadcrumb={[{ title: "HRM", path: "#" }, { title: "Departments" }]}
+        title="Departments"
+        breadcrumb={[
+          { title: "Masters", path: "/masters" },
+          { title: "Healthcare Masters" },
+          { title: "Departments" },
+        ]}
         actions={
           <Button
             size="sm"
@@ -136,5 +139,3 @@ function DepartmentsPage() {
     </div>
   );
 }
-
-export default DepartmentsPage;

@@ -1,7 +1,6 @@
 /**
- * @file index.tsx
- * @description Location - Cities route wired cleanly to `/clinic/geographic/cities`.
- * @module routes/cities/index
+ * @fileoverview Geographic Masters — Cities & Districts management route (`/masters/geographic/cities`).
+ * @module routes/masters/geographic/cities
  */
 
 import { useMemo, useState } from "react";
@@ -19,7 +18,7 @@ import {
   useGeographicMutations,
 } from "@/lib/hooks/use-geographic";
 
-export default function CitiesPage() {
+export default function CitiesMasterPage() {
   const { data: apiCities = [] } = useGeographicCities();
   const { data: countries = [] } = useGeographicCountries();
   const { createCity, updateCity, deleteCity } = useGeographicMutations();
@@ -92,8 +91,12 @@ export default function CitiesPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Cities"
-        breadcrumb={[{ title: "Location" }, { title: "Cities" }]}
+        title="Cities & Districts"
+        breadcrumb={[
+          { title: "Masters", path: "/masters" },
+          { title: "Geographic Masters" },
+          { title: "Cities & Districts" },
+        ]}
         actions={
           <Button
             size="sm"

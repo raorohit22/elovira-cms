@@ -1,7 +1,6 @@
 /**
- * @file index.tsx
- * @description Location - Countries route wired cleanly to `/clinic/geographic/countries`.
- * @module routes/countries/index
+ * @fileoverview Geographic Masters — Countries management route (`/masters/geographic/countries`).
+ * @module routes/masters/geographic/countries
  */
 
 import { useMemo, useState } from "react";
@@ -15,7 +14,7 @@ import { getCountryFlagUrl } from "@/features/locations/utils/country-flags";
 import type { CountryFormData, CountryItem } from "@/features/locations/types/geographic";
 import { useGeographicCountries, useGeographicMutations } from "@/lib/hooks/use-geographic";
 
-export default function CountriesPage() {
+export default function CountriesMasterPage() {
   const { data: apiCountries = [] } = useGeographicCountries();
   const { createCountry, updateCountry, deleteCountry } = useGeographicMutations();
 
@@ -78,7 +77,11 @@ export default function CountriesPage() {
     <div className="space-y-4">
       <PageHeader
         title="Countries"
-        breadcrumb={[{ title: "Location" }, { title: "Countries" }]}
+        breadcrumb={[
+          { title: "Masters", path: "/masters" },
+          { title: "Geographic Masters" },
+          { title: "Countries" },
+        ]}
         actions={
           <Button
             size="sm"

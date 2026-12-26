@@ -1,8 +1,6 @@
 /**
- * @file index.tsx
- * @description Clinic Specializations directory route wired cleanly to PostgreSQL CRUD `/clinic/specializations`.
- *
- * @module routes/clinic/specializations/index
+ * @fileoverview Healthcare Masters — Medical Specialties management route (`/masters/healthcare/specialties`).
+ * @module routes/masters/healthcare/specialties
  */
 
 import { useMemo, useState } from "react";
@@ -33,7 +31,7 @@ function adaptApiSpecialization(s: Record<string, unknown>): Specialization {
   };
 }
 
-function SpecializationsPage() {
+export default function SpecialtiesMasterPage() {
   const qc = useQueryClient();
   const { data: apiSpecializations = [] } = useQuery<Record<string, unknown>[]>({
     queryKey: KEY,
@@ -92,8 +90,12 @@ function SpecializationsPage() {
   return (
     <div className="w-full space-y-4">
       <PageHeader
-        title=""
-        breadcrumb={[{ title: "Clinic", path: "#" }, { title: "Specializations" }]}
+        title="Medical Specialties"
+        breadcrumb={[
+          { title: "Masters", path: "/masters" },
+          { title: "Healthcare Masters" },
+          { title: "Medical Specialties" },
+        ]}
         actions={
           <Button size="sm" onClick={() => setIsAddModalOpen(true)} className="rounded-sm bg-primary hover:bg-primary-hover text-white shadow-xs text-xs font-medium">
             <Plus className="w-4 h-4 mr-1.5" /> New Specialization
@@ -130,5 +132,3 @@ function SpecializationsPage() {
     </div>
   );
 }
-
-export default SpecializationsPage;

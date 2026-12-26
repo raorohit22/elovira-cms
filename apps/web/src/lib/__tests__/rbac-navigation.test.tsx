@@ -438,6 +438,24 @@ describe('Frontend RBAC Permissions, Navigation & Route Authorization', () => {
       expect(isRouteAuthorized(masterRoute, ROLE_FIXTURES.role_org_admin)).toBe(true);
     }
 
+    // All canonical /masters/... routes are directly authorized for org admin and never placed inside main Sidebar
+    for (const canonicalRoute of [
+      '/masters/geographic/countries',
+      '/masters/geographic/states',
+      '/masters/geographic/cities',
+      '/masters/healthcare/specialties',
+      '/masters/healthcare/departments',
+      '/masters/healthcare/designations',
+      '/masters/financial/expense-categories',
+      '/masters/financial/payment-methods',
+      '/masters/services/cancellation-reasons',
+      '/masters/financial/tax-categories',
+      '/masters/financial/currencies',
+    ]) {
+      expect(adminPaths).not.toContain(canonicalRoute);
+      expect(isRouteAuthorized(canonicalRoute, ROLE_FIXTURES.role_org_admin)).toBe(true);
+    }
+
     // Core operational modules remain directly accessible from the main Sidebar
     for (const operationalRoute of [
       '/clinic/locations',

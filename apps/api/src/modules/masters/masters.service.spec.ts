@@ -6,6 +6,7 @@ import { BadRequestException, ConflictException, ForbiddenException } from '@nes
 import type { AuthenticatedUser } from '../../common/types/auth.types';
 import { ReferenceDataService } from '../reference-data/reference-data.service';
 import { MastersExchangeService } from './masters-exchange.service';
+import { MASTER_REGISTRY_DEFINITIONS } from './masters.registry';
 import { MastersService } from './masters.service';
 import { MastersCountsAndGuardsRepository } from './providers/masters-counts-and-guards.repository';
 
@@ -114,5 +115,14 @@ describe('MastersService & MastersExchangeService (Enterprise MDM Center)', () =
     await expect(mastersService.deleteLookup('tenant_clinic_1', 'dosage-forms', 'TABLET')).rejects.toThrow(
       ConflictException,
     );
+  });
+
+  it('standardizes all master registry routes under canonical /masters/<category>/<slug> URLs', () => {
+    expect(MASTER_REGISTRY_DEFINITIONS.length).toBeGreaterThanOrEqual(37);
+    for (const def of MASTER_REGISTRY_DEFINITIONS) {
+      expect(def.route.startsWith('/masters/')).toBe(true);
+      const expectedCategorySlug = def.category === 'medical-catalog' ? 'medical' : def.category;
+      expect(def.route.startsWith(`/masters/${expectedCategorySlug}/`)).toBe(true);
+    }
   });
 });

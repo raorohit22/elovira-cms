@@ -60,7 +60,8 @@ const SAMPLE_CATEGORIES: MasterRegistryCategoryGroup[] = [
         categoryLabel: 'Geographic Masters',
         description: 'ISO codes and dialing prefixes',
         icon: 'Flag',
-        route: '/countries',
+        route: '/masters/geographic/countries',
+        legacyRoutes: ['/countries'],
         backingKind: 'domain-table',
         apiEndpoint: '/clinic/geographic/countries',
         tenantScope: 'PLATFORM_SHARED',
@@ -182,5 +183,32 @@ describe('Header Masters Trigger & Navigation Drawer (ELV-45)', () => {
     };
     expect(isRouteAuthorized('/masters/laboratory/tests', labTech)).toBe(true);
     expect(isRouteAuthorized('/masters/financial/payment-methods', labTech)).toBe(false);
+
+    const orgAdmin: AuthUser = {
+      id: 'usr_admin',
+      email: 'admin@elovira.dev',
+      fullName: 'Org Admin',
+      tenantId: 't1',
+      roleIds: ['role_org_admin'],
+      roles: ['Admin'],
+      permissions: ['clinic:*', 'regional:*', 'localization:*', 'settings:*'],
+      isSuperAdmin: false,
+    };
+    for (const canonicalRoute of [
+      '/masters/geographic/countries',
+      '/masters/geographic/states',
+      '/masters/geographic/cities',
+      '/masters/geographic/pincodes',
+      '/masters/healthcare/doctors',
+      '/masters/healthcare/specialties',
+      '/masters/healthcare/departments',
+      '/masters/healthcare/designations',
+      '/masters/financial/tax-categories',
+      '/masters/financial/currencies',
+      '/masters/services/tariffs',
+      '/masters/services/packages',
+    ]) {
+      expect(isRouteAuthorized(canonicalRoute, orgAdmin)).toBe(true);
+    }
   });
 });
