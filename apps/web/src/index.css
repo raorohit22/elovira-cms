@@ -3,6 +3,7 @@
 @source "../../../packages/ui/src";
 @import "./assets/css/calendar.css";
 @import "@elovira/ui/charts.css";
+@import "@elovira/ui/icons.css";
 @import "./styles/motion.css";
 
 /* =========================================
