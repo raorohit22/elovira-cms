@@ -9,11 +9,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { ChevronDown } from 'lucide-react';
-import { NAVIGATION_REGISTRY } from '@/config/navigation';
-import { useCurrentUser } from '@/hooks/use-permissions';
-import { filterNavigationSections } from '@/lib/navigation-filter';
+import { MODULE_MAP } from '@/config/module-registry';
+import { useActiveModuleNavigation } from '@/hooks/use-active-module-navigation';
 import { cn } from '@/lib/utils';
 import { useLayoutStore } from '@/store/layout';
+import { useModuleStore } from '@/store/module-navigation';
 import type { NavItem } from '@/types/navigation';
 import { HorizontalHeadingItem } from './HorizontalHeadingItem';
 
@@ -29,11 +29,16 @@ export function HorizontalNav() {
   const showNavBadges = useLayoutStore((s) => s.showNavBadges);
   const navDensity = useLayoutStore((s) => s.navDensity);
   const location = useLocation();
-  const user = useCurrentUser();
+  const openModulesDrawer = useModuleStore((s) => s.openModulesDrawer);
+  const { activeModuleId, visibleSections } = useActiveModuleNavigation();
+  const activeModule = activeModuleId ? MODULE_MAP.get(activeModuleId) : undefined;
 
   const headingItems = useMemo<NavItem[]>(() => {
-    const visible = filterNavigationSections(NAVIGATION_REGISTRY, user);
-    return visible.map((section) =>
+    if (activeModuleId) {
+      // Surface active module links and category dropdowns directly along the top bar
+      return visibleSections.flatMap((section) => section.items);
+    }
+    return visibleSections.map((section) =>
       section.items.length === 1
         ? section.items[0]
         : {
@@ -42,7 +47,7 @@ export function HorizontalNav() {
             children: section.items,
           },
     );
-  }, [user]);
+  }, [activeModuleId, visibleSections]);
 
   const navWrapperRef = useRef<HTMLElement>(null);
   const measureRowRef = useRef<HTMLDivElement>(null);
@@ -107,7 +112,20 @@ export function HorizontalNav() {
         stickyHeader ? 'sticky top-[var(--topbar-height)]' : 'relative',
       )}
     >
-      <div className="relative max-w-full mx-auto flex items-center h-11">
+      <div className="relative max-w-full mx-auto flex items-center gap-2 h-11">
+        {activeModule && (
+          <button
+            type="button"
+            onClick={openModulesDrawer}
+            data-testid="horizontal-module-switcher"
+            aria-label={`Active module: ${activeModule.title}. Switch module`}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--sidebar-border)] px-2.5 py-1 text-xs font-semibold text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)] transition-colors"
+          >
+            <activeModule.icon className="h-3.5 w-3.5 shrink-0 opacity-85" />
+            <span>{activeModule.title}</span>
+            <ChevronDown className="h-3 w-3 opacity-65" />
+          </button>
+        )}
         <div
           ref={measureRowRef}
           aria-hidden="true"

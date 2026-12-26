@@ -1,17 +1,38 @@
 /**
- * @fileoverview Header Tenant, Clinic Branch & Locale Switcher Controls
+ * @fileoverview Lightweight Header Organization, Clinic Branch & Locale Dropdown Menus
  * @module components/layout/HeaderScopeSelectors
  */
 
 import { useQuery } from '@tanstack/react-query';
-import { Building2, Globe, MapPin } from 'lucide-react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@elovira/ui';
+import { Building2, Check, ChevronDown, Globe, MapPin } from 'lucide-react';
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@elovira/ui';
 import { usePermissions } from '@/hooks/use-permissions';
 import { apiClient } from '@/lib/api-client';
+import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth';
 import { useEnterpriseContext } from '@/store/enterprise-context';
 
-/** Renders organization, clinic branch, and language selectors inside the top command header. */
+interface LocaleOption {
+  readonly code: string;
+  readonly shortLabel: string;
+  readonly label: string;
+}
+
+const LOCALE_OPTIONS: readonly LocaleOption[] = [
+  { code: 'en-US', shortLabel: 'EN', label: 'English (US)' },
+  { code: 'es-ES', shortLabel: 'ES', label: 'Español (ES)' },
+  { code: 'ar-SA', shortLabel: 'AR', label: 'العربية (RTL)' },
+];
+
+/** Renders lightweight header dropdown menus for organization, clinic branch, and language selection. */
 export function HeaderScopeSelectors() {
   const { activeLocale, setActiveLocale, selectedBranchId, setSelectedBranchId, bootstrapEnterpriseContext } =
     useEnterpriseContext();
@@ -36,6 +57,10 @@ export function HeaderScopeSelectors() {
     : branches.filter((b) => user!.allowedBranches!.includes(b.id));
   const activeBranchValue =
     selectedBranchId || (canAccessAllBranches ? '' : authorizedBranches[0]?.id || '');
+  const activeBranchObj = authorizedBranches.find((b) => b.id === activeBranchValue);
+  const activeBranchLabel = activeBranchObj?.name || 'All Branches';
+  const activeTenantObj = availableTenants.find((t) => t.tenantId === user?.tenantId);
+  const activeLocaleOption = LOCALE_OPTIONS.find((l) => l.code === activeLocale) ?? LOCALE_OPTIONS[0];
 
   const handleBranchChange = (branchId: string) => {
     setSelectedBranchId(branchId);
@@ -48,74 +73,133 @@ export function HeaderScopeSelectors() {
     await bootstrapEnterpriseContext();
   };
 
-  const triggerClass =
-    'h-8 gap-1.5 rounded-xs border-[var(--topbar-control-border)] bg-[var(--topbar-control-bg)] px-2 text-xs text-[var(--topbar-fg)] shadow-none hover:bg-[var(--topbar-hover-bg)] hover:text-[var(--topbar-hover-fg)]';
+  const triggerBtnClass =
+    'group h-[var(--density-control-h-sm,1.75rem)] gap-1.5 rounded-md border border-[var(--topbar-control-border)] bg-[var(--topbar-control-bg)] px-2 text-xs font-medium text-[var(--topbar-fg)] hover:bg-[var(--topbar-hover-bg)] hover:text-[var(--topbar-hover-fg)] transition-colors';
 
   return (
-    <div className="hidden md:flex items-center gap-2 mr-1">
+    <div className="hidden md:flex items-center gap-1.5 shrink-0">
       {availableTenants.length > 1 && user && (
-        <Select value={user.tenantId} onValueChange={(v) => void handleTenantChange(v)}>
-          <SelectTrigger
-            size="sm"
-            aria-label="Active Organization"
-            className={`max-w-[165px] ${triggerClass}`}
-          >
-            <Building2 className="h-3.5 w-3.5 text-[var(--topbar-accent-icon)] shrink-0" />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {availableTenants.map((t) => (
-              <SelectItem key={t.tenantId} value={t.tenantId} className="text-xs">
-                {t.tenantName || t.tenantId}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-label="Active Organization"
+              data-testid="header-tenant-dropdown"
+              className={cn(triggerBtnClass, 'max-w-[150px]')}
+            >
+              <Building2 className="h-3.5 w-3.5 text-[var(--topbar-accent-icon)] group-hover:text-current shrink-0 transition-colors" />
+              <span className="truncate">{activeTenantObj?.tenantName || user.tenantId}</span>
+              <ChevronDown className="h-3 w-3 opacity-60 shrink-0" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-[200px]">
+            <DropdownMenuLabel className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Organization
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {availableTenants.map((t) => {
+              const selected = t.tenantId === user.tenantId;
+              return (
+                <DropdownMenuItem
+                  key={t.tenantId}
+                  onSelect={() => void handleTenantChange(t.tenantId)}
+                  className="flex items-center justify-between gap-2 text-xs cursor-pointer"
+                >
+                  <span className="truncate">{t.tenantName || t.tenantId}</span>
+                  {selected && <Check className="h-3.5 w-3.5 text-primary shrink-0" />}
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
 
       {authorizedBranches.length > 0 && (
-        <Select
-          value={activeBranchValue || '__all__'}
-          onValueChange={(v) => handleBranchChange(v === '__all__' ? '' : v)}
-        >
-          <SelectTrigger
-            size="sm"
-            aria-label="Active Branch"
-            className={`max-w-[165px] ${triggerClass}`}
-          >
-            <MapPin className="h-3.5 w-3.5 text-[var(--topbar-accent-icon)] shrink-0" />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-label="Active Branch"
+              data-testid="header-branch-dropdown"
+              data-title={activeBranchLabel}
+              className={cn(triggerBtnClass, 'max-w-[148px]')}
+            >
+              <MapPin className="h-3.5 w-3.5 text-[var(--topbar-accent-icon)] group-hover:text-current shrink-0 transition-colors" />
+              <span className="truncate">{activeBranchLabel}</span>
+              <ChevronDown className="h-3 w-3 opacity-60 shrink-0" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-[210px]">
+            <DropdownMenuLabel className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Clinic Branch
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
             {canAccessAllBranches && (
-              <SelectItem value="__all__" className="text-xs">
-                All Branches
-              </SelectItem>
+              <DropdownMenuItem
+                onSelect={() => handleBranchChange('')}
+                className="flex items-center justify-between gap-2 text-xs cursor-pointer"
+              >
+                <span>All Branches</span>
+                {!activeBranchValue && <Check className="h-3.5 w-3.5 text-primary shrink-0" />}
+              </DropdownMenuItem>
             )}
-            {authorizedBranches.map((b) => (
-              <SelectItem key={b.id} value={b.id} className="text-xs">
-                {b.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+            {authorizedBranches.map((b) => {
+              const selected = b.id === activeBranchValue;
+              return (
+                <DropdownMenuItem
+                  key={b.id}
+                  onSelect={() => handleBranchChange(b.id)}
+                  className="flex items-center justify-between gap-2 text-xs cursor-pointer"
+                >
+                  <span className="truncate">{b.name}</span>
+                  {selected && <Check className="h-3.5 w-3.5 text-primary shrink-0" />}
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
 
-      <Select value={activeLocale} onValueChange={(v) => void setActiveLocale(v)}>
-        <SelectTrigger
-          size="sm"
-          aria-label="Language"
-          className={`${triggerClass} w-[108px]`}
-        >
-          <Globe className="h-3.5 w-3.5 text-[var(--topbar-accent-icon)] shrink-0" />
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="en-US" className="text-xs">EN</SelectItem>
-          <SelectItem value="es-ES" className="text-xs">ES</SelectItem>
-          <SelectItem value="ar-SA" className="text-xs">AR (RTL)</SelectItem>
-        </SelectContent>
-      </Select>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label="Language"
+            data-testid="header-language-dropdown"
+            data-title={`Language: ${activeLocaleOption.label}`}
+            className={triggerBtnClass}
+          >
+            <Globe className="h-3.5 w-3.5 text-[var(--topbar-accent-icon)] group-hover:text-current shrink-0 transition-colors" />
+            <span>{activeLocaleOption.shortLabel}</span>
+            <ChevronDown className="h-3 w-3 opacity-60 shrink-0" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-[170px]">
+          <DropdownMenuLabel className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Interface Language
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          {LOCALE_OPTIONS.map((option) => {
+            const selected = option.code === activeLocaleOption.code;
+            return (
+              <DropdownMenuItem
+                key={option.code}
+                onSelect={() => void setActiveLocale(option.code)}
+                className="flex items-center justify-between gap-2 text-xs cursor-pointer"
+              >
+                <span>{option.label}</span>
+                {selected && <Check className="h-3.5 w-3.5 text-primary shrink-0" />}
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

@@ -3,7 +3,8 @@
  * @module lib/hooks/use-masters
  */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useContext } from 'react';
+import { QueryClient, QueryClientContext, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   LabTestCatalogItem,
   MasterBulkStatusRequest,
@@ -18,6 +19,11 @@ import { apiClient, downloadProtectedFile } from '@/lib/api-client';
 import { useAuthStore } from '@/store/auth';
 
 export const MASTERS_QUERY_KEY = ['masters'] as const;
+
+// Idle fallback prevents crashes if nav hooks render outside QueryClientProvider in unit tests
+const FALLBACK_QUERY_CLIENT = new QueryClient({
+  defaultOptions: { queries: { retry: false } },
+});
 
 export interface LookupQueryOptions {
   activeOnly?: boolean;
@@ -39,12 +45,16 @@ export interface UpsertLookupPayload {
 /** Retrieves permission-filtered MDM categories, master definitions, and live record counts. */
 export function useMasterRegistry(enabled = true) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  return useQuery<MasterRegistryResponse>({
-    queryKey: [...MASTERS_QUERY_KEY, 'registry'],
-    queryFn: () => apiClient.get<MasterRegistryResponse>('/masters/registry'),
-    enabled: enabled && isAuthenticated,
-    staleTime: 60_000,
-  });
+  const ctxClient = useContext(QueryClientContext);
+  return useQuery<MasterRegistryResponse>(
+    {
+      queryKey: [...MASTERS_QUERY_KEY, 'registry'],
+      queryFn: () => apiClient.get<MasterRegistryResponse>('/masters/registry'),
+      enabled: Boolean(ctxClient) && enabled && isAuthenticated,
+      staleTime: 60_000,
+    },
+    ctxClient ?? FALLBACK_QUERY_CLIENT,
+  );
 }
 
 /** Searches accessible master catalog entities by keyword. */

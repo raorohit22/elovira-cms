@@ -22,10 +22,11 @@ import {
 } from '@/features/global-search/components/HeaderSearchTrigger';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { NotificationDropdown } from '@/components/common/NotificationDropdown';
-import { MastersHeaderTrigger } from '@/features/masters/components/MastersHeaderTrigger';
+import { ModulesHeaderTrigger } from '@/features/modules/components/ModulesHeaderTrigger';
 import { ProfileDropdown } from '@/components/common/ProfileDropdown';
 import { resolveDefaultLandingRoute } from '@/config/route-permissions';
 import { resolveShellGeometry } from '@/features/layout-engine/layout-config';
+import { resetToHomeModule } from '@/hooks/use-active-module-navigation';
 import { usePermissions } from '@/hooks/use-permissions';
 import { cn } from '@/lib/utils';
 import { useLayoutStore } from '@/store/layout';
@@ -87,9 +88,14 @@ export function Header() {
         stickyHeader ? 'sticky top-0' : 'relative',
       )}
     >
-      <div className="flex items-center gap-3 flex-1 min-w-0">
+      <div className="flex items-center gap-2.5 lg:gap-3 flex-1 min-w-0 pr-2">
         {geometry.navigationKind === 'horizontal' && (
-          <Link to={homePath} className="hidden lg:flex items-center mr-2 flex-shrink-0">
+          <Link
+            to={homePath}
+            onClick={() => resetToHomeModule(user)}
+            data-testid="header-brand-logo-link"
+            className="hidden lg:flex items-center mr-1 flex-shrink-0"
+          >
             <BrandLogo variant="compact" surface={topbarLogoSurface} />
           </Link>
         )}
@@ -133,12 +139,12 @@ export function Header() {
         <HeaderSearchTrigger />
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <MobileHeaderSearchButton className={actionBtnClass} />
 
         <HeaderScopeSelectors />
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <Button
             asChild
             variant="ghost"
@@ -152,7 +158,7 @@ export function Header() {
           </Button>
 
           <NotificationDropdown />
-          <MastersHeaderTrigger />
+          <ModulesHeaderTrigger />
         </div>
 
         <ProfileDropdown />

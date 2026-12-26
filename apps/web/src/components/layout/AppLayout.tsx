@@ -26,6 +26,7 @@ import { NotificationRealtimeProvider } from '@/features/notifications/component
 import { useAppearanceRuntime } from '@/hooks/useAppearanceRuntime';
 import { useCurrentUser } from '@/hooks/use-permissions';
 import { cn } from '@/lib/utils';
+import { MOTION_CLASSES } from '@/config/motion';
 import { useAuthStore } from '@/store/auth';
 import { useEnterpriseContext } from '@/store/enterprise-context';
 import { useFastLockStore } from '@/store/fast-lock';
@@ -163,7 +164,10 @@ export function AppLayout() {
         <div
           data-slot="workspace-shell"
           style={workspaceStyle}
-          className="elovira-workspace-shell flex flex-1 min-w-0 flex-col transition-[margin] duration-200"
+          className={cn(
+            'elovira-workspace-shell flex flex-1 min-w-0 flex-col',
+            MOTION_CLASSES.shellWorkspace,
+          )}
         >
           <Header />
           {geometry.navigationKind === 'horizontal' && <HorizontalNav />}

@@ -1,7 +1,10 @@
 import { type ComponentType } from "react";
 import { createBrowserRouter, redirect, type RouteObject } from "react-router";
 import { AppLayout } from "@/components/layout/AppLayout";
+import type { ModuleId } from "@/config/module-registry-types";
+import { MODULE_ROOT_DEFAULTS, MODULE_ROUTE_ALIASES } from "@/config/module-routes";
 import { lazyWithChunkRecovery } from "./chunk-recovery";
+import { ModuleRootRedirect } from "./ModuleRootRedirect";
 import { LEGACY_REDIRECTS } from "./redirects";
 import { RouteErrorFallback } from "./RouteErrorFallback";
 
@@ -31,6 +34,37 @@ const pageRoutes: RouteObject[] = Object.entries(pageModules).flatMap<RouteObjec
   }
 );
 
+const existingPagePaths = new Set(pageRoutes.map((r) => r.path).filter(Boolean));
+const lazyImporterCache = new Map<string, ComponentType>();
+
+function getLazyPageForSource(sourceRouteKey: string): ComponentType | null {
+  const cached = lazyImporterCache.get(sourceRouteKey);
+  if (cached) return cached;
+  const importer = pageModules[`../routes/${sourceRouteKey}.tsx`];
+  if (!importer) return null;
+  const LazyPage = lazyWithChunkRecovery(importer);
+  lazyImporterCache.set(sourceRouteKey, LazyPage);
+  return LazyPage;
+}
+
+const canonicalModuleRoutes: RouteObject[] = MODULE_ROUTE_ALIASES.flatMap<RouteObject>(
+  ({ canonicalPath, sourceRouteKey }) => {
+    const routePath = canonicalPath.replace(/^\//, "");
+    if (existingPagePaths.has(routePath)) return [];
+    existingPagePaths.add(routePath);
+    const Page = getLazyPageForSource(sourceRouteKey);
+    return Page ? [{ path: routePath, Component: Page }] : [];
+  },
+);
+
+const moduleRootRoutes: RouteObject[] = (Object.keys(MODULE_ROOT_DEFAULTS) as ModuleId[]).flatMap<RouteObject>(
+  (moduleId) => {
+    if (moduleId === "masters" || existingPagePaths.has(moduleId)) return [];
+    existingPagePaths.add(moduleId);
+    return [{ path: moduleId, element: <ModuleRootRedirect moduleId={moduleId} /> }];
+  },
+);
+
 const redirectRoutes: RouteObject[] = LEGACY_REDIRECTS.map(({ from, to }) => ({
   path: from.replace(/^\//, ""),
   loader: () => redirect(to),
@@ -46,6 +80,12 @@ export const router = createBrowserRouter([
     path: "/",
     Component: AppLayout,
     ErrorBoundary: RouteErrorFallback,
-    children: [...pageRoutes, ...redirectRoutes, ...fallbackRoutes],
+    children: [
+      ...pageRoutes,
+      ...canonicalModuleRoutes,
+      ...moduleRootRoutes,
+      ...redirectRoutes,
+      ...fallbackRoutes,
+    ],
   },
 ]);

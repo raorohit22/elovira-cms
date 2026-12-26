@@ -7,20 +7,21 @@
  * (`hidden` mode across all viewports + mobile `< lg` fallback for every layout mode).
  */
 
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
 import { X } from 'lucide-react';
-import { Button, Sheet, SheetContent, SheetTitle } from '@elovira/ui';
+import { Button, Sheet, SheetContent, SheetTitle, TooltipProvider } from '@elovira/ui';
 import { BrandLogo } from '@/components/common/BrandLogo';
+import { getDrawerStaggerStyle, MOTION_CLASSES } from '@/config/motion';
 import { resolveDefaultLandingRoute } from '@/config/route-permissions';
-import { NAVIGATION_REGISTRY } from '@/config/navigation';
 import { resolveShellGeometry } from '@/features/layout-engine/layout-config';
+import { resetToHomeModule, useActiveModuleNavigation } from '@/hooks/use-active-module-navigation';
 import { useCurrentUser } from '@/hooks/use-permissions';
 import { hasActiveDescendant } from '@/lib/navigation-active';
-import { filterNavigationSections } from '@/lib/navigation-filter';
 import { cn } from '@/lib/utils';
 import { useLayoutStore } from '@/store/layout';
 import type { NavItem, NavSection } from '@/types/navigation';
+import { SidebarModuleHeader } from './SidebarModuleHeader';
 import { SidebarNavItem } from './SidebarNavItem';
 
 /** Collects ancestor group IDs along the active route so initial/route changes reveal active leaves. */
@@ -61,10 +62,7 @@ function SidebarContent({
   const setExpandedNavGroups = useLayoutStore((s) => s.setExpandedNavGroups);
   const groupExpansionMode = useLayoutStore((s) => s.groupExpansionMode);
 
-  const visibleSections = useMemo(
-    () => filterNavigationSections(NAVIGATION_REGISTRY, user),
-    [user],
-  );
+  const { activeModuleId, visibleSections, isMastersLoading } = useActiveModuleNavigation();
 
   // Sync active route ancestor groups when pathname changes
   useEffect(() => {
@@ -89,15 +87,28 @@ function SidebarContent({
       ? 'dark'
       : 'light';
 
+  const handleLogoClick = () => {
+    resetToHomeModule(user);
+    onCloseDrawer?.();
+  };
+
+  let staggerCursor = 0;
+
   return (
-    <div className="flex h-full flex-col bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] border-r border-[var(--sidebar-border)]">
+    <TooltipProvider delayDuration={160}>
+      <div className="flex h-full flex-col bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] border-r border-[var(--sidebar-border)]">
       <div
         className={cn(
           'flex h-[var(--topbar-height)] items-center border-b border-[var(--sidebar-border)] shrink-0',
           isMini ? 'justify-center px-2' : 'justify-between px-4',
         )}
       >
-        <Link to={homePath} onClick={onCloseDrawer} className="flex items-center gap-2 min-w-0">
+        <Link
+          to={homePath}
+          onClick={handleLogoClick}
+          data-testid="sidebar-brand-logo-link"
+          className="flex items-center gap-2 min-w-0"
+        >
           <BrandLogo
             variant={isMini ? 'mark' : 'compact'}
             surface={logoSurface}
@@ -117,31 +128,59 @@ function SidebarContent({
         )}
       </div>
 
+      <SidebarModuleHeader
+        moduleId={activeModuleId}
+        isMini={isMini}
+        onAfterTrigger={isDrawer ? onCloseDrawer : undefined}
+      />
+
       <div className="flex-1 overflow-y-auto custom-scrollbar px-3 py-4">
         <nav aria-label={isDrawer ? 'Drawer Navigation' : 'Main Navigation'} className="space-y-5">
-          {visibleSections.map((section) => (
-            <div key={section.id} className="space-y-1.5">
-              {!isMini && (
-                <div className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--sidebar-muted)]">
-                  {section.sectionTitle}
-                </div>
-              )}
-              <ul className="space-y-1">
-                {section.items.map((item) => (
-                  <SidebarNavItem
-                    key={item.id}
-                    item={item}
-                    pathname={location.pathname}
-                    isMini={isMini}
-                    onNavigate={onCloseDrawer}
-                  />
-                ))}
-              </ul>
-            </div>
-          ))}
+          {visibleSections.map((section, secIdx) => {
+            const sectionStaggerStyle = getDrawerStaggerStyle(secIdx, isDrawer);
+            return (
+              <div key={section.id} className="space-y-1.5">
+                {!isMini && (
+                  <div
+                    style={sectionStaggerStyle}
+                    className={cn(
+                      'px-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--sidebar-muted)]',
+                      isDrawer && MOTION_CLASSES.drawerStaggerItem,
+                    )}
+                  >
+                    {section.sectionTitle}
+                  </div>
+                )}
+                <ul className="space-y-1">
+                  {section.items.map((item) => {
+                    const idx = staggerCursor++;
+                    return (
+                      <SidebarNavItem
+                        key={item.id}
+                        item={item}
+                        pathname={location.pathname}
+                        isMini={isMini}
+                        isDrawer={isDrawer}
+                        staggerIndex={idx}
+                        onNavigate={onCloseDrawer}
+                      />
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
         </nav>
+        {isMastersLoading && !isMini && (
+          <div className="mt-4 space-y-2 px-3" aria-busy="true" aria-label="Loading master catalogs">
+            <div className="h-3 w-28 rounded bg-[var(--sidebar-hover-bg)] animate-pulse" />
+            <div className="h-7 w-full rounded-md bg-[var(--sidebar-hover-bg)] animate-pulse" />
+            <div className="h-7 w-full rounded-md bg-[var(--sidebar-hover-bg)] animate-pulse" />
+          </div>
+        )}
       </div>
     </div>
+    </TooltipProvider>
   );
 }
 
@@ -193,7 +232,8 @@ export function Sidebar() {
             }
           }}
           className={cn(
-            'fixed inset-y-0 left-0 hidden lg:block transition-[width,box-shadow] duration-200',
+            'fixed inset-y-0 left-0 hidden lg:block',
+            MOTION_CLASSES.shellAside,
             geometry.isOverlayExpanded
               ? 'z-50 shadow-2xl ring-1 ring-black/5 dark:ring-white/10'
               : 'z-40',
