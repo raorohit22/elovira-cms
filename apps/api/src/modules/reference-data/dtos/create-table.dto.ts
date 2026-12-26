@@ -17,8 +17,23 @@ export class CreateReferenceTableDto {
   @IsString()
   description?: string;
 
+  @ApiPropertyOptional({ description: 'MDM category slug (clinical, medical-catalog, laboratory, services, healthcare)', example: 'clinical' })
+  @IsOptional()
+  @IsString()
+  category?: string;
+
+  @ApiPropertyOptional({ description: 'Lucide icon identifier', example: 'Droplets' })
+  @IsOptional()
+  @IsString()
+  icon?: string;
+
   @ApiPropertyOptional({ description: 'Whether entries can form hierarchical parent-child trees', example: false, default: false })
   @IsOptional()
   @IsBoolean()
   isHierarchical?: boolean;
+
+  @ApiPropertyOptional({ description: 'Whether platform-level shared rows are readable across tenants', default: false })
+  @IsOptional()
+  @IsBoolean()
+  isGlobalShared?: boolean;
 }

@@ -46,9 +46,12 @@ export class DiagnosticsPharmacyRepository {
     const res = await this.dbService.query<PharmacyStockRow>(
       `SELECT 
          i.id, i.item_code, i.item_name, i.generic_name, i.dosage_form, i.strength,
+         i.drug_category_code, i.route_code, i.uom, i.supplier_id, i.manufacturer_name, i.status,
+         s.company_name AS supplier_name,
          i.unit_price, i.current_stock, i.reorder_level,
          b.id as batch_id, b.batch_number, b.expiry_date, b.quantity as batch_qty
        FROM cln_pharmacy_items i
+       LEFT JOIN his_healthcare_suppliers s ON s.id = i.supplier_id AND s.tenant_id = i.tenant_id
        LEFT JOIN cln_pharmacy_batches b ON b.pharmacy_item_id = i.id
        WHERE i.tenant_id = $1 AND i.is_active = true
        ORDER BY i.item_name ASC`,
@@ -68,8 +71,16 @@ export class DiagnosticsPharmacyRepository {
           sku: r.item_code,
           name: r.item_name,
           genericName: r.generic_name,
+          strength: r.strength || '',
           category: r.dosage_form.charAt(0) + r.dosage_form.slice(1).toLowerCase(),
-          manufacturer: 'Apex Pharma Ltd',
+          dosageForm: r.dosage_form,
+          drugCategoryCode: r.drug_category_code || '',
+          routeCode: r.route_code || 'ORAL',
+          uom: r.uom || 'PCS',
+          supplierId: r.supplier_id || '',
+          supplierName: r.supplier_name || '',
+          manufacturer: r.manufacturer_name || r.supplier_name || 'Not Specified',
+          catalogStatus: r.status || 'Active',
           unitPrice: parseFloat(String(r.unit_price || 0)),
           stock,
           reorderLevel: reorder,
@@ -142,17 +153,21 @@ export class DiagnosticsPharmacyRepository {
     );
     return res.rows.map((r) => ({
       id: r.id,
+      vendorCode: r.vendor_code,
       name: r.company_name,
-      category: r.category.replace('_', ' '),
+      category: r.category.replace(/_/g, ' '),
+      categoryCode: r.category_code || r.category,
       phone: r.phone,
       email: r.email,
-      address: '742 Evergreen Terrace, Medical District',
-      city: 'Springfield',
-      country: 'USA',
+      address: r.address || '',
+      city: r.city || '',
+      country: r.country || '',
       contactPerson: r.contact_person,
-      contractDate: '15 Jan 2025',
-      status: r.is_active ? 'Active' : 'Inactive',
-      ordersThisMonth: parseInt(String(r.order_count || 2), 10),
+      contractDate: r.contract_date
+        ? new Date(r.contract_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+        : '',
+      status: r.status || (r.is_active ? 'Active' : 'Inactive'),
+      ordersThisMonth: parseInt(String(r.order_count || 0), 10),
       onTimeRate: Math.round(parseFloat(String(r.rating_score || 4.5)) * 20),
       ratingScore: parseFloat(String(r.rating_score || 4.5)),
     }));

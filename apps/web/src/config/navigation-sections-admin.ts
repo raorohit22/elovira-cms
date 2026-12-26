@@ -14,13 +14,11 @@ import {
   Coins,
   CreditCard,
   Database,
-  DollarSign,
   FileBarChart,
   FileText,
   Globe,
   Mail,
   Mailbox,
-  Map,
   MapPin,
   Megaphone,
   Monitor,
@@ -47,7 +45,6 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly NavSection[] = [
     items: [
       { id: 'ops_locations', title: 'Clinic Locations', path: '/clinic/locations', icon: MapPin, requiredPermissions: ['clinic:branches:read'] },
       { id: 'ops_services', title: 'Services & Tariffs', path: '/clinic/services', icon: UserCog, requiredPermissions: ['clinic:tariffs:read'] },
-      { id: 'ops_specs', title: 'Specializations', path: '/clinic/specializations', icon: ShieldCheck, requiredPermissions: ['clinic:tariffs:read'] },
       { id: 'ops_assets', title: 'Assets & Devices', path: '/clinic/assets', icon: Database, requiredPermissions: ['clinic:staff:read'] },
       {
         id: 'fin_invoices',
@@ -62,23 +59,13 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly NavSection[] = [
       { id: 'fin_payments', title: 'Payments Ledger', path: '/finance-accounts/payments', icon: Wallet, requiredPermissions: ['clinic:finance:read'] },
       { id: 'fin_txns', title: 'Transactions', path: '/finance-accounts/transactions', icon: ArrowRightLeft, requiredPermissions: ['clinic:finance:read'] },
       { id: 'fin_claims', title: 'Insurance Claims', path: '/insurance-claims', icon: Shield, requiredPermissions: ['clinic:finance:read'] },
-      {
-        id: 'fin_expenses',
-        title: 'Expenses',
-        icon: CreditCard,
-        children: [
-          { id: 'exp_list', title: 'Expenses', path: '/expenses', requiredPermissions: ['clinic:staff:read'] },
-          { id: 'exp_cat', title: 'Expense Categories', path: '/expense-category', requiredPermissions: ['clinic:staff:read'] },
-        ],
-      },
+      { id: 'fin_expenses', title: 'Expenses', path: '/expenses', icon: CreditCard, requiredPermissions: ['clinic:staff:read'] },
       {
         id: 'hrm_group',
         title: 'HRM & Staffing',
         icon: Users,
         children: [
           { id: 'hrm_staff', title: 'Staffs', path: '/hrm/staffs', requiredPermissions: ['clinic:staff:read'] },
-          { id: 'hrm_dept', title: 'Departments', path: '/hrm/departments', requiredPermissions: ['clinic:staff:read'] },
-          { id: 'hrm_desig', title: 'Designations', path: '/hrm/designation', requiredPermissions: ['clinic:staff:read'] },
           { id: 'hrm_att', title: 'Attendance', path: '/hrm/attendance', requiredPermissions: ['clinic:staff:read'] },
           { id: 'hrm_leaves', title: 'Leaves', path: '/hrm/leaves', requiredPermissions: ['clinic:staff:read'] },
           { id: 'hrm_ltypes', title: 'Leave Types', path: '/hrm/leaves/types', requiredPermissions: ['clinic:staff:read'] },
@@ -102,7 +89,7 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly NavSection[] = [
   },
   {
     id: 'support_locations',
-    sectionTitle: 'Support & Locations',
+    sectionTitle: 'Support',
     items: [
       {
         id: 'support_group',
@@ -114,16 +101,6 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly NavSection[] = [
           { id: 'sup_msg', title: 'Contact Messages', path: '/contact-messages', icon: Mail, requiredPermissions: ['clinic:dashboard:read'] },
           { id: 'sup_tkt', title: 'Tickets', path: '/tickets', icon: Ticket, requiredPermissions: ['clinic:dashboard:read'] },
           { id: 'sup_news', title: 'Newsletters', path: '/newsletters', icon: Mailbox, requiredPermissions: ['clinic:dashboard:read'] },
-        ],
-      },
-      {
-        id: 'geo_group',
-        title: 'Locations Directory',
-        icon: Map,
-        children: [
-          { id: 'geo_ctry', title: 'Countries', path: '/countries', requiredPermissions: ['clinic:branches:read'] },
-          { id: 'geo_state', title: 'States', path: '/states', requiredPermissions: ['clinic:branches:read'] },
-          { id: 'geo_city', title: 'Cities', path: '/cities', requiredPermissions: ['clinic:branches:read'] },
         ],
       },
     ],
@@ -173,7 +150,6 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly NavSection[] = [
         children: [
           { id: 'cset_appt', title: 'Appointment Settings', path: '/appointment-settings', requiredPermissions: ['settings:read'] },
           { id: 'cset_hrs', title: 'Working Hours', path: '/working-hours-settings', requiredPermissions: ['settings:read'] },
-          { id: 'cset_cancel', title: 'Cancellation Reasons', path: '/cancellation-reason-settings', requiredPermissions: ['settings:read'] },
         ],
       },
       {
@@ -212,10 +188,7 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly NavSection[] = [
           { id: 'sset_stpl', title: 'SMS Templates', path: '/sms-templates-settings', requiredPermissions: ['notifications:read'] },
           { id: 'sset_notif_gov', title: 'Notification Governance', path: '/notification-governance-settings', requiredPermissions: ['notifications:rules:read', 'notifications:read'], permissionMode: 'any' },
           { id: 'sset_gdpr', title: 'GDPR Cookies', path: '/gdpr-cookies-settings', requiredPermissions: ['settings:read'] },
-          { id: 'fset_tax', title: 'Tax Rates (GST)', path: '/tax-rates-settings', icon: DollarSign, requiredPermissions: ['regional:tax:read'] },
-          { id: 'fset_pay', title: 'Payment Methods', path: '/payment-methods-settings', requiredPermissions: ['settings:read'] },
           { id: 'fset_bank', title: 'Bank Accounts', path: '/bank-accounts-settings', requiredPermissions: ['settings:read'] },
-          { id: 'fset_cur', title: 'Currencies', path: '/currencies-settings', requiredPermissions: ['localization:read'] },
           { id: 'oset_sysb', title: 'System Backup', path: '/system-backup-settings', requiredPermissions: ['backup:read'] },
           { id: 'oset_dbb', title: 'Database Backup', path: '/database-backup-settings', requiredPermissions: ['backup:read'] },
           { id: 'oset_ip', title: 'IP Access Control', path: '/security/ip-access-control', requiredPermissions: ['security.ip.read', 'security:read', 'settings:read'], permissionMode: 'any' },

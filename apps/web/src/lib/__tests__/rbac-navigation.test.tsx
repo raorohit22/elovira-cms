@@ -413,4 +413,61 @@ describe('Frontend RBAC Permissions, Navigation & Route Authorization', () => {
     };
     expect(resolveDefaultLandingRoute(customBillingOnlySubject)).toBe('/');
   });
+
+  it('excludes consolidated Masters menus from Sidebar while preserving direct route access and operational workflows', () => {
+    const adminPaths = collectVisiblePaths('role_superadmin');
+    const orgAdminPaths = collectVisiblePaths('role_org_admin');
+
+    const consolidatedMasterRoutes = [
+      '/countries',
+      '/states',
+      '/cities',
+      '/clinic/specializations',
+      '/hrm/departments',
+      '/hrm/designation',
+      '/expense-category',
+      '/payment-methods-settings',
+      '/cancellation-reason-settings',
+      '/tax-rates-settings',
+      '/currencies-settings',
+    ];
+
+    for (const masterRoute of consolidatedMasterRoutes) {
+      expect(adminPaths).not.toContain(masterRoute);
+      expect(orgAdminPaths).not.toContain(masterRoute);
+      expect(isRouteAuthorized(masterRoute, ROLE_FIXTURES.role_org_admin)).toBe(true);
+    }
+
+    // All canonical /masters/... routes are directly authorized for org admin and never placed inside main Sidebar
+    for (const canonicalRoute of [
+      '/masters/geographic/countries',
+      '/masters/geographic/states',
+      '/masters/geographic/cities',
+      '/masters/healthcare/specialties',
+      '/masters/healthcare/departments',
+      '/masters/healthcare/designations',
+      '/masters/financial/expense-categories',
+      '/masters/financial/payment-methods',
+      '/masters/services/cancellation-reasons',
+      '/masters/financial/tax-categories',
+      '/masters/financial/currencies',
+    ]) {
+      expect(adminPaths).not.toContain(canonicalRoute);
+      expect(isRouteAuthorized(canonicalRoute, ROLE_FIXTURES.role_org_admin)).toBe(true);
+    }
+
+    // Core operational modules remain directly accessible from the main Sidebar
+    for (const operationalRoute of [
+      '/clinic/locations',
+      '/clinic/doctors',
+      '/clinic/services',
+      '/clinic/packages',
+      '/pharmacy/medicines',
+      '/pharmacy/inventory/suppliers',
+      '/expenses',
+      '/bank-accounts-settings',
+    ]) {
+      expect(adminPaths).toContain(operationalRoute);
+    }
+  });
 });

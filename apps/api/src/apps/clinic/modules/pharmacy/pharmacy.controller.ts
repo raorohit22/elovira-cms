@@ -22,7 +22,8 @@ import { Response } from 'express';
 import { memoryStorage } from 'multer';
 import { RequestContext } from '../../../../common/context/request-context';
 import { buildContentDisposition } from '../../../../modules/documents/engine/content-disposition.helper';
-import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
+import { RequireAnyPermission, RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
+import type { MedicineCatalogDto, SupplierCatalogDto } from './pharmacy-ops.repository';
 import { PharmacyService } from './pharmacy.service';
 
 @ApiTags('Clinic: 14. Pharmacy & Medication Stock')
@@ -32,57 +33,52 @@ export class PharmacyController {
   constructor(private readonly pharmacyService: PharmacyService) {}
 
   @Get(['stock', 'medicines'])
-  @RequirePermissions('clinic:pharmacy:read')
+  @RequireAnyPermission('masters.medical_catalog.read', 'clinic:pharmacy:read')
   async getStock() {
     return this.pharmacyService.getStock(RequestContext.getTenantId() || 'system');
   }
 
   @Post(['medicines', 'stock'])
-  @RequirePermissions('clinic:pharmacy:write')
+  @RequireAnyPermission('masters.medical_catalog.write', 'clinic:pharmacy:write')
   @ApiOperation({ summary: 'Add a medication item and optional opening batch' })
-  async createMedicine(
-    @Body() body: { name: string; code?: string; genericName?: string; dosageForm?: string; unitPrice: number; stock?: number; reorderLevel?: number; batchNumber?: string; expiryDate?: string },
-  ) {
+  async createMedicine(@Body() body: MedicineCatalogDto) {
     return this.pharmacyService.createMedicine(RequestContext.getTenantId() || 'system', body);
   }
 
   @Patch('medicines/:id')
-  @RequirePermissions('clinic:pharmacy:write')
+  @RequireAnyPermission('masters.medical_catalog.write', 'clinic:pharmacy:write')
   @ApiOperation({ summary: 'Update medication pricing, reorder threshold, or stock' })
-  async updateMedicine(
-    @Param('id') id: string,
-    @Body() body: { name?: string; genericName?: string; dosageForm?: string; unitPrice?: number; stock?: number; reorderLevel?: number; isActive?: boolean },
-  ) {
+  async updateMedicine(@Param('id') id: string, @Body() body: Partial<MedicineCatalogDto>) {
     return this.pharmacyService.updateMedicine(RequestContext.getTenantId() || 'system', id, body);
   }
 
   @Delete('medicines/:id')
-  @RequirePermissions('clinic:pharmacy:write')
+  @RequireAnyPermission('masters.medical_catalog.write', 'clinic:pharmacy:write')
   @ApiOperation({ summary: 'Deactivate a pharmacy medication record' })
   async deleteMedicine(@Param('id') id: string) {
     return this.pharmacyService.deleteMedicine(RequestContext.getTenantId() || 'system', id);
   }
 
   @Get('suppliers')
-  @RequirePermissions('clinic:pharmacy:read')
+  @RequireAnyPermission('masters.medical_catalog.read', 'clinic:pharmacy:read')
   async listSuppliers() {
     return this.pharmacyService.listSuppliers(RequestContext.getTenantId() || 'system');
   }
 
   @Post('suppliers')
-  @RequirePermissions('clinic:pharmacy:write')
-  async createSupplier(@Body() body: { name: string; category?: string; contactPerson?: string; email: string; phone: string; isActive?: boolean }) {
+  @RequireAnyPermission('masters.medical_catalog.write', 'clinic:pharmacy:write')
+  async createSupplier(@Body() body: SupplierCatalogDto) {
     return this.pharmacyService.createSupplier(RequestContext.getTenantId() || 'system', body);
   }
 
   @Patch('suppliers/:id')
-  @RequirePermissions('clinic:pharmacy:write')
-  async updateSupplier(@Param('id') id: string, @Body() body: { name?: string; category?: string; contactPerson?: string; email?: string; phone?: string; isActive?: boolean }) {
+  @RequireAnyPermission('masters.medical_catalog.write', 'clinic:pharmacy:write')
+  async updateSupplier(@Param('id') id: string, @Body() body: Partial<SupplierCatalogDto>) {
     return this.pharmacyService.updateSupplier(RequestContext.getTenantId() || 'system', id, body);
   }
 
   @Delete('suppliers/:id')
-  @RequirePermissions('clinic:pharmacy:write')
+  @RequireAnyPermission('masters.medical_catalog.write', 'clinic:pharmacy:write')
   async deleteSupplier(@Param('id') id: string) {
     return this.pharmacyService.deleteSupplier(RequestContext.getTenantId() || 'system', id);
   }

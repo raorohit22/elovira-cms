@@ -22,6 +22,7 @@ import {
   Label,
 } from "@elovira/ui";
 import type { ClinicalPatient, ReportCategory, ReportResult, UploadReportFormData } from "../types/clinical";
+import { mergeCurrentOption, useLabTestCategoryOptions } from "@/lib/hooks/use-master-options";
 import { ReportFileDropzone } from "./ReportFileDropzone";
 
 export interface LabTestOption {
@@ -40,7 +41,7 @@ export interface UploadReportFormProps {
 const uploadSchema = z.object({
   patientId: z.string().min(1, "Patient is required"),
   relatedTestId: z.string().optional(),
-  category: z.enum(["Pathology", "Radiology", "Cardiology"]),
+  category: z.string().min(1, "Report category is required"),
   result: z.enum(["Normal", "Abnormal", "Critical"]),
   remarks: z.string().max(1000).optional(),
 });
@@ -57,12 +58,13 @@ export const UploadReportForm: React.FC<UploadReportFormProps> = ({
   const [fileError, setFileError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
+  const { options: categoryMasterOpts } = useLabTestCategoryOptions();
   const form = useForm<UploadFormValues>({
     resolver: zodResolver(uploadSchema),
     defaultValues: {
       patientId: patients[0]?.id || "",
       relatedTestId: labTests[0]?.id || "",
-      category: "Pathology",
+      category: "",
       result: "Normal",
       remarks: "",
     },
@@ -75,7 +77,10 @@ export const UploadReportForm: React.FC<UploadReportFormProps> = ({
     if (!form.getValues("relatedTestId") && labTests[0]?.id) {
       form.setValue("relatedTestId", labTests[0].id);
     }
-  }, [patients, labTests, form]);
+    if (!form.getValues("category") && categoryMasterOpts[0]?.value) {
+      form.setValue("category", categoryMasterOpts[0].value);
+    }
+  }, [patients, labTests, categoryMasterOpts, form]);
 
   const applySelectedFile = (file: File | undefined) => {
     if (!file) return;
@@ -187,9 +192,11 @@ export const UploadReportForm: React.FC<UploadReportFormProps> = ({
                       <SelectValue placeholder="Category" />
                     </SelectTrigger>
                     <SelectContent className="z-[1100]">
-                      <SelectItem value="Pathology">Pathology</SelectItem>
-                      <SelectItem value="Radiology">Radiology</SelectItem>
-                      <SelectItem value="Cardiology">Cardiology</SelectItem>
+                      {mergeCurrentOption(categoryMasterOpts, field.value).map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 )}

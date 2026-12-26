@@ -22,6 +22,8 @@ import { EventsModule } from '../../modules/events/events.module';
 import { SearchModule } from '../../modules/search/search.module';
 import { LocalizationModule } from '../../modules/localization/localization.module';
 import { ReferenceDataModule } from '../../modules/reference-data/reference-data.module';
+import { MastersModule } from '../../modules/masters/masters.module';
+import { LabTestCatalogRepository } from './modules/laboratory/lab-test-catalog.repository';
 import { ClinicRepository } from './repositories/clinic.repository';
 import { ClinicDashboardRepository } from './repositories/clinic-dashboard.repository';
 import { RoleTelemetryRepository } from './repositories/role-telemetry.repository';
@@ -214,11 +216,12 @@ const featureServices = [
 
 @Global()
 @Module({
-  imports: [NotificationsModule, GovernanceModule, FilesModule, NumberingModule, AuditModule, CoreDocumentsModule, BrandingModule, JobsModule, RegionalModule, AccountingModule, InventoryModule, EventsModule, SearchModule, LocalizationModule, ReferenceDataModule, PrimitivesModule],
+  imports: [NotificationsModule, GovernanceModule, FilesModule, NumberingModule, AuditModule, CoreDocumentsModule, BrandingModule, JobsModule, RegionalModule, AccountingModule, InventoryModule, EventsModule, SearchModule, LocalizationModule, ReferenceDataModule, PrimitivesModule, MastersModule],
   controllers: [...featureControllers],
   providers: [
     ClinicMemoryStore,
     ClinicRepository,
+    LabTestCatalogRepository,
     ClinicDashboardRepository,
     RoleTelemetryRepository,
     UnifiedDashboardRepository,
@@ -251,6 +254,7 @@ const featureServices = [
   exports: [
     ClinicMemoryStore,
     ClinicRepository,
+    LabTestCatalogRepository,
     ClinicDashboardRepository,
     RoleTelemetryRepository,
     UnifiedDashboardRepository,

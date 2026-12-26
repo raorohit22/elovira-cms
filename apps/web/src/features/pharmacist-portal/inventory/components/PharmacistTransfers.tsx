@@ -9,23 +9,28 @@ import React, { useState } from "react";
 import { ArrowRightLeft, Plus, Search } from "lucide-react";
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, toast } from "@elovira/ui";
 import {
-  PHARMACY_LOCATIONS,
   useCreateTransfer,
   usePharmacyInventory,
   usePharmacyTransfers,
 } from "@/lib/hooks/use-pharmacy";
+import { mergeCurrentOption, usePharmacyStoreOptions } from "@/lib/hooks/use-master-options";
 import { formatStatusText } from "@/lib/display-labels";
 
 export const PharmacistTransfers: React.FC = () => {
   const { data: transfers = [], isLoading } = usePharmacyTransfers();
   const { data: inventory = [] } = usePharmacyInventory();
+  const { options: storeMasterOpts } = usePharmacyStoreOptions();
   const createTransfer = useCreateTransfer();
 
   const [search, setSearch] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [medicineName, setMedicineName] = useState("");
-  const [fromLocation, setFromLocation] = useState("Main Pharmacy");
-  const [toLocation, setToLocation] = useState("Ward Store");
+  const [fromLocation, setFromLocation] = useState("");
+  const [toLocation, setToLocation] = useState("");
+  const resolvedFrom = fromLocation || storeMasterOpts[0]?.value || "";
+  const resolvedTo = toLocation || storeMasterOpts[1]?.value || storeMasterOpts[0]?.value || "";
+  const fromOpts = mergeCurrentOption(storeMasterOpts, resolvedFrom);
+  const toOpts = mergeCurrentOption(storeMasterOpts, resolvedTo);
   const [qty, setQty] = useState("10");
 
   const filtered = transfers.filter(
@@ -38,8 +43,8 @@ export const PharmacistTransfers: React.FC = () => {
     if (!med) return;
     try {
       await createTransfer.mutateAsync({
-        sourceStoreId: fromLocation,
-        targetStoreId: toLocation,
+        sourceStoreId: resolvedFrom,
+        targetStoreId: resolvedTo,
         itemCode: med.sku || med.name,
         requestedQty: Number(qty) || 1,
       });
@@ -113,16 +118,16 @@ export const PharmacistTransfers: React.FC = () => {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label>From</Label>
-                <Select value={fromLocation} onValueChange={setFromLocation}>
+                <Select value={resolvedFrom} onValueChange={setFromLocation}>
                   <SelectTrigger className="h-8 text-xs mt-1"><SelectValue /></SelectTrigger>
-                  <SelectContent>{PHARMACY_LOCATIONS.map((l) => (<SelectItem key={l} value={l}>{l}</SelectItem>))}</SelectContent>
+                  <SelectContent>{fromOpts.map((l) => (<SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>))}</SelectContent>
                 </Select>
               </div>
               <div>
                 <Label>To</Label>
-                <Select value={toLocation} onValueChange={setToLocation}>
+                <Select value={resolvedTo} onValueChange={setToLocation}>
                   <SelectTrigger className="h-8 text-xs mt-1"><SelectValue /></SelectTrigger>
-                  <SelectContent>{PHARMACY_LOCATIONS.map((l) => (<SelectItem key={l} value={l}>{l}</SelectItem>))}</SelectContent>
+                  <SelectContent>{toOpts.map((l) => (<SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>))}</SelectContent>
                 </Select>
               </div>
             </div>

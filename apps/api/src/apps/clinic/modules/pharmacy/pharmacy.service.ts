@@ -12,7 +12,7 @@ import { ClinicRepository } from '../../repositories/clinic.repository';
 import { DiagnosticsPharmacyRepository } from '../../repositories/diagnostics-pharmacy.repository';
 import { EventBusService } from '../../../../modules/events/event-bus.service';
 import { forwardDicomToOrthanc, parseDicomPart10Metadata } from './dicom-parser.helper';
-import { PharmacyOpsRepository } from './pharmacy-ops.repository';
+import { MedicineCatalogDto, PharmacyOpsRepository, SupplierCatalogDto } from './pharmacy-ops.repository';
 import { RadiologyPacsRepository } from './radiology-pacs.repository';
 
 @Injectable()
@@ -89,12 +89,12 @@ export class PharmacyService {
     return this.getStock(tenantId);
   }
 
-  async createMedicine(tenantId: string, dto: { name: string; code?: string; genericName?: string; dosageForm?: string; unitPrice: number; stock?: number; reorderLevel?: number; batchNumber?: string; expiryDate?: string }) {
+  async createMedicine(tenantId: string, dto: MedicineCatalogDto) {
     if (!this.opsRepo) throw new NotFoundException('Pharmacy ops repository unavailable');
     return this.opsRepo.createMedicine(tenantId, dto);
   }
 
-  async updateMedicine(tenantId: string, id: string, dto: { name?: string; genericName?: string; dosageForm?: string; unitPrice?: number; stock?: number; reorderLevel?: number; isActive?: boolean }) {
+  async updateMedicine(tenantId: string, id: string, dto: Partial<MedicineCatalogDto>) {
     if (!this.opsRepo) throw new NotFoundException('Pharmacy ops repository unavailable');
     return this.opsRepo.updateMedicine(tenantId, id, dto);
   }
@@ -108,12 +108,12 @@ export class PharmacyService {
     return this.diagRepo ? this.diagRepo.listSuppliers(tenantId) : [];
   }
 
-  async createSupplier(tenantId: string, dto: { name: string; category?: string; contactPerson?: string; email: string; phone: string; isActive?: boolean }) {
+  async createSupplier(tenantId: string, dto: SupplierCatalogDto) {
     if (!this.opsRepo) throw new NotFoundException('Pharmacy ops repository unavailable');
     return this.opsRepo.createSupplier(tenantId, dto);
   }
 
-  async updateSupplier(tenantId: string, id: string, dto: { name?: string; category?: string; contactPerson?: string; email?: string; phone?: string; isActive?: boolean }) {
+  async updateSupplier(tenantId: string, id: string, dto: Partial<SupplierCatalogDto>) {
     if (!this.opsRepo) throw new NotFoundException('Pharmacy ops repository unavailable');
     return this.opsRepo.updateSupplier(tenantId, id, dto);
   }

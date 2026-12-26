@@ -10,7 +10,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ChevronLeft, Loader2, Save, UserPlus } from "lucide-react";
 import {
-  Button,
   FormField,
   FormGrid,
   FormSection,
@@ -23,7 +22,9 @@ import {
   StickyFormFooter,
   Textarea,
   toast,
+  Button,
 } from "@elovira/ui";
+import { DependentMasterSelect } from "@/features/masters/components/DependentMasterSelect";
 import {
   useCreatePatient,
   usePatient,
@@ -104,6 +105,7 @@ export const PatientRegistrationForm: React.FC<PatientRegistrationFormProps> = (
   });
 
   const gender = useWatch({ control, name: "gender" });
+  const bloodGroup = useWatch({ control, name: "bloodGroup" });
 
   useEffect(() => {
     if (existingPatient) {
@@ -208,7 +210,12 @@ export const PatientRegistrationForm: React.FC<PatientRegistrationFormProps> = (
               <Input type="email" {...register("email")} placeholder="patient@example.com" />
             </FormField>
             <FormField label="Blood Group">
-              <Input {...register("bloodGroup")} placeholder="O+, A-, B+..." />
+              <DependentMasterSelect
+                tableKey="BLOOD_GROUPS"
+                value={bloodGroup || ""}
+                onValueChange={(value) => setValue("bloodGroup", value)}
+                placeholder="Select blood group"
+              />
             </FormField>
             <FormField label="City">
               <Input {...register("city")} placeholder="City" />

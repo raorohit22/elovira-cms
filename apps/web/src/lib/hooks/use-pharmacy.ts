@@ -6,25 +6,6 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
-import type { MedicineCategory } from '@/features/pharmacy/types/medicine';
-import type { StockLocation } from '@/features/inventory/types/inventory';
-
-export const MEDICINE_CATEGORIES: MedicineCategory[] = [
-  'Tablet',
-  'Capsule',
-  'Syrup',
-  'Injectable',
-  'Ointment',
-  'Drops',
-  'Inhaler',
-];
-
-export const PHARMACY_LOCATIONS: StockLocation[] = [
-  'Main Pharmacy',
-  'Ward Store',
-  'OT Store',
-  'ICU Store',
-];
 
 export interface Prescription {
   id: string;

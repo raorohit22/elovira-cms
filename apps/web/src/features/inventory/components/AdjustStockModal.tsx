@@ -29,10 +29,8 @@ import {
   SelectValue,
   Label,
 } from "@elovira/ui";
-import {
-  PHARMACY_LOCATIONS,
-  usePharmacyInventory,
-} from "@/lib/hooks/use-pharmacy";
+import { usePharmacyInventory } from "@/lib/hooks/use-pharmacy";
+import { mergeCurrentOption, usePharmacyStoreOptions } from "@/lib/hooks/use-master-options";
 import type {
   StockItem,
   StockLocation,
@@ -81,13 +79,16 @@ const AdjustStockForm: React.FC<Omit<AdjustStockModalProps, "isOpen">> = ({
   onAdjust,
 }) => {
   const { data: inventory = [] } = usePharmacyInventory();
+  const { options: storeMasterOpts } = usePharmacyStoreOptions();
   const availableMedicines = propMedicines ?? inventory.map((m) => m.name);
   const [selectedMedicineName, setSelectedMedicineName] = useState(
     stockItem?.medicineName || "",
   );
   const [location, setLocation] = useState<StockLocation>(
-    stockItem?.location || PHARMACY_LOCATIONS[0],
+    (stockItem?.location || "") as StockLocation,
   );
+  const resolvedLocation = (location || storeMasterOpts[0]?.value || "") as StockLocation;
+  const locationOptions = mergeCurrentOption(storeMasterOpts, resolvedLocation);
   const [adjustmentType, setAdjustmentType] =
     useState<AdjustmentType>("Stock In");
   const [quantity, setQuantity] = useState<number | string>("");
@@ -120,7 +121,7 @@ const AdjustStockForm: React.FC<Omit<AdjustStockModalProps, "isOpen">> = ({
 
     onAdjust({
       medicineName,
-      location,
+      location: resolvedLocation,
       adjustmentType,
       quantity: qtyNum,
       adjustmentDate: formattedDate,
@@ -159,16 +160,16 @@ const AdjustStockForm: React.FC<Omit<AdjustStockModalProps, "isOpen">> = ({
               Location <span className="text-rose-500">*</span>
             </Label>
             <Select
-              value={location}
+              value={resolvedLocation}
               onValueChange={(val) => setLocation(val as StockLocation)}
             >
               <SelectTrigger className="w-full h-9 text-sm rounded-sm">
-                <SelectValue placeholder="Select Location" />
+                <SelectValue placeholder="Select Store / Location" />
               </SelectTrigger>
               <SelectContent className="z-[1100]">
-                {PHARMACY_LOCATIONS.map((loc) => (
-                  <SelectItem key={loc} value={loc}>
-                    {loc}
+                {locationOptions.map((loc) => (
+                  <SelectItem key={loc.value} value={loc.value}>
+                    {loc.label}
                   </SelectItem>
                 ))}
               </SelectContent>

@@ -3,38 +3,71 @@
  * @module apps/clinic/modules/pharmacy/pharmacy-ops.repository
  */
 
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { DatabaseService } from '../../../../infrastructure/database/database.service';
+
+export interface MedicineCatalogDto {
+  name: string;
+  code?: string;
+  genericName?: string;
+  dosageForm?: string;
+  drugCategoryCode?: string;
+  routeCode?: string;
+  uom?: string;
+  supplierId?: string;
+  manufacturerName?: string;
+  strength?: string;
+  status?: string;
+  unitPrice: number;
+  stock?: number;
+  reorderLevel?: number;
+  batchNumber?: string;
+  expiryDate?: string;
+  isActive?: boolean;
+}
+
+export interface SupplierCatalogDto {
+  name: string;
+  category?: string;
+  categoryCode?: string;
+  contactPerson?: string;
+  email: string;
+  phone: string;
+  address?: string;
+  city?: string;
+  country?: string;
+  contractDate?: string;
+  gstin?: string;
+  drugLicenseNumber?: string;
+  status?: string;
+  isActive?: boolean;
+}
 
 @Injectable()
 export class PharmacyOpsRepository {
   constructor(private readonly dbService: DatabaseService) {}
 
-  async createMedicine(
-    tenantId: string,
-    dto: {
-      name: string;
-      code?: string;
-      genericName?: string;
-      dosageForm?: string;
-      unitPrice: number;
-      stock?: number;
-      reorderLevel?: number;
-      batchNumber?: string;
-      expiryDate?: string;
-    },
-  ) {
+  async createMedicine(tenantId: string, dto: MedicineCatalogDto) {
     const id = `med_${crypto.randomBytes(8).toString('hex')}`;
-    const itemCode = (dto.code || `MED-${Date.now().toString().slice(-6)}`).toUpperCase();
+    const itemCode = (dto.code || `MED-${Date.now().toString().slice(-6)}`).trim().toUpperCase();
+    const dup = await this.dbService.query<{ id: string }>(
+      `SELECT id FROM cln_pharmacy_items WHERE tenant_id = $1 AND UPPER(item_code) = $2 LIMIT 1`,
+      [tenantId, itemCode],
+      tenantId,
+    );
+    if (dup.rows[0]) throw new ConflictException(`Medication SKU '${itemCode}' already exists`);
+
     const initialStock = Math.max(0, Number(dto.stock || 0));
     const dosageForm = (dto.dosageForm || 'TABLET').toUpperCase();
+    const status = dto.status || (dto.isActive === false ? 'Inactive' : 'Active');
 
     const itemRes = await this.dbService.query<Record<string, unknown>>(
       `INSERT INTO cln_pharmacy_items (
-         id, tenant_id, item_code, item_name, generic_name, dosage_form,
+         id, tenant_id, item_code, item_name, generic_name, dosage_form, strength, uom,
+         drug_category_code, route_code, supplier_id, manufacturer_name, status,
          reorder_level, current_stock, unit_price, is_active
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true)
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
        RETURNING *`,
       [
         id,
@@ -43,9 +76,17 @@ export class PharmacyOpsRepository {
         dto.name.trim(),
         dto.genericName || null,
         dosageForm,
+        dto.strength || null,
+        (dto.uom || 'PCS').toUpperCase(),
+        dto.drugCategoryCode?.toUpperCase() || null,
+        (dto.routeCode || 'ORAL').toUpperCase(),
+        dto.supplierId || null,
+        dto.manufacturerName?.trim() || null,
+        status,
         Number(dto.reorderLevel ?? 10),
         initialStock,
         Number(dto.unitPrice || 0),
+        status === 'Active',
       ],
       tenantId,
     );
@@ -64,31 +105,42 @@ export class PharmacyOpsRepository {
     return itemRes.rows[0];
   }
 
-  async updateMedicine(
-    tenantId: string,
-    id: string,
-    dto: { name?: string; genericName?: string; dosageForm?: string; unitPrice?: number; stock?: number; reorderLevel?: number; isActive?: boolean },
-  ) {
+  async updateMedicine(tenantId: string, id: string, dto: Partial<MedicineCatalogDto>) {
+    const status = dto.status ?? (dto.isActive === undefined ? undefined : dto.isActive ? 'Active' : 'Inactive');
     const res = await this.dbService.query<Record<string, unknown>>(
       `UPDATE cln_pharmacy_items
        SET item_name = COALESCE($1, item_name),
            generic_name = COALESCE($2, generic_name),
            dosage_form = COALESCE($3, dosage_form),
-           unit_price = COALESCE($4, unit_price),
-           current_stock = COALESCE($5, current_stock),
-           reorder_level = COALESCE($6, reorder_level),
-           is_active = COALESCE($7, is_active),
+           strength = COALESCE($4, strength),
+           uom = COALESCE($5, uom),
+           drug_category_code = COALESCE($6, drug_category_code),
+           route_code = COALESCE($7, route_code),
+           supplier_id = COALESCE($8, supplier_id),
+           manufacturer_name = COALESCE($9, manufacturer_name),
+           status = COALESCE($10, status),
+           unit_price = COALESCE($11, unit_price),
+           current_stock = COALESCE($12, current_stock),
+           reorder_level = COALESCE($13, reorder_level),
+           is_active = COALESCE($14, is_active),
            updated_at = NOW()
-       WHERE tenant_id = $8 AND id = $9
+       WHERE tenant_id = $15 AND id = $16
        RETURNING *`,
       [
         dto.name?.trim() ?? null,
         dto.genericName ?? null,
         dto.dosageForm ? dto.dosageForm.toUpperCase() : null,
+        dto.strength ?? null,
+        dto.uom ? dto.uom.toUpperCase() : null,
+        dto.drugCategoryCode ? dto.drugCategoryCode.toUpperCase() : null,
+        dto.routeCode ? dto.routeCode.toUpperCase() : null,
+        dto.supplierId || null,
+        dto.manufacturerName?.trim() ?? null,
+        status ?? null,
         dto.unitPrice ?? null,
         dto.stock ?? null,
         dto.reorderLevel ?? null,
-        dto.isActive ?? null,
+        status ? status === 'Active' : dto.isActive ?? null,
         tenantId,
         id,
       ],
@@ -100,7 +152,7 @@ export class PharmacyOpsRepository {
 
   async deleteMedicine(tenantId: string, id: string): Promise<{ deleted: boolean; id: string }> {
     const res = await this.dbService.query(
-      `UPDATE cln_pharmacy_items SET is_active = false, updated_at = NOW() WHERE tenant_id = $1 AND id = $2`,
+      `UPDATE cln_pharmacy_items SET is_active = false, status = 'Inactive', updated_at = NOW() WHERE tenant_id = $1 AND id = $2`,
       [tenantId, id],
       tenantId,
     );
@@ -158,40 +210,60 @@ export class PharmacyOpsRepository {
     return { itemId: item.id, dispensedQuantity: qty, remainingStock };
   }
 
-  async createSupplier(
-    tenantId: string,
-    dto: { name: string; category?: string; contactPerson?: string; email: string; phone: string; isActive?: boolean },
-  ) {
+  async createSupplier(tenantId: string, dto: SupplierCatalogDto) {
+    const dup = await this.dbService.query<{ id: string }>(
+      `SELECT id FROM his_healthcare_suppliers WHERE tenant_id = $1 AND LOWER(company_name) = LOWER($2) AND blacklist_status <> 'DELETED' LIMIT 1`,
+      [tenantId, dto.name.trim()],
+      tenantId,
+    );
+    if (dup.rows[0]) throw new ConflictException(`Supplier '${dto.name}' already exists`);
+
     const id = `sup_${crypto.randomBytes(8).toString('hex')}`;
     const vendorCode = `VND-${Date.now().toString().slice(-6)}`;
+    const categoryCode = (dto.categoryCode || dto.category || 'PHARMACEUTICALS').trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_');
+    const status = dto.status || (dto.isActive === false ? 'Inactive' : 'Active');
     const res = await this.dbService.query<Record<string, unknown>>(
       `INSERT INTO his_healthcare_suppliers (
-         id, tenant_id, vendor_code, company_name, category, contact_person, email, phone, gstin, is_active
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'PENDING-GSTIN', $9)
+         id, tenant_id, vendor_code, company_name, category, category_code, contact_person, email, phone,
+         address, city, country, contract_date, drug_license_number, status, gstin, is_active
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
        RETURNING *`,
-      [id, tenantId, vendorCode, dto.name.trim(), (dto.category || 'PHARMACEUTICALS').toUpperCase(), dto.contactPerson || dto.name, dto.email, dto.phone, dto.isActive ?? true],
+      [
+        id, tenantId, vendorCode, dto.name.trim(), (dto.category || categoryCode).toUpperCase(), categoryCode,
+        dto.contactPerson || dto.name, dto.email, dto.phone,
+        dto.address || null, dto.city || null, dto.country || null, dto.contractDate || null,
+        dto.drugLicenseNumber || null, status, dto.gstin || 'PENDING-GSTIN', status === 'Active',
+      ],
       tenantId,
     );
     return res.rows[0];
   }
 
-  async updateSupplier(
-    tenantId: string,
-    id: string,
-    dto: { name?: string; category?: string; contactPerson?: string; email?: string; phone?: string; isActive?: boolean },
-  ) {
+  async updateSupplier(tenantId: string, id: string, dto: Partial<SupplierCatalogDto>) {
+    const status = dto.status ?? (dto.isActive === undefined ? undefined : dto.isActive ? 'Active' : 'Inactive');
+    const categoryCode = dto.categoryCode || (dto.category ? dto.category.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_') : undefined);
     const res = await this.dbService.query<Record<string, unknown>>(
       `UPDATE his_healthcare_suppliers
        SET company_name = COALESCE($1, company_name),
            category = COALESCE($2, category),
-           contact_person = COALESCE($3, contact_person),
-           email = COALESCE($4, email),
-           phone = COALESCE($5, phone),
-           is_active = COALESCE($6, is_active),
+           category_code = COALESCE($3, category_code),
+           contact_person = COALESCE($4, contact_person),
+           email = COALESCE($5, email),
+           phone = COALESCE($6, phone),
+           address = COALESCE($7, address),
+           city = COALESCE($8, city),
+           country = COALESCE($9, country),
+           contract_date = COALESCE($10, contract_date),
+           status = COALESCE($11, status),
+           is_active = COALESCE($12, is_active),
            updated_at = NOW()
-       WHERE tenant_id = $7 AND id = $8
+       WHERE tenant_id = $13 AND id = $14
        RETURNING *`,
-      [dto.name ?? null, dto.category ?? null, dto.contactPerson ?? null, dto.email ?? null, dto.phone ?? null, dto.isActive ?? null, tenantId, id],
+      [
+        dto.name?.trim() ?? null, dto.category ?? null, categoryCode ?? null, dto.contactPerson ?? null,
+        dto.email ?? null, dto.phone ?? null, dto.address ?? null, dto.city ?? null, dto.country ?? null,
+        dto.contractDate ?? null, status ?? null, status ? status === 'Active' : dto.isActive ?? null, tenantId, id,
+      ],
       tenantId,
     );
     if (res.rows.length === 0) throw new NotFoundException(`Supplier '${id}' not found`);
@@ -200,7 +272,7 @@ export class PharmacyOpsRepository {
 
   async deleteSupplier(tenantId: string, id: string) {
     const res = await this.dbService.query(
-      `UPDATE his_healthcare_suppliers SET blacklist_status = 'DELETED', is_active = false, updated_at = NOW() WHERE tenant_id = $1 AND id = $2`,
+      `UPDATE his_healthcare_suppliers SET blacklist_status = 'DELETED', status = 'Inactive', is_active = false, updated_at = NOW() WHERE tenant_id = $1 AND id = $2`,
       [tenantId, id],
       tenantId,
     );

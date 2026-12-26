@@ -31,16 +31,17 @@ import {
 } from "@elovira/ui";
 import { formatCategoryLabel } from "@/lib/display-labels";
 import {
-  MEDICINE_CATEGORIES,
   useCreateMedicine,
   useDeleteMedicine,
   usePharmacyInventory,
   useUpdateMedicine,
   type PharmacyItem,
 } from "@/lib/hooks/use-pharmacy";
+import { mergeCurrentOption, useDosageFormOptions } from "@/lib/hooks/use-master-options";
 
 export const PharmacistMedicinesList: React.FC = () => {
   const { data: medicines = [], isLoading } = usePharmacyInventory();
+  const { options: dosageMasterOpts } = useDosageFormOptions();
   const createMed = useCreateMedicine();
   const updateMed = useUpdateMedicine();
   const deleteMed = useDeleteMedicine();
@@ -52,7 +53,9 @@ export const PharmacistMedicinesList: React.FC = () => {
 
   const [name, setName] = useState("");
   const [genericName, setGenericName] = useState("");
-  const [category, setCategory] = useState("Tablet");
+  const [category, setCategory] = useState("");
+  const resolvedCategory = category || dosageMasterOpts[0]?.value || "Tablet";
+  const categoryOptions = mergeCurrentOption(dosageMasterOpts, resolvedCategory);
   const [stock, setStock] = useState("0");
   const [unitPrice, setUnitPrice] = useState("0");
   const [reorderLevel, setReorderLevel] = useState("10");
@@ -175,7 +178,7 @@ export const PharmacistMedicinesList: React.FC = () => {
             <SelectTrigger className="w-40 h-8 text-xs rounded-xs"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="All">All Categories</SelectItem>
-              {MEDICINE_CATEGORIES.map((c) => (<SelectItem key={c} value={c}>{c}</SelectItem>))}
+              {dosageMasterOpts.map((c) => (<SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>))}
             </SelectContent>
           </Select>
         </div>
@@ -237,9 +240,9 @@ export const PharmacistMedicinesList: React.FC = () => {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label>Category</Label>
-                <Select value={category} onValueChange={setCategory}>
+                <Select value={resolvedCategory} onValueChange={setCategory}>
                   <SelectTrigger className="h-8 text-xs mt-1"><SelectValue /></SelectTrigger>
-                  <SelectContent>{MEDICINE_CATEGORIES.map((c) => (<SelectItem key={c} value={c}>{c}</SelectItem>))}</SelectContent>
+                  <SelectContent>{categoryOptions.map((c) => (<SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>))}</SelectContent>
                 </Select>
               </div>
               <div>

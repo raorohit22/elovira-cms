@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Put } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { RequestContext } from '../../../../common/context/request-context';
-import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
+import { RequireAnyPermission, RequirePermissions } from '../../../../common/decorators/require-permissions.decorator';
 import { AssetDto, StaffDto } from '../../repositories/hrm-assets.repository';
 import { StaffService } from './staff.service';
 
@@ -47,26 +47,26 @@ export class DepartmentsController {
   constructor(private readonly staffService: StaffService) {}
 
   @Get()
-  @RequirePermissions('clinic:staff:read')
+  @RequireAnyPermission('masters.healthcare.read', 'clinic:staff:read')
   @ApiOperation({ summary: 'List clinic departments' })
   async list() {
     return this.staffService.listDepartments(RequestContext.getTenantId() || 'system');
   }
 
   @Post()
-  @RequirePermissions('clinic:staff:write')
-  async create(@Body() body: { name: string; description?: string; status?: string }) {
+  @RequireAnyPermission('masters.healthcare.write', 'clinic:staff:write')
+  async create(@Body() body: { code?: string; name: string; description?: string; status?: string }) {
     return this.staffService.createDepartment(RequestContext.getTenantId() || 'system', body);
   }
 
   @Patch(':id')
-  @RequirePermissions('clinic:staff:write')
-  async update(@Param('id') id: string, @Body() body: { name?: string; description?: string; status?: string }) {
+  @RequireAnyPermission('masters.healthcare.write', 'clinic:staff:write')
+  async update(@Param('id') id: string, @Body() body: { code?: string; name?: string; description?: string; status?: string }) {
     return this.staffService.updateDepartment(RequestContext.getTenantId() || 'system', id, body);
   }
 
   @Delete(':id')
-  @RequirePermissions('clinic:staff:write')
+  @RequireAnyPermission('masters.healthcare.write', 'clinic:staff:write')
   async remove(@Param('id') id: string) {
     return this.staffService.deleteDepartment(RequestContext.getTenantId() || 'system', id);
   }
@@ -148,7 +148,7 @@ export class ExpensesController {
   }
 
   @Get('categories')
-  @RequirePermissions('clinic:staff:read')
+  @RequireAnyPermission('masters.financial.read', 'clinic:staff:read')
   @ApiOperation({ summary: 'List expense categories' })
   async categories() {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -156,15 +156,15 @@ export class ExpensesController {
   }
 
   @Post('categories')
-  @RequirePermissions('clinic:staff:write')
+  @RequireAnyPermission('masters.financial.write', 'clinic:staff:write')
   @ApiOperation({ summary: 'Create or update an expense category' })
-  async saveCategory(@Body() body: { id?: string; name: string; status?: 'Active' | 'Inactive' }) {
+  async saveCategory(@Body() body: { id?: string; code?: string; name: string; status?: 'Active' | 'Inactive' }) {
     const tenantId = RequestContext.getTenantId() || 'system';
     return this.staffService.saveExpenseCategory(tenantId, body);
   }
 
   @Delete('categories/:id')
-  @RequirePermissions('clinic:staff:write')
+  @RequireAnyPermission('masters.financial.write', 'clinic:staff:write')
   @ApiOperation({ summary: 'Delete an expense category' })
   async removeCategory(@Param('id') id: string) {
     const tenantId = RequestContext.getTenantId() || 'system';
@@ -179,25 +179,25 @@ export class HrmOperationsController {
   constructor(private readonly staffService: StaffService) {}
 
   @Get('designation')
-  @RequirePermissions('clinic:staff:read')
+  @RequireAnyPermission('masters.healthcare.read', 'clinic:staff:read')
   designations() {
     return this.staffService.listDesignations(RequestContext.getTenantId() || 'system');
   }
 
   @Post('designation')
-  @RequirePermissions('clinic:staff:write')
-  createDesignation(@Body() body: { name: string; department: string; type?: string; description?: string; status?: string }) {
+  @RequireAnyPermission('masters.healthcare.write', 'clinic:staff:write')
+  createDesignation(@Body() body: { code?: string; name: string; department: string; type?: string; description?: string; status?: string }) {
     return this.staffService.createDesignation(RequestContext.getTenantId() || 'system', body);
   }
 
   @Patch('designation/:id')
-  @RequirePermissions('clinic:staff:write')
-  updateDesignation(@Param('id') id: string, @Body() body: { name?: string; department?: string; type?: string; description?: string; status?: string }) {
+  @RequireAnyPermission('masters.healthcare.write', 'clinic:staff:write')
+  updateDesignation(@Param('id') id: string, @Body() body: { code?: string; name?: string; department?: string; type?: string; description?: string; status?: string }) {
     return this.staffService.updateDesignation(RequestContext.getTenantId() || 'system', id, body);
   }
 
   @Delete('designation/:id')
-  @RequirePermissions('clinic:staff:write')
+  @RequireAnyPermission('masters.healthcare.write', 'clinic:staff:write')
   deleteDesignation(@Param('id') id: string) {
     return this.staffService.deleteDesignation(RequestContext.getTenantId() || 'system', id);
   }

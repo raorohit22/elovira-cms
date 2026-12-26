@@ -34,6 +34,7 @@ import {
 } from "@elovira/ui";
 import { usePatients } from "@/lib/hooks/use-patients";
 import { useInvoices, type Invoice } from "@/lib/hooks/use-billing";
+import { mergeCurrentOption, useInsuranceProviderOptions } from "@/lib/hooks/use-master-options";
 import type { InsuranceProvider, NewClaimFormData } from "../types/claim";
 
 export interface NewClaimModalProps {
@@ -42,16 +43,10 @@ export interface NewClaimModalProps {
   onSubmit: (data: NewClaimFormData) => Promise<void> | void;
 }
 
-const INSURER_OPTIONS = [
-  "BlueShield Health",
-  "MediCare Plus",
-  "SecureLife Insurance",
-];
-
 const EMPTY_FORM: NewClaimFormData = {
   patientId: "",
   relatedInvoice: "",
-  insurer: INSURER_OPTIONS[0],
+  insurer: "",
   policyNumber: "",
   amount: "",
   diagnosis: "",
@@ -64,6 +59,7 @@ export const NewClaimModal: React.FC<NewClaimModalProps> = ({
 }) => {
   const { data: patients = [] } = usePatients(1, 100);
   const { data: invoiceResp } = useInvoices(1, 100);
+  const { options: insurerMasterOpts } = useInsuranceProviderOptions();
   const invoices = useMemo<Invoice[]>(
     () =>
       Array.isArray(invoiceResp)
@@ -75,6 +71,8 @@ export const NewClaimModal: React.FC<NewClaimModalProps> = ({
   const [formData, setFormData] = useState<NewClaimFormData>(EMPTY_FORM);
   const resolvedPatientId = formData.patientId || patients[0]?.id || "";
   const resolvedInvoiceId = formData.relatedInvoice || invoices[0]?.id || "";
+  const resolvedInsurer = formData.insurer || insurerMasterOpts[0]?.value || "";
+  const insurerOptions = mergeCurrentOption(insurerMasterOpts, resolvedInsurer);
 
   const filteredInvoices = useMemo(
     () =>
@@ -91,6 +89,7 @@ export const NewClaimModal: React.FC<NewClaimModalProps> = ({
       ...formData,
       patientId: resolvedPatientId,
       relatedInvoice: resolvedInvoiceId,
+      insurer: resolvedInsurer,
     });
     onOpenChange(false);
     setFormData(EMPTY_FORM);
@@ -163,7 +162,7 @@ export const NewClaimModal: React.FC<NewClaimModalProps> = ({
               Insurance Provider <span className="text-rose-500">*</span>
             </Label>
             <Select
-              value={formData.insurer}
+              value={resolvedInsurer}
               onValueChange={(val) =>
                 setFormData((prev) => ({ ...prev, insurer: val as InsuranceProvider }))
               }
@@ -172,9 +171,9 @@ export const NewClaimModal: React.FC<NewClaimModalProps> = ({
                 <SelectValue placeholder="Select Provider" />
               </SelectTrigger>
               <SelectContent className="rounded-xs">
-                {INSURER_OPTIONS.map((provider) => (
-                  <SelectItem key={provider} value={provider}>
-                    {provider}
+                {insurerOptions.map((provider) => (
+                  <SelectItem key={provider.value} value={provider.value}>
+                    {provider.label}
                   </SelectItem>
                 ))}
               </SelectContent>

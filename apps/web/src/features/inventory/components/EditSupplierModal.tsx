@@ -26,6 +26,7 @@ import {
   Label,
 } from "@elovira/ui";
 import type { Supplier, SupplierStatus } from "../types/inventory";
+import { mergeCurrentOption, useSupplierCategoryOptions } from "@/lib/hooks/use-master-options";
 
 export interface EditSupplierModalProps {
   isOpen: boolean;
@@ -85,8 +86,10 @@ const EditSupplierForm: React.FC<EditSupplierFormProps> = ({
   onClose,
   onSave,
 }) => {
+  const { options: supplierCategoryOpts } = useSupplierCategoryOptions();
   const [name, setName] = useState(supplier.name);
   const [category, setCategory] = useState(supplier.category);
+  const categoryOptions = mergeCurrentOption(supplierCategoryOpts, category);
   const [phone, setPhone] = useState(supplier.phone);
   const [email, setEmail] = useState(supplier.email);
   const [contactPerson, setContactPerson] = useState(supplier.contactPerson || "");
@@ -152,19 +155,11 @@ const EditSupplierForm: React.FC<EditSupplierFormProps> = ({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="z-[1100]">
-                <SelectItem value="Pharmaceutical Distributor">
-                  Pharmaceutical Distributor
-                </SelectItem>
-                <SelectItem value="Manufacturer">Manufacturer</SelectItem>
-                <SelectItem value="Generic Medicine Supplier">
-                  Generic Medicine Supplier
-                </SelectItem>
-                <SelectItem value="Consumables & Devices">
-                  Consumables & Devices
-                </SelectItem>
-                <SelectItem value="Injectables & Vaccines">
-                  Injectables & Vaccines
-                </SelectItem>
+                {categoryOptions.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

@@ -44,6 +44,14 @@ import {
   SelectValue,
 } from "@elovira/ui";
 import type { Doctor, DoctorSpecialization } from "../types/doctor";
+import {
+  mergeCurrentOption,
+  useBloodGroupOptions,
+  useDepartmentOptions,
+  useQualificationOptions,
+  useSpecializationOptions,
+} from "@/lib/hooks/use-master-options";
+import { useGeographicCities, useGeographicCountries } from "@/lib/hooks/use-geographic";
 
 export interface DoctorFormProps {
   initialDoctor?: Partial<Doctor>;
@@ -96,6 +104,28 @@ export const DoctorForm: React.FC<DoctorFormProps> = ({
   const [country, setCountry] = useState("");
   const [city, setCity] = useState("");
   const [avatar, setAvatar] = useState(initialDoctor?.avatar || "");
+
+  const { options: departmentMasterOpts } = useDepartmentOptions();
+  const { options: specializationMasterOpts } = useSpecializationOptions();
+  const { options: qualificationMasterOpts } = useQualificationOptions();
+  const { options: bloodGroupMasterOpts } = useBloodGroupOptions();
+  const { data: countriesMaster = [] } = useGeographicCountries();
+  const { data: citiesMaster = [] } = useGeographicCities();
+
+  const departmentOptions = mergeCurrentOption(departmentMasterOpts, department);
+  const specializationOptions = mergeCurrentOption(specializationMasterOpts, specialization);
+  const qualificationOptions = mergeCurrentOption(qualificationMasterOpts, qualification);
+  const bloodGroupOptions = mergeCurrentOption(bloodGroupMasterOpts, bloodGroup);
+  const countryOptions = mergeCurrentOption(
+    countriesMaster.filter((c) => c.status === "Active").map((c) => ({ value: c.name, label: c.name })),
+    country,
+  );
+  const cityOptions = mergeCurrentOption(
+    citiesMaster
+      .filter((ct) => ct.status === "Active" && (!country || ct.countryName === country || ct.countryCode === country))
+      .map((ct) => ({ value: ct.name, label: ct.name })),
+    city,
+  );
 
   const handleDobChange = (date?: Date) => {
     setDobDate(date);
@@ -299,13 +329,11 @@ export const DoctorForm: React.FC<DoctorFormProps> = ({
                     <SelectValue placeholder="Select Department" />
                   </SelectTrigger>
                   <SelectContent className="rounded-sm shadow-sm">
-                    <SelectItem value="Cardiology">Cardiology</SelectItem>
-                    <SelectItem value="Orthopedics">Orthopedics</SelectItem>
-                    <SelectItem value="Pediatrics">Pediatrics</SelectItem>
-                    <SelectItem value="Gynecology">Gynecology</SelectItem>
-                    <SelectItem value="Psychiatry">Psychiatry</SelectItem>
-                    <SelectItem value="Neurology">Neurology</SelectItem>
-                    <SelectItem value="General Medicine">General Medicine</SelectItem>
+                    {departmentOptions.map((dept) => (
+                      <SelectItem key={dept.value} value={dept.value}>
+                        {dept.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -322,12 +350,11 @@ export const DoctorForm: React.FC<DoctorFormProps> = ({
                     <SelectValue placeholder="Select Specialization" />
                   </SelectTrigger>
                   <SelectContent className="rounded-sm shadow-sm">
-                    <SelectItem value="Cardiologist">Cardiologist</SelectItem>
-                    <SelectItem value="Orthopedic Surgeon">Orthopedic Surgeon</SelectItem>
-                    <SelectItem value="Pediatrician">Pediatrician</SelectItem>
-                    <SelectItem value="Gynecologist">Gynecologist</SelectItem>
-                    <SelectItem value="Psychiatrist">Psychiatrist</SelectItem>
-                    <SelectItem value="Neurologist">Neurologist</SelectItem>
+                    {specializationOptions.map((spec) => (
+                      <SelectItem key={spec.value} value={spec.value}>
+                        {spec.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -336,12 +363,27 @@ export const DoctorForm: React.FC<DoctorFormProps> = ({
                 <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Qualifications
                 </Label>
-                <Input
-                  value={qualification}
-                  onChange={(e) => setQualification(e.target.value)}
-                  placeholder="e.g. MBBS, M.D, Fellowship"
-                  className="mt-1.5 rounded-sm"
-                />
+                {qualificationOptions.length > 0 ? (
+                  <Select value={qualification} onValueChange={setQualification}>
+                    <SelectTrigger className="mt-1.5 w-full h-9 rounded-sm border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm shadow-xs">
+                      <SelectValue placeholder="Select Qualification" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-sm shadow-sm">
+                      {qualificationOptions.map((qual) => (
+                        <SelectItem key={qual.value} value={qual.value}>
+                          {qual.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input
+                    value={qualification}
+                    onChange={(e) => setQualification(e.target.value)}
+                    placeholder="e.g. MBBS, M.D, Fellowship"
+                    className="mt-1.5 rounded-sm"
+                  />
+                )}
               </div>
 
               <div>
@@ -378,14 +420,11 @@ export const DoctorForm: React.FC<DoctorFormProps> = ({
                     <SelectValue placeholder="Select Blood Group" />
                   </SelectTrigger>
                   <SelectContent className="rounded-sm shadow-sm">
-                    <SelectItem value="O +ve">O +ve</SelectItem>
-                    <SelectItem value="O -ve">O -ve</SelectItem>
-                    <SelectItem value="A +ve">A +ve</SelectItem>
-                    <SelectItem value="A -ve">A -ve</SelectItem>
-                    <SelectItem value="B +ve">B +ve</SelectItem>
-                    <SelectItem value="B -ve">B -ve</SelectItem>
-                    <SelectItem value="AB +ve">AB +ve</SelectItem>
-                    <SelectItem value="AB -ve">AB -ve</SelectItem>
+                    {bloodGroupOptions.map((bg) => (
+                      <SelectItem key={bg.value} value={bg.value}>
+                        {bg.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -528,22 +567,52 @@ export const DoctorForm: React.FC<DoctorFormProps> = ({
                 <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Country
                 </Label>
-                <Input
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  className="mt-1.5 rounded-sm"
-                />
+                {countryOptions.length > 0 ? (
+                  <Select value={country} onValueChange={(v) => { setCountry(v); setCity(""); }}>
+                    <SelectTrigger className="mt-1.5 w-full h-9 rounded-sm border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm shadow-xs">
+                      <SelectValue placeholder="Select Country" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-sm shadow-sm">
+                      {countryOptions.map((c) => (
+                        <SelectItem key={c.value} value={c.value}>
+                          {c.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    className="mt-1.5 rounded-sm"
+                  />
+                )}
               </div>
 
               <div>
                 <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   City
                 </Label>
-                <Input
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="mt-1.5 rounded-sm"
-                />
+                {cityOptions.length > 0 ? (
+                  <Select value={city} onValueChange={setCity}>
+                    <SelectTrigger className="mt-1.5 w-full h-9 rounded-sm border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm shadow-xs">
+                      <SelectValue placeholder="Select City" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-sm shadow-sm">
+                      {cityOptions.map((ct) => (
+                        <SelectItem key={ct.value} value={ct.value}>
+                          {ct.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    className="mt-1.5 rounded-sm"
+                  />
+                )}
               </div>
             </div>
           </div>

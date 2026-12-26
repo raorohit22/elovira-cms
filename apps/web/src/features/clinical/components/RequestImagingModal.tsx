@@ -19,6 +19,7 @@ import {
 } from "@elovira/ui";
 import { useDoctors } from "@/lib/hooks/use-doctors";
 import { usePatients } from "@/lib/hooks/use-patients";
+import { mergeCurrentOption, useImagingModalityOptions } from "@/lib/hooks/use-master-options";
 import type { ImagingModality, LabTestPriority } from "../types/clinical";
 
 export interface CreateRadiologyOrderInput {
@@ -44,10 +45,13 @@ export const RequestImagingModal: React.FC<RequestImagingModalProps> = ({
 }) => {
   const { data: patients = [] } = usePatients();
   const { data: doctors = [] } = useDoctors();
+  const { options: modalityMasterOpts } = useImagingModalityOptions();
 
   const [patientId, setPatientId] = useState("");
   const [doctorId, setDoctorId] = useState("");
-  const [modality, setModality] = useState<ImagingModality>("X-Ray");
+  const [modality, setModality] = useState<ImagingModality>("" as ImagingModality);
+  const resolvedModality = (modality || modalityMasterOpts[0]?.value || "X-Ray") as ImagingModality;
+  const modalityOptions = mergeCurrentOption(modalityMasterOpts, resolvedModality);
   const [bodyArea, setBodyArea] = useState("");
   const [priority, setPriority] = useState<LabTestPriority>("Routine");
   const [indication, setIndication] = useState("");
@@ -63,7 +67,7 @@ export const RequestImagingModal: React.FC<RequestImagingModalProps> = ({
       patientId: resolvedPatientId,
       orderingPhysicianId: selectedDoc?.id,
       orderingPhysicianName: selectedDoc ? `Dr. ${selectedDoc.firstName} ${selectedDoc.lastName}` : "Attending Physician",
-      modality,
+      modality: resolvedModality,
       bodyPartExamined: bodyArea.trim(),
       urgency: priority,
       clinicalHistory: indication.trim(),
@@ -102,13 +106,14 @@ export const RequestImagingModal: React.FC<RequestImagingModalProps> = ({
           </div>
           <div>
             <Label className="text-xs font-medium block mb-1">Modality *</Label>
-            <Select value={modality} onValueChange={(v) => setModality(v as ImagingModality)}>
-              <SelectTrigger className="w-full h-9 text-xs"><SelectValue /></SelectTrigger>
+            <Select value={resolvedModality} onValueChange={(v) => setModality(v as ImagingModality)}>
+              <SelectTrigger className="w-full h-9 text-xs"><SelectValue placeholder="Select Modality" /></SelectTrigger>
               <SelectContent className="z-[1100]">
-                <SelectItem value="X-Ray">X-Ray</SelectItem>
-                <SelectItem value="MRI">MRI</SelectItem>
-                <SelectItem value="CT Scan">CT Scan</SelectItem>
-                <SelectItem value="Ultrasound">Ultrasound</SelectItem>
+                {modalityOptions.map((mod) => (
+                  <SelectItem key={mod.value} value={mod.value}>
+                    {mod.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

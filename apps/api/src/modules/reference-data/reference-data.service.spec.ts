@@ -57,4 +57,39 @@ describe('ReferenceDataService (Module 22)', () => {
     expect(listA.length).toBe(1);
     expect(listB.length).toBe(0);
   });
+
+  it('prevents duplicate item labels within the same table and shares system global defaults', async () => {
+    await service.createTable('system', {
+      code: 'BLOOD_GROUPS',
+      name: 'Blood Groups',
+      isGlobalShared: true,
+    });
+    await service.upsertItem('system', 'BLOOD_GROUPS', {
+      code: 'O_POS',
+      label: 'O+',
+      isGlobalShared: true,
+    });
+
+    const tenantView = await service.getItems(tenantA, 'BLOOD_GROUPS');
+    expect(tenantView).toHaveLength(1);
+    expect(tenantView[0].code).toBe('O_POS');
+
+    await expect(
+      service.upsertItem(tenantA, 'BLOOD_GROUPS', {
+        code: 'O_PLUS_DUP',
+        label: 'o+',
+      }),
+    ).rejects.toThrow();
+
+    await expect(service.deleteItem(tenantA, 'BLOOD_GROUPS', 'O_POS')).rejects.toThrow();
+  });
+
+  it('supports lifecycle status transitions on tenant-owned items', async () => {
+    await service.upsertItem(tenantA, 'CUSTOM_CODES', { code: 'ALPHA', label: 'Alpha Value' });
+    const archived = await service.setItemStatus(tenantA, 'CUSTOM_CODES', 'ALPHA', 'Archived');
+    expect(archived.status).toBe('Archived');
+    expect(archived.isActive).toBe(false);
+    const deleted = await service.deleteItem(tenantA, 'CUSTOM_CODES', 'ALPHA');
+    expect(deleted.deleted).toBe(true);
+  });
 });

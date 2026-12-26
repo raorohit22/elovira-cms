@@ -17,6 +17,7 @@ import {
   Label,
 } from "@elovira/ui";
 import type { ExpenseCategory, ExpenseFormData, ExpenseStatus, PaymentMethod } from "../types/expense";
+import { mergeCurrentOption, usePaymentMethodOptions } from "@/lib/hooks/use-master-options";
 
 export interface StaffOption {
   id: string;
@@ -39,16 +40,22 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
   onClose,
   onAdd,
 }) => {
+  const { options: paymentMethodMasterOpts } = usePaymentMethodOptions();
   const [expenseName, setExpenseName] = useState("");
   const [category, setCategory] = useState("");
   const [amount, setAmount] = useState<number | "">("");
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [purchasedById, setPurchasedById] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("Bank Transfer");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("" as PaymentMethod);
   const [status, setStatus] = useState<ExpenseStatus>("Approved");
 
   const resolvedCategory = category || categories[0]?.name || "";
   const resolvedPurchasedById = purchasedById || staffOptions[0]?.id || "";
+  const resolvedPaymentMethod = (paymentMethod || paymentMethodMasterOpts[0]?.label || "") as PaymentMethod;
+  const paymentMethodOptions = mergeCurrentOption(
+    paymentMethodMasterOpts.map((p) => ({ value: p.label, label: p.label })),
+    resolvedPaymentMethod,
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,7 +67,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
       amount: Number(amount) || 0,
       date,
       purchasedById: resolvedPurchasedById || "staff_system",
-      paymentMethod,
+      paymentMethod: resolvedPaymentMethod || ("Cash" as PaymentMethod),
       status,
     });
     setExpenseName("");
@@ -107,13 +114,12 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
 
           <div className="space-y-1.5">
             <Label className="block text-xs font-medium text-slate-700 dark:text-slate-300">Payment Method *</Label>
-            <Select value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as PaymentMethod)}>
-              <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+            <Select value={resolvedPaymentMethod} onValueChange={(v) => setPaymentMethod(v as PaymentMethod)}>
+              <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select Method" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
-                <SelectItem value="Debit Card">Debit Card</SelectItem>
-                <SelectItem value="Cash">Cash</SelectItem>
-                <SelectItem value="Cheque">Cheque</SelectItem>
+                {paymentMethodOptions.map((pm) => (
+                  <SelectItem key={pm.value} value={pm.value}>{pm.label}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

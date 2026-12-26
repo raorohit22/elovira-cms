@@ -25,7 +25,7 @@ import {
   Label,
 } from "@elovira/ui";
 import type { ServiceFormData, ServiceStatus } from "../types/service";
-import { DEPARTMENTS } from "../types/service";
+import { mergeCurrentOption, useDepartmentOptions } from "@/lib/hooks/use-master-options";
 
 export interface AddServiceModalProps {
   isOpen: boolean;
@@ -38,25 +38,28 @@ export const AddServiceModal: React.FC<AddServiceModalProps> = ({
   onClose,
   onAdd,
 }) => {
+  const { options: deptMasterOpts } = useDepartmentOptions();
   const [name, setName] = useState("");
-  const [department, setDepartment] = useState<string>("General Medicine");
+  const [department, setDepartment] = useState<string>("");
+  const resolvedDepartment = department || deptMasterOpts[0]?.value || "";
+  const departmentOptions = mergeCurrentOption(deptMasterOpts, resolvedDepartment);
   const [price, setPrice] = useState<string>("");
   const [status, setStatus] = useState<ServiceStatus>("Active");
 
   const resetForm = () => {
     setName("");
-    setDepartment("General Medicine");
+    setDepartment("");
     setPrice("");
     setStatus("Active");
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !department || !price) return;
+    if (!name.trim() || !resolvedDepartment || !price) return;
 
     onAdd({
       name: name.trim(),
-      department,
+      department: resolvedDepartment,
       price: parseFloat(price) || 0,
       status,
     });
@@ -97,14 +100,14 @@ export const AddServiceModal: React.FC<AddServiceModalProps> = ({
             <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Department <span className="text-rose-500">*</span>
             </Label>
-            <Select value={department} onValueChange={setDepartment}>
+            <Select value={resolvedDepartment} onValueChange={setDepartment}>
               <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                 <SelectValue placeholder="Select Department" />
               </SelectTrigger>
               <SelectContent className="z-[1100]">
-                {DEPARTMENTS.map((dept) => (
-                  <SelectItem key={dept} value={dept}>
-                    {dept}
+                {departmentOptions.map((dept) => (
+                  <SelectItem key={dept.value} value={dept.value}>
+                    {dept.label}
                   </SelectItem>
                 ))}
               </SelectContent>

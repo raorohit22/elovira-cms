@@ -61,12 +61,23 @@ const CountryForm: React.FC<Omit<CountryModalProps, "open">> = ({
   const isEditing = Boolean(country);
   const [code, setCode] = useState(country?.code ?? "");
   const [name, setName] = useState(country?.name ?? "");
+  const [isoAlpha3, setIsoAlpha3] = useState(country?.isoAlpha3 ?? "");
+  const [phoneCode, setPhoneCode] = useState(country?.phoneCode ?? "");
   const [status, setStatus] = useState<GeographicStatus>(country?.status ?? "Active");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !code.trim()) return;
-    onSave({ code: code.trim().toUpperCase(), name: name.trim(), status }, country?.id);
+    onSave(
+      {
+        code: code.trim().toUpperCase(),
+        name: name.trim(),
+        isoAlpha3: isoAlpha3.trim().toUpperCase() || undefined,
+        phoneCode: phoneCode.trim() || undefined,
+        status,
+      },
+      country?.id,
+    );
     onOpenChange(false);
   };
 
@@ -85,19 +96,45 @@ const CountryForm: React.FC<Omit<CountryModalProps, "open">> = ({
             />
           </div>
 
-          <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              Country Code <span className="text-rose-500">*</span>
-            </Label>
-            <Input
-              required
-              maxLength={4}
-              value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase())}
-              placeholder="e.g. US"
-              disabled={isEditing}
-              className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs font-mono"
-            />
+          <div className="grid grid-cols-3 gap-2">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                ISO-2 Code <span className="text-rose-500">*</span>
+              </Label>
+              <Input
+                required
+                maxLength={4}
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                placeholder="US"
+                disabled={isEditing}
+                className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs font-mono"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                ISO Alpha-3
+              </Label>
+              <Input
+                maxLength={3}
+                value={isoAlpha3}
+                onChange={(e) => setIsoAlpha3(e.target.value.toUpperCase())}
+                placeholder="USA"
+                className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs font-mono"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                Phone Code
+              </Label>
+              <Input
+                maxLength={10}
+                value={phoneCode}
+                onChange={(e) => setPhoneCode(e.target.value)}
+                placeholder="+1"
+                className="h-8 text-xs rounded-xs border-slate-200 dark:border-slate-800 shadow-xs font-mono"
+              />
+            </div>
           </div>
 
           <div className="space-y-1.5">

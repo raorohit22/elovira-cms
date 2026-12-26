@@ -29,6 +29,7 @@ import {
   Label,
 } from "@elovira/ui";
 import type { SupplierFormData, SupplierStatus } from "../types/inventory";
+import { mergeCurrentOption, useSupplierCategoryOptions } from "@/lib/hooks/use-master-options";
 
 export interface AddSupplierModalProps {
   isOpen: boolean;
@@ -41,8 +42,11 @@ export const AddSupplierModal: React.FC<AddSupplierModalProps> = ({
   onClose,
   onAdd,
 }) => {
+  const { options: supplierCategoryOpts } = useSupplierCategoryOptions();
   const [name, setName] = useState("");
-  const [category, setCategory] = useState("Pharmaceutical Distributor");
+  const [category, setCategory] = useState("");
+  const resolvedCategory = category || supplierCategoryOpts[0]?.value || "";
+  const categoryOptions = mergeCurrentOption(supplierCategoryOpts, resolvedCategory);
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [contactPerson, setContactPerson] = useState("");
@@ -55,7 +59,7 @@ export const AddSupplierModal: React.FC<AddSupplierModalProps> = ({
 
   const resetForm = () => {
     setName("");
-    setCategory("Pharmaceutical Distributor");
+    setCategory("");
     setPhone("");
     setEmail("");
     setContactPerson("");
@@ -77,7 +81,7 @@ export const AddSupplierModal: React.FC<AddSupplierModalProps> = ({
 
     onAdd({
       name: name.trim(),
-      category,
+      category: resolvedCategory,
       phone: phone.trim(),
       email: email.trim(),
       contactPerson: contactPerson.trim(),
@@ -125,24 +129,16 @@ export const AddSupplierModal: React.FC<AddSupplierModalProps> = ({
             <Label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
               Supplier Type <span className="text-rose-500">*</span>
             </Label>
-            <Select value={category} onValueChange={setCategory}>
+            <Select value={resolvedCategory} onValueChange={setCategory}>
               <SelectTrigger className="w-full h-9 text-sm rounded-sm">
-                <SelectValue />
+                <SelectValue placeholder="Select Supplier Category" />
               </SelectTrigger>
               <SelectContent className="z-[1100]">
-                <SelectItem value="Pharmaceutical Distributor">
-                  Pharmaceutical Distributor
-                </SelectItem>
-                <SelectItem value="Manufacturer">Manufacturer</SelectItem>
-                <SelectItem value="Generic Medicine Supplier">
-                  Generic Medicine Supplier
-                </SelectItem>
-                <SelectItem value="Consumables & Devices">
-                  Consumables & Devices
-                </SelectItem>
-                <SelectItem value="Injectables & Vaccines">
-                  Injectables & Vaccines
-                </SelectItem>
+                {categoryOptions.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

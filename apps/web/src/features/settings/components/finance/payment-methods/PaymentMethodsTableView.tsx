@@ -23,8 +23,9 @@ import {
   toast,
 } from "@elovira/ui";
 import { CreditCard, Edit2, MoreVertical, Plus, Trash2 } from "lucide-react";
+import type { PaymentMethodMasterItem } from "@elovira/contracts";
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
-import { useTenantSetting } from "@/lib/hooks/use-settings";
+import { useDomainMasterMutations, useMasterDomainList } from "@/lib/hooks/use-masters";
 import type { PaymentMethodItem } from "../../../types/settings";
 import { PaymentMethodModal } from "./PaymentMethodModal";
 import { formatStatusText } from "@/lib/display-labels";
@@ -32,10 +33,26 @@ import { formatStatusText } from "@/lib/display-labels";
 const columnHelper = createColumnHelper<typeof stockFeatures, PaymentMethodItem>();
 
 export const PaymentMethodsTableView: React.FC = () => {
-  const { data: methods, save } = useTenantSetting<PaymentMethodItem[]>(
-    "finance.payment_methods",
-    [],
+  const { data: domainMethods = [] } = useMasterDomainList<PaymentMethodMasterItem>(
+    "payment-methods",
+    "/masters/domain/payment-methods",
   );
+  const { create, update, remove } = useDomainMasterMutations<Record<string, unknown>>(
+    "payment-methods",
+    "/masters/domain/payment-methods",
+  );
+
+  const methods = useMemo<PaymentMethodItem[]>(
+    () =>
+      domainMethods.map((m) => ({
+        id: m.id,
+        name: m.name,
+        createdOn: m.createdOn || "—",
+        status: m.status === "Inactive" ? "Inactive" : "Active",
+      })),
+    [domainMethods],
+  );
+
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
@@ -43,35 +60,29 @@ export const PaymentMethodsTableView: React.FC = () => {
   const [editingItem, setEditingItem] = useState<PaymentMethodItem | null>(null);
   const [deletingItem, setDeletingItem] = useState<PaymentMethodItem | null>(null);
 
-  const persist = async (next: PaymentMethodItem[], msg: string) => {
+  const handleConfirmDelete = async () => {
+    if (!deletingItem) return;
     try {
-      await save(next);
-      toast.success(msg);
+      await remove.mutateAsync(deletingItem.id);
+      toast.success("Payment method deleted");
+      setDeletingItem(null);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save payment methods");
+      toast.error((err as { message?: string })?.message || "Cannot delete payment method");
     }
   };
 
-  const handleConfirmDelete = () => {
-    if (!deletingItem) return;
-    const next = methods.filter((m) => m.id !== deletingItem.id);
-    setDeletingItem(null);
-    void persist(next, "Payment method deleted");
-  };
-
-  const handleSave = (data: { name: string; status: "Active" | "Inactive" }, id?: string) => {
-    const next = id
-      ? methods.map((item) => (item.id === id ? { ...item, ...data } : item))
-      : [
-          {
-            id: `pm-${Date.now()}`,
-            name: data.name,
-            createdOn: new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(new Date()),
-            status: data.status,
-          },
-          ...methods,
-        ];
-    void persist(next, id ? "Payment method updated" : "Payment method added");
+  const handleSave = async (data: { name: string; status: "Active" | "Inactive" }, id?: string) => {
+    try {
+      if (id) {
+        await update.mutateAsync({ id, payload: { name: data.name, status: data.status } });
+        toast.success("Payment method updated");
+      } else {
+        await create.mutateAsync({ name: data.name, status: data.status });
+        toast.success("Payment method added");
+      }
+    } catch (err) {
+      toast.error((err as { message?: string })?.message || "Failed to save payment method");
+    }
   };
 
   const columns = useMemo(

@@ -10,6 +10,7 @@ import { SecuritySeederService } from './security-seeder.service';
 import { SettingsSeederService } from './settings-seeder.service';
 import { CmsWorkspaceSeederService } from './cms-workspace-seeder.service';
 import { SpecialtyClinicalSeederService } from './specialty-clinical-seeder.service';
+import { MastersSeederService } from './masters-seeder.service';
 
 @Global()
 @Module({
@@ -25,6 +26,7 @@ import { SpecialtyClinicalSeederService } from './specialty-clinical-seeder.serv
     SettingsSeederService,
     CmsWorkspaceSeederService,
     SpecialtyClinicalSeederService,
+    MastersSeederService,
   ],
   exports: [
     DatabaseService,
@@ -38,6 +40,7 @@ import { SpecialtyClinicalSeederService } from './specialty-clinical-seeder.serv
     SettingsSeederService,
     CmsWorkspaceSeederService,
     SpecialtyClinicalSeederService,
+    MastersSeederService,
   ],
 })
 export class DatabaseModule {}

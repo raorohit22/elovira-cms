@@ -204,6 +204,27 @@ export const CANONICAL_PERMISSION_CATALOG: readonly CanonicalPermissionSpec[] = 
   p('notifications.delivery.retry', 'Notifications', 'Retry failed outbound email/SMS/WhatsApp notification deliveries', { legacyKey: 'notifications:delivery:retry', sensitivity: 'RESTRICTED_IAM' }),
   p('workspace.productivity.write', 'Workspace & Support', 'Create emails, notes, kanban tasks, and announcements', { legacyKey: 'clinic:workspace:write' }),
 
+  // Master Data Management (MDM Center)
+  p('masters.registry.read', 'Master Data Center', 'Browse the centralized Masters navigation drawer and catalog index', { legacyKey: 'reference-data:read' }),
+  p('masters.registry.manage', 'Master Data Center', 'Manage custom reference tables, lookups, and MDM schema definitions', { legacyKey: 'reference-data:write' }),
+  p('masters.geographic.read', 'Master Data Center', 'View Countries, States, Cities, and Pincodes reference masters'),
+  p('masters.geographic.write', 'Master Data Center', 'Create and maintain Geographic hierarchy reference records'),
+  p('masters.healthcare.read', 'Master Data Center', 'View Medical Specialties, Qualifications, Designations, and Departments'),
+  p('masters.healthcare.write', 'Master Data Center', 'Create and maintain Healthcare workforce and credential masters'),
+  p('masters.clinical.read', 'Master Data Center', 'View ICD-10 Diagnoses, Symptoms, Allergens, Blood Groups, and Procedures Catalog'),
+  p('masters.clinical.write', 'Master Data Center', 'Create and maintain Clinical reference catalogs'),
+  p('masters.medical_catalog.read', 'Master Data Center', 'View Medicines, Drug Categories, Dosage Forms, Routes, UOMs, and Suppliers'),
+  p('masters.medical_catalog.write', 'Master Data Center', 'Create and maintain Medical and Formulary reference catalogs'),
+  p('masters.laboratory.read', 'Master Data Center', 'View Lab Tests Catalog, Test Categories, Specimen Types, Reference Ranges, and Modalities'),
+  p('masters.laboratory.write', 'Master Data Center', 'Configure Diagnostic Laboratory catalog items and reference ranges'),
+  p('masters.financial.read', 'Master Data Center', 'View Payment Methods, Expense Categories, Tax Categories, Insurance Providers, and Currencies'),
+  p('masters.financial.write', 'Master Data Center', 'Configure Financial reference masters', { sensitivity: 'FINANCIAL' }),
+  p('masters.services.read', 'Master Data Center', 'View Clinical Services, Service Categories, Packages, Consultation Types, and Cancellation Reasons'),
+  p('masters.services.write', 'Master Data Center', 'Configure Service and Scheduling catalog masters', { sensitivity: 'FINANCIAL' }),
+  p('masters.record.archive', 'Master Data Center', 'Activate, deactivate, or archive master data records'),
+  p('masters.data.import', 'Master Data Center', 'Import master data datasets via validated CSV templates'),
+  p('masters.data.export', 'Master Data Center', 'Export master data catalogs to CSV'),
+
   // IAM, Governance, Simulator & Platform
   p('iam.user.read', 'IAM Users', 'View organization users, memberships, and role assignments', { legacyKey: 'users:read', sensitivity: 'RESTRICTED_IAM' }),
   p('iam.user.write', 'IAM Users', 'Provision, edit, deactivate, or delete organization users', { legacyKey: 'users:write', sensitivity: 'RESTRICTED_IAM' }),

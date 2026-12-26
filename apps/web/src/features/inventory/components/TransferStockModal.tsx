@@ -29,7 +29,8 @@ import {
   SelectValue,
   Label,
 } from "@elovira/ui";
-import { PHARMACY_LOCATIONS, usePharmacyInventory } from "@/lib/hooks/use-pharmacy";
+import { usePharmacyInventory } from "@/lib/hooks/use-pharmacy";
+import { mergeCurrentOption, usePharmacyStoreOptions } from "@/lib/hooks/use-master-options";
 import type { StockLocation, NewTransferFormData } from "../types/inventory";
 
 export interface TransferStockModalProps {
@@ -46,10 +47,15 @@ export const TransferStockModal: React.FC<TransferStockModalProps> = ({
   onTransfer,
 }) => {
   const { data: inventory = [] } = usePharmacyInventory();
+  const { options: storeMasterOpts } = usePharmacyStoreOptions();
   const availableMedicines = propMedicines ?? inventory.map((m) => m.name);
   const [medicineName, setMedicineName] = useState(availableMedicines[0] || "");
-  const [fromLocation, setFromLocation] = useState<StockLocation>("Main Pharmacy");
-  const [toLocation, setToLocation] = useState<StockLocation>("Ward Store");
+  const [fromLocation, setFromLocation] = useState<StockLocation>("" as StockLocation);
+  const [toLocation, setToLocation] = useState<StockLocation>("" as StockLocation);
+  const resolvedFrom = (fromLocation || storeMasterOpts[0]?.value || "") as StockLocation;
+  const resolvedTo = (toLocation || storeMasterOpts[1]?.value || storeMasterOpts[0]?.value || "") as StockLocation;
+  const fromOptions = mergeCurrentOption(storeMasterOpts, resolvedFrom);
+  const toOptions = mergeCurrentOption(storeMasterOpts, resolvedTo);
   const [quantity, setQuantity] = useState<number | string>("");
   const [transferDate, setTransferDate] = useState<Date | undefined>(new Date());
   const [priority, setPriority] = useState<"Routine" | "Urgent" | "Emergency">("Routine");
@@ -59,8 +65,8 @@ export const TransferStockModal: React.FC<TransferStockModalProps> = ({
 
   const resetForm = () => {
     setMedicineName("");
-    setFromLocation("Main Pharmacy");
-    setToLocation("Ward Store");
+    setFromLocation("" as StockLocation);
+    setToLocation("" as StockLocation);
     setQuantity("");
     setTransferDate(new Date());
     setPriority("Routine");
@@ -71,7 +77,7 @@ export const TransferStockModal: React.FC<TransferStockModalProps> = ({
     e.preventDefault();
     const qtyNum = Number(quantity);
     if (!qtyNum || qtyNum <= 0) return;
-    if (fromLocation === toLocation) return;
+    if (!resolvedFrom || !resolvedTo || resolvedFrom === resolvedTo) return;
 
     const formattedDate = transferDate
       ? format(transferDate, "dd MMM yyyy")
@@ -79,8 +85,8 @@ export const TransferStockModal: React.FC<TransferStockModalProps> = ({
 
     onTransfer({
       medicineName: resolvedMedicineName,
-      fromLocation,
-      toLocation,
+      fromLocation: resolvedFrom,
+      toLocation: resolvedTo,
       quantity: qtyNum,
       date: formattedDate,
       priority,
@@ -129,16 +135,16 @@ export const TransferStockModal: React.FC<TransferStockModalProps> = ({
               From Location <span className="text-rose-500">*</span>
             </Label>
             <Select
-              value={fromLocation}
+              value={resolvedFrom}
               onValueChange={(val) => setFromLocation(val as StockLocation)}
             >
               <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                 <SelectValue placeholder="Origin" />
               </SelectTrigger>
               <SelectContent className="z-[1100]">
-                {PHARMACY_LOCATIONS.map((loc) => (
-                  <SelectItem key={loc} value={loc}>
-                    {loc}
+                {fromOptions.map((loc) => (
+                  <SelectItem key={loc.value} value={loc.value}>
+                    {loc.label}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -150,16 +156,16 @@ export const TransferStockModal: React.FC<TransferStockModalProps> = ({
               To Location <span className="text-rose-500">*</span>
             </Label>
             <Select
-              value={toLocation}
+              value={resolvedTo}
               onValueChange={(val) => setToLocation(val as StockLocation)}
             >
               <SelectTrigger className="w-full h-9 text-sm rounded-sm">
                 <SelectValue placeholder="Destination" />
               </SelectTrigger>
               <SelectContent className="z-[1100]">
-                {PHARMACY_LOCATIONS.map((loc) => (
-                  <SelectItem key={loc} value={loc}>
-                    {loc}
+                {toOptions.map((loc) => (
+                  <SelectItem key={loc.value} value={loc.value}>
+                    {loc.label}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -168,7 +174,7 @@ export const TransferStockModal: React.FC<TransferStockModalProps> = ({
         </div>
 
         {/* Location validation note if same */}
-        {fromLocation === toLocation && (
+        {resolvedFrom && resolvedFrom === resolvedTo && (
           <p className="text-xs text-rose-500 font-medium">
             Origin and destination locations must be different.
           </p>

@@ -22,6 +22,7 @@ import {
 } from '@/features/global-search/components/HeaderSearchTrigger';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { NotificationDropdown } from '@/components/common/NotificationDropdown';
+import { MastersHeaderTrigger } from '@/features/masters/components/MastersHeaderTrigger';
 import { ProfileDropdown } from '@/components/common/ProfileDropdown';
 import { resolveDefaultLandingRoute } from '@/config/route-permissions';
 import { resolveShellGeometry } from '@/features/layout-engine/layout-config';
@@ -151,6 +152,7 @@ export function Header() {
           </Button>
 
           <NotificationDropdown />
+          <MastersHeaderTrigger />
         </div>
 
         <ProfileDropdown />

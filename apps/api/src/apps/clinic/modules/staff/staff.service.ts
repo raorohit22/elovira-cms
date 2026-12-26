@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { SettingsService } from '../../../../modules/settings/settings.service';
 import { EventBusService } from '../../../../modules/events/event-bus.service';
+import { FinancialServiceMastersRepository } from '../../../../modules/masters/providers/financial-service-masters.repository';
 import { ClinicOperationsRepository } from '../../repositories/clinic-operations.repository';
 import { ClinicRepository } from '../../repositories/clinic.repository';
 import { AssetDto, HrmAssetsRepository, StaffDto } from '../../repositories/hrm-assets.repository';
@@ -22,6 +23,7 @@ export class StaffService {
     @Optional() private readonly settingsService?: SettingsService,
     @Optional() private readonly hrmAssetsRepo?: HrmAssetsRepository,
     @Optional() private readonly eventBus?: EventBusService,
+    @Optional() private readonly financialMastersRepo?: FinancialServiceMastersRepository,
   ) {}
 
   async listStaff(tenantId: string) {
@@ -47,12 +49,12 @@ export class StaffService {
     return this.operationsRepository ? this.operationsRepository.listDepartments(tenantId) : [];
   }
 
-  async createDepartment(tenantId: string, dto: { name: string; description?: string; status?: string }) {
+  async createDepartment(tenantId: string, dto: { code?: string; name: string; description?: string; status?: string }) {
     if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
     return this.hrmAssetsRepo.createDepartment(tenantId, dto);
   }
 
-  async updateDepartment(tenantId: string, id: string, dto: { name?: string; description?: string; status?: string }) {
+  async updateDepartment(tenantId: string, id: string, dto: { code?: string; name?: string; description?: string; status?: string }) {
     if (!this.hrmAssetsRepo) throw new NotFoundException('HRM repository unavailable');
     return this.hrmAssetsRepo.updateDepartment(tenantId, id, dto);
   }
@@ -226,17 +228,31 @@ export class StaffService {
   }
 
   async listExpenseCategories(tenantId: string): Promise<ExpenseCategoryEntry[]> {
+    if (this.financialMastersRepo?.isDatabaseAvailable()) {
+      const rows = await this.financialMastersRepo.listExpenseCategories(tenantId);
+      if (rows.length > 0) {
+        return rows.map((r) => ({ id: r.id, name: r.name, code: r.code, status: r.status === 'Active' ? 'Active' : 'Inactive' }));
+      }
+    }
     const stored = (await this.settingsService?.getSetting(EXPENSE_CAT_SETTING_KEY, tenantId)) as ExpenseCategoryEntry[] | null;
     return Array.isArray(stored) ? stored : [];
   }
 
   async saveExpenseCategory(
     tenantId: string,
-    dto: { id?: string; name: string; status?: 'Active' | 'Inactive' },
+    dto: { id?: string; code?: string; name: string; status?: 'Active' | 'Inactive' },
   ): Promise<ExpenseCategoryEntry> {
+    if (this.financialMastersRepo?.isDatabaseAvailable()) {
+      const saved = await this.financialMastersRepo.upsertExpenseCategory(
+        tenantId,
+        { code: dto.code, name: dto.name, status: dto.status || 'Active' },
+        dto.id,
+      );
+      return { id: saved.id, name: saved.name, code: saved.code, status: saved.status === 'Active' ? 'Active' : 'Inactive' };
+    }
     const list = await this.listExpenseCategories(tenantId);
     const id = dto.id || `cat_${Date.now().toString(36)}`;
-    const code = dto.name.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_');
+    const code = (dto.code || dto.name).trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_');
     const entry: ExpenseCategoryEntry = { id, name: dto.name.trim(), code, status: dto.status || 'Active' };
     const next = list.some((c) => c.id === id) ? list.map((c) => (c.id === id ? entry : c)) : [entry, ...list];
     await this.settingsService?.setSetting({ key: EXPENSE_CAT_SETTING_KEY, value: next }, tenantId);
@@ -244,6 +260,9 @@ export class StaffService {
   }
 
   async deleteExpenseCategory(tenantId: string, id: string) {
+    if (this.financialMastersRepo?.isDatabaseAvailable()) {
+      return this.financialMastersRepo.deleteExpenseCategory(tenantId, id);
+    }
     const list = await this.listExpenseCategories(tenantId);
     const next = list.filter((c) => c.id !== id);
     await this.settingsService?.setSetting({ key: EXPENSE_CAT_SETTING_KEY, value: next }, tenantId);
