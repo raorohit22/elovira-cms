@@ -4,7 +4,10 @@
    and strict reduced-motion / calm resting-state enforcement.
    ========================================================================== */
 
-:root {
+:root,
+.light,
+[data-theme="light"],
+[data-bs-theme="light"] {
   --elv-icon-blue-start: #3b82f6;
   --elv-icon-blue-end: #2563eb;
   --elv-icon-indigo-start: #6366f1;
@@ -13,9 +16,15 @@
   --elv-icon-teal-end: #0d9488;
   --elv-icon-ink: #1e3a8a;
   --elv-icon-ink-soft: #3b82f6;
+  --elv-icon-stroke-blue: #2563eb;
+  --elv-icon-stroke-indigo: #4f46e5;
+  --elv-icon-stroke-teal: #0d9488;
   --elv-icon-surface: #dbeafe;
   --elv-icon-surface-indigo: #e0e7ff;
   --elv-icon-paper: #ffffff;
+  --elv-icon-cutout-border: #ffffff;
+  --elv-icon-on-accent: #ffffff;
+  --elv-icon-accent-glow: #99f6e4;
 }
 
 .dark,
@@ -27,11 +36,17 @@
   --elv-icon-indigo-end: #4f46e5;
   --elv-icon-teal-start: #2dd4bf;
   --elv-icon-teal-end: #0d9488;
-  --elv-icon-ink: #e0e7ff;
+  --elv-icon-ink: #bfdbfe;
   --elv-icon-ink-soft: #93c5fd;
-  --elv-icon-surface: #172554;
-  --elv-icon-surface-indigo: #1e1b4b;
-  --elv-icon-paper: #0f172a;
+  --elv-icon-stroke-blue: #60a5fa;
+  --elv-icon-stroke-indigo: #a5b4fc;
+  --elv-icon-stroke-teal: #2dd4bf;
+  --elv-icon-surface: #1e2d5c;
+  --elv-icon-surface-indigo: #26235c;
+  --elv-icon-paper: #131c3d;
+  --elv-icon-cutout-border: #0c0d27;
+  --elv-icon-on-accent: #ffffff;
+  --elv-icon-accent-glow: #5eead4;
 }
 
 .elv-anim-icon {

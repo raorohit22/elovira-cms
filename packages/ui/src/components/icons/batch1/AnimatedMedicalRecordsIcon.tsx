@@ -38,8 +38,8 @@ export function AnimatedMedicalRecordsIcon(props: AnimatedIconProps) {
         />
         <path
           d="M10.5 12.2h6.5"
-          stroke={`url(#${ids.teal})`}
-          strokeWidth="1.45"
+          stroke="var(--elv-icon-stroke-teal, #0d9488)"
+          strokeWidth="1.5"
           strokeLinecap="round"
         />
       </g>
@@ -61,7 +61,7 @@ export function AnimatedMedicalRecordsIcon(props: AnimatedIconProps) {
       <path
         d="M16 17.5v5.2M13.4 20.1h5.2"
         className="elv-part-pulse"
-        stroke="var(--elv-icon-paper, #ffffff)"
+        stroke="var(--elv-icon-on-accent, #ffffff)"
         strokeWidth="2"
         strokeLinecap="round"
       />

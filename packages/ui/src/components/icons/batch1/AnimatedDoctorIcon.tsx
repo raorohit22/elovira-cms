@@ -58,7 +58,7 @@ export function AnimatedDoctorIcon(props: AnimatedIconProps) {
       <g className="elv-part-rock">
         <path
           d="M11.6 19.4c0 3.3 2.1 5.1 4.4 5.1 2 0 3.8-.9 4.9-2.8"
-          stroke={`url(#${ids.teal})`}
+          stroke="var(--elv-icon-stroke-teal, #0d9488)"
           strokeWidth="1.75"
           strokeLinecap="round"
         />
@@ -67,15 +67,15 @@ export function AnimatedDoctorIcon(props: AnimatedIconProps) {
           cy="20.4"
           r="2.4"
           fill={`url(#${ids.indigo})`}
-          stroke="var(--elv-icon-paper, #ffffff)"
-          strokeWidth="1.3"
+          stroke="var(--elv-icon-cutout-border, #ffffff)"
+          strokeWidth="1.35"
         />
         <circle
           cx="21.6"
           cy="20.4"
-          r="0.85"
+          r="0.95"
           className="elv-part-pulse"
-          fill="var(--elv-icon-paper, #ffffff)"
+          fill="var(--elv-icon-on-accent, #ffffff)"
         />
       </g>
     </EloviraSvgCanvas>

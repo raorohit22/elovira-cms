@@ -50,7 +50,7 @@ export function AnimatedAppointmentIcon(props: AnimatedIconProps) {
         d="M8.6 18.4l2.4 2.3 4.6-4.6"
         className="elv-part-stroke-draw"
         style={{ "--elv-dash": 18 } as CSSProperties}
-        stroke={`url(#${ids.teal})`}
+        stroke="var(--elv-icon-stroke-teal, #0d9488)"
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -63,7 +63,7 @@ export function AnimatedAppointmentIcon(props: AnimatedIconProps) {
         r="5.5"
         className="elv-part-active-halo"
         fill={`url(#${ids.indigo})`}
-        stroke="var(--elv-icon-paper, #ffffff)"
+        stroke="var(--elv-icon-cutout-border, #ffffff)"
         strokeWidth="1.5"
       />
       {/* Static reference hand + sweeping hand pivoted safely around (0,0) */}
@@ -73,10 +73,10 @@ export function AnimatedAppointmentIcon(props: AnimatedIconProps) {
           y1="0"
           x2="2.2"
           y2="1.2"
-          stroke="var(--elv-icon-paper, #ffffff)"
+          stroke="var(--elv-icon-on-accent, #ffffff)"
           strokeWidth="1.5"
           strokeLinecap="round"
-          opacity="0.85"
+          opacity="0.9"
         />
         <line
           x1="0"
@@ -84,7 +84,7 @@ export function AnimatedAppointmentIcon(props: AnimatedIconProps) {
           x2="0"
           y2="-2.9"
           className="elv-part-clock-pivot elv-part-clock-hand"
-          stroke="var(--elv-icon-paper, #ffffff)"
+          stroke="var(--elv-icon-on-accent, #ffffff)"
           strokeWidth="1.65"
           strokeLinecap="round"
         />

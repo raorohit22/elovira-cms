@@ -57,8 +57,8 @@ export function AnimatedEncounterIcon(props: AnimatedIconProps) {
         d="M9.7 15.4h2.1l1.4-2.8 1.9 5.3 1.7-4.1 1.2 1.6h4.2"
         className="elv-part-stroke-draw"
         style={{ "--elv-dash": 26 } as CSSProperties}
-        stroke={`url(#${ids.blue})`}
-        strokeWidth="1.75"
+        stroke="var(--elv-icon-stroke-blue, #2563eb)"
+        strokeWidth="1.8"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -75,7 +75,7 @@ export function AnimatedEncounterIcon(props: AnimatedIconProps) {
         cy="23"
         r="2.1"
         className="elv-part-pulse elv-part-active-halo"
-        fill={`url(#${ids.teal})`}
+        fill="var(--elv-icon-stroke-teal, #0d9488)"
       />
     </EloviraSvgCanvas>
   );

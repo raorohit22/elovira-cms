@@ -27,13 +27,13 @@ export function AnimatedMastersIcon(props: AnimatedIconProps) {
           stroke="var(--elv-icon-ink, #1e3a8a)"
           strokeWidth="1.65"
         />
-        <circle cx="9.6" cy="23.8" r="1.05" fill={`url(#${ids.indigo})`} />
+        <circle cx="9.6" cy="23.8" r="1.05" fill="var(--elv-icon-stroke-indigo, #4f46e5)" />
         <path
           d="M13 23.8h9.2"
           stroke="var(--elv-icon-ink, #1e3a8a)"
           strokeWidth="1.45"
           strokeLinecap="round"
-          opacity="0.7"
+          opacity="0.78"
         />
       </g>
 
@@ -49,13 +49,13 @@ export function AnimatedMastersIcon(props: AnimatedIconProps) {
           stroke="var(--elv-icon-ink, #1e3a8a)"
           strokeWidth="1.65"
         />
-        <circle cx="9.6" cy="16" r="1.05" fill="var(--elv-icon-paper, #ffffff)" />
+        <circle cx="9.6" cy="16" r="1.05" fill="var(--elv-icon-on-accent, #ffffff)" />
         <path
           d="M13 16h8.2"
-          stroke="var(--elv-icon-paper, #ffffff)"
+          stroke="var(--elv-icon-on-accent, #ffffff)"
           strokeWidth="1.5"
           strokeLinecap="round"
-          opacity="0.9"
+          opacity="0.92"
         />
       </g>
 
@@ -77,11 +77,11 @@ export function AnimatedMastersIcon(props: AnimatedIconProps) {
           cy="8.2"
           r="1.2"
           className="elv-part-pulse"
-          fill={`url(#${ids.teal})`}
+          fill="var(--elv-icon-accent-glow, #99f6e4)"
         />
         <path
           d="M13 8.2h9.2"
-          stroke="var(--elv-icon-paper, #ffffff)"
+          stroke="var(--elv-icon-on-accent, #ffffff)"
           strokeWidth="1.55"
           strokeLinecap="round"
         />

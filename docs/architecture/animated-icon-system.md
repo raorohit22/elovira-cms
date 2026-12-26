@@ -89,20 +89,20 @@ All entries below map strictly to real modules, routes, navigation items, and da
   3. **Precision Line & Motion Accent Layer:** Crisp outlined elements (`--elv-icon-ink`) and an animated focal element (ECG stroke draw, clock hand sweep, capsule lift, folder fan, stacked plate elevation).
 
 ### 2.2 Color Tokens & Theme Adaptation
-CSS variables defined in `packages/ui/src/components/icons/icons.css` automatically adapt to `:root` (Light) and `.dark` / `[data-bs-theme="dark"]` / `[data-theme="dark"]` (Dark) aligned with `@elovira/design-tokens`:
+CSS variables defined in `packages/ui/src/components/icons/icons.css` bind explicitly on both `:root, .light, [data-theme="light"], [data-bs-theme="light"]` and `.dark, [data-bs-theme="dark"], [data-theme="dark"]` so every icon stays high-contrast across app themes and nested containers:
 
 | Token | Light Surface Value | Dark Surface Value | Role |
 |---|---|---|---|
-| `--elv-icon-blue-start` | `#3b82f6` | `#60a5fa` | Royal Blue gradient highlight stop |
-| `--elv-icon-blue-end` | `#2563eb` | `#2563eb` | Royal Blue primary brand stop |
-| `--elv-icon-indigo-start` | `#6366f1` | `#818cf8` | Indigo gradient highlight stop |
-| `--elv-icon-indigo-end` | `#4f46e5` | `#4338ca` | Indigo primary anchor stop |
-| `--elv-icon-teal-start` | `#14b8a6` | `#2dd4bf` | Supporting clinical accent highlight |
-| `--elv-icon-teal-end` | `#0d9488` | `#0d9488` | Supporting clinical accent base |
-| `--elv-icon-ink` | `#1e3a8a` | `#dbeafe` | Structural vector outlines (WCAG contrast on both surfaces) |
-| `--elv-icon-surface` | `#dbeafe` | `#172554` | Tinted blue base card/backdrop |
-| `--elv-icon-surface-indigo` | `#e0e7ff` | `#1e1b4b` | Tinted indigo secondary layer |
-| `--elv-icon-paper` | `#ffffff` | `#0f172a` | Inner card/clipboard cutout surface |
+| `--elv-icon-blue-start` / `end` | `#3b82f6` → `#2563eb` | `#60a5fa` → `#2563eb` | Royal Blue primary fill gradient |
+| `--elv-icon-indigo-start` / `end` | `#6366f1` → `#4f46e5` | `#818cf8` → `#4f46e5` | Indigo secondary fill gradient |
+| `--elv-icon-teal-start` / `end` | `#14b8a6` → `#0d9488` | `#2dd4bf` → `#0d9488` | Supporting clinical badge/pulse gradient |
+| `--elv-icon-ink` | `#1e3a8a` | `#bfdbfe` | Structural vector outlines (high-contrast on both surfaces) |
+| `--elv-icon-stroke-blue/indigo/teal` | `#2563eb` / `#4f46e5` / `#0d9488` | `#60a5fa` / `#a5b4fc` / `#2dd4bf` | Crisp internal strokes over `--elv-icon-paper` cards |
+| `--elv-icon-surface` / `surface-indigo` | `#dbeafe` / `#e0e7ff` | `#1e2d5c` / `#26235c` | Soft tinted card/backdrop surfaces |
+| `--elv-icon-paper` | `#ffffff` | `#131c3d` | Card/coat/sheet fill surface (never used for glyphs over gradients) |
+| `--elv-icon-cutout-border` | `#ffffff` | `#0c0d27` | Negative-space halo ring separating floating badges from cards |
+| `--elv-icon-on-accent` | `#ffffff` | `#ffffff` | Glyphs & strokes drawn inside Royal Blue / Indigo / Teal fills |
+| `--elv-icon-accent-glow` | `#99f6e4` | `#5eead4` | High-luminance indicator dot over Royal Blue fills |
 
 ### 2.3 Dimension Presets
 

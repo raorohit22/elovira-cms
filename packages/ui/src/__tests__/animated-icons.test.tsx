@@ -95,12 +95,21 @@ describe("@elovira/ui proprietary animated icons", () => {
     expect(new Set(ids).size).toBe(8);
   });
 
-  it("defines Light/Dark CSS tokens and reduced-motion rules in icons.css", () => {
+  it("defines isolated Light/Dark CSS tokens, high-contrast on-accent symbols, and reduced-motion rules", () => {
     const css = readFileSync(iconsCssPath, "utf8");
     expect(css).toContain("--elv-icon-blue-start: #3b82f6;");
     expect(css).toContain("--elv-icon-indigo-end: #4f46e5;");
-    expect(css).toContain(".dark,");
+    expect(css).toContain('[data-theme="light"]');
+    expect(css).toContain('[data-theme="dark"]');
+    expect(css).toContain("--elv-icon-on-accent: #ffffff;");
+    expect(css).toContain("--elv-icon-stroke-blue: #60a5fa;");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain('data-reduced-motion="true"');
+
+    // Guard against using card-paper dark inversion tokens inside saturated gradient badges/plates
+    for (const key of ["patients", "doctors", "appointments", "medical_records", "masters"] as const) {
+      const svgHtml = renderToStaticMarkup(<AnimatedIcon name={key} />);
+      expect(svgHtml).toContain("var(--elv-icon-on-accent");
+    }
   });
 });

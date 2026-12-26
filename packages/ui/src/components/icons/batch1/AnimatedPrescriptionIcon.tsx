@@ -31,8 +31,8 @@ export function AnimatedPrescriptionIcon(props: AnimatedIconProps) {
       {/* Crisp geometric Rx monogram */}
       <path
         d="M8.5 14.5v-5.8h2.6a1.8 1.8 0 0 1 0 3.6H8.5M11.1 12.3l4.6 5M15.7 12.3l-3.4 3.7"
-        stroke={`url(#${ids.indigo})`}
-        strokeWidth="1.75"
+        stroke="var(--elv-icon-stroke-indigo, #4f46e5)"
+        strokeWidth="1.8"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -42,8 +42,8 @@ export function AnimatedPrescriptionIcon(props: AnimatedIconProps) {
         d="M8.5 20h8"
         className="elv-part-stroke-draw"
         style={{ "--elv-dash": 12 } as CSSProperties}
-        stroke={`url(#${ids.blue})`}
-        strokeWidth="1.7"
+        stroke="var(--elv-icon-stroke-blue, #2563eb)"
+        strokeWidth="1.75"
         strokeLinecap="round"
       />
       <path
@@ -51,7 +51,7 @@ export function AnimatedPrescriptionIcon(props: AnimatedIconProps) {
         stroke="var(--elv-icon-ink, #1e3a8a)"
         strokeWidth="1.5"
         strokeLinecap="round"
-        opacity="0.7"
+        opacity="0.78"
       />
 
       {/* Dual-tone diagonal floating capsule pivoted safely via outer translate */}
@@ -78,6 +78,13 @@ export function AnimatedPrescriptionIcon(props: AnimatedIconProps) {
             y2="2.4"
             stroke="var(--elv-icon-ink, #1e3a8a)"
             strokeWidth="1.25"
+          />
+          <path
+            d="M-3 -1h1.6"
+            stroke="var(--elv-icon-on-accent, #ffffff)"
+            strokeWidth="1"
+            strokeLinecap="round"
+            opacity="0.85"
           />
         </g>
       </g>

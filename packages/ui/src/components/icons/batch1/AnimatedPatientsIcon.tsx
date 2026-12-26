@@ -65,14 +65,14 @@ export function AnimatedPatientsIcon(props: AnimatedIconProps) {
           r="5"
           className="elv-part-active-halo"
           fill={`url(#${ids.teal})`}
-          stroke="var(--elv-icon-paper, #ffffff)"
+          stroke="var(--elv-icon-cutout-border, #ffffff)"
           strokeWidth="1.5"
         />
         <path
           d="M23 8.4v4.2M20.9 10.5h4.2"
           className="elv-part-pulse"
-          stroke="var(--elv-icon-paper, #ffffff)"
-          strokeWidth="1.75"
+          stroke="var(--elv-icon-on-accent, #ffffff)"
+          strokeWidth="1.85"
           strokeLinecap="round"
         />
       </g>
